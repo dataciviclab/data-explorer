@@ -1,0 +1,4 @@
+repo: rifiuti-urbani
+name: "Rifiuti urbani e speciali"
+description: "Produzione, gestione, costi e flussi dei rifiuti urbani e speciali dal Catasto Nazionale ISPRA — comunale, regionale e nazionale, 2010–2024."
+site: "https://dcl-rifiuti.streamlit.app/"

@@ -133,6 +133,14 @@ function resolveCrossViewPagesSync() {
   });
 }
 
+/**
+ * Antepone la voce "Progetti" alla sidebar quando esiste l'indice.
+ * Una sola voce: le pagine progetto crescono senza allungare il menu.
+ */
+export function withProjectsSection(pages, hasIndex) {
+  return hasIndex ? [{ name: "Progetti", path: "/progetti/" }, ...pages] : pages;
+}
+
 function buildSidebar(themes, catalog) {
   const byUrl = new Map(catalog.datasets.map((d) => [d.url_slug, d]));
   const pages = resolveThemePages(
@@ -195,7 +203,7 @@ function buildSidebar(themes, catalog) {
     });
   }
 
-  return pages;
+  return withProjectsSection(pages, existsSync(resolve(ROOT, "src/progetti/index.md")));
 }
 
 // ── Entry point ─────────────────────────────────────────────────────────────

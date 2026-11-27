@@ -3,7 +3,7 @@
  */
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { resolveThemePages } from "../scripts/generate-config.mjs";
+import { resolveThemePages, withProjectsSection } from "../scripts/generate-config.mjs";
 
 describe("resolveThemePages()", () => {
   const themes = [
@@ -47,5 +47,18 @@ describe("resolveThemePages()", () => {
   it("non mette path se la pagina del tema non esiste", () => {
     const pages = resolveThemePages(themes, (slug) => slug === "farmacie");
     assert.equal(pages[0].path, undefined);
+  });
+});
+
+describe("withProjectsSection()", () => {
+  it("antepone una sola voce Progetti quando l'indice esiste", () => {
+    const pages = withProjectsSection([{ name: "Sanità" }], true);
+    assert.deepEqual(pages[0], { name: "Progetti", path: "/progetti/" });
+    assert.equal(pages.length, 2);
+  });
+
+  it("non tocca la sidebar quando l'indice non esiste", () => {
+    const pages = withProjectsSection([{ name: "Sanità" }], false);
+    assert.deepEqual(pages, [{ name: "Sanità" }]);
   });
 });
