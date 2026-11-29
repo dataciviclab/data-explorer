@@ -90,6 +90,7 @@ def load_registry() -> dict:
         slug, name, description, stage, period, source, source_id,
         category, tags, registry_source, location, columns, clean_rows
       - signals_by_id: dict slug → run info (per clean_rows in build_catalog)
+      - repos/by_repo/domains/analyses: navigazione per repo (progetti)
       - updated_at: timestamp di generazione di topic_index.json
     """
     global _REGISTRY_CACHE
@@ -117,6 +118,12 @@ def load_registry() -> dict:
         "datasets": flat_datasets,
         "signals_by_id": signals_by_id,
         "analyses_by_dataset": data.get("analyses_by_dataset") or {},
+        # Navigazione per repo/dominio: esposta per i progetti (`_projects.py`).
+        # Additiva: i consumer del solo catalogo non cambiano.
+        "repos": data.get("repos") or {},
+        "by_repo": data.get("by_repo") or {},
+        "domains": data.get("domains") or [],
+        "analyses": data.get("analyses") or [],
         "updated_at": data.get("generated_at", ""),
     }
     return _REGISTRY_CACHE

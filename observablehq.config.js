@@ -22,6 +22,10 @@ export default {
   },
   pages: [
   {
+    "name": "Progetti",
+    "path": "/progetti/"
+  },
+  {
     "name": "Territorio e ambiente",
     "collapsible": true,
     "path": "/temi/territorio-ambiente",
