@@ -7,6 +7,7 @@ top liste e tendenze per camera/senato.
 import sys; sys.path.insert(0, "src/data")
 from _util import get_location, _parquet_exists, _parquet_refs
 from lab_connectors.duckdb import safe_connect
+from _views import mart_urls
 import json
 
 slug = "elezioni_politiche"
@@ -19,15 +20,30 @@ if not _parquet_exists(slug, year, location):
 
 url = _parquet_refs(slug, [year], location)[0]
 
+# Mart delle liste: 1.300 righe, stessa semantica del clean (verificato).
+mart_liste = ", ".join(
+    "'" + u + "'" for u in mart_urls("elezioni_politiche__mart_voti_per_lista")
+)
+
 with safe_connect() as con:
     # 1. Affluenza per anno e camera/senato
+    # `elettori_totali` è ripetuto per ogni lista dello stesso comune: il totale
+    # è la somma dei MAX per comune, non il MAX della colonna. Con il MAX diretto
+    # il 1948 risultava 1,0M di elettori invece di 29,0M.
     affluenza = con.sql(f"""
-        SELECT EXTRACT(YEAR FROM data_elezione)::INT AS anno,
-               camera_senato,
-               MAX(elettori_totali) AS elettori,
-               MAX(votanti_totali) AS votanti
-        FROM read_parquet('{url}')
-        WHERE elettori_totali > 0 AND votanti_totali > 0
+        WITH per_comune AS (
+            SELECT EXTRACT(YEAR FROM data_elezione)::INT AS anno,
+                   camera_senato,
+                   circoscrizione,
+                   comune,
+                   MAX(elettori_totali) AS e,
+                   MAX(votanti_totali) AS v
+            FROM read_parquet('{url}')
+            WHERE elettori_totali > 0 AND votanti_totali > 0 AND comune IS NOT NULL
+            GROUP BY 1, 2, 3, 4
+        )
+        SELECT anno, camera_senato, SUM(e) AS elettori, SUM(v) AS votanti
+        FROM per_comune
         GROUP BY 1, 2
         ORDER BY 1, 2
     """).fetchall()
@@ -39,22 +55,18 @@ with safe_connect() as con:
         for r in affluenza
     ]
 
-    # 2. Top 10 liste per elezione (solo Camera)
+    # 2. Top 10 liste per elezione (solo Camera) — dal mart: 1.300 righe
+    # invece di una scansione da 26 MB del clean. Verificato: i totali per
+    # lista coincidono (1948, 2018, 2022).
     liste = con.sql(f"""
         WITH ranked AS (
-            SELECT anno, lista, tot_voti,
-                   ROW_NUMBER() OVER (PARTITION BY anno ORDER BY tot_voti DESC) AS rk
-            FROM (
-                SELECT EXTRACT(YEAR FROM data_elezione)::INT AS anno,
-                       lista,
-                       SUM(voti_lista) AS tot_voti
-                FROM read_parquet('{url}')
-                WHERE camera_senato = 'C' AND lista IS NOT NULL AND voti_lista > 0
-                GROUP BY 1, 2
-            )
+            SELECT anno, lista, tot_voti_lista,
+                   ROW_NUMBER() OVER (PARTITION BY anno ORDER BY tot_voti_lista DESC) AS rk
+            FROM read_parquet([{mart_liste}])
+            WHERE camera_senato = 'C' AND lista IS NOT NULL AND tot_voti_lista > 0
         )
-        SELECT anno, lista, tot_voti FROM ranked WHERE rk <= 10
-        ORDER BY anno, tot_voti DESC
+        SELECT anno, lista, tot_voti_lista FROM ranked WHERE rk <= 10
+        ORDER BY anno, tot_voti_lista DESC
     """).fetchall()
 
     per_lista = [
@@ -63,14 +75,23 @@ with safe_connect() as con:
     ]
 
     # 3. Affluenza per circoscrizione (ultime elezioni)
+    # Stessa trappola del trend: `MAX` prendeva l'elettorato di un singolo
+    # comune, non quello della circoscrizione. Qui si somma per comune
+    # dell'**ultima** elezione.
     circ = con.sql(f"""
-        SELECT circoscrizione,
-               MAX(elettori_totali) AS elettori,
-               MAX(votanti_totali) AS votanti
-        FROM read_parquet('{url}')
-        WHERE EXTRACT(YEAR FROM data_elezione) >= 2008
-          AND elettori_totali > 0 AND votanti_totali > 0
-          AND camera_senato = 'C'
+        WITH per_comune AS (
+            SELECT circoscrizione, comune,
+                   MAX(elettori_totali) AS e, MAX(votanti_totali) AS v
+            FROM read_parquet('{url}')
+            WHERE EXTRACT(YEAR FROM data_elezione) = (
+                    SELECT MAX(EXTRACT(YEAR FROM data_elezione)) FROM read_parquet('{url}')
+                    WHERE camera_senato = 'C')
+              AND elettori_totali > 0 AND votanti_totali > 0
+              AND camera_senato = 'C' AND comune IS NOT NULL
+            GROUP BY 1, 2
+        )
+        SELECT circoscrizione, SUM(e) AS elettori, SUM(v) AS votanti
+        FROM per_comune
         GROUP BY 1
         ORDER BY 2 DESC
         LIMIT 15
