@@ -65,7 +65,13 @@ for anno in sorted(per_anno):
 
 # KPI
 anni = [row["anno"] for row in partecipazione if row["anno"] is not None]
-aff_media = round(sum(r["affluenza"] for r in per_regione) / len(per_regione), 1) if per_regione else 0
+# Affluenza ponderata sugli elettori delle regioni coperte: la media semplice
+# tra regioni sovrappesa i piccoli elettorati (Molise come Lombardia).
+elettori_coperti = sum(r["elettori"] for r in per_regione)
+votanti_coperti = sum(r["votanti"] for r in per_regione)
+aff_media = (
+    round(votanti_coperti / elettori_coperti * 100, 1) if elettori_coperti else 0
+)
 
 write(
     {
@@ -74,6 +80,7 @@ write(
             "first_year": min(anni) if anni else 0,
             "last_year": max(anni) if anni else 0,
             "aff_media": aff_media,
+            "elettori_coperti": elettori_coperti,
         },
         "per_regione": per_regione,
         "per_lista": per_lista,
