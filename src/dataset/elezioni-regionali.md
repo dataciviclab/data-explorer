@@ -108,7 +108,7 @@ display(plot.plot({
 
 - **Fonte**: open-elezioni / Ministero dell'Interno
 - **Copertura**: 16 regioni su 20. Mancano le quattro a statuto speciale — Valle d'Aosta, Trentino-Alto Adige, Friuli-Venezia Giulia e Sardegna — che non sono nella serie open data DAIT usata qui.
-- **Tornate parziali**: Sicilia solo 2001, Marche fino al 2015, Molise fino al 2013. La tornata del 20 settembre 2020 (Campania, Veneto, Puglia, Liguria, Toscana, Marche) non è nei dati.
+- **Tornate parziali**: Sicilia solo 2001, Marche fino al 2015, Molise fino al 2013. Restano fuori le due tornate che il DAIT pubblica solo in XLSX: 2011-10-16 e 2020-09-20 (quest'ultima con Campania, Veneto, Puglia, Liguria, Toscana, Marche).
 - **Affluenza**: per ogni regione è l'ultima tornata disponibile, quindi gli anni non coincidono. Il valore aggregato è ponderato sugli elettori delle sole regioni coperte.
 - **Liste**: le coalizioni cambiano e le liste locali non sono sempre presenti; le liste con lo stesso nome non sono distinguibili.
 
