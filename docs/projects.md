@@ -52,6 +52,15 @@ descrizione = quella di GitHub.
 - **Statico nel `.md`**: `title`, meta description/Open Graph, nome, prosa,
   link al repo. Le route dinamiche di OF condividono il titolo del template,
   quindi le pagine sono generate come file — non è un `.md` scritto a mano.
+### Due definizioni, per non ambiguità
+
+- **«Pubblicati»** è il flag **ACB**, non la superficie dell'Explorer: un dataset
+  può essere pubblicato per ACB e non avere né pagina né scheda in DE. Su
+  `bilancio-pubblico` i due numeri coincidono (2 su 18), altrove no.
+- **«Periodo dichiarato»** è l'unione dei `period` dei dataset nel registry, non
+  l'ultimo anno con dati: tre progetti arrivano al 2027 perché è l'anno
+  dichiarato, non perché ci siano observation.
+
 - **A runtime**: KPI, tabella dataset, schede collegate. Sono calcolati da
   `projects.json` + `catalog.json`, come nelle pagine dataset.
 

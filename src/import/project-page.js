@@ -19,7 +19,7 @@ const compact = (value) => {
 
 const period = (p) => (p && p.start && p.end ? `${p.start}\u2013${p.end}` : "\u2014");
 
-export function projectPage({ html, project, catalog }) {
+export function projectPage({ html, project, catalog, cards = {} }) {
   if (!project) throw new Error("Progetto non trovato in projects.json");
 
   const byUrl = new Map((catalog.datasets || []).map((d) => [d.url_slug, d]));
@@ -28,10 +28,17 @@ export function projectPage({ html, project, catalog }) {
       const entry = byUrl.get(d.url_slug);
       return {
         ...d,
+        // Il titolo editoriale della scheda vince sul nome tecnico del catalogo.
+        name: cards[d.url_slug]?.name || d.name,
+        // Lo stato pubblico è quello del catalogo Explorer: include le schede
+        // generate da `catalog/cards/*.yml`, non solo i dataset pubblicati in ACB.
+        published:
+          entry && typeof entry.published === "boolean" ? entry.published : d.published,
         page_url: entry && (entry.has_page || entry.has_card) ? entry.page_url : null,
       };
     })
     .sort((a, b) => Number(b.published) - Number(a.published) || a.name.localeCompare(b.name, "it"));
+  const nPublished = rows.filter((d) => d.published).length;
 
   const analyses = (project.analyses || [])
     .map((a) => ({ ...a, url: byUrl.get(a.slug)?.page_url || `/dataset/${a.slug}` }))
@@ -40,9 +47,9 @@ export function projectPage({ html, project, catalog }) {
   return html`<div class="project-body">
     <div class="grid grid-cols-4">
       <div class="card"><h3>Dataset</h3><span class="big">${project.n_datasets}</span></div>
-      <div class="card"><h3>Pubblicati</h3><span class="big">${project.n_published}</span></div>
+      <div class="card"><h3>Pubblicati</h3><span class="big">${nPublished}</span></div>
       <div class="card"><h3>Righe clean</h3><span class="big">${compact(project.clean_rows)}</span></div>
-      <div class="card"><h3>Periodo</h3><span class="big">${period(project.period)}</span></div>
+      <div class="card"><h3>Periodo dichiarato</h3><span class="big">${period(project.period)}</span></div>
     </div>
 
     ${project.sources.length
@@ -65,7 +72,7 @@ export function projectPage({ html, project, catalog }) {
         </table>`
       : html`<p>Nessun dataset registrato per questo repo.</p>`}
 
-    <h2>Schede pubbliche</h2>
+    <h2>Analisi collegate</h2>
     ${analyses.length
       ? html`<ul>${analyses.map(
           (a) => html`<li><a href="${a.url}">${a.name}</a></li>`

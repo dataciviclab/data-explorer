@@ -9,10 +9,13 @@ Contratto:
 
 import json
 
+import pytest
+
 from src.data._projects import (
     GENERATED_MARKER,
     build_page,
     build_projects,
+    load_overrides,
     parse_overrides,
 )
 
@@ -88,12 +91,49 @@ class TestParseOverrides:
         data = parse_overrides(
             '# commento\nrepo: open-siope\nname: "La spesa"\nfeatured: true\nsite:\n'
         )
+        # `site:` vuoto è `None` in YAML: i consumer usano `or ""`.
         assert data == {
             "repo": "open-siope",
             "name": "La spesa",
             "featured": True,
-            "site": "",
+            "site": None,
         }
+
+    def test_description_multilinea(self):
+        """`|` è YAML: un parser riga per riga lo avrebbe troncato."""
+        data = parse_overrides(
+            "repo: x\ndescription: |\n  Prima riga.\n  Seconda riga.\n"
+        )
+        assert data["description"] == "Prima riga.\nSeconda riga.\n"
+
+    def test_cancelletto_dentro_le_virgolette_non_e_un_commento(self):
+        data = parse_overrides('repo: x\nname: "Enti #1 in Italia"\n')
+        assert data["name"] == "Enti #1 in Italia"
+
+    def test_cancelletto_fuori_dalle_virgolette_e_un_commento(self):
+        data = parse_overrides("repo: x\nname: Enti # nota\n")
+        assert data["name"] == "Enti"
+
+    def test_booleani(self):
+        data = parse_overrides("repo: x\nfeatured: false\ninclude: true\nexclude: false\n")
+        assert data == {"repo": "x", "featured": False, "include": True, "exclude": False}
+
+    def test_campo_sconosciuto_e_un_errore(self):
+        with pytest.raises(ValueError, match="campi non ammessi"):
+            parse_overrides("repo: x\nfeautred: true\n")
+
+    def test_booleano_scritto_male_e_un_errore(self):
+        with pytest.raises(ValueError, match="deve essere true/false"):
+            parse_overrides('repo: x\nfeatured: "sì"\n')
+
+    def test_file_non_mappa_e_un_errore(self):
+        with pytest.raises(ValueError, match="mappa YAML"):
+            parse_overrides("- repo\n- x\n")
+
+    def test_load_overrides_riporta_il_file_rotto(self, tmp_path):
+        (tmp_path / "rotto.yml").write_text("repo: x\nfeatured: forse\n", encoding="utf-8")
+        with pytest.raises(ValueError, match="rotto.yml"):
+            load_overrides(str(tmp_path))
 
 
 class TestBuildProjects:
