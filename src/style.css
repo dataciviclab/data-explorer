@@ -58,3 +58,13 @@
   color: var(--theme-foreground-muted);
   margin-left: 0.25rem;
 }
+
+/* Simbolo su fondo scuro: il quadratino d'accento è `#0D6373` fisso nel file
+ * (e su `#0E1117` sta a 2,74:1, sotto il minimo di 3:1 per gli elementi
+ * grafici). La variante ufficiale `symbol-on-dark.svg` usa `#2DD4BF`: qui si
+ * applica via CSS, così l'header resta una stringa sola per entrambi i temi. */
+@media (prefers-color-scheme: dark) {
+  .dcl-header .dcl-mark rect[fill="#0D6373"] {
+    fill: #2dd4bf;
+  }
+}

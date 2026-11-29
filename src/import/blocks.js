@@ -107,8 +107,10 @@ function renderComposition(block, { html, plot, width, fmt }) {
         x: "x",
         y: "y",
         fill: "group",
-        // Le quote sono già normalizzate dal produttore: qui solo stack.
-        stack: true,
+        // `normalize` invece di `true`: se il dato è già una quota il
+        // risultato non cambia, ma un blocco che passasse valori assoluti
+        // viene normalizzato da Plot invece di disegnare barre sballate.
+        stack: "normalize",
       }),
     ],
   });
