@@ -119,7 +119,7 @@ with safe_connect() as con:
             JOIN fav_per_gruppo g ON f.sigla_gruppo = g.sigla_gruppo
             LEFT JOIN read_parquet('{dep_url}') d ON f.deputato_id = d.persona_id
                AND d.legislatura = 'repubblica_19'
-            ORDER BY f.pct_fav DESC
+            ORDER BY f.pct_fav DESC, f.deputato_id
             LIMIT 20
         """).fetchall()
     else:
@@ -159,7 +159,7 @@ with safe_connect() as con:
             JOIN fav_per_gruppo g ON f.sigla_gruppo = g.sigla_gruppo
             LEFT JOIN read_parquet('{dep_url}') d ON f.deputato_id = d.persona_id
                AND d.legislatura = 'repubblica_19'
-            ORDER BY f.pct_fav ASC
+            ORDER BY f.pct_fav ASC, f.deputato_id
             LIMIT 20
         """).fetchall()
     else:
