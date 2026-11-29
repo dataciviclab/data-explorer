@@ -42,7 +42,7 @@ Risultati delle elezioni politiche per Camera dei Deputati e Senato della Repubb
 </div>
 </div>
 
-L'Italia vota sempre meno. Nel 1948 quasi 9 italiani su 10 andavano alle urne; nel 2022 meno di 2 su 3. Il calo è costante, con qualche inversione temporanea (2006, 2013).
+L'Italia vota sempre meno. Nel 1948 più di 9 elettori su 10 andavano alle urne; nel 2022 meno di 2 su 3. Il calo è costante, con una sola inversione (2006).
 
 ```js
 display(plot.plot({
