@@ -1,80 +1,81 @@
 #!/usr/bin/env python3
-"""Data loader: Elezioni Regionali — risultati 2018-2024.
+"""Data loader: Elezioni Regionali — affluenza e liste per regione.
 
-Parquet multi-anno. Aggrega affluenza, presidenti eletti e top liste.
+Legge i mart della pipeline (multi-anno, flat): `mart_partecipazione`
+(anno × regione, elettori/votanti corretti con MAX per comune) e
+`mart_voti_per_lista` (anno × lista).
+
+Prima leggeva il clean e prendeva **una riga arbitraria per regione**: la
+pagina mostrava l'affluenza di un singolo comune come se fosse quella della
+regione (Piemonte 2024: 71,3% invece di 55,3%).
 """
-import sys; sys.path.insert(0, "src/data")
-from _util import get_location, _parquet_exists, _parquet_refs
-from lab_connectors.duckdb import safe_connect
-import json
 
-slug = "elezioni_regionali"
-years = [2018, 2020, 2024]
+import sys
 
-location = get_location(slug)
-valid_years = [y for y in years if _parquet_exists(slug, y, location)]
-if not valid_years:
-    json.dump({"error": "no data"}, sys.stdout)
-    sys.exit(0)
+sys.path.insert(0, "src/data")
+from _views import mart_rows, write
 
-parquet_refs = " UNION ALL ".join(
-    f"SELECT * FROM read_parquet(\'{url}\')" for url in _parquet_refs(slug, valid_years, location))
+TOP_LISTE = 5
 
-with safe_connect() as con:
-    # 1. Affluenza per regione (ultima elezione disponibile per ogni regione)
-    regioni = con.sql(f"""
-        WITH ranked AS (
-            SELECT regione, elettori, votanti,
-                   EXTRACT(YEAR FROM data_elezione)::INT AS anno,
-                   ROW_NUMBER() OVER (PARTITION BY regione ORDER BY EXTRACT(YEAR FROM data_elezione) DESC) AS rk
-            FROM ({parquet_refs})
-            WHERE elettori > 0
-        )
-        SELECT regione, elettori, votanti, anno
-        FROM ranked WHERE rk = 1
-        ORDER BY elettori DESC
-    """).fetchall()
-
-    per_regione = [
-        {"regione": r[0], "elettori": int(r[1]), "votanti": int(r[2]),
-         "anno": int(r[3]),
-         "affluenza": round(int(r[2]) / int(r[1]) * 100, 1) if int(r[1]) > 0 else 0}
-        for r in regioni
-    ]
-
-    # 3. Top 5 liste per elezione
-    liste = con.sql(f"""
-        WITH ranked AS (
-            SELECT anno, lista, tot_voti,
-                   ROW_NUMBER() OVER (PARTITION BY anno ORDER BY tot_voti DESC) AS rk
-            FROM (
-                SELECT EXTRACT(YEAR FROM data_elezione)::INT AS anno,
-                       lista, SUM(voti_lista) AS tot_voti
-                FROM ({parquet_refs})
-                WHERE lista IS NOT NULL AND voti_lista > 0
-                GROUP BY 1, 2
-            )
-        )
-        SELECT anno, lista, tot_voti FROM ranked WHERE rk <= 5
-        ORDER BY anno, tot_voti DESC
-    """).fetchall()
-
-    per_lista = [
-        {"anno": int(r[0]), "lista": r[1], "voti": int(r[2])}
-        for r in liste
-    ]
-
-    # KPI
-    tot_regioni = len(per_regione)
-    aff_media = round(sum(r["affluenza"] for r in per_regione) / len(per_regione), 1) if per_regione else 0
-
-json.dump({
-    "kpi": {
-        "tot_regioni": tot_regioni,
-        "first_year": min(valid_years),
-        "last_year": max(valid_years),
-        "aff_media": aff_media,
+partecipazione = mart_rows(
+    "elezioni_regionali__mart_partecipazione",
+    select={
+        "anno": "anno",
+        "regione": "regione",
+        "elettori": "elettori",
+        "votanti": "votanti",
     },
-    "per_regione": per_regione,
-    "per_lista": per_lista,
-}, sys.stdout, ensure_ascii=False)
+)
+
+# 1. Ultima elezione disponibile per ogni regione
+ultima: dict[str, dict] = {}
+for row in partecipazione:
+    if row["anno"] is None or row["regione"] is None:
+        continue
+    corrente = ultima.get(row["regione"])
+    if corrente is None or row["anno"] > corrente["anno"]:
+        ultima[row["regione"]] = row
+
+per_regione = [
+    {
+        "regione": row["regione"],
+        "anno": row["anno"],
+        "elettori": row["elettori"],
+        "votanti": row["votanti"],
+        "affluenza": round(row["votanti"] / row["elettori"] * 100, 1)
+        if row["elettori"]
+        else 0,
+    }
+    for row in sorted(ultima.values(), key=lambda r: r["elettori"], reverse=True)
+]
+
+# 2. Top liste per elezione
+liste = mart_rows(
+    "elezioni_regionali__mart_voti_per_lista",
+    select={"anno": "anno", "lista": "lista", "voti": "tot_voti_lista"},
+)
+per_anno: dict[int, list[dict]] = {}
+for row in liste:
+    per_anno.setdefault(row["anno"], []).append(row)
+
+per_lista = []
+for anno in sorted(per_anno):
+    classifica = sorted(per_anno[anno], key=lambda r: r["voti"], reverse=True)
+    per_lista.extend(classifica[:TOP_LISTE])
+
+# KPI
+anni = [row["anno"] for row in partecipazione if row["anno"] is not None]
+aff_media = round(sum(r["affluenza"] for r in per_regione) / len(per_regione), 1) if per_regione else 0
+
+write(
+    {
+        "kpi": {
+            "tot_regioni": len(per_regione),
+            "first_year": min(anni) if anni else 0,
+            "last_year": max(anni) if anni else 0,
+            "aff_media": aff_media,
+        },
+        "per_regione": per_regione,
+        "per_lista": per_lista,
+    }
+)

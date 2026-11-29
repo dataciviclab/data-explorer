@@ -1,10 +1,10 @@
 ---
 title: Elezioni Regionali
-description: "Presidenti e liste regionali 2018-2024: affluenza e risultati"
-source: open-politica / Ministero dell'Interno
+description: "Presidenti e liste regionali dal 1970: affluenza e risultati, ultima tornata per ogni regione"
+source: open-elezioni / Ministero dell'Interno
 source_url: https://dait.interno.gov.it/
-period: "2018-2024"
-last_modified: 2026-08-21
+period: "1970-2025"
+last_modified: 2026-11-29
 dataset_slug: elezioni_regionali
 data_driven: true
 ---
@@ -19,7 +19,7 @@ import { num, numFix, pct } from "../import/format-utils.js";
 
 **${data.kpi.tot_regioni} regioni con elezioni dal ${data.kpi.first_year} al ${data.kpi.last_year}. Affluenza media: ${data.kpi.aff_media}%.** Le regionali sono il voto che decide chi amministra le regioni — e spesso anticipa le tendenze nazionali.
 
-Risultati delle elezioni regionali per presidente: candidati, liste, voti e affluenza. I dati coprono le elezioni del 2018, 2020 e 2024.
+Risultati delle elezioni regionali per presidente: candidati, liste, voti e affluenza. La serie parte dal 1970; per ogni regione la scheda mostra l'ultima tornata disponibile.
 
 ---
 

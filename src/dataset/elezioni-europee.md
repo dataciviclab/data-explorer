@@ -1,7 +1,7 @@
 ---
 title: Elezioni Europee
 description: "Risultati europei 1979-2024: affluenza, liste e tendenze euroscettiche"
-source: open-politica / Ministero dell'Interno
+source: open-elezioni / Ministero dell'Interno
 source_url: https://dait.interno.gov.it/
 period: "1979-2024"
 last_modified: 2026-08-21
