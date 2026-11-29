@@ -1,10 +1,10 @@
 ---
 title: Elezioni Regionali
-description: "Presidenti e liste regionali 2018-2024: affluenza e risultati"
-source: open-politica / Ministero dell'Interno
+description: "Presidenti e liste regionali dal 1970: affluenza e risultati, ultima tornata per ogni regione"
+source: open-elezioni / Ministero dell'Interno
 source_url: https://dait.interno.gov.it/
-period: "2018-2024"
-last_modified: 2026-08-21
+period: "1970-2025"
+last_modified: 2026-11-29
 dataset_slug: elezioni_regionali
 data_driven: true
 ---
@@ -17,9 +17,9 @@ import { num, numFix, pct } from "../import/format-utils.js";
 
 # Elezioni Regionali — affluenza e liste per regione
 
-**${data.kpi.tot_regioni} regioni con elezioni dal ${data.kpi.first_year} al ${data.kpi.last_year}. Affluenza media: ${data.kpi.aff_media}%.** Le regionali sono il voto che decide chi amministra le regioni — e spesso anticipa le tendenze nazionali.
+**${data.kpi.tot_regioni} regioni su 20 con elezioni dal ${data.kpi.first_year} al ${data.kpi.last_year}. Affluenza nell'ultima tornata: ${data.kpi.aff_media}%** sulle regioni coperte. Le regionali sono il voto che decide chi amministra le regioni — e spesso anticipa le tendenze nazionali.
 
-Risultati delle elezioni regionali per presidente: candidati, liste, voti e affluenza. I dati coprono le elezioni del 2018, 2020 e 2024.
+Risultati delle elezioni regionali per lista: voti e affluenza. La serie parte dal 1970; per ogni regione la scheda mostra l'ultima tornata disponibile. Mancano le quattro regioni a statuto speciale (vedi Limiti).
 
 ---
 
@@ -28,7 +28,7 @@ Risultati delle elezioni regionali per presidente: candidati, liste, voti e affl
 <div class="grid grid-cols-3">
   <div class="card"><h3>Regioni</h3><span class="big">${data.kpi.tot_regioni}</span></div>
   <div class="card"><h3>Periodo</h3><span class="big">${data.kpi.first_year}–${data.kpi.last_year}</span></div>
-  <div class="card"><h3>Affluenza media</h3><span class="big">${data.kpi.aff_media}%</span></div>
+  <div class="card"><h3>Affluenza ultima tornata</h3><span class="big">${data.kpi.aff_media}%</span></div>
 </div>
 
 ```js
@@ -106,15 +106,16 @@ display(plot.plot({
 
 ## Limiti
 
-- **Fonte**: open-politica / Ministero dell'Interno
-- **Copertura**: solo elezioni regionali ordinarie (2018, 2020, 2024)
-- **Presidenti**: il presidente eletto è quello con più voti al primo turno; non include ballottaggi
-- **Liste**: le coalizioni cambiano; le liste locali non sono sempre presenti
+- **Fonte**: open-elezioni / Ministero dell'Interno
+- **Copertura**: 16 regioni su 20. Mancano le quattro a statuto speciale — Valle d'Aosta, Trentino-Alto Adige, Friuli-Venezia Giulia e Sardegna — che non sono nella serie open data DAIT usata qui.
+- **Tornate parziali**: Sicilia solo 2001, Marche fino al 2015, Molise fino al 2013. Restano fuori le due tornate che il DAIT pubblica solo in XLSX: 2011-10-16 e 2020-09-20 (quest'ultima con Campania, Veneto, Puglia, Liguria, Toscana, Marche).
+- **Affluenza**: per ogni regione è l'ultima tornata disponibile, quindi gli anni non coincidono. Il valore aggregato è ponderato sugli elettori delle sole regioni coperte.
+- **Liste**: le coalizioni cambiano e le liste locali non sono sempre presenti; le liste con lo stesso nome non sono distinguibili.
 
 ---
 
 ## Risorse
 
-- [open-politica](https://github.com/dataciviclab/open-politica)
+- [open-elezioni](https://github.com/dataciviclab/open-elezioni)
 - [Esplora i dati con Query SQL](https://dataciviclab-dashboard.streamlit.app/Query_SQL)
-- [Pipeline](https://github.com/dataciviclab/open-politica/tree/main/datasets/elezioni-regionali)
+- [Pipeline](https://github.com/dataciviclab/open-elezioni/tree/main/datasets/elezioni-regionali)
