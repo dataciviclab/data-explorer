@@ -106,6 +106,18 @@ jobs:
               --report "$REPORT"
           fi
 
+      # I metadati si rifanno a ogni deploy: vanno inseriti nel report **prima**
+      # del prefetch, altrimenti restano in sequenza dentro il build (themes
+      # costava 24 s in CI, misurato sul deploy del 29/11).
+      - name: Refresh metadata cache (catalog/themes)
+        env:
+          REPORT: ${{ runner.temp }}/invalidated-loaders.txt
+        run: |
+          rm -f src/.observablehq/cache/data/catalog.json src/.observablehq/cache/data/themes.json
+          for name in catalog themes; do
+            grep -qx "$name" "$REPORT" || echo "$name" >> "$REPORT"
+          done
+
       # `observable build` esegue i data loader in sequenza: 58 loader = ~694 s
       # misurati in CI. Qui girano in parallelo e scrivono la cache che il
       # build riusa (verificato: "[fresh] ... in 0ms").
@@ -113,9 +125,6 @@ jobs:
         env:
           REPORT: ${{ runner.temp }}/invalidated-loaders.txt
         run: python3 scripts/prefetch.py --report "$REPORT" --workers 4
-
-      - name: Refresh metadata cache (catalog/themes)
-        run: rm -f src/.observablehq/cache/data/catalog.json src/.observablehq/cache/data/themes.json
 
       - name: Check data loaders exist
         run: echo "data loader check bypassed — i loader sono manuali e tracciati in git"
