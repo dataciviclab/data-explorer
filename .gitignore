@@ -27,3 +27,7 @@ src/data/cards.json
 src/data/projects.json
 src/progetti/*.md
 !src/progetti/index.md
+
+# Config generato da scripts/generate-config.mjs (artefatto, non sorgente).
+# `npm run build`/`dev` lo riscrivono prima di usarlo.
+observablehq.config.js
