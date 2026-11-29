@@ -6,21 +6,18 @@ toc: false
 
 ```js
 const projects = await FileAttachment("../data/projects.json").json();
-const list = projects.projects;
+const catalog = await FileAttachment("../data/catalog.json").json();
+// Lo stato pubblico è quello del catalogo Explorer (include le schede),
+// non quello del solo topic_index di ACB.
+const byUrl = new Map(catalog.datasets.map((d) => [d.url_slug, d]));
+const list = projects.projects.map((p) => ({
+  ...p,
+  n_published: p.datasets.filter(
+    (d) => byUrl.get(d.url_slug)?.published ?? d.published
+  ).length,
+}));
 const featured = list.filter((p) => p.featured);
 const domini = ["Tutti", ...new Set(list.map((p) => p.domain).filter(Boolean))].sort();
-```
-
-```js
-const dominio = view(Inputs.select(domini, {label: "Dominio", value: "Tutti"}));
-```
-
-```js
-const search = view(Inputs.search(list, {placeholder: "Cerca un progetto\u2026"}));
-```
-
-```js
-const filtrati = search.filter((p) => dominio === "Tutti" || p.domain === dominio);
 ```
 
 # Progetti
@@ -41,6 +38,18 @@ display(
       )}</div>`
     : null
 );
+```
+
+```js
+const dominio = view(Inputs.select(domini, {label: "Dominio", value: "Tutti"}));
+```
+
+```js
+const search = view(Inputs.search(list, {placeholder: "Cerca un progetto\u2026"}));
+```
+
+```js
+const filtrati = search.filter((p) => dominio === "Tutti" || p.domain === dominio);
 ```
 
 ```js
