@@ -12,8 +12,11 @@
  */
 
 import { normalizzaReg, buildMapLookup } from "./geo-utils.js";
+import { categorical, scheme, sequential } from "./palette.js";
 
-const PALETTE = { line: "#2c7fb8", bar: "#4e79a7", accent: "#d95f0e" };
+// Colori dei dati dalla palette del Lab (lab-ops/standards/data-palette.md).
+// L'accento di marca non è un colore di serie (lab-ops#114).
+const series = (index = 0) => categorical[scheme()][index % categorical[scheme()].length];
 
 function sectionTitle(html, title) {
   return title ? html`<h2>${title}</h2>` : "";
@@ -60,11 +63,11 @@ function renderSeries(block, { html, plot, width, fmt }) {
       plot.lineY(block.data, {
         x: "x",
         y: "y",
-        stroke: PALETTE.line,
+        stroke: series(0),
         strokeWidth: 2,
         tip: true,
       }),
-      plot.dot(block.data, { x: "x", y: "y", fill: PALETTE.line, tip: true }),
+      plot.dot(block.data, { x: "x", y: "y", fill: series(0), tip: true }),
       plot.ruleY([0]),
     ],
   });
@@ -81,19 +84,33 @@ function renderComposition(block, { html, plot, width, fmt }) {
     height: 340,
     x: { tickFormat: String, label: block.x_label },
     y: block.normalize
-      ? { grid: true, percent: true, label: block.y_label }
+      ? {
+          grid: true,
+          label: block.y_label,
+          // Lo stack è normalizzato a [0,1]: il dominio va detto esplicito,
+          // altrimenti l'asse mostra i valori assoluti (20.000.000.000.000).
+          domain: [0, 1],
+          tickFormat: (value) => `${Math.round(value * 100)}%`,
+        }
       : {
           grid: true,
           label: block.y_label,
           tickFormat: (value) => fmt(value, block.y_format),
         },
-    color: { scheme: "Tableau10", legend: true },
+    color: {
+      domain: block.groups || [],
+      range: (block.groups || []).map((_, index) => series(index)),
+      legend: true,
+    },
     marks: [
       plot.barY(block.data, {
         x: "x",
         y: "y",
         fill: "group",
-        stack: block.normalize ? "normalize" : true,
+        // `normalize` invece di `true`: se il dato è già una quota il
+        // risultato non cambia, ma un blocco che passasse valori assoluti
+        // viene normalizzato da Plot invece di disegnare barre sballate.
+        stack: "normalize",
       }),
     ],
   });
@@ -138,12 +155,14 @@ function renderMap(block, { html, plot, width, fmt, geo }) {
     projection: { type: "mercator", domain: geo.regioniGeo },
     color: {
       type: "quantile",
-      n: 5,
-      scheme: "Blues",
+      n: 6,
+      range: sequential[scheme()],
       domain,
       label: block.measure_label,
       legend: true,
-      tickFormat: (value) => fmt(value, block.measure_format),
+      // Le soglie dei quantili sono numeri grandi: compatte, o si sovrappongono.
+      tickFormat: (value) =>
+        Math.abs(value) >= 1000 ? `${Math.round(value / 1000)}k` : String(Math.round(value)),
     },
     marks: [
       plot.geo(geo.regioniGeo, {

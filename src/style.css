@@ -1,0 +1,70 @@
+/* DataCivicLab Explorer — identità visiva
+ *
+ * Valori da lab-ops/standards/brand.md §3 (Colori):
+ *   chiaro   inchiostro #0F172A · accento #2563EB · carta #FFFFFF
+ *   scuro    fondo #0E1117 · accento #60A5FA
+ *
+ * `style` SOSTITUISCE il tema (`theme` viene ignorato): qui importiamo il
+ * default del framework e i due temi, poi sovrascriviamo le variabili.
+ * Senza gli import, la pagina perderebbe l'intero stylesheet di Framework.
+ */
+
+@import url("observablehq:default.css");
+@import url("observablehq:theme-air.css") (prefers-color-scheme: light);
+@import url("observablehq:theme-ocean-floor.css") (prefers-color-scheme: dark);
+
+/* Chiaro: inchiostro su carta, accento blu */
+@media (prefers-color-scheme: light) {
+  :root {
+    --theme-background-a: #ffffff;
+    --theme-foreground: #0f172a;
+    --theme-foreground-focus: #2563eb;
+    --theme-blue: #2563eb;
+  }
+}
+
+/* Scuro: fondo brand, inchiostro chiaro, accento più luminoso */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --theme-background-b: #0e1117;
+    --theme-foreground: #dcdcee;
+    --theme-foreground-focus: #60a5fa;
+    --theme-blue: #60a5fa;
+  }
+}
+
+/* Header di brand: simbolo (currentColor) + wordmark, separato da una linea */
+.dcl-header {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.7rem 0 0.7rem 0;
+  border-bottom: 1px solid var(--theme-foreground-faintest);
+  margin-bottom: 0;
+}
+.dcl-header .dcl-mark {
+  display: inline-flex;
+  color: var(--theme-foreground);
+}
+.dcl-header .dcl-wordmark {
+  font-family: var(--sans-serif);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--theme-foreground);
+}
+.dcl-header .dcl-product {
+  font-weight: 400;
+  color: var(--theme-foreground-muted);
+  margin-left: 0.25rem;
+}
+
+/* Simbolo su fondo scuro: il quadratino d'accento è `#0D6373` fisso nel file
+ * (e su `#0E1117` sta a 2,74:1, sotto il minimo di 3:1 per gli elementi
+ * grafici). La variante ufficiale `symbol-on-dark.svg` usa `#2DD4BF`: qui si
+ * applica via CSS, così l'header resta una stringa sola per entrambi i temi. */
+@media (prefers-color-scheme: dark) {
+  .dcl-header .dcl-mark rect[fill="#0D6373"] {
+    fill: #2dd4bf;
+  }
+}
