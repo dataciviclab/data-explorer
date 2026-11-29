@@ -32,6 +32,11 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      # Identità nei usage log GCS: i loader e le schede leggono i parquet via
+      # DuckDB (`safe_connect`), quindi il token finisce nell'header. Senza,
+      # il build risulta `dcl-unknown/0` e non si distingue dalle altre build.
+      DCL_CLIENT_NAME: dcl-data-explorer-build/${{ github.run_id }}
     steps:
       - uses: actions/checkout@v7
         with:
