@@ -221,6 +221,13 @@ if (isMainModule()) {
 
     const pages = buildSidebar(themes, catalog);
 
+    // Simbolo di brand: copia dichiarata da lab-ops (sorgente + sha nell'header
+    // del file). Inline nel config perche' l'header del sito e' una stringa HTML.
+    const symbol = readFileSync(resolve(ROOT, "catalog/brand/symbol.svg"), "utf-8")
+      .replace(/<!--[\s\S]*?-->/g, "")
+      .replace(/width="24" height="24"/, 'width="22" height="22"');
+    const headerHtml = `<div class="dcl-header"><span class="dcl-mark">${symbol}</span><span class="dcl-wordmark">DataCivicLab <span class="dcl-product">Explorer</span></span></div>`;
+
     const config = `export default {
   root: "src",
   output: "dist/observable",
@@ -228,7 +235,10 @@ if (isMainModule()) {
   // Ricerca: OF non la attiva da solo (default null). Con true costruisce
   // l'indice delle pagine e mette il campo nella sidebar.
   search: true,
-  theme: ["air", "ocean-floor"],
+  // style sostituisce theme: il file importa il default del framework e i due
+  // temi, poi applica i colori di brand (lab-ops/standards/brand.md, sezione 3).
+  style: "style.css",
+  header: ${JSON.stringify(headerHtml)},
   interpreters: {
     ".py": ${JSON.stringify((process.env.PYTHON3 || "python3").split(/\s+/))}
   },
