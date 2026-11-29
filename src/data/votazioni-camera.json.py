@@ -16,27 +16,22 @@ parquet_refs = " UNION ALL ".join(
 with safe_connect() as con:
     rows = con.sql(f"""
         SELECT
-            votazione,
             CAST(data AS VARCHAR) AS data,
-            legislatura,
             titolo,
             approvato,
             richiesta_fiducia,
-            votazione_finale,
             favorevoli,
             contrari,
             astenuti,
             votanti,
-            presenti,
-            maggioranza
+            presenti
         FROM ({parquet_refs})
         WHERE approvato IS NOT NULL
         ORDER BY data DESC
     """).fetchall()
 
-columns = ["votazione", "data", "legislatura", "titolo", "approvato",
-           "richiesta_fiducia", "votazione_finale", "favorevoli", "contrari",
-           "astenuti", "votanti", "presenti", "maggioranza"]
+columns = ["data", "titolo", "approvato", "richiesta_fiducia", "favorevoli",
+           "contrari", "astenuti", "votanti", "presenti"]
 
 data = [dict(zip(columns, [int(v) if isinstance(v, float) and v == v and v == int(v) else v for v in row])) for row in rows]
 json.dump(data, sys.stdout, ensure_ascii=False)
