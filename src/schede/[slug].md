@@ -54,17 +54,44 @@ const plot = await import("npm:@observablehq/plot");
 ```
 
 ```js
-// Il TopoJSON si carica solo se la scheda ha una mappa.
-const hasMap = (card.blocks || []).some((block) => block.type === "map");
+// La geometria si carica solo se la scheda ha una mappa, e solo quella che serve.
+const mappe = (card.blocks || []).filter((block) => block.type === "map");
 let geo = null;
-if (hasMap) {
+if (mappe.some((block) => (block.level || "regioni") === "regioni")) {
   const topo = await FileAttachment("../data/regioni.topojson").json();
   geo = await loadItalianRegions(topo);
+}
+if (mappe.some((block) => block.level === "nuts3")) {
+  const nuts3 = await FileAttachment("../data/nuts3-2021-60M.geojson").json();
+  geo = { ...(geo || {}), nuts3 };
 }
 ```
 
 ```js
-display(html`${renderBlocks(card.blocks, { html, plot, width, fmt, geo })}`);
+// Anni disponibili nella scheda: dalle serie e dalle classifiche già calcolate.
+const anni = [
+  ...new Set(
+    (card.blocks || []).flatMap((b) => {
+      if (b.type === "series") return (b.data || []).map((p) => p.x);
+      if (b.type === "ranking") return (b.data || []).map((r) => r.year);
+      return [];
+    })
+  ),
+].filter((a) => Number.isInteger(a)).sort((a, b) => b - a);
+// Default sull'anno delle classifiche: una serie può arrivare più avanti
+// (2025) di una classifica (2024), e partire dall'anno sbagliato mostra
+// «nessun dato» invece della scheda.
+const anniClassifica = (card.blocks || [])
+  .filter((b) => b.type === "ranking" && b.year)
+  .map((b) => b.year);
+const annoDefault = anniClassifica.length ? Math.max(...anniClassifica) : anni[0];
+const anno = anni.length > 1
+  ? view(Inputs.select(anni, {label: "Anno", value: annoDefault, format: (a) => String(a)}))
+  : null;
+```
+
+```js
+display(html`${renderBlocks(card.blocks, { html, plot, width, fmt, geo, d3, anno })}`);
 ```
 
 ---

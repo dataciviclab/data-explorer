@@ -98,7 +98,21 @@ MEASURE_KEYS = {"mart", "x", "y", "label", "format", "delta", "where"}
 
 BLOCK_KEYS: dict[str, set[str]] = {
     "kpi": {"type", "title", "measures"},
-    "series": {"type", "title", "note", "mart", "x", "x_label", "y", "y_label", "y_format", "where"},
+    "series": {
+        "type",
+        "title",
+        "note",
+        "mart",
+        "x",
+        "x_label",
+        "y",
+        "y_label",
+        "y_format",
+        "where",
+        # seconda linea già presente nel mart (media UE, media paese)
+        "secondary",
+        "secondary_label",
+    },
     "composition": {
         "type",
         "title",
@@ -120,6 +134,8 @@ BLOCK_KEYS: dict[str, set[str]] = {
         "note",
         "mart",
         "x",
+        # "regioni" (default, regioni italiane) | "nuts3" (Europa, join sul codice)
+        "level",
         "dimension",
         "dimension_label",
         "measure",
@@ -140,6 +156,8 @@ BLOCK_KEYS: dict[str, set[str]] = {
         "measure_format",
         "top",
         "where",
+        # "table" (default) o "bars"
+        "view",
     },
 }
 BLOCK_REQUIRED: dict[str, set[str]] = {
@@ -338,31 +356,38 @@ def _kpi_block(block: dict, fetch: Fetch) -> dict:
         if not points:
             continue
         last = points[-1]
-        items.append(
-            {
-                "label": measure.get("label") or measure["y"],
-                "value": last["y"],
-                "format": measure.get("format") or DEFAULT_FORMAT,
-            }
-        )
-        if measure.get("delta") and points[0]["y"]:
-            delta = (last["y"] - points[0]["y"]) / points[0]["y"] * 100
-            items.append(
-                {
-                    "label": f"Δ {points[0]['x']}→{last['x']}",
-                    "value": round(delta, 1),
-                    "format": "deltaPct",
-                }
-            )
+        voce = {
+            "label": measure.get("label") or measure["y"],
+            "value": last["y"],
+            "format": measure.get("format") or DEFAULT_FORMAT,
+            # La serie resta nel blocco: il selettore anno ricalcola valore e
+            # delta senza tornare sul mart.
+            "series": points,
+        }
+        if measure.get("delta"):
+            voce["delta"] = True
+        items.append(voce)
     return {"type": "kpi", "title": block.get("title", ""), "items": items}
 
 
 def _series_block(block: dict, fetch: Fetch) -> dict:
     where = _where(block)
-    rows = _apply_where(
-        fetch(block["mart"], _columns(where, x=block["x"], y=block["y"])), where
-    )
-    points = _points(rows, last_complete_year())
+    aliases = {"x": block["x"], "y": block["y"]}
+    # Seconda linea (es. media UE): stessa scansione, colonna in più.
+    if block.get("secondary"):
+        aliases["s"] = block["secondary"]
+    rows = _apply_where(fetch(block["mart"], _columns(where, **aliases)), where)
+    if block.get("secondary"):
+        per_x: dict = {}
+        for row in rows:
+            x = row.get("x")
+            if not isinstance(x, (int, float)) or x > last_complete_year():
+                continue
+            if row.get("y") is not None:
+                per_x[int(x)] = {"x": int(x), "y": row["y"], "s": row.get("s")}
+        points = [per_x[x] for x in sorted(per_x)]
+    else:
+        points = _points(rows, last_complete_year())
     return {
         "type": "series",
         "title": block.get("title", ""),
@@ -370,6 +395,7 @@ def _series_block(block: dict, fetch: Fetch) -> dict:
         "x_label": block.get("x_label") or DEFAULT_X_LABEL,
         "y_label": block.get("y_label") or block["y"],
         "y_format": block.get("y_format") or DEFAULT_FORMAT,
+        "secondary_label": block.get("secondary_label", ""),
         "data": points,
     }
 
@@ -439,6 +465,7 @@ def _map_block(block: dict, fetch: Fetch) -> dict:
         "title": block.get("title", ""),
         "note": block.get("note", ""),
         "year": year,
+        "level": block.get("level") or "regioni",
         "dimension_label": block.get("dimension_label") or block["dimension"],
         "measure_label": block.get("measure_label") or block["measure"],
         "measure_format": block.get("measure_format") or DEFAULT_FORMAT,
@@ -458,14 +485,29 @@ def _ranking_block(block: dict, fetch: Fetch) -> dict:
         years = [int(y) for y in years if y <= last_complete_year()]
         if years:
             year = max(years)
-            rows = [row for row in rows if row.get("x") == year]
-    data = [
-        {"label": row["label"], "value": row["value"]}
-        for row in rows
-        if row.get("label") is not None and row.get("value") is not None
-    ]
-    data.sort(key=lambda row: row["value"], reverse=True)
+    data = []
+    for row in rows:
+        if row.get("label") is None or row.get("value") is None:
+            continue
+        voce = {"label": row["label"], "value": row["value"]}
+        if block.get("x") and isinstance(row.get("x"), (int, float)):
+            voce["year"] = int(row["x"])
+        data.append(voce)
     top = int(block.get("top") or DEFAULT_TOP)
+    if block.get("x"):
+        # Top N **per anno**: il selettore anno deve poter cambiare senza
+        # tornare sul mart.
+        per_anno: dict = {}
+        for row in data:
+            per_anno.setdefault(row["year"], []).append(row)
+        data = [
+            r
+            for gruppo in per_anno.values()
+            for r in sorted(gruppo, key=lambda r: r["value"], reverse=True)[:top]
+        ]
+    else:
+        data.sort(key=lambda row: row["value"], reverse=True)
+        data = data[:top]
     return {
         "type": "ranking",
         "title": block.get("title", ""),
@@ -474,7 +516,8 @@ def _ranking_block(block: dict, fetch: Fetch) -> dict:
         "dimension_label": block.get("dimension_label") or block["dimension"],
         "measure_label": block.get("measure_label") or block["measure"],
         "measure_format": block.get("measure_format") or DEFAULT_FORMAT,
-        "data": data[:top],
+        "view": block.get("view") or "table",
+        "data": data,
     }
 
 

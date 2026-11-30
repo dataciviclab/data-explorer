@@ -220,8 +220,14 @@ class TestBuildCard:
         card = bc.build_card(entry, spec, _fetch(rows))
         assert [block["type"] for block in card["blocks"]] == ["kpi", "series"]
         kpi = card["blocks"][0]
-        assert kpi["items"][0] == {"label": "Lotti", "value": 20, "format": "num"}
-        assert kpi["items"][1]["value"] == 100.0
+        # Contratto: la KPI porta la serie e un flag `delta`; la card della
+        # variazione la calcola il render sull'anno scelto, non il build.
+        voce = kpi["items"][0]
+        assert (voce["label"], voce["value"], voce["format"]) == ("Lotti", 20, "num")
+        assert voce["delta"] is True
+        assert [punto["x"] for punto in voce["series"]] == [2024, 2025]
+        # `view` legacy ha due misure (y e y2): due card, non tre
+        assert [i["label"] for i in kpi["items"]] == ["Lotti", "importo_totale"]
         assert [p["x"] for p in card["blocks"][1]["data"]] == [2024, 2025]
 
     def test_blocchi_espliciti(self, entry, monkeypatch):
@@ -260,7 +266,13 @@ class TestBuildCard:
         card = bc.build_card(entry, spec, _fetch(rows))
         ranking = card["blocks"][1]
         assert ranking["year"] == 2025
-        assert [row["label"] for row in ranking["data"]] == ["b", "c"]
+        # Il ranking conserva il top N **per anno** (serve al selettore anno):
+        # 2024 ha una sola riga, 2025 le due migliori.
+        assert [(row["year"], row["label"]) for row in ranking["data"]] == [
+            (2024, "vecchia"),
+            (2025, "b"),
+            (2025, "c"),
+        ]
         assert card["marts"] == [
             "anac_bandi_gara__mart_annuale",
             "anac_bandi_gara__mart_top_stazioni",

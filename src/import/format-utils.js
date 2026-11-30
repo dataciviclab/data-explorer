@@ -11,7 +11,10 @@
 /** Formatta un numero intero con separatore migliaia italiano. */
 export function num(x) {
   if (x == null || (typeof x === "number" && !isFinite(x))) return "\u2014";
-  return Math.round(x).toLocaleString("it-IT");
+  // Math.round(-0.03) è -0, e -0 si formatta "-0": un tasso di -0,03 per 1.000
+  // diventava "-0" in pagina.
+  const arrotondato = Math.round(x);
+  return (Object.is(arrotondato, -0) ? 0 : arrotondato).toLocaleString("it-IT");
 }
 
 /** Formatta un numero con decimali fissi. */

@@ -30,15 +30,106 @@ function emptyBlock(html, label) {
   return html`<p><em>${label}: nessun dato disponibile.</em></p>`;
 }
 
-function renderKpi(block, { html, fmt }) {
+/**
+ * KPI di un anno: se la scheda ha il selettore (`anno`), il valore viene dalla
+ * serie del blocco e il delta si ricalcola sul punto iniziale.
+ */
+
+/**
+ * `bars` — barre orizzontali ordinate, con etichetta del valore.
+ *
+ * Portato dal pilota `spike/blocks-pilot`, con i colori della palette: prima
+ * usava `PALETTE.bar`, che dopo il merge del brand non esiste più.
+ *
+ * `fill`: "value" = il colore codifica la misura (scala sequenziale),
+ * "category" = una tinta per categoria, assente = tinta unica.
+ */
+function renderBars(block, { html, plot, width, fmt }) {
+  const head = html`${sectionTitle(html, block.title)}${note(html, block.note)}`;
+  if (!block.data || !block.data.length) {
+    return html`${head}${emptyBlock(html, block.title || "Barre")}`;
+  }
+  const xf = block.x ?? "value";
+  const yf = block.y ?? "label";
+  const valori = block.data.map((d) => d[xf]).filter((v) => typeof v === "number");
+  const massimo = valori.length ? Math.max(...valori) : 0;
+  const minimo = valori.length ? Math.min(...valori) : 0;
+  // Margine sinistro dall'etichetta più lunga: con nomi NUTS2 lunghi («Arr. de
+  // Bruxelles-Capitale/Arr. Brussel-Hoofdstad») 150px tagliavano il testo.
+  const piuLunga = Math.max(...block.data.map((d) => String(d[yf] ?? "").length));
+  const margine = block.margin_left ?? Math.min(280, Math.max(150, 12 + piuLunga * 5.2));
+  // Spazio a destra per l'etichetta del valore: senza, la barra più lunga la
+  // taglia sul bordo («20» invece di «20.147»).
+  const dominio = block.domain ?? (massimo === minimo
+    ? [minimo, massimo * 1.15 || 1]
+    : [Math.min(0, minimo), massimo * 1.15]);
+  const chart = plot.plot({
+    width: block.width ?? width,
+    height: block.height ?? 360,
+    marginLeft: margine,
+    x: {
+      grid: true,
+      label: block.x_label,
+      domain: dominio,
+      tickFormat: (value) => fmt(value, block.value_format),
+    },
+    y: { label: null, tickSize: 0 },
+    color:
+      block.fill === "value" ? { range: sequential[scheme()], legend: false } : undefined,
+    marks: [
+      block.rule != null
+        ? plot.ruleX([block.rule], { stroke: "#d95f0e", strokeDasharray: "4 4" })
+        : null,
+      plot.barX(block.data, {
+        x: xf,
+        y: yf,
+        fill: block.fill === "category" ? yf : block.fill === "value" ? xf : series(0),
+        sort: { y: "-x" },
+        tip: true,
+      }),
+      block.show_value === false
+        ? null
+        : plot.text(block.data, {
+            x: xf,
+            y: yf,
+            text: (d) => " " + fmt(d[xf], block.label_format ?? block.value_format),
+            dx: 6,
+            textAnchor: "start",
+            fontSize: 11,
+          }),
+    ].filter(Boolean),
+  });
+  return html`${head}${chart}`;
+}
+
+function renderKpi(block, { html, fmt, anno }) {
   if (!block.items.length) return emptyBlock(html, "KPI");
+  const card = (label, value, format) => html`<div class="card">
+    <h3>${label}</h3>
+    <span class="big">${fmt(value, format)}</span>
+  </div>`;
   return html`<div class="grid grid-cols-3">
-    ${block.items.map(
-      (item) => html`<div class="card">
-        <h3>${item.label}</h3>
-        <span class="big">${fmt(item.value, item.format)}</span>
-      </div>`
-    )}
+    ${block.items.flatMap((item) => {
+      const serie = Array.isArray(item.series) ? item.series : [];
+      const anni = serie.map((p) => p.x);
+      const sel = anno != null && anni.includes(anno) ? anno : anni[anni.length - 1];
+      const punto = serie.find((p) => p.x === sel);
+      const valore = punto ? punto.y : item.value;
+      const celle = [card(item.label, valore, item.format)];
+      // Una variazione percentuale da una base nulla o negativa non significa
+      // niente: il build aveva il guard, il render no (bug visto sulla scheda
+      // demo-balance: base ~0 → «Δ −100,0%»).
+      const base = serie.length ? serie[0].y : null;
+      // La variazione percentuale ha senso per un livello positivo (euro,
+      // persone), non per un tasso che attraversa lo zero: su demo-balance
+      // «Δ −171%» descriveva un cambio di segno, non una crescita.
+      const livelloPositivo = serie.every((p) => typeof p.y === "number" && p.y > 0);
+      if (item.delta && serie.length > 1 && typeof base === "number" && base > 0 && livelloPositivo) {
+        const delta = ((valore - base) / base) * 100;
+        celle.push(card(`Δ ${serie[0].x}→${sel}`, Math.round(delta * 10) / 10, "deltaPct"));
+      }
+      return celle;
+    })}
   </div>`;
 }
 
@@ -68,10 +159,29 @@ function renderSeries(block, { html, plot, width, fmt }) {
         tip: true,
       }),
       plot.dot(block.data, { x: "x", y: "y", fill: series(0), tip: true }),
+      // Seconda linea dal mart (media UE, media paese): stesso asse, colore
+      // neutro tratteggiato, così non compete con la serie principale.
+      block.secondary_label && block.data.some((d) => d.s != null)
+        ? plot.lineY(block.data, {
+            x: "x",
+            y: "s",
+            stroke: "#9aa5b1",
+            strokeDasharray: "4 3",
+            tip: true,
+          })
+        : null,
       plot.ruleY([0]),
-    ],
+    ].filter(Boolean),
   });
-  return html`${head}<p style="opacity:0.7; font-size:0.9rem">${block.y_label}, ${first}–${last}</p>${chart}`;
+  const legenda =
+    block.secondary_label && block.data.some((d) => d.s != null)
+      ? html`<p style="opacity:0.8; font-size:0.85rem; margin:0.2rem 0 0">
+          <span style="color:${series(0)}">━</span> ${block.y_label}
+          &nbsp;·&nbsp;
+          <span style="color:#9aa5b1">┄</span> ${block.secondary_label}, ${first}–${last}
+        </p>`
+      : html`<p style="opacity:0.7; font-size:0.9rem">${block.y_label}, ${first}–${last}</p>`;
+  return html`${head}${legenda}${chart}`;
 }
 
 function renderComposition(block, { html, plot, width, fmt }) {
@@ -137,7 +247,66 @@ export function aggregateMapRows(rows) {
   return [...totals.values()];
 }
 
-function renderMap(block, { html, plot, width, fmt, geo }) {
+/**
+ * Mappa NUTS3: la geometria è in EPSG:4326, il join è sul **codice** (`geo`),
+ * non sul nome, e l'inquadratura è continentale (Azzorre, Canarie, Madera e
+ * Svalbard allargano il riquadro fino a rendere l'Europa illeggibile).
+ */
+function renderNuts3Map(block, { html, plot, width, fmt, geo, d3 }) {
+  const head = html`${sectionTitle(html, block.title)}${note(html, block.note)}`;
+  if (!geo?.nuts3 || !block.data?.length) {
+    return html`${head}${emptyBlock(html, block.title || "Mappa")}`;
+  }
+  const byCode = new Map(block.data.map((row) => [String(row.region), row.value]));
+  const dentro = (f) => {
+    let x0 = 180, x1 = -180, y0 = 90, y1 = -90;
+    const cammina = (c) =>
+      Array.isArray(c[0])
+        ? c.forEach(cammina)
+        : ((x0 = Math.min(x0, c[0])), (x1 = Math.max(x1, c[0])), (y0 = Math.min(y0, c[1])), (y1 = Math.max(y1, c[1])));
+    cammina(f.geometry.coordinates);
+    return x0 >= -25 && x1 <= 40 && y0 >= 34 && y1 <= 72;
+  };
+  const features = geo.nuts3.features.filter(dentro);
+  const domain = { type: "FeatureCollection", features };
+  const valori = features
+    .map((f) => byCode.get(f.properties.id))
+    .filter((v) => typeof v === "number");
+  const proiezione = d3
+    ? d3.geoAzimuthalEqualArea().rotate([-10, -52]).fitExtent([[10, 10], [width - 10, 520]], domain)
+    : { type: "mercator", domain };
+  const chart = plot.plot({
+    width,
+    height: 540,
+    projection: proiezione,
+    color: {
+      type: "quantile",
+      n: 6,
+      range: sequential[scheme()],
+      legend: true,
+      label: block.measure_label,
+      tickFormat: (v) => (Math.abs(v) >= 1000 ? `${Math.round(v / 1000)}k` : String(Math.round(v))),
+    },
+    marks: [
+      plot.geo(features, {
+        fill: (f) => byCode.get(f.properties.id) ?? null,
+        stroke: "#ffffff",
+        strokeWidth: 0.25,
+        tip: true,
+        title: (f) =>
+          `${f.properties.na} (${f.properties.id}): ${
+            byCode.has(f.properties.id) ? fmt(byCode.get(f.properties.id), block.measure_format) : "nessun dato"
+          }`,
+      }),
+    ],
+  });
+  return html`${head}<p style="opacity:0.7; font-size:0.9rem">${valori.length} regioni con dato su ${features.length} · ${block.dimension_label || "NUTS3"}</p>${chart}`;
+}
+
+function renderMap(block, { html, plot, width, fmt, geo, d3 }) {
+  if ((block.level || "regioni") === "nuts3") {
+    return renderNuts3Map(block, { html, plot, width, fmt, geo, d3 });
+  }
   const head = html`${sectionTitle(html, block.title)}${note(html, block.note)}`;
   if (!geo || !block.data.length) {
     return html`${head}${emptyBlock(html, block.title || "Mappa")}`;
@@ -178,16 +347,24 @@ function renderMap(block, { html, plot, width, fmt, geo }) {
   return html`${head}<p style="opacity:0.7; font-size:0.9rem">${block.dimension_label} · ultimo anno disponibile</p>${chart}`;
 }
 
-function renderRanking(block, { html, fmt }) {
+function renderRanking(block, { html, plot, width, fmt, anno }) {
   const head = html`${sectionTitle(html, block.title)}${note(html, block.note)}`;
-  if (!block.data.length) {
+  // Con il selettore anno la classifica si filtra sul blocco; il `top` è già
+  // calcolato per anno lato build.
+  const conAnno = Array.isArray(block.data) && block.data.some((r) => r.year != null);
+  const righe = anno != null && conAnno ? block.data.filter((r) => r.year === anno) : block.data;
+  if (!righe.length) {
     return html`${head}${emptyBlock(html, block.title || "Classifica")}`;
   }
-  const subtitle = block.year ? `Anno ${block.year} · ` : "";
+  const annoMostrato = anno != null && conAnno ? anno : block.year;
+  if (block.view === "bars") {
+    return renderBars({ ...block, data: righe, x: "value", y: "label" }, { html, plot, width, fmt });
+  }
+  const subtitle = annoMostrato ? `Anno ${annoMostrato} · ` : "";
   return html`${head}<p style="opacity:0.7; font-size:0.9rem">${subtitle}${block.measure_label}</p>
     <table>
       <thead><tr><th>#</th><th>${block.dimension_label}</th><th>${block.measure_label}</th></tr></thead>
-      <tbody>${block.data.map(
+      <tbody>${righe.map(
         (row, index) => html`<tr>
           <td>${index + 1}</td>
           <td>${row.label}</td>
