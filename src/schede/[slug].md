@@ -91,6 +91,10 @@ const anno = anni.length > 1
 ```
 
 ```js
+// `d3` e `html`/`plot`/`width` sono builtin della standard library di
+// Framework: si risolvono per nome, senza import. Serve alla proiezione
+// equal-area della mappa NUTS3 — se lo si toglie, la mappa non rompe:
+// cade sul mercator del fallback, in silenzio.
 display(html`${renderBlocks(card.blocks, { html, plot, width, fmt, geo, d3, anno })}`);
 ```
 

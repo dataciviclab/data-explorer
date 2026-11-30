@@ -110,3 +110,29 @@ Dalla Fase 1 (2026-06), le pagine dataset possono importare moduli condivisi da 
 `tableFormat()` supporta `decimals: N` per campi con virgola (es. indici, Gini, densità).
 
 Vedi `src/dataset/entrate-stato.md` come esempio di pagina che li usa.
+
+## Asset geografici
+
+File statici in questa directory: non sono loader, il build li copia così come
+sono e la pagina li legge con `FileAttachment`.
+
+### `nuts3-2021-60M.geojson`
+
+Confini delle regioni europee, usati dalle mappe con `level: nuts3`.
+
+- **Fonte**: Eurostat — GISCO, dataset NUTS, edizione **2021**, scala **1:60M**,
+  CRS **EPSG:4326** (<https://gisco-services.ec.europa.eu/distribution/v2/nuts/>).
+- **Licenza**: CC BY 4.0, riuso consentito con citazione della fonte
+  ([copyright Eurostat](https://ec.europa.eu/eurostat/help/copyright-notice)).
+- **Derivato, non copia**: solo NUTS3 — 1.502 delle 1.514 unità GISCO. Escluse
+  le 12 che la mappa continentale non inquadra (Canarie, Guyana, Guadalupa,
+  Martinica, Riunione, Mayotte). Coordinate arrotondate a 3 decimali (~110 m),
+  proprietà ridotte a `{id, na}`.
+- **Verifica**: codici e nomi confrontati con `NUTS_RG_60M_2021_4326.geojson`
+  di GISCO — 1.502 su 1.502 comuni, nessun codice nostro fuori da GISCO.
+
+### `regioni.topojson`
+
+Confini delle regioni italiane (`level: regioni`). **Provenienza non
+documentata**: il file precede questa nota e nessun documento del repo ne
+dichiara fonte e licenza. Da ricostruire con lo stesso criterio del file NUTS3.
