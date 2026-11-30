@@ -7,7 +7,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { aggregateMapRows, marginiBarre, troncaEtichetta } from "../src/import/blocks.js";
+import { aggregateMapRows, annoKpi, marginiBarre, troncaEtichetta } from "../src/import/blocks.js";
 
 describe("aggregateMapRows()", () => {
   it("fonde le due P.A. Trentino in una regione", () => {
@@ -123,5 +123,27 @@ describe("troncaEtichetta()", () => {
     const troncata = troncaEtichetta("Arr. de Bruxelles-Capitale", 12);
     assert.equal(troncata.length, 12);
     assert.ok(troncata.endsWith("…"));
+  });
+});
+
+describe("annoKpi()", () => {
+  const serie = [{ x: 2022, y: 1 }, { x: 2023, y: 2 }];
+
+  it("usa l'anno scelto se la serie lo contiene", () => {
+    assert.deepEqual(annoKpi(serie, 2022), { anno: 2022, disallineato: false });
+  });
+
+  it("segnala l'anno diverso quando la serie è più corta", () => {
+    // Serie ferma al 2023, classifica al 2025: senza segnale la card mostra
+    // 2023 come se fosse l'anno selezionato.
+    assert.deepEqual(annoKpi(serie, 2025), { anno: 2023, disallineato: true });
+  });
+
+  it("senza selettore usa l'ultimo anno disponibile", () => {
+    assert.deepEqual(annoKpi(serie, null), { anno: 2023, disallineato: false });
+  });
+
+  it("serie vuota: niente anno inventato", () => {
+    assert.deepEqual(annoKpi([], 2024), { anno: 2024, disallineato: false });
   });
 });

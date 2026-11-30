@@ -279,6 +279,58 @@ class TestBuildCard:
         ]
 
 
+class TestRankingAnno:
+    """Bug trovati in review su #320, riprodotti prima di correggerli."""
+
+    def _spec(self):
+        return {
+            "dataset": "anac_bandi_gara",
+            "blocks": [
+                {
+                    "type": "ranking",
+                    "mart": "anac_bandi_gara__mart_top_stazioni",
+                    "x": "anno",
+                    "dimension": "denominazione",
+                    "measure": "importo",
+                    "top": 10,
+                }
+            ],
+        }
+
+    def test_anno_incompleto_escluso_come_in_serie_e_kpi(self, entry, monkeypatch):
+        # 2026 è l'anno in corso: partizione parziale. Serie e KPI lo escludono
+        # con `_points`, la classifica no — e finiva in `data` e nel selettore.
+        monkeypatch.setattr(bc, "latest_run", lambda slug: {})
+        monkeypatch.setattr(bc, "last_complete_year", lambda: 2025)
+        rows = {
+            "anac_bandi_gara__mart_top_stazioni": [
+                {"x": 2025, "label": "completo", "value": 9},
+                {"x": 2026, "label": "parziale", "value": 99},
+            ]
+        }
+        card = bc.build_card(entry, self._spec(), _fetch(rows))
+        ranking = card["blocks"][0]
+        assert ranking["year"] == 2025
+        assert [row["label"] for row in ranking["data"]] == ["completo"]
+
+    def test_riga_senza_anno_scartata_non_esplode(self, entry, monkeypatch, capsys):
+        # `per_anno.setdefault(row["year"], …)` faceva KeyError e portava giù
+        # l'intera scheda: una riga senza anno non deve rompere il build.
+        monkeypatch.setattr(bc, "latest_run", lambda slug: {})
+        monkeypatch.setattr(bc, "last_complete_year", lambda: 2025)
+        rows = {
+            "anac_bandi_gara__mart_top_stazioni": [
+                {"x": 2025, "label": "ok", "value": 9},
+                {"x": None, "label": "senza anno", "value": 5},
+            ]
+        }
+        card = bc.build_card(entry, self._spec(), _fetch(rows))
+        ranking = card["blocks"][0]
+        assert [(row["year"], row["label"]) for row in ranking["data"]] == [(2025, "ok")]
+        # Scartata sì, ma non in silenzio.
+        assert "1 righe senza anno" in capsys.readouterr().err
+
+
 class TestIncremental:
     """Il contratto delle schede incrementali: niente query se nulla è cambiato."""
 

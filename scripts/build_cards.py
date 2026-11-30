@@ -479,20 +479,40 @@ def _ranking_block(block: dict, fetch: Fetch) -> dict:
     if block.get("x"):
         columns["x"] = block["x"]
     rows = _apply_where(fetch(block["mart"], columns), where)
+    # Stesso perimetro di serie e KPI: l'anno in corso è una partizione
+    # parziale, non entra né in `data` né nel selettore anno (che si costruisce
+    # dai ranking). Prima restava solo qui, e la classifica mostrava un anno
+    # incompleto mentre la serie lo escludeva.
+    completo = last_complete_year()
     year = None
     if block.get("x"):
         years = [row["x"] for row in rows if isinstance(row.get("x"), (int, float))]
-        years = [int(y) for y in years if y <= last_complete_year()]
+        years = [int(y) for y in years if y <= completo]
         if years:
             year = max(years)
     data = []
+    senza_anno = 0
     for row in rows:
         if row.get("label") is None or row.get("value") is None:
             continue
         voce = {"label": row["label"], "value": row["value"]}
-        if block.get("x") and isinstance(row.get("x"), (int, float)):
-            voce["year"] = int(row["x"])
+        if block.get("x"):
+            x = row.get("x")
+            if not isinstance(x, (int, float)):
+                # Un ranking per anno senza anno non ha posto in `data`: qui
+                # `per_anno.setdefault(row["year"], …)` faceva esplodere il
+                # build con KeyError, e con lui l'intera scheda.
+                senza_anno += 1
+                continue
+            if int(x) > completo:
+                continue
+            voce["year"] = int(x)
         data.append(voce)
+    if senza_anno:
+        print(
+            f"  ! {block['mart']}: {senza_anno} righe senza anno escluse dalla classifica",
+            file=sys.stderr,
+        )
     top = int(block.get("top") or DEFAULT_TOP)
     if block.get("x"):
         # Top N **per anno**: il selettore anno deve poter cambiare senza

@@ -31,21 +31,6 @@ function emptyBlock(html, label) {
 }
 
 /**
- * KPI di un anno: se la scheda ha il selettore (`anno`), il valore viene dalla
- * serie del blocco e il delta si ricalcola sul punto iniziale.
- */
-
-/**
- * `bars` — barre orizzontali ordinate, con etichetta del valore.
- *
- * Portato dal pilota `spike/blocks-pilot`, con i colori della palette: prima
- * usava `PALETTE.bar`, che dopo il merge del brand non esiste più.
- *
- * `fill`: "value" = il colore codifica la misura (scala sequenziale),
- * "category" = una tinta per categoria, assente = tinta unica.
- */
-
-/**
  * Margini orizzontali delle barre.
  *
  * Due difetti visti a 375px, invisibili al build: il nome più lungo si
@@ -74,6 +59,15 @@ export function troncaEtichetta(testo, caratteriMax) {
   return value.length <= caratteriMax ? value : value.slice(0, Math.max(1, caratteriMax - 1)) + "…";
 }
 
+/**
+ * `bars` — barre orizzontali ordinate, con etichetta del valore.
+ *
+ * Portato dal pilota `spike/blocks-pilot`, con i colori della palette: prima
+ * usava `PALETTE.bar`, che dopo il merge del brand non esiste più.
+ *
+ * `fill`: "value" = il colore codifica la misura (scala sequenziale),
+ * "category" = una tinta per categoria, assente = tinta unica.
+ */
 function renderBars(block, { html, plot, width, fmt }) {
   const head = html`${sectionTitle(html, block.title)}${note(html, block.note)}`;
   if (!block.data || !block.data.length) {
@@ -147,6 +141,21 @@ function renderBars(block, { html, plot, width, fmt }) {
   return html`${head}${chart}`;
 }
 
+/**
+ * Anno mostrato da una KPI: quello scelto se la serie lo contiene, altrimenti
+ * l'ultimo disponibile — segnalando che è un altro anno.
+ */
+export function annoKpi(serie, anno) {
+  const anni = (serie || []).map((p) => p.x);
+  if (!anni.length) return { anno: anno ?? null, disallineato: false };
+  if (anno != null && anni.includes(anno)) return { anno, disallineato: false };
+  return { anno: anni[anni.length - 1], disallineato: anno != null };
+}
+
+/**
+ * KPI di un anno: se la scheda ha il selettore (`anno`), il valore viene dalla
+ * serie del blocco e il delta si ricalcola sul punto iniziale.
+ */
 function renderKpi(block, { html, fmt, anno }) {
   if (!block.items.length) return emptyBlock(html, "KPI");
   const card = (label, value, format) => html`<div class="card">
@@ -156,11 +165,14 @@ function renderKpi(block, { html, fmt, anno }) {
   return html`<div class="grid grid-cols-3">
     ${block.items.flatMap((item) => {
       const serie = Array.isArray(item.series) ? item.series : [];
-      const anni = serie.map((p) => p.x);
-      const sel = anno != null && anni.includes(anno) ? anno : anni[anni.length - 1];
+      const { anno: sel, disallineato } = annoKpi(serie, anno);
       const punto = serie.find((p) => p.x === sel);
       const valore = punto ? punto.y : item.value;
-      const celle = [card(item.label, valore, item.format)];
+      // Se l'anno scelto non è nella serie (una serie può fermarsi prima
+      // della classifica) il valore è di un altro anno: dirlo nell'etichetta
+      // invece di mostrarlo come se fosse l'anno selezionato.
+      const etichetta = disallineato ? `${item.label} · ${sel}` : item.label;
+      const celle = [card(etichetta, valore, item.format)];
       // Una variazione percentuale da una base nulla o negativa non significa
       // niente: il build aveva il guard, il render no (bug visto sulla scheda
       // demo-balance: base ~0 → «Δ −100,0%»).
@@ -415,7 +427,13 @@ function renderRanking(block, { html, plot, width, fmt, anno }) {
   }
   const annoMostrato = anno != null && conAnno ? anno : block.year;
   if (block.view === "bars") {
-    return renderBars({ ...block, data: righe, x: "value", y: "label" }, { html, plot, width, fmt });
+    // `renderBars` è generico e parla di `value_format`; il ranking dichiara
+    // `measure_format`. Senza questa mappatura le barre stampavano numeri
+    // grezzi per `pct` ed `euroCompact` (con `num` non si vedeva).
+    return renderBars(
+      { ...block, data: righe, x: "value", y: "label", value_format: block.measure_format },
+      { html, plot, width, fmt }
+    );
   }
   const subtitle = annoMostrato ? `Anno ${annoMostrato} · ` : "";
   return html`${head}<p style="opacity:0.7; font-size:0.9rem">${subtitle}${block.measure_label}</p>
