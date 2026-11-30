@@ -103,7 +103,9 @@ display(html`${renderBlocks(card.blocks, { html, plot, width, fmt, geo, d3, anno
 ```js
 // Tabella statica (niente Inputs): le pagine dinamiche OF non iniettano
 // le dipendenze npm/Inputs. Il dizionario completo resta nel card JSON.
-display(html`<table>
+// Cinque colonne non stanno in 375px: senza il contenitore lo scorrimento
+// orizzontale se lo prendeva tutta la pagina (misurato: +170px di documento).
+display(html`<div class="tabella-scroll"><table>
   <thead><tr><th>Colonna</th><th>Tipo</th><th>Ruolo</th><th>Tipo semantico</th><th>Descrizione</th></tr></thead>
   <tbody>${(card.dictionary || []).slice(0, 20).map((c) => html`<tr>
     <td><code>${c.name}</code></td>
@@ -112,7 +114,7 @@ display(html`<table>
     <td>${c.semantic_type ?? ""}</td>
     <td>${c.description || "—"}</td>
   </tr>`)}</tbody>
-</table>
+</table></div>
 <p style="opacity:0.75; font-size:0.9rem">${(card.dictionary || []).length} colonne in totale (prime 20 mostrate).</p>`);
 ```
 

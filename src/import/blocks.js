@@ -44,6 +44,36 @@ function emptyBlock(html, label) {
  * `fill`: "value" = il colore codifica la misura (scala sequenziale),
  * "category" = una tinta per categoria, assente = tinta unica.
  */
+
+/**
+ * Margini orizzontali delle barre.
+ *
+ * Due difetti visti a 375px, invisibili al build: il nome più lungo si
+ * prendeva 277px su 311 lasciando 30px alle barre, e i valori stampati dopo
+ * la barra finivano fuori dall'svg («20» invece di «20.148»).
+ *
+ * Larghezze medie dei tick di Plot a 11px: 5,4px per carattere nelle
+ * etichette della dimensione, 7,4 nei valori (spazio iniziale + cifre).
+ */
+export function marginiBarre({ larghezza, etichette = [], valori = [], marginLeft, marginRight }) {
+  const caratteri = 5.4;
+  const perValore = 7.4;
+  const piuLunga = etichette.reduce((massimo, testo) => Math.max(massimo, testo.length), 0);
+  const massimoValore = valori.reduce((massimo, testo) => Math.max(massimo, testo.length), 0);
+  const margine =
+    marginLeft ?? Math.min(280, Math.max(96, 12 + piuLunga * caratteri), larghezza * 0.4);
+  const margineDestro = marginRight ?? (massimoValore ? 12 + massimoValore * perValore : 12);
+  // Il grafico deve restare positivo anche sul viewport più stretto: se i due
+  // margini si mangiano tutto, si rinuncia alle etichette, non alle barre.
+  const caratteriY = Math.max(6, Math.floor((margine - 14) / caratteri));
+  return { margine, margineDestro, caratteriY };
+}
+
+export function troncaEtichetta(testo, caratteriMax) {
+  const value = String(testo);
+  return value.length <= caratteriMax ? value : value.slice(0, Math.max(1, caratteriMax - 1)) + "…";
+}
+
 function renderBars(block, { html, plot, width, fmt }) {
   const head = html`${sectionTitle(html, block.title)}${note(html, block.note)}`;
   if (!block.data || !block.data.length) {
@@ -54,26 +84,41 @@ function renderBars(block, { html, plot, width, fmt }) {
   const valori = block.data.map((d) => d[xf]).filter((v) => typeof v === "number");
   const massimo = valori.length ? Math.max(...valori) : 0;
   const minimo = valori.length ? Math.min(...valori) : 0;
-  // Margine sinistro dall'etichetta più lunga: con nomi NUTS2 lunghi («Arr. de
-  // Bruxelles-Capitale/Arr. Brussel-Hoofdstad») 150px tagliavano il testo.
-  const piuLunga = Math.max(...block.data.map((d) => String(d[yf] ?? "").length));
-  const margine = block.margin_left ?? Math.min(280, Math.max(150, 12 + piuLunga * 5.2));
-  // Spazio a destra per l'etichetta del valore: senza, la barra più lunga la
-  // taglia sul bordo («20» invece di «20.147»).
+  // Margine sinistro dall'etichetta più lunga, ma **non oltre il 40% della
+  // larghezza**: a 375px il nome più lungo («Arr. de Bruxelles-Capitale/Arr.
+  // Brussel-Hoofdstad») si prendeva 277px su 311 e alle barre restavano 30px.
+  // Oltre quel tetto l'etichetta si tronca (il nome intero resta nel tooltip).
+  const larghezza = block.width ?? width;
+  const etichette = block.data.map((d) => String(d[yf] ?? ""));
+  const valoriScritti =
+    block.show_value === false
+      ? []
+      : block.data.map((d) => String(fmt(d[xf], block.label_format ?? block.value_format)));
+  const { margine, margineDestro, caratteriY } = marginiBarre({
+    larghezza,
+    etichette,
+    valori: valoriScritti,
+    marginLeft: block.margin_left,
+    marginRight: block.margin_right,
+  });
+  const tronca = (testo) => troncaEtichetta(testo, caratteriY);
   const dominio = block.domain ?? (massimo === minimo
     ? [minimo, massimo * 1.15 || 1]
-    : [Math.min(0, minimo), massimo * 1.15]);
+    : [Math.min(0, minimo), massimo]);
   const chart = plot.plot({
-    width: block.width ?? width,
+    width: larghezza,
     height: block.height ?? 360,
     marginLeft: margine,
+    marginRight: margineDestro,
     x: {
       grid: true,
-      label: block.x_label,
+      // Senza etichetta esplicita Plot scriveva «value →», che nel ranking
+      // non dice niente: meglio il nome della misura.
+      label: block.x_label ?? block.measure_label ?? null,
       domain: dominio,
       tickFormat: (value) => fmt(value, block.value_format),
     },
-    y: { label: null, tickSize: 0 },
+    y: { label: null, tickSize: 0, tickFormat: tronca },
     color:
       block.fill === "value" ? { range: sequential[scheme()], legend: false } : undefined,
     marks: [
@@ -272,12 +317,21 @@ function renderNuts3Map(block, { html, plot, width, fmt, geo, d3 }) {
   const valori = features
     .map((f) => byCode.get(f.properties.id))
     .filter((v) => typeof v === "number");
+  // Altezza dall'aspetto reale dell'area (Europa ~0.58 di rapporto): con 540px
+  // fissi a 375px di larghezza restavano due bande bianche sopra e sotto.
+  const altezza = Math.round(Math.min(540, Math.max(240, width * 0.62)));
   const proiezione = d3
-    ? d3.geoAzimuthalEqualArea().rotate([-10, -52]).fitExtent([[10, 10], [width - 10, 520]], domain)
+    ? d3.geoAzimuthalEqualArea()
+        .rotate([-10, -52])
+        .fitExtent([[10, 10], [width - 10, altezza - 20]], domain)
     : { type: "mercator", domain };
   const chart = plot.plot({
     width,
-    height: 540,
+    height: altezza,
+    // La mappa non ha un asse x/y: lasciarli attivi stampava «value →» a lato
+    // del disegno, a ogni larghezza.
+    x: { axis: null },
+    y: { axis: null },
     projection: proiezione,
     color: {
       type: "quantile",
@@ -318,9 +372,12 @@ function renderMap(block, { html, plot, width, fmt, geo, d3 }) {
   const min = Math.min(...values);
   const max = Math.max(...values);
   const domain = min === max ? [0, max || 1] : [min, max];
+  const altezza = Math.round(Math.min(460, Math.max(260, width * 1.0)));
   const chart = plot.plot({
     width,
-    height: 460,
+    height: altezza,
+    x: { axis: null },
+    y: { axis: null },
     projection: { type: "mercator", domain: geo.regioniGeo },
     color: {
       type: "quantile",
