@@ -220,8 +220,14 @@ class TestBuildCard:
         card = bc.build_card(entry, spec, _fetch(rows))
         assert [block["type"] for block in card["blocks"]] == ["kpi", "series"]
         kpi = card["blocks"][0]
-        assert kpi["items"][0] == {"label": "Lotti", "value": 20, "format": "num"}
-        assert kpi["items"][1]["value"] == 100.0
+        # Contratto: la KPI porta la serie e un flag `delta`; la card della
+        # variazione la calcola il render sull'anno scelto, non il build.
+        voce = kpi["items"][0]
+        assert (voce["label"], voce["value"], voce["format"]) == ("Lotti", 20, "num")
+        assert voce["delta"] is True
+        assert [punto["x"] for punto in voce["series"]] == [2024, 2025]
+        # `view` legacy ha due misure (y e y2): due card, non tre
+        assert [i["label"] for i in kpi["items"]] == ["Lotti", "importo_totale"]
         assert [p["x"] for p in card["blocks"][1]["data"]] == [2024, 2025]
 
     def test_blocchi_espliciti(self, entry, monkeypatch):
@@ -260,11 +266,69 @@ class TestBuildCard:
         card = bc.build_card(entry, spec, _fetch(rows))
         ranking = card["blocks"][1]
         assert ranking["year"] == 2025
-        assert [row["label"] for row in ranking["data"]] == ["b", "c"]
+        # Il ranking conserva il top N **per anno** (serve al selettore anno):
+        # 2024 ha una sola riga, 2025 le due migliori.
+        assert [(row["year"], row["label"]) for row in ranking["data"]] == [
+            (2024, "vecchia"),
+            (2025, "b"),
+            (2025, "c"),
+        ]
         assert card["marts"] == [
             "anac_bandi_gara__mart_annuale",
             "anac_bandi_gara__mart_top_stazioni",
         ]
+
+
+class TestRankingAnno:
+    """Bug trovati in review su #320, riprodotti prima di correggerli."""
+
+    def _spec(self):
+        return {
+            "dataset": "anac_bandi_gara",
+            "blocks": [
+                {
+                    "type": "ranking",
+                    "mart": "anac_bandi_gara__mart_top_stazioni",
+                    "x": "anno",
+                    "dimension": "denominazione",
+                    "measure": "importo",
+                    "top": 10,
+                }
+            ],
+        }
+
+    def test_anno_incompleto_escluso_come_in_serie_e_kpi(self, entry, monkeypatch):
+        # 2026 è l'anno in corso: partizione parziale. Serie e KPI lo escludono
+        # con `_points`, la classifica no — e finiva in `data` e nel selettore.
+        monkeypatch.setattr(bc, "latest_run", lambda slug: {})
+        monkeypatch.setattr(bc, "last_complete_year", lambda: 2025)
+        rows = {
+            "anac_bandi_gara__mart_top_stazioni": [
+                {"x": 2025, "label": "completo", "value": 9},
+                {"x": 2026, "label": "parziale", "value": 99},
+            ]
+        }
+        card = bc.build_card(entry, self._spec(), _fetch(rows))
+        ranking = card["blocks"][0]
+        assert ranking["year"] == 2025
+        assert [row["label"] for row in ranking["data"]] == ["completo"]
+
+    def test_riga_senza_anno_scartata_non_esplode(self, entry, monkeypatch, capsys):
+        # `per_anno.setdefault(row["year"], …)` faceva KeyError e portava giù
+        # l'intera scheda: una riga senza anno non deve rompere il build.
+        monkeypatch.setattr(bc, "latest_run", lambda slug: {})
+        monkeypatch.setattr(bc, "last_complete_year", lambda: 2025)
+        rows = {
+            "anac_bandi_gara__mart_top_stazioni": [
+                {"x": 2025, "label": "ok", "value": 9},
+                {"x": None, "label": "senza anno", "value": 5},
+            ]
+        }
+        card = bc.build_card(entry, self._spec(), _fetch(rows))
+        ranking = card["blocks"][0]
+        assert [(row["year"], row["label"]) for row in ranking["data"]] == [(2025, "ok")]
+        # Scartata sì, ma non in silenzio.
+        assert "1 righe senza anno" in capsys.readouterr().err
 
 
 class TestIncremental:

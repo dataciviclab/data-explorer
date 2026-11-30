@@ -1,6 +1,6 @@
 # Scheda dataset — modello e flusso
 
-Stato: **pilota**, route `/schede/[slug]`. Non sostituisce ancora
+Stato: **in uso**, route `/schede/[slug]`. Non sostituisce ancora
 `/dataset/*`: le pagine curate restano, le schede sono additive.
 
 ## Perché esiste
@@ -67,11 +67,11 @@ notes:
 
 | Tipo | Campi | Note |
 |---|---|---|
-| `kpi` | `measures[{mart,x,y,label,format,delta}]` | `delta` aggiunge la variazione primo→ultimo anno |
-| `series` | `mart,x,y,x_label,y_label,y_format,title,note` | linea + punti, anno corrente escluso |
+| `kpi` | `measures[{mart,x,y,label,format,delta}]` | ogni card porta la propria `series`; `delta: true` mostra la variazione sull'**anno scelto**, non primo→ultimo |
+| `series` | `mart,x,y,x_label,y_label,y_format,secondary,secondary_label,title,note` | linea + punti, anno corrente escluso; `secondary` = seconda linea già presente nel mart (media UE, media paese) |
 | `composition` | `mart,x,y,by,by_label,y_label,normalize,title,note` | barre stacked per anno; `normalize: true` (default) = quote 100% |
-| `map` | `mart,x,dimension,dimension_label,measure,measure_label,measure_format,title,note` | coropletica regioni; ultimo anno completo |
-| `ranking` | `mart,x,dimension,dimension_label,measure,measure_label,measure_format,top,title,note` | ultimo anno completo, ordina per misura |
+| `map` | `mart,x,dimension,dimension_label,measure,measure_label,measure_format,level,title,note` | coropletica; `level: regioni` (default, Italia) o `level: nuts3` (regioni europee, join sul codice NUTS) |
+| `ranking` | `mart,x,dimension,dimension_label,measure,measure_label,measure_format,top,view,title,note` | top N **per anno**; `view: table` (default) o `view: bars` — stesso contratto dati, due renderer |
 
 Tutti i blocchi dati accettano:
 
@@ -79,6 +79,23 @@ Tutti i blocchi dati accettano:
   `{livello: regione}` per un mart che mescola nazione, regioni e province);
 - `y_format` / `measure_format`: `num`, `euroCompact`, `pct`, `mlnEur`
   (valore già in milioni di euro).
+
+`ranking` con `view: bars` e non `table` **non** è un blocco nuovo: le righe
+`{label, value, year}` sono le stesse, cambia il renderer. Così il selettore
+anno funziona identico e non esiste una seconda logica di build da tenere
+allineata.
+
+### Selettore anno
+
+Se la scheda ha almeno una `series` o un `ranking`, la pagina mostra un
+`Inputs.select` con gli anni presenti nei dati. La scelta si propaga a:
+
+- le card `kpi` (valore e `delta` sull'anno scelto);
+- le righe del `ranking` (top N **di quell'anno**, non dell'ultimo);
+- `series` e `map` restano sull'intera serie / ultimo anno completo (sono
+  già temporali per natura).
+
+Default: l'ultimo anno del ranking, altrimenti l'ultimo della serie.
 
 `view` resta come **scorciatoia legacy**: `view: {mart,x,y,...}` equivale a un
 blocco `kpi` (y e y2) + un blocco `series`. Non si possono usare `view` e
@@ -96,8 +113,9 @@ lo `url_slug`, lo stesso dataset è in due file, un `mart` non è tra i
 ## Componenti e pagina
 
 - `src/import/blocks.js` — componenti condivisi (`renderBlocks`): KPI, serie,
-  ranking. Non importano npm (limite delle pagine dinamiche OF); ricevono
-  `html`, `plot`, `width`, `fmt` dalla pagina.
+  composizione, mappa (regioni e NUTS3), ranking tabella/barre. Non importano
+  npm (limite delle pagine dinamiche OF); ricevono `html`, `plot`, `width`,
+  `fmt` (e `geo`, `d3` per le mappe) dalla pagina.
 - `src/schede/[slug].md` — assemblaggio: header, intro, avvisi, blocchi,
   dizionario, provenienza, limiti. ~100 righe, non si tocca per dataset.
 - `scripts/build_cards.py` — risolve i dati dei blocchi dai mart e li scrive
@@ -191,6 +209,23 @@ build (verificato).
   (ANAC: `period` 2016–2025, mart 2007–2026). La scheda mostra entrambi.
 - **Vista automatica**: oggi va dichiarata (blocchi o `view`); il resolver
   mart+anno+misura è il passo successivo, il file resta come override.
+
+## Responsive
+
+Le schede si leggono a 320px come a 1200px, e non è una promessa: è misurato.
+`width` arriva dalla pagina (reagisce al resize), quindi i grafici si
+ridisegnano; i margini invece erano costanti e a 375px tagliavano i valori
+delle barre. Ora:
+
+- il margine sinistro delle barre si ferma al **40% della larghezza** e
+  l'etichetta si tronca (`…`), il nome intero resta nel tooltip;
+- il margine destro è dedicato alla stringa del valore più lunga;
+- le mappe prendono l'altezza dalla larghezza (240–540px) invece di 540 fissi;
+- le tabelle larghe (dizionario) scorrono dentro il loro contenitore, non
+  spostano il documento.
+
+Il calcolo dei margini è puro ed è coperto in `tests/test_blocks.test.mjs`:
+il renderer non è testabile in Node, la geometria sì.
 
 ## Limiti tecnici noti
 

@@ -7,7 +7,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { aggregateMapRows } from "../src/import/blocks.js";
+import { aggregateMapRows, annoKpi, marginiBarre, troncaEtichetta } from "../src/import/blocks.js";
 
 describe("aggregateMapRows()", () => {
   it("fonde le due P.A. Trentino in una regione", () => {
@@ -72,5 +72,78 @@ describe("map lookup dopo l'aggregazione", () => {
     assert.ok(
       Math.abs(lookup.get(normalizzaReg("Trentino-Alto Adige/Südtirol")) - 59.3) < 1e-9
     );
+  });
+});
+
+describe("marginiBarre()", () => {
+  const lungo = "Arr. de Bruxelles-Capitale/Arr. Brussel-Hoofdstad";
+
+  it("a 375px il nome lungo non si mangia il grafico", () => {
+    // Regressione: con il calcolo proporzionale pieno, 49 caratteri chiedevano
+    // 277px su 311 e alle barre restavano 30px.
+    const { margine } = marginiBarre({ larghezza: 311, etichette: [lungo] });
+    assert.ok(margine <= 311 * 0.4 + 0.001, `margine ${margine} oltre il 40%`);
+  });
+
+  it("lascia spazio a destra per il valore più lungo", () => {
+    const { margine, margineDestro } = marginiBarre({
+      larghezza: 311,
+      etichette: ["Paris"],
+      valori: ["20.148"],
+    });
+    // 42px misurati nel DOM per « 20.148» a 11px: il margine deve coprirli.
+    assert.ok(margineDestro >= 42 + 6, `margine destro ${margineDestro}`);
+    assert.ok(margine + margineDestro < 311, "grafico senza spazio");
+  });
+
+  it("a desktop torna il margine proporzionale, sotto il tetto di 280px", () => {
+    const { margine } = marginiBarre({ larghezza: 832, etichette: [lungo] });
+    assert.ok(Math.abs(margine - (12 + lungo.length * 5.4)) < 0.01, `margine ${margine}`);
+    assert.ok(margine <= 280);
+  });
+
+  it("rispetta i margini espliciti del blocco", () => {
+    const { margine, margineDestro } = marginiBarre({
+      larghezza: 832,
+      etichette: [lungo],
+      valori: ["1"],
+      marginLeft: 120,
+      marginRight: 40,
+    });
+    assert.deepEqual([margine, margineDestro], [120, 40]);
+  });
+});
+
+describe("troncaEtichetta()", () => {
+  it("lascia intatte le etichette che entrano", () => {
+    assert.equal(troncaEtichetta("Melilla", 20), "Melilla");
+  });
+
+  it("tronca con ellissi entro il numero di caratteri", () => {
+    const troncata = troncaEtichetta("Arr. de Bruxelles-Capitale", 12);
+    assert.equal(troncata.length, 12);
+    assert.ok(troncata.endsWith("…"));
+  });
+});
+
+describe("annoKpi()", () => {
+  const serie = [{ x: 2022, y: 1 }, { x: 2023, y: 2 }];
+
+  it("usa l'anno scelto se la serie lo contiene", () => {
+    assert.deepEqual(annoKpi(serie, 2022), { anno: 2022, disallineato: false });
+  });
+
+  it("segnala l'anno diverso quando la serie è più corta", () => {
+    // Serie ferma al 2023, classifica al 2025: senza segnale la card mostra
+    // 2023 come se fosse l'anno selezionato.
+    assert.deepEqual(annoKpi(serie, 2025), { anno: 2023, disallineato: true });
+  });
+
+  it("senza selettore usa l'ultimo anno disponibile", () => {
+    assert.deepEqual(annoKpi(serie, null), { anno: 2023, disallineato: false });
+  });
+
+  it("serie vuota: niente anno inventato", () => {
+    assert.deepEqual(annoKpi([], 2024), { anno: 2024, disallineato: false });
   });
 });

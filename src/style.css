@@ -68,3 +68,21 @@
     fill: #2dd4bf;
   }
 }
+
+/* Tabelle statiche larghe (dizionario colonne delle schede): a 375px il
+ * documento scorreva di 170px in orizzontale. Lo scorrimento resta, ma
+ * dentro il blocco, e l'intestazione resta visibile. */
+.tabella-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+}
+.tabella-scroll table {
+  min-width: 420px;
+}
+
+/* I nomi dei mart sono identificatori lunghi senza spazi
+ * (`eurostat_crime_nuts3__mart_geo_benchmark`): mandavano la pagina fuori
+ * schermo di 34px. Vanno spezzati, non nascosti. */
+code {
+  overflow-wrap: anywhere;
+}

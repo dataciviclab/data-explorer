@@ -1,0 +1,74 @@
+dataset: eurostat_crime_nuts3
+
+title: Furti denunciati in Europa
+source: Eurostat · CRIM_GEN_REG
+source_url: https://ec.europa.eu/eurostat/databrowser/view/crim_gen_reg/
+
+license: "© European Union, 1995–2026, source: Eurostat (Decisione 2011/833/UE)"
+
+blocks:
+  - type: kpi
+    measures:
+      - mart: eurostat_crime_nuts3__mart_geo_benchmark
+        x: year
+        y: value
+        where: {iccs: ICCS0502, unit: P_HTHAB, nuts_level: country, country: IT}
+        label: Furti denunciati in Italia (per 100.000 ab.)
+        format: num
+        delta: true
+      - mart: eurostat_crime_nuts3__mart_geo_benchmark
+        x: year
+        y: distanza_media_eu_pct
+        where: {iccs: ICCS0502, unit: P_HTHAB, nuts_level: country, country: IT}
+        label: Distanza dalla media UE (%)
+        format: num
+
+  - type: series
+    mart: eurostat_crime_nuts3__mart_geo_benchmark
+    x: year
+    y: value
+    where: {iccs: ICCS0502, unit: P_HTHAB, nuts_level: country, country: IT}
+    secondary: media_eu_value
+    secondary_label: Media UE
+    y_label: Furti per 100.000 abitanti
+    y_format: num
+    title: Italia, furti denunciati per 100.000 abitanti
+    note: Valori autocertificati dalle forze di polizia; confronti fra paesi da prendere con cautela.
+
+  - type: ranking
+    view: bars
+    mart: eurostat_crime_nuts3__mart_geo_benchmark
+    dimension: geo_label_en
+    measure: value
+    x: year
+    where: {iccs: ICCS0502, unit: P_HTHAB, nuts_level: NUTS3}
+    top: 10
+    dimension_label: Regione
+    measure_label: Furti per 100.000 abitanti
+    measure_format: num
+    title: Le dieci regioni con più furti denunciati
+
+  - type: map
+    level: nuts3
+    mart: eurostat_crime_nuts3__mart_geo_benchmark
+    dimension: geo
+    measure: value
+    x: year
+    where: {iccs: ICCS0502, unit: P_HTHAB, nuts_level: NUTS3}
+    dimension_label: NUTS3
+    measure_label: Furti per 100.000 abitanti
+    measure_format: num
+    title: Furti denunciati per regione
+
+  - type: ranking
+    mart: eurostat_crime_nuts3__mart_trend
+    dimension: geo_label_en
+    # `delta_pct` non è utilizzabile: su regioni che partivano da valori vicini a
+    # zero dà +12.582%. La variazione assoluta (punti per 100.000) è robusta.
+    measure: delta_abs
+    where: {iccs: ICCS0502, nuts_level: NUTS3}
+    top: 10
+    dimension_label: Regione
+    measure_label: Variazione in punti per 100.000
+    measure_format: num
+    title: Dove i furti sono cresciuti di più (punti per 100.000)
