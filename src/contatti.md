@@ -37,9 +37,30 @@ const testo = [
   "### Contesto e rilevanza pubblica",
   contesto.trim() || "Descrivi cosa non sappiamo oggi e perché chiarirlo con dati pubblici è utile."
 ].join("\n");
+const MIN_TITOLO = 10;
+const errori = [];
+if (titolo.trim().length < MIN_TITOLO) errori.push(`Il titolo deve avere almeno ${MIN_TITOLO} caratteri.`);
+if (contesto.trim().length === 0) errori.push("Descrivi il contesto e la rilevanza pubblica.");
+const valido = errori.length === 0;
+const URL_MAX = 6000; // oltre questa lunghezza il link precompilato non e' affidabile
 const url = `https://github.com/orgs/dataciviclab/discussions/new?category=Domanda&title=${encodeURIComponent(titolo.trim())}&body=${encodeURIComponent(testo)}`;
 display(html`<pre class="dcl-preview">${testo}</pre>`);
-display(html`<p><a class="dcl-cta" href="${url}" rel="noopener">Apri come Discussion su GitHub</a> · <button onclick=${() => navigator.clipboard?.writeText(testo)}>Copia il testo</button></p>`);
+const linkOk = valido && url.length <= URL_MAX;
+display(valido
+  ? html`<p class="dcl-validazione" role="status">${linkOk ? "Pronto: puoi aprire la Discussion o copiare il testo." : "Testo troppo lungo per il link precompilato: usa \u201cCopia il testo\u201d e incollalo in una nuova Discussion."}</p>`
+  : html`<ul class="dcl-validazione" role="alert">${errori.map((e) => html`<li>${e}</li>`)}</ul>`);
+const apri = html`<a class="dcl-cta" href="${url}" rel="noopener" aria-disabled="${!linkOk}" target="_blank">Apri come Discussion su GitHub</a>`;
+if (!linkOk) apri.removeAttribute("href");
+const copia = html`<button type="button" disabled=${!valido}>Copia il testo</button>`;
+copia.addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(testo);
+    copia.textContent = "Testo copiato";
+  } catch {
+    copia.textContent = "Copia non riuscita: seleziona il testo sopra";
+  }
+});
+display(html`<p>${apri} · ${copia}</p>`);
 ```
 
 Se la Discussion si apre senza i campi precompilati, incolla il testo copiato: richiede un account GitHub.

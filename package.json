@@ -29,7 +29,8 @@
     "card:new": "${PYTHON3:-python3} scripts/build_cards.py --new",
     "docs": "node scripts/build_docs.mjs",
     "docs:dry": "node scripts/build_docs.mjs --dry-run",
-    "urlmap:check": "node scripts/check-url-map.mjs"
+    "urlmap:check": "node scripts/check-url-map.mjs",
+    "urlmap:crawl": "node scripts/crawl-url-map.mjs"
   },
   "engines": {
     "npm": ">=7.0.0",

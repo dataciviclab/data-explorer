@@ -7,7 +7,7 @@
       "repo": "dataciviclab/dataciviclab",
       "ref": "main",
       "license": {
-        "label": "LICENSE del repository di origine",
+        "label": "MIT, file LICENSE del repository di origine (© 2026 DataCivicLab)",
         "url": "https://github.com/dataciviclab/dataciviclab/blob/main/LICENSE"
       },
       "pages": [

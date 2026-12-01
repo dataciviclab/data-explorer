@@ -1,0 +1,10 @@
+repo: progetto-pilota
+name: "Progetto pilota: rifiuti urbani, il primo progetto del Lab"
+description: "Dashboard pubblica su raccolta differenziata e costi del servizio rifiuti per comune italiano, basata sui dati ISPRA. Il primo proof of work del DataCivicLab."
+hook: "Il primo proof of work pubblico del Lab, oggi progetto storico di riferimento."
+# Progetto storico: non attivo, senza dati nel registry ACB. L'URL /progetti/progetto-pilota
+# resta valido (mappa URL U-04) e rimanda al successore.
+include: true
+featured: false
+status: reference
+successor: rifiuti-urbani

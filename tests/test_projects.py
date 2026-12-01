@@ -189,3 +189,62 @@ class TestBuildPage:
         assert "Testo pubblico" in page
         assert "Dataset A" not in page  # i dataset stanno nel JSON, non nel md
         assert json.dumps("repo-dati") in page  # il render passa lo slug
+
+
+PILOTA = {
+    "name": "Progetto pilota",
+    "description": "Storico",
+    "include": True,
+    "featured": False,
+    "status": "reference",
+    "successor": "repo-dati",
+}
+
+
+class TestProgettoStorico:
+    """Progetto storico di riferimento: nessun dato in ACB, URL preservato."""
+
+    def test_parse_accetta_status_e_successor(self):
+        data = parse_overrides("repo: x\nstatus: reference\nsuccessor: y\n")
+        assert data["status"] == "reference"
+        assert data["successor"] == "y"
+
+    def test_status_sconosciuto_e_un_errore(self):
+        with pytest.raises(ValueError, match="status"):
+            parse_overrides("repo: x\nstatus: archiviato\n")
+
+    def test_include_crea_il_progetto_anche_senza_registry(self):
+        projects = build_projects(REGISTRY, {"progetto-pilota": PILOTA})
+        pilota = next(p for p in projects if p["slug"] == "progetto-pilota")
+        assert pilota["status"] == "reference"
+        assert pilota["successor"] == "repo-dati"
+        assert pilota["featured"] is False
+        assert pilota["n_datasets"] == 0
+        assert pilota["datasets"] == []
+
+    def test_senza_include_non_compare(self):
+        override = {**PILOTA, "include": False}
+        projects = build_projects(REGISTRY, {"progetto-pilota": override})
+        assert "progetto-pilota" not in [p["slug"] for p in projects]
+
+    def test_successore_inesistente_ferma_il_build(self):
+        override = {**PILOTA, "successor": "non-esiste"}
+        with pytest.raises(ValueError, match="successor"):
+            build_projects(REGISTRY, {"progetto-pilota": override})
+
+    def test_i_progetti_normali_restano_attivi(self):
+        project = build_projects(REGISTRY)[0]
+        assert project["status"] == "active"
+        assert project["successor"] == ""
+
+    def test_pagina_dichiara_lo_stato_e_collega_il_successore(self):
+        projects = build_projects(REGISTRY, {"progetto-pilota": PILOTA})
+        pilota = next(p for p in projects if p["slug"] == "progetto-pilota")
+        page = build_page(pilota, "https://explorer.example.org")
+        assert "Progetto storico di riferimento" in page
+        assert 'href="/progetti/repo-dati"' in page
+        assert "https://explorer.example.org/progetti/progetto-pilota" in page
+
+    def test_pagina_attiva_non_ha_la_nota_di_stato(self):
+        page = build_page(build_projects(REGISTRY)[0], "")
+        assert "Progetto storico" not in page
