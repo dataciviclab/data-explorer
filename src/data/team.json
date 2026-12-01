@@ -1,0 +1,36 @@
+{
+  "_source": "Team GitHub dell'organizzazione dataciviclab (maintainers, core-contributors, reviewers), consultato il 2026-11-30 durante la prototipazione (platform-prototype, src/data/team.json). I ruoli sono operativi, non qualifiche professionali. Foto, qualifiche e competenze solo con il consenso delle persone: fino ad allora avatar con iniziali.",
+  "members": [
+    {
+      "id": "zio-gabber",
+      "displayName": "Zio Gabber",
+      "roles": ["maintainer", "core-contributor", "reviewer"],
+      "public": true,
+      "links": { "github": "https://github.com/Gabrymi93" }
+    },
+    {
+      "id": "andreacnt",
+      "displayName": "Andreacnt",
+      "roles": ["core-contributor"],
+      "public": true,
+      "links": { "github": "https://github.com/Andreacnt" }
+    },
+    {
+      "id": "matteo-cavo",
+      "fullName": "Matteo Cavo",
+      "displayName": "Matteo",
+      "roles": ["core-contributor"],
+      "public": true,
+      "links": { "github": "https://github.com/matteocavo" }
+    },
+    {
+      "id": "alessio",
+      "displayName": "alessio",
+      "roles": ["reviewer"],
+      "public": true,
+      "links": { "github": "https://github.com/Lore222" }
+    }
+  ],
+  "contributors": [],
+  "collaborators": []
+}

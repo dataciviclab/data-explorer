@@ -31,3 +31,9 @@ src/progetti/*.md
 # Config generato da scripts/generate-config.mjs (artefatto, non sorgente).
 # `npm run build`/`dev` lo riscrivono prima di usarlo.
 observablehq.config.js
+
+# Documentazione renderizzata da scripts/build_docs.mjs (artefatto, non sorgente).
+# L'indice resta sorgente.
+src/metodo/documentazione/*.md
+!src/metodo/documentazione/index.md
+src/data/content-manifest.json

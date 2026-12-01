@@ -4,11 +4,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "prebuild": "node scripts/ensure-cards.mjs && node scripts/ensure-projects.mjs",
-    "build": "node scripts/generate-config.mjs && observable build",
-    "predev": "node scripts/ensure-cards.mjs && node scripts/ensure-projects.mjs",
+    "prebuild": "node scripts/ensure-cards.mjs && node scripts/ensure-projects.mjs && node scripts/ensure-docs.mjs",
+    "build": "node scripts/generate-config.mjs && observable build && node scripts/write-sitemap.mjs",
+    "predev": "node scripts/ensure-cards.mjs && node scripts/ensure-projects.mjs && node scripts/ensure-docs.mjs",
     "dev": "node scripts/generate-config.mjs && observable preview",
-    "prepreview": "node scripts/ensure-cards.mjs && node scripts/ensure-projects.mjs",
+    "prepreview": "node scripts/ensure-cards.mjs && node scripts/ensure-projects.mjs && node scripts/ensure-docs.mjs",
     "preview": "node scripts/generate-config.mjs && observable preview",
     "generate:config": "node scripts/generate-config.mjs",
     "cards": "${PYTHON3:-python3} scripts/build_cards.py",
@@ -26,7 +26,10 @@
     "lint:fix": "eslint scripts/ tests/ eslint.config.js --fix",
     "lint:standards": "node scripts/lint-standards.mjs",
     "cards:dry": "${PYTHON3:-python3} scripts/build_cards.py --dry-run",
-    "card:new": "${PYTHON3:-python3} scripts/build_cards.py --new"
+    "card:new": "${PYTHON3:-python3} scripts/build_cards.py --new",
+    "docs": "node scripts/build_docs.mjs",
+    "docs:dry": "node scripts/build_docs.mjs --dry-run",
+    "urlmap:check": "node scripts/check-url-map.mjs"
   },
   "engines": {
     "npm": ">=7.0.0",

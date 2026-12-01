@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "note": "Percorsi autorizzati da cui scripts/build_docs.mjs recupera Markdown in fase di build. Solo repository pubblici; ogni voce è un file preciso (nessun glob). Per aggiungere una pagina serve una riga qui.",
+  "sources": [
+    {
+      "id": "site-docs",
+      "repo": "dataciviclab/dataciviclab",
+      "ref": "main",
+      "license": {
+        "label": "LICENSE del repository di origine",
+        "url": "https://github.com/dataciviclab/dataciviclab/blob/main/LICENSE"
+      },
+      "pages": [
+        {
+          "slug": "come-contribuire",
+          "path": "docs/come-contribuire.md",
+          "title": "Come contribuire",
+          "group": "Iniziare"
+        },
+        {
+          "slug": "dataset-project-flow",
+          "path": "docs/dataset-project-flow.md",
+          "title": "Flusso dataset",
+          "group": "Iniziare"
+        },
+        {
+          "slug": "governance-model",
+          "path": "docs/governance-model.md",
+          "title": "Governance",
+          "group": "Iniziare"
+        },
+        {
+          "slug": "domande-frequenti",
+          "path": "docs/domande-frequenti.md",
+          "title": "Domande frequenti",
+          "group": "Approfondire"
+        },
+        {
+          "slug": "agenti-ai",
+          "path": "docs/agenti-ai.md",
+          "title": "Agenti AI",
+          "group": "Approfondire"
+        },
+        {
+          "slug": "glossario",
+          "path": "docs/glossario.md",
+          "title": "Glossario",
+          "group": "Reference"
+        },
+        {
+          "slug": "local-setup",
+          "path": "docs/local-setup.md",
+          "title": "Setup locale",
+          "group": "Reference"
+        }
+      ]
+    }
+  ],
+  "linkMap": {
+    "/docs/": "/metodo/documentazione/",
+    "/docs/come-contribuire/": "/metodo/documentazione/come-contribuire",
+    "/docs/dataset-project-flow/": "/metodo/documentazione/dataset-project-flow",
+    "/docs/governance-model/": "/metodo/documentazione/governance-model",
+    "/docs/domande-frequenti/": "/metodo/documentazione/domande-frequenti",
+    "/docs/agenti-ai/": "/metodo/documentazione/agenti-ai",
+    "/docs/glossario/": "/metodo/documentazione/glossario",
+    "/docs/local-setup/": "/metodo/documentazione/local-setup",
+    "/chi-siamo/": "/chi-siamo",
+    "/ecosistema/": "/progetti/",
+    "/progetti/": "/progetti/"
+  }
+}

@@ -1,0 +1,183 @@
+/**
+ * content.mjs — trasformazione sicura di Markdown esterno in pagine Observable Framework.
+ *
+ * Il contenuto arriva da repository e percorsi autorizzati (catalog/content-sources.json)
+ * ed è trattato come NON fidato: Observable Framework esegue i blocchi ```js e le
+ * espressioni ${...} nel Markdown, quindi un file remoto non può essere copiato così com'è.
+ *
+ * Funzioni pure, senza I/O: testate in tests/content.test.mjs.
+ */
+
+// Linguaggi dei blocchi di codice che restano blocchi di sola visualizzazione.
+// Tutto il resto (js, jsx, ts, tsx, sql, tex, dot, mermaid, ...) viene ridotto a testo:
+// in Observable Framework alcuni di questi vengono eseguiti o interpretati.
+const SAFE_FENCE_LANGS = new Set([
+  "bash", "sh", "shell", "console", "powershell", "ps1", "cmd",
+  "yaml", "yml", "json", "toml", "ini", "diff", "text", "txt", "plaintext",
+  "markdown", "md", "python", "py", "html", "xml", "css", "dockerfile", "makefile",
+]);
+
+const BLOCK_TAGS = ["script", "style", "iframe", "object", "embed", "form", "link", "meta", "base"];
+
+/** Separa il frontmatter YAML (sottoinsieme chiave: valore) dal corpo. */
+export function parseFrontmatter(raw) {
+  const text = (raw.charCodeAt(0) === 0xfeff ? raw.slice(1) : raw).replace(/\r\n/g, "\n");
+  const m = text.match(/^---\n([\s\S]*?)\n---\n?/);
+  if (!m) return { data: {}, body: text };
+  const data = {};
+  for (const line of m[1].split("\n")) {
+    const kv = line.match(/^([A-Za-z0-9_-]+):\s*(.*)$/);
+    if (!kv) continue;
+    data[kv[1]] = kv[2].trim().replace(/^["']|["']$/g, "");
+  }
+  return { data, body: text.slice(m[0].length) };
+}
+
+/** Applica `fn` solo fuori dai blocchi di codice recintati (``` o ~~~). */
+function outsideFences(body, fn) {
+  const lines = body.split("\n");
+  const out = [];
+  let buffer = [];
+  let fence = null;
+  const flush = () => {
+    if (buffer.length) out.push(fn(buffer.join("\n")));
+    buffer = [];
+  };
+  for (const line of lines) {
+    const open = line.match(/^(\s*)(`{3,}|~{3,})(.*)$/);
+    if (!fence && open) {
+      flush();
+      fence = { marker: open[2][0], size: open[2].length };
+      out.push(line);
+    } else if (fence) {
+      const close = line.match(/^\s*(`{3,}|~{3,})\s*$/);
+      out.push(line);
+      if (close && close[1][0] === fence.marker && close[1].length >= fence.size) fence = null;
+    } else {
+      buffer.push(line);
+    }
+  }
+  flush();
+  return out.join("\n");
+}
+
+/** Riduce a testo i blocchi di codice con linguaggio non in allowlist. */
+export function neutralizeFences(body) {
+  let fence = null;
+  return body
+    .split("\n")
+    .map((line) => {
+      if (fence) {
+        const close = line.match(/^\s*(`{3,}|~{3,})\s*$/);
+        if (close && close[1][0] === fence.marker && close[1].length >= fence.size) fence = null;
+        return line;
+      }
+      const open = line.match(/^(\s*)(`{3,}|~{3,})\s*([^\s`{]*)(.*)$/);
+      if (!open) return line;
+      fence = { marker: open[2][0], size: open[2].length };
+      const lang = open[3].toLowerCase();
+      if (!lang || SAFE_FENCE_LANGS.has(lang)) return `${open[1]}${open[2]}${open[3]}`;
+      return `${open[1]}${open[2]}text`;
+    })
+    .join("\n");
+}
+
+/** Rimuove HTML attivo e schemi URL pericolosi; scrive `${` in forma non valutabile. */
+export function sanitizeMarkdown(body) {
+  const sanitized = outsideFences(body, (chunk) => {
+    let t = chunk.replace(/<!--[\s\S]*?-->/g, "");
+    for (const tag of BLOCK_TAGS) {
+      t = t.replace(new RegExp(`<${tag}\\b[^>]*>[\\s\\S]*?</${tag}\\s*>`, "gi"), "");
+      t = t.replace(new RegExp(`<${tag}\\b[^>]*/?>`, "gi"), "");
+    }
+    t = t.replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "");
+    t = t.replace(/\]\(\s*(javascript|vbscript|data):[^)]*\)/gi, "](#)");
+    t = t.replace(/\b(href|src)\s*=\s*("|')\s*(javascript|vbscript|data):[^"']*\2/gi, '$1="#"');
+    // Le espressioni ${...} sono valutate da Observable Framework: restano testo.
+    t = t.replace(/\$\{/g, "&#36;{");
+    return t;
+  });
+  return neutralizeFences(sanitized);
+}
+
+/**
+ * Riscrive i link relativi.
+ *  - link ad altre pagine ospitate → percorso della nuova piattaforma (linkMap)
+ *  - altri link relativi → URL assoluto sul repository di origine (mai link rotti)
+ *  - immagini relative → URL raw del repository di origine, o nota testuale se mancante
+ * Restituisce { text, warnings }.
+ */
+export function rewriteLinks(
+  body,
+  { sourcePath, repo, ref, linkMap = {}, pageByPath = {}, hasFile = () => true }
+) {
+  const warnings = [];
+  const baseDir = sourcePath.split("/").slice(0, -1);
+  const resolveRel = (href) => {
+    const parts = href.startsWith("/") ? [] : [...baseDir];
+    for (const seg of href.replace(/^\//, "").split("/")) {
+      if (seg === "." || seg === "") continue;
+      if (seg === "..") parts.pop();
+      else parts.push(seg);
+    }
+    return parts.join("/");
+  };
+  const isExternal = (h) => /^([a-z][a-z0-9+.-]*:|\/\/|#|mailto:)/i.test(h);
+  const normalize = (h) => `${h.replace(/[?#].*$/, "").replace(/\/+$/, "")}/`;
+
+  const text = outsideFences(body, (chunk) =>
+    chunk.replace(/(!?)\[([^\]]*)\]\(([^)\s]+)(\s+"[^"]*")?\)/g, (all, bang, label, href, title = "") => {
+      if (isExternal(href)) return all;
+      const hash = (href.match(/#.*$/) || [""])[0];
+      const key = normalize(href);
+      if (!bang && linkMap[key]) return `[${label}](${linkMap[key]}${hash}${title})`;
+      const project = !bang && key.match(/^\/progetti\/([a-z0-9-]+)\/$/);
+      if (project) return `[${label}](/progetti/${project[1]}${hash}${title})`;
+      const rel = resolveRel(href.replace(/[?#].*$/, ""));
+      if (!bang && pageByPath[rel]) return `[${label}](${pageByPath[rel]}${hash}${title})`;
+      if (bang) {
+        if (!hasFile(rel)) {
+          warnings.push(`immagine mancante: ${rel}`);
+          return label ? `_(immagine non disponibile: ${label})_` : "_(immagine non disponibile)_";
+        }
+        return `![${label}](https://raw.githubusercontent.com/${repo}/${ref}/${rel}${title})`;
+      }
+      if (!hasFile(rel)) warnings.push(`link a file non trovato: ${rel}`);
+      return `[${label}](https://github.com/${repo}/blob/${ref}/${rel}${hash}${title})`;
+    })
+  );
+  return { text, warnings };
+}
+
+/** Blocco di attribuzione mostrato in coda a ogni pagina renderizzata. */
+export function attributionBlock({ repo, ref, path, license }) {
+  const url = `https://github.com/${repo}/blob/${ref}/${path}`;
+  const lic = license ? ` Licenza: <a href="${license.url}">${license.label}</a>.` : "";
+  return `\n\n---\n\n<p class="dcl-attribution"><small>Fonte: <a href="${url}">${repo}/${path}</a>.${lic} Il contenuto è mostrato come nel repository di origine, con i link adattati alla nuova piattaforma.</small></p>\n`;
+}
+
+const yamlString = (s) => `'${String(s).replace(/'/g, "''")}'`;
+
+/** Assembla la pagina Observable Framework a partire da un file sorgente. */
+export function renderPage({ raw, source, linkMap, pageByPath, hasFile, license }) {
+  const { data, body } = parseFrontmatter(raw);
+  const h1 = body.match(/^#\s+(.+)$/m);
+  const title = data.title || (h1 && h1[1].trim()) || source.title || source.slug;
+  const description = data.description || source.description || "";
+  const clean = sanitizeMarkdown(body);
+  const { text, warnings } = rewriteLinks(clean, {
+    sourcePath: source.path,
+    repo: source.repo,
+    ref: source.ref,
+    linkMap,
+    pageByPath,
+    hasFile,
+  });
+  const hasH1 = /^#\s+/m.test(text);
+  const head = description
+    ? `head: ${yamlString(`<meta name="description" content="${description.replace(/"/g, "&quot;")}">`)}\n`
+    : "";
+  const page =
+    `---\ntitle: ${yamlString(title)}\n${head}toc: true\n---\n\n${hasH1 ? "" : `# ${title}\n\n`}${text.trim()}${attributionBlock({ repo: source.repo, ref: source.ref, path: source.path, license })}`;
+  return { page, title, description, warnings };
+}
