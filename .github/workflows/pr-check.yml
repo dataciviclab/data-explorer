@@ -8,12 +8,15 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - 'requirements.txt'
+      - 'src/index.md'
+      - 'src/cross-views/**'
       - 'src/data/**'
       - 'src/dataset/**'
       - 'src/temi/**'
       - 'src/schede/**'
       - 'src/import/**'
       - 'catalog/cards/**'
+      - 'catalog/themes.json'
       - 'tests/**'
       - 'scripts/**'
       - 'observablehq.config.js'
@@ -118,10 +121,8 @@ jobs:
           done < "$report"
           exit $failed
 
-      - name: Smoke schede
-        run: |
-          test -f dist/observable/schede/index.html
-          test -f dist/observable/schede/anac-bandi-gara.html
+      - name: Smoke preservazione Explorer (R-09)
+        run: node --test scripts/smoke-preservation.mjs
 
       - name: Check data loaders exist
         run: echo "data loader check bypassed — i loader sono manuali e tracciati in git"
