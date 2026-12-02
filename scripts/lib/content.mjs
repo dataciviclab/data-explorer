@@ -17,7 +17,43 @@ const SAFE_FENCE_LANGS = new Set([
   "markdown", "md", "python", "py", "html", "xml", "css", "dockerfile", "makefile",
 ]);
 
-const BLOCK_TAGS = ["script", "style", "iframe", "object", "embed", "form", "link", "meta", "base"];
+const BLOCK_TAGS = [
+  "script", "style", "iframe", "object", "embed", "form", "link", "meta", "base", "svg", "math",
+];
+
+/**
+ * Modello di minaccia (sintesi). Il contenuto e' di repository dell'organizzazione ma
+ * resta NON fidato. La difesa primaria e' l'allowlist di sorgenti e percorsi
+ * (SAFE_REPO / SAFE_PATH in build_docs.mjs) e la neutralizzazione di ```js e ${...},
+ * che Observable Framework eseguirebbe. Il sanitizer e' una seconda barriera:
+ * decodifica le entita' numeriche (e &colon; &Tab; &NewLine;) PRIMA dei controlli, cosi'
+ * `&#106;avascript:` non aggira il filtro degli schemi, e rimuove i tag attivi
+ * (script, iframe, svg, ...). Non e' un sanitizer HTML generico.
+ */
+const NAMED_ENTITIES = { colon: ":", tab: "\t", newline: "\n", nbsp: " " };
+
+/** Decodifica le entita' che servono a nascondere schemi URL o tag. */
+export function decodeEntities(text) {
+  return text
+    .replace(/&#x([0-9a-f]{1,6});?/gi, (m, h) => safeCodePoint(parseInt(h, 16), m))
+    .replace(/&#(\d{1,7});?/g, (m, d) => safeCodePoint(parseInt(d, 10), m))
+    .replace(/&(colon|tab|newline|nbsp);/gi, (m, n) => NAMED_ENTITIES[n.toLowerCase()]);
+}
+
+function safeCodePoint(cp, original) {
+  if (!Number.isFinite(cp) || cp <= 0 || cp > 0x10ffff) return original;
+  try {
+    return String.fromCodePoint(cp);
+  } catch {
+    return original;
+  }
+}
+
+/** Schema URL pericoloso, tollerando spazi/controlli tra le lettere (java\tscript:). */
+const GAP = "[\\s\\u0000-\\u001f]*";
+const DANGEROUS_SCHEME = ["javascript", "vbscript", "data"]
+  .map((s) => s.split("").join(GAP))
+  .join("|");
 
 /** Separa il frontmatter YAML (sottoinsieme chiave: valore) dal corpo. */
 export function parseFrontmatter(raw) {
@@ -85,14 +121,17 @@ export function neutralizeFences(body) {
 /** Rimuove HTML attivo e schemi URL pericolosi; scrive `${` in forma non valutabile. */
 export function sanitizeMarkdown(body) {
   const sanitized = outsideFences(body, (chunk) => {
-    let t = chunk.replace(/<!--[\s\S]*?-->/g, "");
+    let t = decodeEntities(chunk).replace(/<!--[\s\S]*?-->/g, "");
     for (const tag of BLOCK_TAGS) {
       t = t.replace(new RegExp(`<${tag}\\b[^>]*>[\\s\\S]*?</${tag}\\s*>`, "gi"), "");
       t = t.replace(new RegExp(`<${tag}\\b[^>]*/?>`, "gi"), "");
     }
     t = t.replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "");
-    t = t.replace(/\]\(\s*(javascript|vbscript|data):[^)]*\)/gi, "](#)");
-    t = t.replace(/\b(href|src)\s*=\s*("|')\s*(javascript|vbscript|data):[^"']*\2/gi, '$1="#"');
+    t = t.replace(new RegExp(`\\]\\(\\s*(?:${DANGEROUS_SCHEME})${GAP}:[^)]*\\)`, "gi"), "](#)");
+    t = t.replace(
+      new RegExp(`\\b(href|src)\\s*=\\s*("|')\\s*(?:${DANGEROUS_SCHEME})${GAP}:[^"']*\\2`, "gi"),
+      '$1="#"'
+    );
     // Le espressioni ${...} sono valutate da Observable Framework: restano testo.
     t = t.replace(/\$\{/g, "&#36;{");
     return t;

@@ -159,7 +159,7 @@ export function withInstitutionalSections(pages, exists, docs = []) {
   if (exists("/metodo")) {
     // Le pagine indice usano lo slash finale, come /progetti/: senza, Observable
     // Framework non le risolve ("Not found").
-    metodo.push({ name: "Metodo", path: "/metodo/" });
+    metodo.push({ name: "Panoramica", path: "/metodo/" });
     if (exists("/metodo/documentazione")) {
       metodo.push({ name: "Documentazione", path: "/metodo/documentazione/" });
       for (const d of docs) metodo.push({ name: d.title, path: d.path });
@@ -172,7 +172,7 @@ export function withInstitutionalSections(pages, exists, docs = []) {
 }
 
 function readDocsManifest() {
-  const file = resolve(ROOT, "src/data/content-manifest.json");
+  const file = resolve(ROOT, "catalog/content-manifest.json");
   if (!existsSync(file)) return [];
   try {
     return JSON.parse(readFileSync(file, "utf-8")).pages || [];

@@ -100,3 +100,81 @@ test("loadSources accetta solo repository dataciviclab e percorsi docs/<slug>.md
   assert.ok(cfg.sources.length >= 1);
   for (const s of cfg.sources) for (const p of s.pages) assert.match(p.path, /^docs\/[a-z0-9-]+\.md$/);
 });
+
+test("sanitizeMarkdown non si fa aggirare da entita' HTML negli schemi URL", () => {
+  const cases = [
+    "[a](&#106;avascript:alert(1))",
+    "[a](&#x6A;avascript:alert(1))",
+    "[a](java&Tab;script&colon;alert(1))",
+    '<a href="&#106;avascript:alert(1)">x</a>',
+    '<a href="java\tscript:alert(1)">x</a>',
+    "[a](&#100;ata:text/html,x)",
+  ];
+  for (const c of cases) {
+    const out = sanitizeMarkdown(c);
+    assert.ok(!/javascript|data:|java\s*script/i.test(out), `${c} -> ${out}`);
+  }
+});
+
+test("sanitizeMarkdown rimuove <svg> e <math>, anche scritti con entita'", () => {
+  const out = sanitizeMarkdown('x <svg onload="a()"><circle/></svg> y &#60;svg/onload=a()&#62; <math><mi>z</mi></math>');
+  assert.ok(!/<svg|<math|onload/i.test(out), out);
+});
+
+test("sanitizeMarkdown decodifica &#36;{ e lo riscrive inerte", () => {
+  const out = sanitizeMarkdown("&#36;{1+1}");
+  assert.ok(!out.includes("${"), out);
+});
+
+test("le guide versionate corrispondono al manifest e il manifest non e' in src/", async () => {
+  const { readFileSync, existsSync } = await import("node:fs");
+  const manifest = JSON.parse(readFileSync(new URL("../catalog/content-manifest.json", import.meta.url), "utf-8"));
+  assert.ok(manifest.pages.length > 0);
+  for (const p of manifest.pages) {
+    assert.ok(existsSync(new URL(`../src${p.path}.md`, import.meta.url)), `manca ${p.path}`);
+  }
+  assert.ok(!existsSync(new URL("../src/data/content-manifest.json", import.meta.url)));
+});
+test("provenienza e integrita' delle guide versionate: hash del manifest = file su disco", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { createHash } = await import("node:crypto");
+  const manifest = JSON.parse(readFileSync(new URL("../catalog/content-manifest.json", import.meta.url), "utf-8"));
+  for (const p of manifest.pages) {
+    assert.match(p.source.commit, /^[0-9a-f]{40}$/, p.slug);
+    assert.match(p.source.sha256, /^[0-9a-f]{64}$/, p.slug);
+    assert.ok(p.source.license && p.source.license.label, `${p.slug}: licenza`);
+    const text = readFileSync(new URL(`../src${p.path}.md`, import.meta.url), "utf-8");
+    // Una modifica a mano della copia versionata rompe questo controllo: la fonte e' il repo di origine.
+    assert.equal(createHash("sha256").update(text).digest("hex"), p.page_sha256, `${p.slug}: copia modificata a mano`);
+  }
+});
+
+test("validateRaw rifiuta contenuti vuoti, binari, troppo grandi o HTML", async () => {
+  const { validateRaw } = await import("../scripts/build_docs.mjs");
+  assert.throws(() => validateRaw("   ", "x"));
+  assert.throws(() => validateRaw("a\u0000b", "x"));
+  assert.throws(() => validateRaw("x".repeat(300_001), "x"));
+  assert.throws(() => validateRaw("<!DOCTYPE html><p>404</p>", "x"));
+  assert.doesNotThrow(() => validateRaw("# Titolo\n\ntesto", "x"));
+});
+
+test("una sincronizzazione fallita non modifica nessun file versionato", async () => {
+  const { mkdtempSync, readFileSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const { buildDocs } = await import("../scripts/build_docs.mjs");
+  const files = ["catalog/content-manifest.json", "src/metodo/documentazione/index.md", "src/metodo/documentazione/glossario.md"];
+  const read = () => files.map((f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf-8"));
+  const before = read();
+  const empty = mkdtempSync(join(tmpdir(), "dcl-empty-"));
+  const { failed } = await buildDocs({ sourceDir: empty, log: () => {} });
+  assert.ok(failed > 0);
+  assert.deepEqual(read(), before);
+});
+
+test("il build non contiene richieste di rete verso GitHub", async () => {
+  const { readFileSync } = await import("node:fs");
+  const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf-8"));
+  const hooks = ["prebuild", "build", "predev", "prepreview"].map((k) => pkg.scripts[k]).join(" ");
+  assert.ok(!/build_docs|ensure-docs/.test(hooks), hooks);
+});

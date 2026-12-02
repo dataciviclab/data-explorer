@@ -4,20 +4,22 @@ head: '<meta name="description" content="Guide tecniche e di processo di DataCiv
 toc: false
 ---
 
-```js
-const manifest = await FileAttachment("../../data/content-manifest.json").json();
-const groups = ["Iniziare", "Approfondire", "Reference"];
-```
-
 # Documentazione
 
-Guide per partecipare e lavorare con il Lab. Le pagine sono generate in fase di build dai file Markdown dei repository di origine: ogni pagina riporta in coda la fonte e la licenza.
+Guide per partecipare e lavorare con il Lab. Le pagine sono sincronizzate dai file Markdown dei repository di origine con `npm run docs`: ogni pagina riporta in coda la fonte e la licenza.
 
-```js
-display(html`${groups.map((g) => {
-  const pages = manifest.pages.filter((p) => p.group === g);
-  return pages.length
-    ? html`<h2>${g}</h2><ul>${pages.map((p) => html`<li><a href="${p.path}">${p.title}</a>${p.description ? html` — ${p.description}` : ""}</li>`)}</ul>`
-    : "";
-})}`);
-```
+## Iniziare
+
+- [Come contribuire a DataCivicLab](/metodo/documentazione/come-contribuire) - Percorsi diversi per partecipare al Lab, anche senza saper programmare.
+- [Flusso dataset / progetto](/metodo/documentazione/dataset-project-flow) - Come il Lab trasforma una domanda civica in dati pubblici — dal scouting alla pubblicazione.
+- [Modello di governance](/metodo/documentazione/governance-model) - Ruoli, responsabilità e come si prendono le decisioni nel Lab.
+
+## Approfondire
+
+- [Domande frequenti](/metodo/documentazione/domande-frequenti) - Risposte alle domande più comuni su DataCivicLab.
+- [Agenti AI nel Lab](/metodo/documentazione/agenti-ai) - Come gli agenti AI (Claude, OpenCode, …) partecipano a DataCivicLab tramite MCP — navigazione, dati pubblici, discussioni.
+
+## Reference
+
+- [Glossario](/metodo/documentazione/glossario) - Termini e concetti chiave del DataCivicLab, dal funnel ai layer della pipeline.
+- [Setup locale](/metodo/documentazione/local-setup) - Setup per contributor — da un singolo repo dataset al workspace multi-repo del Lab.

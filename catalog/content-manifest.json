@@ -1,0 +1,139 @@
+{
+  "version": 2,
+  "pages": [
+    {
+      "slug": "come-contribuire",
+      "title": "Come contribuire a DataCivicLab",
+      "description": "Percorsi diversi per partecipare al Lab, anche senza saper programmare.",
+      "group": "Iniziare",
+      "path": "/metodo/documentazione/come-contribuire",
+      "source": {
+        "repo": "dataciviclab/dataciviclab",
+        "ref": "main",
+        "path": "docs/come-contribuire.md",
+        "commit": "bc46884d63e252a7566a1e319e7c24440c30c4f5",
+        "sha256": "61a78a6a6a097410223d7d9012cb7edea4ccba8ea3fe4d43af525fbaa0d56e32",
+        "license": {
+          "label": "MIT, file LICENSE del repository di origine (© 2026 DataCivicLab)",
+          "url": "https://github.com/dataciviclab/dataciviclab/blob/main/LICENSE"
+        }
+      },
+      "page_sha256": "0760316ea13e40b92ade9437af1a9dbd715f582b482c150fa1b504f82a3f2c53"
+    },
+    {
+      "slug": "dataset-project-flow",
+      "title": "Flusso dataset / progetto",
+      "description": "Come il Lab trasforma una domanda civica in dati pubblici — dal scouting alla pubblicazione.",
+      "group": "Iniziare",
+      "path": "/metodo/documentazione/dataset-project-flow",
+      "source": {
+        "repo": "dataciviclab/dataciviclab",
+        "ref": "main",
+        "path": "docs/dataset-project-flow.md",
+        "commit": "bc46884d63e252a7566a1e319e7c24440c30c4f5",
+        "sha256": "7f617cba8e69c9a3942a5326bb319733e9f6bfeaf9658a54e60532f314612ae0",
+        "license": {
+          "label": "MIT, file LICENSE del repository di origine (© 2026 DataCivicLab)",
+          "url": "https://github.com/dataciviclab/dataciviclab/blob/main/LICENSE"
+        }
+      },
+      "page_sha256": "f4c1549d2fc8de3e2badd2d6f94127e0f7a63e461a7c2a2ebdb0447a01fbadc1"
+    },
+    {
+      "slug": "governance-model",
+      "title": "Modello di governance",
+      "description": "Ruoli, responsabilità e come si prendono le decisioni nel Lab.",
+      "group": "Iniziare",
+      "path": "/metodo/documentazione/governance-model",
+      "source": {
+        "repo": "dataciviclab/dataciviclab",
+        "ref": "main",
+        "path": "docs/governance-model.md",
+        "commit": "bc46884d63e252a7566a1e319e7c24440c30c4f5",
+        "sha256": "7623fa9510fe501d06658f168e8bfe9c278b0e951cf686f3ee5535b5bc3603f1",
+        "license": {
+          "label": "MIT, file LICENSE del repository di origine (© 2026 DataCivicLab)",
+          "url": "https://github.com/dataciviclab/dataciviclab/blob/main/LICENSE"
+        }
+      },
+      "page_sha256": "56c7874488d694aa0bd7eaa4a74012baf86656391ab20591e4179a9d9c7c4f5e"
+    },
+    {
+      "slug": "domande-frequenti",
+      "title": "Domande frequenti",
+      "description": "Risposte alle domande più comuni su DataCivicLab.",
+      "group": "Approfondire",
+      "path": "/metodo/documentazione/domande-frequenti",
+      "source": {
+        "repo": "dataciviclab/dataciviclab",
+        "ref": "main",
+        "path": "docs/domande-frequenti.md",
+        "commit": "bc46884d63e252a7566a1e319e7c24440c30c4f5",
+        "sha256": "6c1c1d427d25ab10a0f2ca7fbcadcecf455b32045d4d8de71920c448b88cab36",
+        "license": {
+          "label": "MIT, file LICENSE del repository di origine (© 2026 DataCivicLab)",
+          "url": "https://github.com/dataciviclab/dataciviclab/blob/main/LICENSE"
+        }
+      },
+      "page_sha256": "1889e7fb528603966389da851d50cdc70b6e30a850237560ad2803d36bda53fd"
+    },
+    {
+      "slug": "agenti-ai",
+      "title": "Agenti AI nel Lab",
+      "description": "Come gli agenti AI (Claude, OpenCode, …) partecipano a DataCivicLab tramite MCP — navigazione, dati pubblici, discussioni.",
+      "group": "Approfondire",
+      "path": "/metodo/documentazione/agenti-ai",
+      "source": {
+        "repo": "dataciviclab/dataciviclab",
+        "ref": "main",
+        "path": "docs/agenti-ai.md",
+        "commit": "bc46884d63e252a7566a1e319e7c24440c30c4f5",
+        "sha256": "f0ccc03c0e32def2b95e49cfc2ab70efb1e564f36564bec428238cae73347502",
+        "license": {
+          "label": "MIT, file LICENSE del repository di origine (© 2026 DataCivicLab)",
+          "url": "https://github.com/dataciviclab/dataciviclab/blob/main/LICENSE"
+        }
+      },
+      "page_sha256": "d5ca78ccac062e7b28c07c3604807005244b5aad6981796bda772c93edb6f01a"
+    },
+    {
+      "slug": "glossario",
+      "title": "Glossario",
+      "description": "Termini e concetti chiave del DataCivicLab, dal funnel ai layer della pipeline.",
+      "group": "Reference",
+      "path": "/metodo/documentazione/glossario",
+      "source": {
+        "repo": "dataciviclab/dataciviclab",
+        "ref": "main",
+        "path": "docs/glossario.md",
+        "commit": "bc46884d63e252a7566a1e319e7c24440c30c4f5",
+        "sha256": "94f7bdd88103c81b9960b887338fce9fba2cf8e060d4635f24f4dfe085f46c3d",
+        "license": {
+          "label": "MIT, file LICENSE del repository di origine (© 2026 DataCivicLab)",
+          "url": "https://github.com/dataciviclab/dataciviclab/blob/main/LICENSE"
+        }
+      },
+      "page_sha256": "e0425fff797ea7bac4a7d798d7a8086b7e30a0376c5e46e1349a311d10e231f9"
+    },
+    {
+      "slug": "local-setup",
+      "title": "Setup locale",
+      "description": "Setup per contributor — da un singolo repo dataset al workspace multi-repo del Lab.",
+      "group": "Reference",
+      "path": "/metodo/documentazione/local-setup",
+      "source": {
+        "repo": "dataciviclab/dataciviclab",
+        "ref": "main",
+        "path": "docs/local-setup.md",
+        "commit": "bc46884d63e252a7566a1e319e7c24440c30c4f5",
+        "sha256": "231804109a70b1eb757bdd750024eef7ea702a0d8212e06e5a3fe8ba0e1d0d3d",
+        "license": {
+          "label": "MIT, file LICENSE del repository di origine (© 2026 DataCivicLab)",
+          "url": "https://github.com/dataciviclab/dataciviclab/blob/main/LICENSE"
+        }
+      },
+      "page_sha256": "b9be2757596ae775c7ce34aa96173cf063eefac860d38a1c629c519733322dd5"
+    }
+  ],
+  "warnings": []
+}
