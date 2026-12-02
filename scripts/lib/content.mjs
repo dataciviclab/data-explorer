@@ -55,6 +55,11 @@ const DANGEROUS_SCHEME = ["javascript", "vbscript", "data"]
   .map((s) => s.split("").join(GAP))
   .join("|");
 
+/** Vero se, decodificate le entita' e rimossi spazi/controlli, il bersaglio e' uno schema pericoloso. */
+export function isDangerousTarget(target) {
+  const decoded = decodeEntities(String(target)).replace(/^[\s\u0000-\u001f]+/, "");
+  return new RegExp(`^(?:${DANGEROUS_SCHEME})${GAP}:`, "i").test(decoded);
+}
 /** Separa il frontmatter YAML (sottoinsieme chiave: valore) dal corpo. */
 export function parseFrontmatter(raw) {
   const text = (raw.charCodeAt(0) === 0xfeff ? raw.slice(1) : raw).replace(/\r\n/g, "\n");
@@ -118,20 +123,40 @@ export function neutralizeFences(body) {
     .join("\n");
 }
 
-/** Rimuove HTML attivo e schemi URL pericolosi; scrive `${` in forma non valutabile. */
-export function sanitizeMarkdown(body) {
-  const sanitized = outsideFences(body, (chunk) => {
-    let t = decodeEntities(chunk).replace(/<!--[\s\S]*?-->/g, "");
+/** Filtri sul contenuto attivo; applicati fuori dal codice inline. */
+function filterActive(segment) {
+  let t = segment.replace(/<!--[\s\S]*?-->/g, "");
     for (const tag of BLOCK_TAGS) {
       t = t.replace(new RegExp(`<${tag}\\b[^>]*>[\\s\\S]*?</${tag}\\s*>`, "gi"), "");
       t = t.replace(new RegExp(`<${tag}\\b[^>]*/?>`, "gi"), "");
     }
     t = t.replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "");
-    t = t.replace(new RegExp(`\\]\\(\\s*(?:${DANGEROUS_SCHEME})${GAP}:[^)]*\\)`, "gi"), "](#)");
+    // Decodifica e normalizzazione servono SOLO a riconoscere un bersaglio pericoloso:
+    // il testo sicuro resta com'e' (entita' legittime ed esempi di codice non cambiano).
+    // Link Markdown inline, link di riferimento e autolink.
+    t = t.replace(/\]\(\s*([^)]*)\)/g, (m, target) => (isDangerousTarget(target) ? "](#)" : m));
+    t = t.replace(/^(\s*\[[^\]]+\]:\s*)(\S+)/gm, (m, pre, target) => (isDangerousTarget(target) ? `${pre}#` : m));
+    t = t.replace(/<([^<>\s][^<>]*)>/g, (m, inner) => (isDangerousTarget(inner) && /:/.test(inner) && !/\s/.test(inner) ? "" : m));
+    // Attributi HTML URL: con virgolette doppie, singole o senza.
     t = t.replace(
-      new RegExp(`\\b(href|src)\\s*=\\s*("|')\\s*(?:${DANGEROUS_SCHEME})${GAP}:[^"']*\\2`, "gi"),
-      '$1="#"'
+      /\b(href|src|xlink:href|action|formaction|poster|data)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/gi,
+      (m, name, dq, sq, bare) => (isDangerousTarget(dq ?? sq ?? bare ?? "") ? `${name}="#"` : m)
     );
+  return t;
+}
+
+/** Applica fn solo fuori dai code span inline: gli esempi restano come scritti. */
+function outsideInlineCode(text, fn) {
+  return text
+    .split(/(`[^`\n]*`)/)
+    .map((part, i) => (i % 2 ? part : fn(part)))
+    .join("");
+}
+
+/** Rimuove HTML attivo e schemi URL pericolosi; scrive `${` in forma non valutabile. */
+export function sanitizeMarkdown(body) {
+  const sanitized = outsideFences(body, (chunk) => {
+    let t = outsideInlineCode(chunk, filterActive);
     // Le espressioni ${...} sono valutate da Observable Framework: restano testo.
     t = t.replace(/\$\{/g, "&#36;{");
     return t;

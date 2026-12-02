@@ -116,16 +116,61 @@ test("sanitizeMarkdown non si fa aggirare da entita' HTML negli schemi URL", () 
   }
 });
 
-test("sanitizeMarkdown rimuove <svg> e <math>, anche scritti con entita'", () => {
-  const out = sanitizeMarkdown('x <svg onload="a()"><circle/></svg> y &#60;svg/onload=a()&#62; <math><mi>z</mi></math>');
+test("sanitizeMarkdown rimuove <svg> e <math> letterali", () => {
+  const out = sanitizeMarkdown('x <svg onload="a()"><circle/></svg> y <math><mi>z</mi></math>');
   assert.ok(!/<svg|<math|onload/i.test(out), out);
 });
 
-test("sanitizeMarkdown decodifica &#36;{ e lo riscrive inerte", () => {
-  const out = sanitizeMarkdown("&#36;{1+1}");
-  assert.ok(!out.includes("${"), out);
+test("sanitizeMarkdown neutralizza href/src con virgolette doppie, singole e senza", () => {
+  const cases = [
+    '<a href="javascript:alert(1)">x</a>',
+    "<a href='javascript:alert(1)'>x</a>",
+    "<a href=javascript:alert(1)>x</a>",
+    "<a HREF=JaVaScRiPt:alert(1)>x</a>",
+    "<a href=&#106;avascript:alert(1)>x</a>",
+    '<img src="data:text/html;base64,AAAA">',
+    "<img src=data:text/html;base64,AAAA>",
+    "<javascript:alert(1)>",
+    "[r]: javascript:alert(1)",
+  ];
+  for (const c of cases) {
+    const out = sanitizeMarkdown(c);
+    assert.ok(!/javascript:|data:text/i.test(out), `${c} -> ${out}`);
+  }
 });
 
+test("sanitizeMarkdown preserva link e attributi sicuri", () => {
+  const safe = [
+    '<a href="https://example.org/a?x=1&amp;y=2">x</a>',
+    "<a href=/metodo/>x</a>",
+    "[doc](https://example.org/doc) e [ancora](/progetti/x)",
+    "Il campo data = valore resta testo",
+  ];
+  for (const c of safe) assert.equal(sanitizeMarkdown(c), c);
+});
+
+test("sanitizeMarkdown preserva le entita' HTML legittime senza trasformarle in markup", () => {
+  const src = "&#60;div&#62; &lt;b&gt; &amp; &copy; &#8212; &#36;{x}";
+  assert.equal(sanitizeMarkdown(src), src);
+  assert.ok(!/<div/i.test(sanitizeMarkdown(src)));
+});
+
+test("sanitizeMarkdown non altera gli esempi di codice recintati ne' il codice inline", () => {
+  const src = "```bash\ncurl -H 'x' https://example.org/<a href=\"javascript:1\">\n```\n\nUsa `<script>` e `&#106;avascript:`.\n";
+  assert.equal(sanitizeMarkdown(src), src);
+});
+
+test("le sette guide versionate non cambiano rieseguendo il sanitizer sul corpo", async () => {
+  const { readFileSync } = await import("node:fs");
+  const manifest = JSON.parse(readFileSync(new URL("../catalog/content-manifest.json", import.meta.url), "utf-8"));
+  assert.equal(manifest.pages.length, 7);
+  for (const p of manifest.pages) {
+    const text = readFileSync(new URL(`../src${p.path}.md`, import.meta.url), "utf-8");
+    // Idempotenza: una pagina gia' generata e' gia' pulita.
+    const { body } = parseFrontmatter(text);
+    assert.equal(sanitizeMarkdown(body), body, p.slug);
+  }
+});
 test("le guide versionate corrispondono al manifest e il manifest non e' in src/", async () => {
   const { readFileSync, existsSync } = await import("node:fs");
   const manifest = JSON.parse(readFileSync(new URL("../catalog/content-manifest.json", import.meta.url), "utf-8"));
