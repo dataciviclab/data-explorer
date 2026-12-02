@@ -39,7 +39,9 @@
   "dependencies": {
     "@observablehq/framework": "^1.13.4",
     "@observablehq/plot": "^0.6.19",
-    "esbuild": "^0.28.2"
+    "esbuild": "^0.28.2",
+    "markdown-it": "^14.3.3",
+    "parse5": "^7.3.0"
   },
   "devDependencies": {
     "eslint": "^10.16.0",

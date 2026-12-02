@@ -7,28 +7,28 @@
  *
  * Funzioni pure, senza I/O: testate in tests/content.test.mjs.
  */
-
-// Linguaggi dei blocchi di codice che restano blocchi di sola visualizzazione.
-// Tutto il resto (js, jsx, ts, tsx, sql, tex, dot, mermaid, ...) viene ridotto a testo:
-// in Observable Framework alcuni di questi vengono eseguiti o interpretati.
-const SAFE_FENCE_LANGS = new Set([
-  "bash", "sh", "shell", "console", "powershell", "ps1", "cmd",
-  "yaml", "yml", "json", "toml", "ini", "diff", "text", "txt", "plaintext",
-  "markdown", "md", "python", "py", "html", "xml", "css", "dockerfile", "makefile",
-]);
-
-const BLOCK_TAGS = [
-  "script", "style", "iframe", "object", "embed", "form", "link", "meta", "base", "svg", "math",
-];
+import MarkdownIt from "markdown-it";
+import { HTML_TAG_RE } from "markdown-it/lib/common/html_re.mjs";
+import { Tokenizer, TokenizerMode } from "parse5";
 
 /**
  * Modello di minaccia (sintesi). Il contenuto e' di repository dell'organizzazione ma
  * resta NON fidato. La difesa primaria e' l'allowlist di sorgenti e percorsi
- * (SAFE_REPO / SAFE_PATH in build_docs.mjs) e la neutralizzazione di ```js e ${...},
- * che Observable Framework eseguirebbe. Il sanitizer e' una seconda barriera:
- * decodifica le entita' numeriche (e &colon; &Tab; &NewLine;) PRIMA dei controlli, cosi'
- * `&#106;avascript:` non aggira il filtro degli schemi, e rimuove i tag attivi
- * (script, iframe, svg, ...). Non e' un sanitizer HTML generico.
+ * (SAFE_REPO / SAFE_PATH in build_docs.mjs). Il sanitizer e' la seconda barriera e
+ * lavora sulla struttura, non su espressioni regolari:
+ *  - markdown-it (lo stesso parser di Observable Framework) divide il documento in
+ *    blocchi: il codice recintato o indentato non viene mai toccato, salvo ridurre a
+ *    `text` il linguaggio dei blocchi che Observable eseguirebbe;
+ *  - nel testo Markdown i code span vengono mascherati con la stessa precedenza di
+ *    markdown-it (escape, autolink e tag HTML prima dei backtick);
+ *  - il tokenizer HTML5 di parse5 legge l'HTML come lo legge il browser (commenti,
+ *    RAWTEXT/RCDATA, virgolette, entita'): i tag attivi vengono rimossi, gli attributi
+ *    on*, srcdoc e gli URL pericolosi eliminati o sostituiti con "#";
+ *  - `${` fuori dal codice diventa `&#36;{`, che Observable non valuta;
+ *  - renderPage verifica infine l'HTML renderizzato e rifiuta la pagina (fail closed)
+ *    se vi trova ancora contenuto attivo.
+ * Le modifiche sono puntuali: testo, entita' legittime ed esempi di codice restano
+ * come scritti.
  */
 const NAMED_ENTITIES = { colon: ":", tab: "\t", newline: "\n", nbsp: " " };
 
@@ -102,66 +102,385 @@ function outsideFences(body, fn) {
   return out.join("\n");
 }
 
+// ---------------------------------------------------------------------------
+// Sanitizer strutturale
+// ---------------------------------------------------------------------------
+
+// Linguaggi dei blocchi di codice che restano blocchi di sola visualizzazione.
+// Tutto il resto (js, jsx, ts, tsx, sql, tex, dot, mermaid, html, ...) viene ridotto a
+// testo: in Observable Framework alcuni di questi vengono eseguiti o interpretati.
+const SAFE_FENCE_LANGS = new Set([
+  "bash", "sh", "shell", "console", "powershell", "ps1", "cmd",
+  "yaml", "yml", "json", "toml", "ini", "diff", "text", "txt", "plaintext",
+  "markdown", "md", "python", "py", "xml", "css", "dockerfile", "makefile",
+]);
+
+// Elementi rimossi con tutto il loro contenuto.
+const BLOCKED_TAGS = new Set([
+  "script", "style", "iframe", "object", "embed", "form", "link", "meta", "base", "svg", "math",
+  "frame", "frameset", "applet", "noscript", "textarea", "title", "xmp", "noembed", "noframes",
+  "plaintext", "template",
+]);
+// Elementi bloccati senza chiusura: si rimuove solo il tag.
+const VOID_BLOCKED = new Set(["link", "meta", "base", "embed", "frame"]);
+// Stato del tokenizer dopo il tag di apertura, come nel browser.
+const RAW_STATE = {
+  script: "SCRIPT_DATA",
+  style: "RAWTEXT", iframe: "RAWTEXT", xmp: "RAWTEXT", noembed: "RAWTEXT", noframes: "RAWTEXT", noscript: "RAWTEXT",
+  textarea: "RCDATA", title: "RCDATA",
+  plaintext: "PLAINTEXT",
+};
+const URL_ATTRS = new Set([
+  "href", "src", "xlink:href", "action", "formaction", "poster", "data", "background",
+  "lowsrc", "dynsrc", "cite", "longdesc", "ping", "manifest",
+]);
+const ATTR_NAME = /^[a-zA-Z_:][-a-zA-Z0-9_:.]*$/;
+const AUTOLINK_RE = /^<([a-zA-Z][a-zA-Z0-9+.-]{1,31}:[^<>\x00-\x20]*)>/;
+const EMAIL_RE =
+  /^<[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*>/;
+
+const md = MarkdownIt({ html: true, linkify: true });
+const { parseLinkDestination, parseLinkTitle } = md.helpers;
+
+/** Tokenizza `text` come il browser (parse5) e restituisce tag, commenti e doctype con gli offset. */
+function scanHtml(text) {
+  const tokens = [];
+  let maxEnd = 0;
+  const seen = (t) => {
+    if (t.location && t.location.endOffset > maxEnd) maxEnd = t.location.endOffset;
+  };
+  const tokenizer = new Tokenizer(
+    { sourceCodeLocationInfo: true },
+    {
+      onStartTag(t) {
+        seen(t);
+        tokens.push({ kind: "start", t });
+        const state = RAW_STATE[t.tagName];
+        if (state) tokenizer.state = TokenizerMode[state];
+      },
+      onEndTag(t) { seen(t); tokens.push({ kind: "end", t }); },
+      onComment(t) { seen(t); tokens.push({ kind: "comment", t }); },
+      onDoctype(t) { seen(t); tokens.push({ kind: "doctype", t }); },
+      onCharacter: seen,
+      onNullCharacter: seen,
+      onWhitespaceCharacter: seen,
+      onEof() {},
+      onParseError() {},
+    }
+  );
+  tokenizer.write(text, true);
+  return { tokens, maxEnd };
+}
+
+const escAttr = (v) =>
+  v.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\$\{/g, "&#36;{");
+
+/** Attributi ripuliti, o null se il tag e' gia' sicuro. */
+function cleanAttrs(attrs) {
+  let changed = false;
+  const out = [];
+  for (const a of attrs) {
+    const name = a.name.toLowerCase();
+    if (!ATTR_NAME.test(a.name) || name.startsWith("on") || name === "srcdoc") {
+      changed = true;
+    } else if (URL_ATTRS.has(name) && isDangerousTarget(a.value)) {
+      changed = true;
+      out.push({ name: a.name, value: "#" });
+    } else {
+      out.push(a);
+    }
+  }
+  return changed ? out : null;
+}
+
+/** Modifiche dettate dalla lettura HTML di un segmento (offset relativi al segmento). */
+function htmlEdits(text, { isBlock }) {
+  const { tokens, maxEnd } = scanHtml(text);
+  const edits = [];
+  const tagRanges = [];
+  const loc = (t) => [t.location.startOffset, Math.min(t.location.endOffset ?? text.length, text.length)];
+  for (let i = 0; i < tokens.length; i++) {
+    const { kind, t } = tokens[i];
+    const [start, end] = loc(t);
+    if (kind === "comment" || kind === "doctype") {
+      edits.push({ start, end, text: "" });
+      continue;
+    }
+    tagRanges.push([start, end]);
+    if (BLOCKED_TAGS.has(t.tagName)) {
+      if (kind === "end" || VOID_BLOCKED.has(t.tagName)) {
+        edits.push({ start, end, text: "" });
+        continue;
+      }
+      // Rimuove fino alla chiusura corrispondente (o alla fine del segmento).
+      let depth = 1;
+      let stop = text.length;
+      let j = i + 1;
+      for (; j < tokens.length; j++) {
+        const o = tokens[j];
+        if (o.kind === "comment" || o.kind === "doctype" || o.t.tagName !== t.tagName) continue;
+        depth += o.kind === "start" ? 1 : -1;
+        if (depth === 0) {
+          stop = loc(o.t)[1];
+          break;
+        }
+      }
+      edits.push({ start, end: stop, text: "" });
+      i = j;
+      continue;
+    }
+    if (kind === "end") {
+      if (t.attrs && t.attrs.length) edits.push({ start, end, text: `</${t.tagName}>` });
+      continue;
+    }
+    const attrs = cleanAttrs(t.attrs);
+    if (attrs) {
+      const rebuilt = attrs.map((a) => ` ${a.name}="${escAttr(a.value)}"`).join("");
+      edits.push({ start, end, text: `<${t.tagName}${rebuilt}${t.selfClosing ? " /" : ""}>` });
+    }
+  }
+  // Blocco HTML che termina dentro un tag o un attributo: il resto verrebbe fuso col
+  // contenuto successivo dal browser, quindi si elimina.
+  if (isBlock && maxEnd < text.length && text.slice(maxEnd).trim()) {
+    edits.push({ start: maxEnd, end: text.length, text: "" });
+  }
+  return { edits, tagRanges };
+}
+
+const skipSpace = (s, p, max) => {
+  while (p < max && /[ \t\n]/.test(s[p])) p++;
+  return p;
+};
+
+/** Salta destinazione e titolo di un link, come fa markdown-it. */
+function skipLinkTail(s, p, max) {
+  const dest = parseLinkDestination(s, skipSpace(s, p, max), max);
+  if (!dest.ok) return p;
+  const after = skipSpace(s, dest.pos, max);
+  const title = parseLinkTitle(s, after, max);
+  return title.ok ? title.pos : dest.pos;
+}
+
+/** Code span e autolink in [from, to), con la precedenza delle regole inline di markdown-it. */
+function inlineSpans(s, from, to, spans) {
+  let i = from;
+  while (i < to) {
+    const c = s[i];
+    if (c === "\\") {
+      i += 2;
+    } else if (c === "<") {
+      const rest = s.slice(i, to);
+      const auto = AUTOLINK_RE.exec(rest) || EMAIL_RE.exec(rest);
+      const tag = !auto && HTML_TAG_RE.exec(rest);
+      if (auto) spans.push({ start: i, end: i + auto[0].length, kind: "autolink", target: auto[1] });
+      i += auto ? auto[0].length : tag ? tag[0].length : 1;
+    } else if (c === "]" && s[i + 1] === "(") {
+      i = Math.max(i + 2, skipLinkTail(s, i + 2, to));
+    } else if (c === "`") {
+      let j = i;
+      while (j < to && s[j] === "`") j++;
+      let k = j;
+      let close = -1;
+      while (k < to) {
+        if (s[k] !== "`") {
+          k++;
+          continue;
+        }
+        let e = k;
+        while (e < to && s[e] === "`") e++;
+        if (e - k === j - i) {
+          close = e;
+          break;
+        }
+        k = e;
+      }
+      if (close < 0) {
+        i = j;
+      } else {
+        spans.push({ start: i, end: close, kind: "code" });
+        i = close;
+      }
+    } else {
+      i++;
+    }
+  }
+}
+
+const mask = (s, spans, kinds) => {
+  let out = s;
+  for (const sp of spans) {
+    if (kinds.includes(sp.kind)) out = out.slice(0, sp.start) + " ".repeat(sp.end - sp.start) + out.slice(sp.end);
+  }
+  return out;
+};
+
+/** Modifiche per `${`: nel testo Markdown `\${` diventa `&#36;{` (lo escape resta valido). */
+function dollarEdits(s, tagRanges, markdown) {
+  const edits = [];
+  for (let i = s.indexOf("${"); i >= 0; i = s.indexOf("${", i + 1)) {
+    let start = i;
+    const inTag = tagRanges.some(([a, b]) => i >= a && i < b);
+    if (markdown && !inTag) {
+      let n = 0;
+      while (i - n - 1 >= 0 && s[i - n - 1] === "\\") n++;
+      if (n % 2) start = i - 1;
+    }
+    edits.push({ start, end: i + 1, text: "&#36;" });
+  }
+  return edits;
+}
+
+/** Modifiche per un segmento di testo Markdown (paragrafo, titolo, riga di tabella, ...). */
+function markdownEdits(s, { table }) {
+  const spans = [];
+  if (table) {
+    let from = 0;
+    for (let i = 0; i <= s.length; i++) {
+      if (i === s.length || (s[i] === "|" && s[i - 1] !== "\\")) {
+        inlineSpans(s, from, i, spans);
+        from = i + 1;
+      }
+    }
+  } else {
+    inlineSpans(s, 0, s.length, spans);
+  }
+  const noCode = mask(s, spans, ["code"]);
+  const plain = mask(s, spans, ["code", "autolink"]);
+  const edits = [];
+  for (const sp of spans) {
+    if (sp.kind === "autolink" && isDangerousTarget(sp.target)) edits.push({ start: sp.start, end: sp.end, text: "" });
+  }
+  const html = htmlEdits(plain, { isBlock: false });
+  edits.push(...html.edits);
+  // Destinazioni di link inline `](...)` e di riferimento `]: ...`.
+  for (const m of plain.matchAll(/\]\(|\]:/g)) {
+    const p = skipSpace(plain, m.index + 2, plain.length);
+    const res = parseLinkDestination(plain, p, plain.length);
+    if (!res.ok || res.pos <= p) continue;
+    const raw = plain.slice(p, res.pos).replace(/^<|>$/g, "");
+    if (isDangerousTarget(raw) || isDangerousTarget(res.str)) edits.push({ start: p, end: res.pos, text: "#" });
+  }
+  edits.push(...dollarEdits(noCode, html.tagRanges, true));
+  return edits;
+}
+
+/** Modifica del linguaggio di un blocco recintato: resta solo se in allowlist. */
+function fenceEdit(src, tok, lineEnd) {
+  const info = tok.info;
+  if (!info) return null;
+  const start = lineEnd - info.length;
+  if (src.slice(start, lineEnd) !== info) throw new Error("posizione del linguaggio del blocco non coerente");
+  const lang = info.trim().match(/^[^\s`{]*/)[0];
+  if (SAFE_FENCE_LANGS.has(lang.toLowerCase())) {
+    return info === lang ? null : { start, end: lineEnd, text: lang.toLowerCase() };
+  }
+  return { start, end: lineEnd, text: "text" };
+}
+
+/** Analizza il documento e restituisce le modifiche (offset assoluti). */
+function analyze(src, { fencesOnly = false } = {}) {
+  const tokens = md.parse(src, {});
+  const lineStarts = [0];
+  for (let i = 0; i < src.length; i++) if (src[i] === "\n") lineStarts.push(i + 1);
+  const nLines = lineStarts.length;
+  const at = (line) => (line < nLines ? lineStarts[line] : src.length);
+  const lineEnd = (line) => (line + 1 < nLines ? lineStarts[line + 1] - 1 : src.length);
+
+  const edits = [];
+  // Proprietario di ogni riga: blocco di codice, blocco HTML, testo inline o riga di tabella.
+  const owner = new Array(nLines).fill(null);
+  const claim = (map, value) => {
+    for (let l = map[0]; l < map[1] && l < nLines; l++) if (!owner[l]) owner[l] = value;
+  };
+  let id = 0;
+  for (const tok of tokens) {
+    if (!tok.map) continue;
+    if (tok.type === "fence") {
+      const e = fenceEdit(src, tok, lineEnd(tok.map[0]));
+      if (e) edits.push(e);
+      claim(tok.map, { kind: "code", id: id++ });
+    } else if (tok.type === "code_block") {
+      claim(tok.map, { kind: "code", id: id++ });
+    } else if (tok.type === "html_block") {
+      claim(tok.map, { kind: "html", id: id++ });
+    } else if (tok.type === "table_open") {
+      for (let l = tok.map[0]; l < tok.map[1]; l++) claim([l, l + 1], { kind: "table", id: id++ });
+    } else if (tok.type === "inline") {
+      claim(tok.map, { kind: "inline", id: id++ });
+    }
+  }
+  if (fencesOnly) return edits;
+
+  // Segmenti: righe consecutive con lo stesso proprietario; le righe libere
+  // (definizioni di riferimento, separatori, righe vuote) formano segmenti Markdown.
+  for (let l = 0; l < nLines; ) {
+    const o = owner[l];
+    let e = l + 1;
+    while (e < nLines && (o ? owner[e] === o : !owner[e])) e++;
+    const base = at(l);
+    const text = src.slice(base, at(e));
+    l = e;
+    if (o && o.kind === "code") continue;
+    const local =
+      o && o.kind === "html"
+        ? [...htmlEdits(text, { isBlock: true }).edits, ...dollarEdits(text, [], false)]
+        : markdownEdits(text, { table: Boolean(o && o.kind === "table") });
+    for (const x of local) edits.push({ start: x.start + base, end: x.end + base, text: x.text });
+  }
+  return edits;
+}
+
+/**
+ * Applica modifiche non sovrapposte. Una modifica contenuta in un'altra e' superflua;
+ * una sovrapposizione parziale viene rinviata al passaggio successivo del punto fisso.
+ */
+function applyEdits(text, edits) {
+  const sorted = [...edits].sort((a, b) => a.start - b.start || b.end - a.end);
+  let out = "";
+  let pos = 0;
+  for (const e of sorted) {
+    if (e.start < pos) continue;
+    out += text.slice(pos, e.start) + e.text;
+    pos = e.end;
+  }
+  return out + text.slice(pos);
+}
+
+const normalize = (s) => String(s).replace(/\r\n?/g, "\n").replace(/\0/g, "�");
+
 /** Riduce a testo i blocchi di codice con linguaggio non in allowlist. */
 export function neutralizeFences(body) {
-  let fence = null;
-  return body
-    .split("\n")
-    .map((line) => {
-      if (fence) {
-        const close = line.match(/^\s*(`{3,}|~{3,})\s*$/);
-        if (close && close[1][0] === fence.marker && close[1].length >= fence.size) fence = null;
-        return line;
-      }
-      const open = line.match(/^(\s*)(`{3,}|~{3,})\s*([^\s`{]*)(.*)$/);
-      if (!open) return line;
-      fence = { marker: open[2][0], size: open[2].length };
-      const lang = open[3].toLowerCase();
-      if (!lang || SAFE_FENCE_LANGS.has(lang)) return `${open[1]}${open[2]}${open[3]}`;
-      return `${open[1]}${open[2]}text`;
-    })
-    .join("\n");
-}
-
-/** Filtri sul contenuto attivo; applicati fuori dal codice inline. */
-function filterActive(segment) {
-  let t = segment.replace(/<!--[\s\S]*?-->/g, "");
-    for (const tag of BLOCK_TAGS) {
-      t = t.replace(new RegExp(`<${tag}\\b[^>]*>[\\s\\S]*?</${tag}\\s*>`, "gi"), "");
-      t = t.replace(new RegExp(`<${tag}\\b[^>]*/?>`, "gi"), "");
-    }
-    t = t.replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "");
-    // Decodifica e normalizzazione servono SOLO a riconoscere un bersaglio pericoloso:
-    // il testo sicuro resta com'e' (entita' legittime ed esempi di codice non cambiano).
-    // Link Markdown inline, link di riferimento e autolink.
-    t = t.replace(/\]\(\s*([^)]*)\)/g, (m, target) => (isDangerousTarget(target) ? "](#)" : m));
-    t = t.replace(/^(\s*\[[^\]]+\]:\s*)(\S+)/gm, (m, pre, target) => (isDangerousTarget(target) ? `${pre}#` : m));
-    t = t.replace(/<([^<>\s][^<>]*)>/g, (m, inner) => (isDangerousTarget(inner) && /:/.test(inner) && !/\s/.test(inner) ? "" : m));
-    // Attributi HTML URL: con virgolette doppie, singole o senza.
-    t = t.replace(
-      /\b(href|src|xlink:href|action|formaction|poster|data)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/gi,
-      (m, name, dq, sq, bare) => (isDangerousTarget(dq ?? sq ?? bare ?? "") ? `${name}="#"` : m)
-    );
-  return t;
-}
-
-/** Applica fn solo fuori dai code span inline: gli esempi restano come scritti. */
-function outsideInlineCode(text, fn) {
-  return text
-    .split(/(`[^`\n]*`)/)
-    .map((part, i) => (i % 2 ? part : fn(part)))
-    .join("");
+  const src = normalize(body);
+  return applyEdits(src, analyze(src, { fencesOnly: true }));
 }
 
 /** Rimuove HTML attivo e schemi URL pericolosi; scrive `${` in forma non valutabile. */
 export function sanitizeMarkdown(body) {
-  const sanitized = outsideFences(body, (chunk) => {
-    let t = outsideInlineCode(chunk, filterActive);
-    // Le espressioni ${...} sono valutate da Observable Framework: restano testo.
-    t = t.replace(/\$\{/g, "&#36;{");
-    return t;
-  });
-  return neutralizeFences(sanitized);
+  let text = normalize(body);
+  // Punto fisso: una rimozione puo' far emergere un nuovo tag (es. <<script>script>).
+  for (let i = 0; i < 10; i++) {
+    const edits = analyze(text);
+    if (!edits.length) return text;
+    text = applyEdits(text, edits);
+  }
+  throw new Error("sanitizer: il contenuto non converge");
+}
+
+/** Verifica finale (fail closed): l'HTML renderizzato non deve contenere contenuto attivo. */
+function assertRenderedSafe(markdown) {
+  if (analyze(markdown).length) throw new Error("contenuto non sicuro: la pagina non e' stabile al sanitizer");
+  const { tokens } = scanHtml(md.render(markdown));
+  for (const { kind, t } of tokens) {
+    if (kind === "comment" || kind === "doctype") throw new Error("contenuto non sicuro: commento HTML nella pagina");
+    if (kind !== "start") continue;
+    if (BLOCKED_TAGS.has(t.tagName)) throw new Error(`contenuto non sicuro: <${t.tagName}>`);
+    for (const a of t.attrs) {
+      const name = a.name.toLowerCase();
+      if (name.startsWith("on") || name === "srcdoc" || (URL_ATTRS.has(name) && isDangerousTarget(a.value))) {
+        throw new Error(`contenuto non sicuro: attributo ${name} su <${t.tagName}>`);
+      }
+    }
+  }
 }
 
 /**
@@ -238,10 +557,13 @@ export function renderPage({ raw, source, linkMap, pageByPath, hasFile, license 
     hasFile,
   });
   const hasH1 = /^#\s+/m.test(text);
+  // Il titolo puo' venire dal frontmatter: passa dal sanitizer come il resto del corpo.
+  const content = sanitizeMarkdown(`${hasH1 ? "" : `# ${title}\n\n`}${text.trim()}`);
+  const markdown = `${content}${attributionBlock({ repo: source.repo, ref: source.ref, path: source.path, license })}`;
+  assertRenderedSafe(markdown);
   const head = description
     ? `head: ${yamlString(`<meta name="description" content="${description.replace(/"/g, "&quot;")}">`)}\n`
     : "";
-  const page =
-    `---\ntitle: ${yamlString(title)}\n${head}toc: true\n---\n\n${hasH1 ? "" : `# ${title}\n\n`}${text.trim()}${attributionBlock({ repo: source.repo, ref: source.ref, path: source.path, license })}`;
+  const page = `---\ntitle: ${yamlString(title)}\n${head}toc: true\n---\n\n${markdown}`;
   return { page, title, description, warnings };
 }

@@ -8,6 +8,8 @@ import {
   renderPage,
 } from "../scripts/lib/content.mjs";
 import { loadSources } from "../scripts/build_docs.mjs";
+import { Tokenizer } from "parse5";
+import { createMarkdownIt, parseMarkdown } from "@observablehq/framework/dist/markdown.js";
 
 const source = { repo: "dataciviclab/dataciviclab", ref: "main", path: "docs/x.md", slug: "x", title: "X" };
 
@@ -26,8 +28,7 @@ test("sanitizeMarkdown rimuove script, iframe, handler on* e URL javascript:", (
 });
 
 test("sanitizeMarkdown rende inerti le espressioni ${...} fuori dai blocchi di codice", () => {
-  const out = sanitizeMarkdown("Valore ${1+1} e `${x}`");
-  assert.ok(!out.includes("${"));
+  assert.equal(sanitizeMarkdown("Valore ${1+1} e `${x}`"), "Valore &#36;{1+1} e `${x}`");
 });
 
 test("sanitizeMarkdown non altera il contenuto dei blocchi di codice", () => {
@@ -222,4 +223,183 @@ test("il build non contiene richieste di rete verso GitHub", async () => {
   const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf-8"));
   const hooks = ["prebuild", "build", "predev", "prepreview"].map((k) => pkg.scripts[k]).join(" ");
   assert.ok(!/build_docs|ensure-docs/.test(hooks), hooks);
+});
+// ---------------------------------------------------------------------------
+// Regressioni del sanitizer strutturale (markdown-it + parse5)
+// ---------------------------------------------------------------------------
+
+const ACTIVE_TAGS = new Set(["script", "style", "iframe", "object", "embed", "form", "svg", "math", "frame", "frameset", "applet", "noscript", "textarea", "template", "base", "link", "meta"]);
+
+/** Contenuto attivo trovato da parse5 in un frammento HTML (lista vuota = sicuro). */
+function activeContent(html) {
+  const found = [];
+  const add = (t) => {
+    if (ACTIVE_TAGS.has(t.tagName)) found.push(`<${t.tagName}>`);
+    for (const a of t.attrs) {
+      const n = a.name.toLowerCase();
+      if (n.startsWith("on") || n === "srcdoc") found.push(`${t.tagName}[${n}]`);
+      if (/^(href|src|action|formaction|xlink:href)$/.test(n) && /^\s*(javascript|vbscript|data):/i.test(a.value.replace(/[\s\u0000-\u001f]/g, ""))) {
+        found.push(`${t.tagName}[${n}=${a.value}]`);
+      }
+    }
+  };
+  const tokenizer = new Tokenizer({}, {
+    onStartTag: add, onEndTag() {}, onComment() { found.push("<!--"); }, onDoctype() { found.push("<!doctype"); },
+    onCharacter() {}, onNullCharacter() {}, onWhitespaceCharacter() {}, onEof() {}, onParseError() {},
+  });
+  tokenizer.write(html, true);
+  return found;
+}
+
+/** Oracolo: il rendering reale di Observable Framework non contiene codice eseguibile ne' HTML attivo. */
+function observableRender(page) {
+  const out = parseMarkdown(page, { md: createMarkdownIt(), path: "/x" });
+  return { code: out.code, active: activeContent(out.body), head: out.head };
+}
+
+const MALICIOUS = [
+  "\\`<img src=x onerror=alert(1)>` testo",
+  "``a`<img src=x onerror=alert(1)>``` x",
+  "<div>\n<img/onerror=alert(1) src=x>\n</div>",
+  "<!-- a --!> <img src=x onerror=alert(1)> -->",
+  "<? > <img src=x onerror=alert(1)> ?>",
+  "<textarea><img src=x onerror=alert(1)></textarea>",
+  '<noscript><p title="</noscript><img src=x onerror=alert(1)>"></noscript>',
+  "<<script>script>alert(1)<</script>/script>",
+  '<div title="\n\n<img src=x onerror=alert(1)>">',
+  '<div title="x\n\n<img src=x onerror=alert(1)>"\n\nfine',
+  "[x](a`b) <img src=x onerror=alert(1)> `c",
+  "| a | b |\n|---|---|\n| `x | <img src=x onerror=alert(1)> ` |",
+  "```html\n<img src=x onerror=alert(1)>\n```",
+  "```svg\n<svg onload=alert(1)>\n```",
+  "> ```js\n> display(1)\n> ```",
+  "- ```js\n  display(1)\n  ```",
+  "Valore ${alert(1)} e \\${alert(2)} e <b title=\"${alert(3)}\">x</b>",
+  "<div>\n${alert(1)}\n</div>",
+  "[r]: javascript:alert(1)\n\n[x][r]",
+  "<javascript:alert(1)>",
+  '<a href="java&#x09;script:alert(1)">x</a>',
+  "<plaintext><img src=x onerror=alert(1)>",
+  "<style>x</style><img src=x onerror=alert(1)>",
+  "<p\nonclick=alert(1)>x</p>",
+  "<img src=x\u0000onerror=alert(1)>",
+];
+
+test("sanitizeMarkdown: i casi di aggiramento noti non producono contenuto attivo in Observable", () => {
+  for (const c of MALICIOUS) {
+    const out = sanitizeMarkdown(c);
+    assert.equal(sanitizeMarkdown(out), out, `non idempotente: ${c}`);
+    const { code, active } = observableRender(`---\ntitle: x\n---\n\n${out}`);
+    assert.deepEqual(code, [], `codice eseguibile: ${c} -> ${out}`);
+    assert.deepEqual(active, [], `contenuto attivo: ${c} -> ${out}`);
+  }
+});
+
+test("sanitizeMarkdown: backtick con escape o di lunghezza diversa non nascondono HTML", () => {
+  assert.ok(!/onerror/.test(sanitizeMarkdown("\\`<img src=x onerror=alert(1)>` testo")));
+  assert.ok(!/onerror/.test(sanitizeMarkdown("``a`<img src=x onerror=alert(1)>``` x")));
+  // Un vero code span resta invariato.
+  const code = "Esempio: `<img src=x onerror=alert(1)>` e ``a ` b``";
+  assert.equal(sanitizeMarkdown(code), code);
+});
+
+test("sanitizeMarkdown: blocco HTML con <img/onerror> perde solo l'attributo", () => {
+  assert.equal(sanitizeMarkdown("<div>\n<img/onerror=alert(1) src=x>\n</div>"), '<div>\n<img src="x">\n</div>');
+});
+
+test("sanitizeMarkdown: link pericolosi diventano # senza residui di parentesi", () => {
+  assert.equal(sanitizeMarkdown("[a](javascript:alert(1)) dopo"), "[a](#) dopo");
+  assert.equal(sanitizeMarkdown("[a](<javascript:alert(1)> \"t\")"), '[a](# "t")');
+  assert.equal(sanitizeMarkdown("[r]: javascript:alert(1)\n\n[x][r]"), "[r]: #\n\n[x][r]");
+});
+
+test("sanitizeMarkdown: ${ e' neutralizzato in testo, HTML inline e blocchi HTML ma non nel codice", () => {
+  assert.equal(sanitizeMarkdown("\\${x}"), "&#36;{x}");
+  assert.equal(sanitizeMarkdown('<b title="${y}">z</b>'), '<b title="&#36;{y}">z</b>');
+  assert.equal(sanitizeMarkdown("<div>\n${x}\n</div>"), "<div>\n&#36;{x}\n</div>");
+  assert.equal(sanitizeMarkdown("Codice `${x}` e ``${y}``"), "Codice `${x}` e ``${y}``");
+  assert.equal(sanitizeMarkdown("```js\n${x}\n```"), "```text\n${x}\n```");
+});
+
+test("neutralizeFences: html, svg e blocchi in citazioni o elenchi diventano text", () => {
+  assert.equal(neutralizeFences("```html\n<p>x</p>\n```"), "```text\n<p>x</p>\n```");
+  assert.equal(neutralizeFences("```svg\n<svg/>\n```"), "```text\n<svg/>\n```");
+  assert.equal(neutralizeFences("> ```js\n> 1\n> ```"), "> ```text\n> 1\n> ```");
+  assert.equal(neutralizeFences("- ```js\n  2\n  ```"), "- ```text\n  2\n  ```");
+  assert.equal(neutralizeFences("```Bash {.x}\nls\n```"), "```bash\nls\n```");
+  assert.equal(neutralizeFences("~~~js echo\n1\n~~~"), "~~~text\n1\n~~~");
+});
+
+test("sanitizeMarkdown preserva URL con parentesi, autolink sicuri e testo comune", () => {
+  const safe = [
+    "[w](https://it.wikipedia.org/wiki/A_(b)) ok",
+    "<https://example.org/a?b=1> e <info@example.org>",
+    "3 < 4 e 5 > 2, a && b",
+    "| a | `b \\| c` |\n|---|---|\n| 1 | 2 |",
+  ];
+  for (const c of safe) assert.equal(sanitizeMarkdown(c), c);
+});
+
+test("sanitizeMarkdown: commenti, PI e testo RCDATA/RAWTEXT letti come dal browser", () => {
+  assert.ok(!/onerror/.test(sanitizeMarkdown("<!-- a --!> <img src=x onerror=alert(1)> -->")));
+  assert.ok(!/onerror/.test(sanitizeMarkdown("<? > <img src=x onerror=alert(1)> ?>")));
+  assert.equal(sanitizeMarkdown("a <textarea><img src=x onerror=alert(1)></textarea> b"), "a  b");
+  assert.ok(!/onerror/.test(sanitizeMarkdown('<noscript><p title="</noscript><img src=x onerror=alert(1)>"></noscript>')));
+  assert.equal(sanitizeMarkdown("<<script>script>alert(1)<</script>/script>"), "");
+});
+
+test("renderPage: un titolo malevolo nel frontmatter non entra come HTML attivo", () => {
+  const { page } = renderPage({
+    raw: "---\ntitle: <img src=x onerror=alert(1)> ${alert(2)}\n---\nCorpo\n",
+    source,
+    linkMap: {},
+    pageByPath: {},
+    hasFile: () => true,
+  });
+  const body = page.slice(page.indexOf("\n---\n", 4) + 5);
+  assert.ok(!/onerror|\$\{/.test(body), body);
+  const { code, active } = observableRender(page);
+  assert.deepEqual(code, []);
+  assert.deepEqual(active, []);
+});
+
+test("renderPage: le pagine prodotte da input malevoli superano la verifica di Observable", () => {
+  for (const c of MALICIOUS) {
+    const { page } = renderPage({ raw: c, source, linkMap: {}, pageByPath: {}, hasFile: () => true });
+    const { code, active, head } = observableRender(page);
+    assert.deepEqual(code, [], c);
+    assert.deepEqual(active, [], c);
+    assert.equal(head, null, c);
+  }
+});
+
+test("renderPage: la descrizione resta un solo <meta> nell'head", () => {
+  const { page } = renderPage({
+    raw: '---\ntitle: T\ndescription: x" onload="alert(1)\n---\nCorpo\n',
+    source,
+    linkMap: {},
+    pageByPath: {},
+    hasFile: () => true,
+  });
+  const { head } = observableRender(page);
+  const tags = [];
+  const tk = new Tokenizer({}, {
+    onStartTag: (t) => tags.push(t), onEndTag() {}, onComment() {}, onDoctype() {},
+    onCharacter() {}, onNullCharacter() {}, onWhitespaceCharacter() {}, onEof() {}, onParseError() {},
+  });
+  tk.write(head, true);
+  assert.equal(tags.length, 1);
+  assert.equal(tags[0].tagName, "meta");
+  assert.deepEqual(tags[0].attrs.map((a) => a.name), ["name", "content"]);
+});
+
+test("le sette guide versionate: nessun codice eseguibile ne' contenuto attivo nel rendering di Observable", async () => {
+  const { readFileSync } = await import("node:fs");
+  const manifest = JSON.parse(readFileSync(new URL("../catalog/content-manifest.json", import.meta.url), "utf-8"));
+  for (const p of manifest.pages) {
+    const text = readFileSync(new URL(`../src${p.path}.md`, import.meta.url), "utf-8");
+    const { code, active } = observableRender(text);
+    assert.deepEqual(code, [], p.slug);
+    assert.deepEqual(active, [], p.slug);
+  }
 });
