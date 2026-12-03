@@ -12,7 +12,7 @@ Testi e dati: prototipo e contenuti verificati di U-04; niente dati inventati. -
 <div class="dcl-container dcl-pagehead-inner">
 <div class="dcl-pagehead-top"><div class="dcl-eyebrow-text is-verified">Community open source · partecipazione aperta e gratuita</div><a class="dcl-crosslink" href="/collaborazioni">Cerchi collaborazioni professionali con enti/PA? →</a></div>
 <h1 class="dcl-h1">Partecipare e contribuire a DataCivicLab</h1>
-<p class="dcl-lead">La partecipazione alla community è aperta e gratuita per chiunque voglia proporre una domanda civica, segnalare una fonte pubblica, scrivere SQL o migliorare la documentazione. Non serve essere esperti per partecipare.</p>
+<p class="dcl-lead">La partecipazione alla community è aperta e gratuita per chiunque voglia proporre una domanda civica, segnalare una fonte pubblica, scrivere SQL o migliorare la documentazione.</p>
 </div>
 </section>
 <section class="dcl-container dcl-inst-layout">
