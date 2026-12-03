@@ -86,3 +86,13 @@
 code {
   overflow-wrap: anywhere;
 }
+
+/* Contenuti istituzionali (U-04) */
+.dcl-attribution { color: var(--theme-foreground-muted); margin-top: 2rem; }
+.dcl-team { list-style: none; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.dcl-team-card { display: flex; gap: 0.9rem; align-items: center; padding: 0.9rem 1rem; border: 1px solid var(--theme-foreground-faintest); border-radius: 8px; }
+.dcl-team-roles { color: var(--theme-foreground-muted); font-size: 0.85rem; }
+.dcl-avatar { flex: none; width: 2.6rem; height: 2.6rem; border-radius: 50%; display: grid; place-items: center; font-weight: 600; background: var(--theme-background-alt); border: 1px solid var(--theme-foreground-faintest); }
+.dcl-principi, .dcl-canali { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.dcl-principi > div, .dcl-canali > div { padding: 1rem 1.1rem; border: 1px solid var(--theme-foreground-faintest); border-radius: 8px; }
+.dcl-principi h3, .dcl-canali h3 { margin-top: 0; }

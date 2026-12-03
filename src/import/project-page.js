@@ -44,6 +44,15 @@ export function projectPage({ html, project, catalog, cards = {} }) {
     .map((a) => ({ ...a, url: byUrl.get(a.slug)?.page_url || `/dataset/${a.slug}` }))
     .sort((a, b) => a.name.localeCompare(b.name, "it"));
 
+  // Progetto storico senza dati nel registry: niente KPI a zero, solo il rimando.
+  if (project.status === "reference") {
+    return html`<div class="project-body">
+      <p>${project.successor
+        ? html`Per i dati e le analisi vedi <a href="/progetti/${project.successor}">${project.successor}</a>.`
+        : "Nessun dato pubblicato per questo progetto."}</p>
+    </div>`;
+  }
+
   return html`<div class="project-body">
     <div class="grid grid-cols-4">
       <div class="card"><h3>Dataset</h3><span class="big">${project.n_datasets}</span></div>

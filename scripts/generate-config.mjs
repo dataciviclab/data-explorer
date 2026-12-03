@@ -141,6 +141,53 @@ export function withProjectsSection(pages, hasIndex) {
   return hasIndex ? [{ name: "Progetti", path: "/progetti/" }, ...pages] : pages;
 }
 
+/**
+ * Aggiunge in coda le sezioni istituzionali (U-04): "Il Lab" e "Metodo".
+ * In coda, per non cambiare l'ordine della navigazione dell'Explorer; la shell
+ * unica (U-03) deciderà la collocazione definitiva.
+ *
+ * exists: path → bool (pagina presente); docs: [{title, path}] dal manifest.
+ */
+export function withInstitutionalSections(pages, exists, docs = []) {
+  const lab = [
+    { name: "Chi siamo", path: "/chi-siamo" },
+    { name: "Community", path: "/community" },
+    { name: "Collaborazioni", path: "/collaborazioni" },
+    { name: "Contatti", path: "/contatti" },
+  ].filter((p) => exists(p.path));
+  const metodo = [];
+  if (exists("/metodo")) {
+    // Le pagine indice usano lo slash finale, come /progetti/: senza, Observable
+    // Framework non le risolve ("Not found").
+    metodo.push({ name: "Panoramica", path: "/metodo/" });
+    if (exists("/metodo/documentazione")) {
+      metodo.push({ name: "Documentazione", path: "/metodo/documentazione/" });
+      for (const d of docs) metodo.push({ name: d.title, path: d.path });
+    }
+  }
+  const extra = [];
+  if (lab.length) extra.push({ name: "Il Lab", collapsible: true, pages: lab });
+  if (metodo.length) extra.push({ name: "Metodo", collapsible: true, pages: metodo });
+  return [...pages, ...extra];
+}
+
+function readDocsManifest() {
+  const file = resolve(ROOT, "catalog/content-manifest.json");
+  if (!existsSync(file)) return [];
+  try {
+    return JSON.parse(readFileSync(file, "utf-8")).pages || [];
+  } catch {
+    return [];
+  }
+}
+
+function pageExists(path) {
+  const rel = path.replace(/^\//, "");
+  return (
+    existsSync(resolve(ROOT, `src/${rel}.md`)) || existsSync(resolve(ROOT, `src/${rel}/index.md`))
+  );
+}
+
 function buildSidebar(themes, catalog) {
   const byUrl = new Map(catalog.datasets.map((d) => [d.url_slug, d]));
   const pages = resolveThemePages(
@@ -203,7 +250,11 @@ function buildSidebar(themes, catalog) {
     });
   }
 
-  return withProjectsSection(pages, existsSync(resolve(ROOT, "src/progetti/index.md")));
+  return withInstitutionalSections(
+    withProjectsSection(pages, existsSync(resolve(ROOT, "src/progetti/index.md"))),
+    pageExists,
+    readDocsManifest().map((d) => ({ title: d.title, path: d.path }))
+  );
 }
 
 // ── Entry point ─────────────────────────────────────────────────────────────

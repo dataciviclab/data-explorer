@@ -65,7 +65,8 @@ display(
       period: "Periodo"
     },
     format: {
-      name: (d, i, rows) => html`<a href="/progetti/${rows[i].slug}">${d}</a>`,
+      name: (d, i, rows) =>
+        html`<a href="/progetti/${rows[i].slug}">${d}</a>${rows[i].status === "reference" ? " (storico)" : ""}`,
       clean_rows: (d) => (d == null ? "\u2014" : d.toLocaleString("it-IT")),
       period: (p) => (p && p.start && p.end ? `${p.start}\u2013${p.end}` : "\u2014")
     },
