@@ -1,0 +1,124 @@
+name: Site from snapshot (U-02, verifica)
+
+# Job sito in verifica (U-02, fase 2 del cutover): compila il sito da uno
+# snapshot dati, senza loader e senza cache Observable Framework, e NON
+# pubblica. deploy.yml resta il deploy di produzione finché il cutover non è
+# approvato. Specifica: lab-ops, proposals/platform-redesign/docs/SNAPSHOTS.md.
+
+on:
+  workflow_run:
+    workflows: ["Data snapshot (U-02)"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: "SHA del commit di snapshots da compilare (vuoto: l'ultimo)."
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  site:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.snapshot.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Install Node dependencies
+        run: npm ci --legacy-peer-deps
+
+      # Uno SHA immutabile, risolto una sola volta: tutto il build usa quello.
+      - name: Resolve and install snapshot
+        id: snapshot
+        env:
+          INPUT_SHA: ${{ inputs.sha }}
+        run: |
+          sha="${INPUT_SHA:-$(git ls-remote origin refs/heads/snapshots | cut -f1)}"
+          if [ -z "$sha" ]; then
+            echo "::error::nessuno snapshot pubblicato"
+            exit 1
+          fi
+          git fetch --depth 1 origin "$sha"
+          git worktree add --detach "$RUNNER_TEMP/snapshot" "$sha"
+          node scripts/snapshot-site.mjs install "$RUNNER_TEMP/snapshot" --sha "$sha"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      # Fino al lotto C (dopo #326) generate-config.mjs legge catalog e themes
+      # dalla cache OF: li si copia dallo snapshot appena installato, non dalla
+      # cache Actions. PYTHON3=false: se il build provasse a eseguire un loader,
+      # fallirebbe (prova che il sito non esegue loader, R-01).
+      - name: Build site from snapshot (no loaders)
+        env:
+          PYTHON3: "false"
+        run: |
+          mkdir -p src/.observablehq/cache/data
+          cp src/data/catalog.json src/data/themes.json src/.observablehq/cache/data/
+          npm run build
+          node scripts/snapshot-site.mjs stamp dist/observable
+
+      - name: Smoke — pagine standard
+        run: |
+          test -f dist/observable/_snapshot.json
+          test -f dist/observable/dataset/entrate-stato.html
+          test -f dist/observable/schede/index.html
+          test -f dist/observable/progetti/index.html
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: site-from-snapshot
+          path: dist/observable
+          retention-days: 7
+
+  # R-01: con un loader rotto il build del sito resta identico e verde.
+  broken-loader:
+    needs: site
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "20"
+          cache: npm
+
+      - run: npm ci --legacy-peer-deps
+
+      - name: Build twice, the second with a broken loader
+        env:
+          PYTHON3: "false"
+          SHA: ${{ needs.site.outputs.sha }}
+        run: |
+          git fetch --depth 1 origin "$SHA"
+          git worktree add --detach "$RUNNER_TEMP/snapshot" "$SHA"
+          node scripts/snapshot-site.mjs install "$RUNNER_TEMP/snapshot" --sha "$SHA"
+          # Il footer di Observable porta l'ora del build: unica differenza ammessa.
+          fingerprint() {
+            (cd dist/observable && find . -type f | sort | while read -r f; do
+              case "$f" in
+                *.html) printf '%s  %s\n' "$(sed -E 's#<a title="[0-9T:.-]+">[^<]*</a>##' "$f" | sha256sum | cut -c1-64)" "$f" ;;
+                *) printf '%s  %s\n' "$(sha256sum "$f" | cut -c1-64)" "$f" ;;
+              esac
+            done)
+          }
+          build() {
+            rm -rf dist src/.observablehq
+            mkdir -p src/.observablehq/cache/data
+            cp src/data/catalog.json src/data/themes.json src/.observablehq/cache/data/
+            npm run build > /dev/null
+          }
+          build
+          fingerprint > "$RUNNER_TEMP/a.txt"
+          printf 'raise SystemExit("loader rotto (prova R-01)")\n' > src/data/farmacie.json.py
+          build
+          fingerprint > "$RUNNER_TEMP/b.txt"
+          diff "$RUNNER_TEMP/a.txt" "$RUNNER_TEMP/b.txt"
+          echo "✓ R-01: build identico con un loader rotto ($(wc -l < "$RUNNER_TEMP/a.txt") file)"
