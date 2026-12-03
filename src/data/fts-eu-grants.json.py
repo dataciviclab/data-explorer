@@ -140,8 +140,10 @@ with safe_connect() as con:
             ROUND(SUM(COALESCE(importo_contrattato, 0)), 0) AS importo_totale
         FROM {base}
         GROUP BY anno, citta
-        QUALIFY ROW_NUMBER() OVER (PARTITION BY anno ORDER BY importo_totale DESC) <= 30
-        ORDER BY anno, importo_totale DESC
+        QUALIFY ROW_NUMBER() OVER (
+            PARTITION BY anno ORDER BY importo_totale DESC, citta
+        ) <= 30
+        ORDER BY anno, importo_totale DESC, citta
         """,
     )
 
@@ -163,9 +165,11 @@ with safe_connect() as con:
         GROUP BY anno, beneficiario_nome, beneficiario_citta, categoria_programma, tipo_ente
         QUALIFY ROW_NUMBER() OVER (
             PARTITION BY anno
-            ORDER BY importo_totale DESC, beneficiario_nome, beneficiario_citta
+            ORDER BY importo_totale DESC, beneficiario_nome, beneficiario_citta,
+                     categoria_programma, tipo_ente
         ) <= 100
-        ORDER BY anno, importo_totale DESC, beneficiario_nome, beneficiario_citta
+        ORDER BY anno, importo_totale DESC, beneficiario_nome, beneficiario_citta,
+                 categoria_programma, tipo_ente
         """,
     )
 

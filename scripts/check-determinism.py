@@ -32,6 +32,9 @@ DATA = ROOT / "src" / "data"
 #: diverso. Si eseguono per default perché costa poco e sono il caso fragile.
 DEFAULT = ("camera-deputati", "fts-eu-grants", "pnrr-gare")
 
+#: Un loader che legge GCS può metterci minuti: oltre, è un problema da vedere.
+TIMEOUT_S = 600
+
 
 def loaders(names: list[str] | None = None) -> list[Path]:
     """Percorsi dei loader da verificare."""
@@ -42,14 +45,21 @@ def loaders(names: list[str] | None = None) -> list[Path]:
 
 def digest(loader: Path) -> str:
     """sha256 dell'output del loader; solleva se il loader fallisce."""
-    result = subprocess.run(
-        [sys.executable, str(loader)],
-        capture_output=True,
-        cwd=ROOT,
-        check=False,
-    )
+    try:
+        result = subprocess.run(
+            [sys.executable, str(loader)],
+            capture_output=True,
+            cwd=ROOT,
+            check=False,
+            timeout=TIMEOUT_S,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise RuntimeError(f"{loader.name}: oltre {TIMEOUT_S}s") from exc
     if result.returncode != 0:
         raise RuntimeError(f"{loader.name}: exit {result.returncode}\n{result.stderr.decode()[-800:]}")
+    # Un loader che stampa zero byte è "stabile" e inutile: lo si segnala come errore.
+    if not result.stdout.strip():
+        raise RuntimeError(f"{loader.name}: output vuoto")
     return hashlib.sha256(result.stdout).hexdigest()
 
 
@@ -58,8 +68,15 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("names", nargs="*", help="slug del loader (default: i più fragili)")
     parser.add_argument("--all", action="store_true", help="tutti i loader di src/data")
-    parser.add_argument("--runs", type=int, default=2, help="esecuzioni per loader (default 2)")
+    parser.add_argument(
+        "--runs",
+        type=int,
+        default=2,
+        help="esecuzioni per loader (minimo 2: con una sola qualsiasi loader risulta stabile)",
+    )
     args = parser.parse_args(argv)
+    if args.runs < 2:
+        parser.error("--runs deve essere >= 2: con una sola esecuzione non c'è confronto")
 
     if args.all:
         targets = sorted(DATA.glob("*.json.py"))
