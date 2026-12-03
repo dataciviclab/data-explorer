@@ -71,12 +71,12 @@ async function remoteTree(repo, ref) {
  * scaricato, nessun file dati pubblicato.
  */
 const LAB_TOOLS = [
-  ["source-observatory", "Monitoraggio periodico delle fonti pubbliche italiane (radar di raggiungibilità e scouting)"],
+  ["source-observatory", "Monitoraggio delle fonti pubbliche italiane: il workflow Radar programma ogni giorno un controllo delle fonti monitorate"],
   ["source-check", "Valutazione di copertura, formati e fattibilità di una fonte (esiti: intake, watchlist, no-go)"],
   ["dataset-incubator", "Incubazione dataset con contratto dataset.yml, sql/clean.sql e sql/mart.sql (RAW → CLEAN → MART)"],
   ["toolkit", "Esecuzione pipeline raw → clean → mart, validazione e sincronizzazione su GCS e registry"],
   ["Data Explorer (Observable Framework)", "Sito statico di esplorazione con pagine /dataset/<slug> e /schede/<slug>"],
-  [".github (workflow condivisi)", "Automazioni condivise su PR, post-merge e smoke test settimanale di raggiungibilità"],
+  [".github (workflow condivisi)", "Automazioni condivise su Pull Request e post-merge tra i repository dell’organizzazione"],
 ];
 
 export function renderIndex(pages) {

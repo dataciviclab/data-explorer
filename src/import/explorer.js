@@ -82,9 +82,20 @@ export function mountHub({ catalog, themes }) {
 
 // ── Catalogo dataset ───────────────────────────────────────────────────────
 
+/** Stato della pagina: pagina dataset, scheda, oppure esplicitamente nessuna. */
+export function pageState(d) {
+  if (d.page_url) return { kind: "page", label: "Pagina dataset" };
+  if (d.has_card && d.url_slug) return { kind: "card", label: "Scheda dataset" };
+  return { kind: "none", label: "Senza scheda" };
+}
+const pageBadge = (d) => {
+  const st = pageState(d);
+  return st.kind === "none" ? `<span class="dcl-nopage" title="Questo dataset non ha ancora una pagina né una scheda nell'Explorer">${st.label}</span>` : "";
+};
+
 function card(d) {
   const href = datasetHref(d);
-  const title = href ? `<a href="${esc(href)}">${esc(d.name)}</a>` : esc(d.name);
+  const title = href ? `<a href="${esc(href)}">${esc(d.name)}</a>` : `<span>${esc(d.name)}</span> ${pageBadge(d)}`;
   return `
     <article class="dcl-card dcl-cat-card">
       <div class="dcl-dataset-body">
@@ -99,7 +110,7 @@ function card(d) {
 
 function row(d) {
   const href = datasetHref(d);
-  const name = href ? `<a class="dcl-cat-name" href="${esc(href)}">${esc(d.name)}</a>` : `<span class="dcl-cat-name">${esc(d.name)}</span>`;
+  const name = href ? `<a class="dcl-cat-name" href="${esc(href)}">${esc(d.name)}</a>` : `<span class="dcl-cat-name">${esc(d.name)} ${pageBadge(d)}</span>`;
   return `<tr><td>${name}<div class="dcl-mono-muted">${esc(d.url_slug || d.slug)}</div></td><td>${esc((d.source_id || "—").toUpperCase())}</td><td class="dcl-tnum">${esc(periodLabel(d.period))}</td><td class="dcl-num dcl-tnum">${num((d.columns || []).length)}</td><td class="dcl-num">${LICENSE}</td></tr>`;
 }
 

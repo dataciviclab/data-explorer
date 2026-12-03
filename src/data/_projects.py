@@ -275,6 +275,8 @@ def build_page(project: dict[str, Any], site: str) -> str:
     # Template della scheda progetto: ProjectDetailPage di platform-prototype
     # (U-03, riferimento vincolante D-FED-01). Cambia solo la presentazione:
     # dati, metadati, collegamenti e logica di generazione restano gli stessi.
+    # I blocchi (indicatori, visualizzazioni, dataset, schede correlate) li
+    # riempie src/import/project-detail.js dai dati reali.
     name = html.escape(project["name"])
     description = html.escape(project["description"])
     hook = (
@@ -310,13 +312,16 @@ def build_page(project: dict[str, Any], site: str) -> str:
             f"<p>Non \u00e8 pi\u00f9 in sviluppo attivo.{successor_link}</p></div></div>\n"
         )
 
-    site_link = (
-        f'<a class="dcl-aside-link" href="{html.escape(project["site"], quote=True)}" target="_blank" rel="noopener noreferrer"><span>Sito o dashboard del progetto</span></a>'
+    site_card = (
+        '<div class="dcl-aside-card"><div class="dcl-aside-title">Sito o dashboard esterni</div>'
+        f'<div class="dcl-aside-links"><a class="dcl-aside-link" href="{html.escape(project["site"], quote=True)}" target="_blank" rel="noopener noreferrer"><span>Apri il sito del progetto</span></a></div></div>'
         if project["site"]
         else ""
     )
     sources = "".join(f'<span class="dcl-topic-chip is-static">{html.escape(s)}</span>' for s in project.get("sources") or [])
-    topics = f'<div class="dcl-proj-topics">{sources}</div>' if sources else ""
+    sources_block = (
+        f'<div class="dcl-aside-sub">Fonti originali</div><div class="dcl-proj-topics">{sources}</div>' if sources else ""
+    )
     status = "reference" if is_reference else "active"
 
     return f"""---
@@ -326,30 +331,32 @@ def build_page(project: dict[str, Any], site: str) -> str:
 
 <div id="dcl-main-content" class="dcl-page dcl-project">
 <section class="dcl-pagehead">
-<div class="dcl-container dcl-pagehead-inner">
+<div class="dcl-container dcl-pagehead-inner is-roomy">
 <div class="dcl-proj-top is-start"><span class="dcl-chip">Scheda progetto</span>{pill}{featured}</div>
-<h1 class="dcl-h1">{name}</h1>
+<h1 class="dcl-h1 is-wide">{name}</h1>
 <p class="dcl-lead project-description">{description}</p>
 {hook}{status_note}</div>
 </section>
-<div class="dcl-container dcl-inst-layout">
-<div class="dcl-proj-main">
+<section class="dcl-container dcl-inst-layout">
+<div class="dcl-inst-main is-8">
+<div class="dcl-sec is-tight"><h2 class="dcl-h3-lg">Indicatori dal registro del progetto</h2><div id="dcl-proj-indicators"></div></div>
+<div class="dcl-sec is-tight"><h2 class="dcl-h3-lg">Visualizzazioni e serie dati</h2><div id="dcl-proj-viz"></div></div>
+<div class="dcl-sec is-tight"><div class="dcl-sec-row"><h2 class="dcl-h3-lg">Dataset associati nel catalogo</h2><span class="dcl-mono-11" id="dcl-proj-datasets-count"></span></div><div id="dcl-proj-datasets"></div></div>
+<div class="dcl-sec is-tight"><h2 class="dcl-h3-lg">Altre schede sugli stessi temi</h2><div id="dcl-proj-related" class="dcl-grid-2 is-gap-3"></div></div>
+</div>
+<aside class="dcl-inst-aside">
+<div class="dcl-aside-card"><div class="dcl-aside-title">Metadati tecnici scheda</div><dl class="dcl-meta-list"><div><dt>slug</dt><dd class="is-mono">{slug}</dd></div><div><dt>dominio</dt><dd class="is-mono">{domain}</dd></div><div><dt>status</dt><dd class="is-mono">{status}</dd></div><div><dt>fonte</dt><dd class="is-mono">src/data/projects.json</dd></div></dl></div>
+<div class="dcl-aside-card project-meta"><div class="dcl-aside-title">Repository GitHub</div><div class="dcl-aside-links"><a class="dcl-aside-link" href="{repo_url}" target="_blank" rel="noopener noreferrer"><span class="dcl-mono">{repo_label}</span></a></div>{sources_block}</div>
+{site_card}</aside>
+</section>
+</div>
 
 ```js
-import {{ projectPage }} from "../import/project-page.js";
+import {{ mountProjectDetail }} from "../import/project-detail.js";
 const projects = await FileAttachment("../data/projects.json").json();
 const catalog = await FileAttachment("../data/catalog.json").json();
 const cards = await FileAttachment("../data/cards.json").json();
 const project = projects.projects.find((p) => p.slug === {json.dumps(project["slug"])});
-display(projectPage({{ html, project, catalog, cards }}));
+mountProjectDetail({{ project, projects, catalog, cards }});
 ```
-
-</div>
-<aside class="dcl-inst-aside">
-<div class="dcl-aside-card"><div class="dcl-aside-title">Metadati tecnici scheda</div><dl class="dcl-meta-list"><div><dt>slug</dt><dd class="is-mono">{slug}</dd></div><div><dt>dominio</dt><dd class="is-mono">{domain}</dd></div><div><dt>status</dt><dd class="is-mono">{status}</dd></div></dl>{topics}</div>
-<div class="dcl-aside-card project-meta"><div class="dcl-aside-title">Repository GitHub</div><div class="dcl-aside-links"><a class="dcl-aside-link" href="{repo_url}" target="_blank" rel="noopener noreferrer"><span class="dcl-mono">{repo_label}</span></a>{site_link}</div></div>
-<div class="dcl-aside-card"><div class="dcl-aside-title">Approfondimenti collegati</div><div class="dcl-aside-links"><a class="dcl-aside-link" href="/progetti/"><span>Tutti i progetti</span></a><a class="dcl-aside-link" href="/catalogo"><span>Catalogo dataset</span></a></div></div>
-</aside>
-</div>
-</div>
 """
