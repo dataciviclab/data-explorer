@@ -9,22 +9,21 @@
  */
 
 :root:has(.dcl-shell) {
-  --observablehq-header-height: 3.25rem;
+  --observablehq-header-height: 6.25rem;
 }
 
-/* L'header di Framework è fisso e largo quanto la colonna: la shell lo usa
- * così com'è e ne prende solo l'altezza e il bordo. */
+/* L'header di Framework è fisso e largo quanto la colonna: la shell ne usa
+ * il contenitore e ne azzera il padding, le due barre gestiscono il proprio. */
 #observablehq-header:has(.dcl-shell) {
-  padding-top: 0.5rem;
-  padding-bottom: 0.5rem;
+  display: block;
+  padding: 0 2rem;
   background: var(--dcl-surface, var(--theme-background));
   border-bottom-color: var(--dcl-border, var(--theme-foreground-faintest));
 }
 
 .dcl-shell {
   display: flex;
-  align-items: center;
-  gap: 1.25rem;
+  flex-direction: column;
   width: 100%;
   min-width: 0;
   font-family: var(--dcl-font-sans, var(--sans-serif));
@@ -49,10 +48,40 @@
   top: 0.5rem;
 }
 
+/* Barra di servizio: lingua, tema, link esterni */
+.dcl-utility {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 1rem;
+  height: 2.25rem;
+  margin: 0 -2rem;
+  padding: 0 2rem;
+  background: var(--dcl-canvas, var(--theme-background-alt));
+  border-bottom: 1px solid var(--dcl-border, var(--theme-foreground-faintest));
+  font-size: 0.8rem;
+}
+.dcl-shell a.dcl-utility-link {
+  color: var(--dcl-ink-muted, var(--theme-foreground-muted));
+  text-decoration: none;
+}
+.dcl-shell a.dcl-utility-link:hover {
+  color: var(--dcl-ink, var(--theme-foreground));
+  text-decoration: underline;
+}
+
+/* Barra principale: marchio, navigazione, invito all'azione */
+.dcl-bar {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  height: 4rem;
+}
+
 .dcl-shell a.dcl-brand {
   display: inline-flex;
   align-items: center;
-  gap: 0.55rem;
+  gap: 0.65rem;
   min-height: 44px;
   flex: none;
   color: inherit;
@@ -62,8 +91,12 @@
   display: inline-flex;
   color: var(--dcl-ink, var(--theme-foreground));
 }
+.dcl-brand .dcl-mark svg {
+  width: 28px;
+  height: 28px;
+}
 .dcl-wordmark {
-  font-size: 1rem;
+  font-size: 1.2rem;
   font-weight: 600;
   letter-spacing: -0.01em;
 }
@@ -71,31 +104,56 @@
 .dcl-nav {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 0.25rem;
+  flex: 1;
   min-width: 0;
 }
 
 .dcl-shell a.dcl-nav-link,
-.dcl-shell a.dcl-cta,
+.dcl-shell summary.dcl-nav-link,
 .dcl-shell a.dcl-menu-link {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  padding: 0 0.7rem;
+  padding: 0 0.75rem;
   border-radius: 6px;
-  color: var(--dcl-ink-muted, var(--theme-foreground-muted));
-  font-size: 0.9rem;
+  color: var(--dcl-ink, var(--theme-foreground));
+  font-size: 0.95rem;
   font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
+  cursor: pointer;
+}
+.dcl-shell summary.dcl-nav-link {
+  list-style: none;
+}
+.dcl-shell summary.dcl-nav-link::-webkit-details-marker {
+  display: none;
+}
+.dcl-shell summary.dcl-nav-link::after {
+  content: "";
+  width: 0.4em;
+  height: 0.4em;
+  margin-left: 0.45em;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: translateY(-0.15em) rotate(45deg);
 }
 .dcl-shell a.dcl-nav-link:hover,
+.dcl-shell summary.dcl-nav-link:hover,
 .dcl-shell a.dcl-menu-link:hover,
 .dcl-shell a.dcl-nav-link[aria-current="page"],
+.dcl-shell summary.dcl-nav-link[data-active="true"],
 .dcl-shell a.dcl-menu-link[aria-current="page"] {
-  color: var(--dcl-ink, var(--theme-foreground));
   text-decoration: underline;
-  text-underline-offset: 0.3em;
+  text-decoration-color: var(--dcl-accent, var(--theme-foreground-focus));
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.4em;
+}
+
+.dcl-lab {
+  position: relative;
 }
 
 .dcl-tools {
@@ -106,12 +164,22 @@
   flex: none;
 }
 
+/* Invito all'azione pieno, come nel prototipo */
 .dcl-shell a.dcl-cta {
-  border: 1px solid var(--dcl-border, var(--theme-foreground-faint));
-  color: var(--dcl-ink, var(--theme-foreground));
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 1.1rem;
+  border-radius: 6px;
+  background: var(--dcl-accent, var(--theme-foreground-focus));
+  color: var(--dcl-on-accent, var(--theme-background));
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
 }
 .dcl-shell a.dcl-cta:hover {
-  border-color: var(--dcl-accent, var(--theme-foreground-focus));
+  text-decoration: underline;
 }
 
 /* Selettore lingua */
@@ -119,15 +187,14 @@
   display: inline-flex;
   align-items: center;
   gap: 0.15rem;
-  font-size: 0.8rem;
   font-weight: 600;
 }
 .dcl-shell .dcl-lang-item {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 44px;
-  min-height: 44px;
+  min-width: 2rem;
+  min-height: 2.25rem;
   color: var(--dcl-ink-muted, var(--theme-foreground-muted));
   text-decoration: none;
 }
@@ -151,21 +218,20 @@
   overflow: hidden;
 }
 .dcl-theme-btn {
-  min-height: 44px;
+  min-height: 2rem;
   padding: 0 0.6rem;
   border: 0;
   background: transparent;
   color: var(--dcl-ink-muted, var(--theme-foreground-muted));
   font: inherit;
-  font-size: 0.8rem;
   cursor: pointer;
 }
 .dcl-theme-btn[aria-pressed="true"] {
-  color: var(--dcl-ink, var(--theme-foreground));
-  background: var(--dcl-canvas, var(--theme-background-alt));
+  color: var(--dcl-on-accent, var(--theme-background));
+  background: var(--dcl-accent, var(--theme-foreground-focus));
 }
 
-/* Menu mobile: <details>, accessibile senza JavaScript */
+/* Menu mobile e sottomenu "Il Lab": <details>, accessibili senza JavaScript */
 .dcl-menu {
   display: none;
   position: relative;
@@ -174,9 +240,10 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  padding: 0 0.85rem;
+  padding: 0 0.9rem;
   border: 1px solid var(--dcl-border, var(--theme-foreground-faint));
   border-radius: 6px;
+  background: var(--dcl-canvas, var(--theme-background-alt));
   font-size: 0.9rem;
   font-weight: 600;
   cursor: pointer;
@@ -190,10 +257,16 @@
   right: 0;
   top: calc(100% + 0.5rem);
   min-width: 14rem;
+  margin: 0;
   padding: 0.5rem;
+  list-style: none;
   border: 1px solid var(--dcl-border, var(--theme-foreground-faintest));
   border-radius: 8px;
   background: var(--dcl-surface, var(--theme-background));
+}
+.dcl-lab .dcl-menu-panel {
+  left: 0;
+  right: auto;
 }
 .dcl-menu-panel ul {
   margin: 0;
@@ -215,41 +288,55 @@
   outline-offset: 2px;
 }
 
-/* Tablet e mobile: la nav orizzontale lascia il posto al menu */
-@media (max-width: 960px) {
-  .dcl-nav,
-  .dcl-shell a.dcl-cta {
+/* Tablet: la nav orizzontale lascia il posto al menu, l'invito resta */
+@media (max-width: 1100px) {
+  .dcl-nav {
     display: none;
   }
   .dcl-menu {
     display: block;
   }
 }
-@media (max-width: 480px) {
-  .dcl-wordmark {
-    font-size: 0.95rem;
+/* Mobile: solo marchio e menu; l'invito entra nel menu */
+@media (max-width: 640px) {
+  #observablehq-header:has(.dcl-shell) {
+    padding: 0 1rem;
   }
-  .dcl-tools {
-    gap: 0.25rem;
+  .dcl-utility {
+    margin: 0 -1rem;
+    padding: 0 1rem;
+  }
+  .dcl-shell a.dcl-cta {
+    display: none;
+  }
+  .dcl-wordmark {
+    font-size: 1.05rem;
   }
 }
 
-/* Footer: sostituisce quello di Framework solo dove la shell è attiva */
+/* Footer: sostituisce quello di Framework solo dove la shell è attiva.
+ * Fascia a tutta larghezza come nel prototipo (solo il blocco della shell, non
+ * il pager di Framework): lo sfondo esce dalla colonna con box-shadow +
+ * clip-path, senza toccare il layout di Framework. */
 #observablehq-footer:has(.dcl-footer) {
   margin-top: 4rem;
+  margin-bottom: 0;
   font-size: 0.875rem;
 }
 .dcl-footer {
+  margin-top: 3rem;
+  background: var(--dcl-footer-surface, var(--theme-background-alt));
+  box-shadow: 0 0 0 100vmax var(--dcl-footer-surface, var(--theme-background-alt));
+  clip-path: inset(0 -100vmax);
   display: grid;
   gap: 2rem;
-  grid-template-columns: minmax(12rem, 1fr) 3fr;
-  padding: 2.5rem 0 1.5rem;
-  border-top: 1px solid var(--dcl-border, var(--theme-foreground-faintest));
-  color: var(--dcl-ink-muted, var(--theme-foreground-muted));
+  grid-template-columns: minmax(14rem, 1.3fr) 3fr;
+  padding: 3rem 0 1.5rem;
+  color: var(--dcl-footer-ink-muted, var(--theme-foreground-muted));
   font-family: var(--dcl-font-sans, var(--sans-serif));
 }
 .dcl-footer a[href] {
-  color: var(--dcl-ink, var(--theme-foreground));
+  color: var(--dcl-footer-ink, var(--theme-foreground));
   text-decoration: none;
   display: inline-flex;
   align-items: center;
@@ -259,11 +346,23 @@
   text-decoration: underline;
 }
 .dcl-footer p {
-  margin: 0 0 0.4rem;
+  margin: 0 0 0.6rem;
+  max-width: 28rem;
 }
 .dcl-footer-name {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 1.15rem;
   font-weight: 600;
-  color: var(--dcl-ink, var(--theme-foreground));
+  color: var(--dcl-footer-ink, var(--theme-foreground));
+}
+.dcl-footer-name .dcl-mark {
+  display: inline-flex;
+}
+.dcl-footer-claim {
+  font-weight: 600;
+  color: var(--dcl-footer-ink, var(--theme-foreground));
 }
 /* Framework stila `#observablehq-footer nav` come pager (griglia a due
  * colonne, link a scheda): qui lo si annulla solo per il footer della shell. */
@@ -272,7 +371,7 @@
   max-width: none;
   gap: 1.5rem;
   margin: 0;
-  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
 }
 #observablehq-footer nav.dcl-footer-nav a {
   display: inline-flex;
@@ -284,11 +383,9 @@
 }
 .dcl-footer-title {
   margin: 0 0 0.5rem;
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--dcl-ink, var(--theme-foreground));
+  color: var(--dcl-footer-ink, var(--theme-foreground));
 }
 .dcl-footer-col ul {
   margin: 0;
@@ -304,6 +401,13 @@
   gap: 1rem;
   padding-top: 1.25rem;
   border-top: 1px solid var(--dcl-border, var(--theme-foreground-faintest));
+}
+.dcl-footer-meta p {
+  margin: 0;
+}
+.dcl-footer-meta-links {
+  display: flex;
+  gap: 1.25rem;
 }
 .dcl-backtop {
   min-height: 44px;

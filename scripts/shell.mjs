@@ -29,46 +29,65 @@ export const LOCALES = [
   { code: "en", label: "EN", name: "English" },
 ];
 
-/** Voci di navigazione principale: solo route che esistono già su main. */
+/**
+ * Navigazione principale, ordinata come nel prototipo (Esplora, Progetti,
+ * Metodo, Collaborazioni, Il Lab). Solo route che esistono già su main:
+ * "Osservatori" del prototipo non ha ancora una pagina e resta fuori.
+ */
 export const NAV = [
-  { href: "/#temi", label: "Temi", match: [] },
+  { href: "/#temi", label: "Esplora", match: ["/temi", "/dataset", "/schede"] },
   { href: "/progetti/", label: "Progetti", match: ["/progetti"] },
   { href: "/metodo/", label: "Metodo", match: ["/metodo"] },
   { href: "/collaborazioni", label: "Collaborazioni", match: ["/collaborazioni"] },
-  { href: "/community", label: "Community", match: ["/community"] },
-  { href: "/chi-siamo", label: "Chi siamo", match: ["/chi-siamo"] },
 ];
 
-export const CONTACT = { href: "/contatti", label: "Contatti", match: ["/contatti"] };
+/** Sottomenu "Il Lab" (nel prototipo: menu a tendina). */
+export const LAB_MENU = [
+  { href: "/chi-siamo", label: "Chi siamo", match: ["/chi-siamo"] },
+  { href: "/community", label: "Community", match: ["/community"] },
+  { href: "/contatti", label: "Contatti", match: ["/contatti"] },
+];
 
-/** Colonne del footer. Link esterni: quelli del sito live, come in U-04. */
+/** Invito all'azione del prototipo: apre una domanda nelle Discussions. */
+export const CTA = {
+  href: "https://github.com/orgs/dataciviclab/discussions/new?category=Domanda",
+  label: "Proponi una domanda",
+};
+
+export const GITHUB = { href: "https://github.com/dataciviclab", label: "DataCivicLab su GitHub" };
+
+/**
+ * Colonne del footer, con i titoli del prototipo. Link esterni: quelli del
+ * sito live, come in U-04. "Osservatori", "Visualizzazioni" e "Lab Ops" del
+ * prototipo non hanno ancora una pagina e restano fuori.
+ */
 export const FOOTER_COLUMNS = [
   {
-    title: "Esplora",
+    title: "Piattaforma",
     links: [
-      { href: "/#temi", label: "Temi" },
-      { href: "/#tutti-i-dataset", label: "Tutti i dataset" },
+      { href: "/#temi", label: "Esplora" },
+      { href: "/#tutti-i-dataset", label: "Catalogo dataset" },
       { href: "/schede/", label: "Schede dataset" },
       { href: "/progetti/", label: "Progetti" },
     ],
   },
   {
-    title: "Il Lab",
+    title: "Partecipa e collabora",
     links: [
+      { href: "/collaborazioni", label: "Collaborazioni" },
+      { href: "/community", label: "Community" },
       { href: "/metodo/", label: "Metodo" },
       { href: "/chi-siamo", label: "Chi siamo" },
-      { href: "/collaborazioni", label: "Collaborazioni" },
       { href: "/contatti", label: "Contatti" },
     ],
   },
   {
-    title: "Partecipa",
+    title: "Area tecnica e canali",
     links: [
-      { href: "/community", label: "Community" },
+      { href: "/metodo/documentazione/come-contribuire", label: "Documentazione tecnica" },
       { href: "https://github.com/orgs/dataciviclab/discussions", label: "Discussioni su GitHub", external: true },
       { href: "https://discord.gg/rAHpuTrYK3", label: "Discord", external: true },
       { href: "https://www.linkedin.com/company/dataciviclab/", label: "LinkedIn", external: true },
-      { href: "https://github.com/dataciviclab", label: "GitHub", external: true },
     ],
   },
 ];
@@ -132,37 +151,58 @@ export function renderThemeToggle() {
 
 /**
  * Script del tema per l'`head`: applica la scelta salvata prima del paint.
- * Primo accesso = chiaro (R-05); "Sistema" solo come scelta esplicita.
+ *
+ * Primo accesso = "Sistema", come nel prototipo (decisione di Matteo,
+ * 2026-12-03). R-05 chiede invece "chiaro al primo accesso": la divergenza
+ * è dichiarata in platform-prototype#9 e va riallineata con il team prima del
+ * merge (cambia solo DEFAULT_THEME).
  */
-export const THEME_SCRIPT = `<script>(function(){var k="dcl-theme",d=document.documentElement,v;try{v=localStorage.getItem(k)}catch(e){}if(v!=="light"&&v!=="dark"&&v!=="system")v="light";d.dataset.theme=v;document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-theme-choice]");if(!b)return;var c=b.getAttribute("data-theme-choice");d.dataset.theme=c;try{localStorage.setItem(k,c)}catch(e){}sync()});function sync(){var t=d.dataset.theme;document.querySelectorAll("[data-theme-choice]").forEach(function(b){b.setAttribute("aria-pressed",String(b.getAttribute("data-theme-choice")===t))})}document.addEventListener("DOMContentLoaded",sync)})();</script>`;
+export const DEFAULT_THEME = "system";
+export const THEME_SCRIPT = `<script>(function(){var k="dcl-theme",d=document.documentElement,v;try{v=localStorage.getItem(k)}catch(e){}if(v!=="light"&&v!=="dark"&&v!=="system")v="${DEFAULT_THEME}";d.dataset.theme=v;document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-theme-choice]");if(!b)return;var c=b.getAttribute("data-theme-choice");d.dataset.theme=c;try{localStorage.setItem(k,c)}catch(e){}sync()});function sync(){var t=d.dataset.theme;document.querySelectorAll("[data-theme-choice]").forEach(function(b){b.setAttribute("aria-pressed",String(b.getAttribute("data-theme-choice")===t))})}document.addEventListener("DOMContentLoaded",sync)})();</script>`;
 
 /**
- * Header della shell. `symbol` è l'SVG del marchio (copia dichiarata da
+ * Header della shell, su due livelli come nel prototipo: barra di servizio
+ * (lingua, tema, GitHub) e barra principale (marchio, navigazione, invito
+ * all'azione, menu mobile). `symbol` è l'SVG del marchio (copia dichiarata da
  * lab-ops), già ripulito dei commenti.
  */
 export function renderShellHeader({ path = "/", symbol = "", lang = "it", alternates = {} } = {}) {
-  const desktopNav = NAV.map((item) => navLink(item, path, "dcl-nav-link")).join("");
-  const mobileNav = [...NAV, CONTACT].map((item) => `<li>${navLink(item, path, "dcl-menu-link")}</li>`).join("");
+  const labActive = LAB_MENU.some((item) => isActive(item, path));
+  const labLinks = LAB_MENU.map((item) => `<li>${navLink(item, path, "dcl-menu-link")}</li>`).join("");
+  const desktopNav = [
+    ...NAV.map((item) => navLink(item, path, "dcl-nav-link")),
+    `<details class="dcl-lab"><summary class="dcl-nav-link"${labActive ? ' data-active="true"' : ""}>Il Lab</summary>`,
+    `<ul class="dcl-menu-panel">${labLinks}</ul></details>`,
+  ].join("");
+  const mobileNav = [
+    ...[...NAV, ...LAB_MENU].map((item) => `<li>${navLink(item, path, "dcl-menu-link")}</li>`),
+    `<li class="dcl-menu-cta"><a class="dcl-menu-link" href="${escapeHtml(CTA.href)}" rel="noopener">${escapeHtml(CTA.label)}</a></li>`,
+  ].join("");
   const theme = THEME_TOGGLE ? renderThemeToggle() : "";
   return [
     `<div class="dcl-shell">`,
     `<a class="dcl-skip" href="#observablehq-main">Vai al contenuto</a>`,
+    `<div class="dcl-utility">`,
+    renderLangSwitch({ lang, alternates }),
+    theme,
+    `<a class="dcl-utility-link" href="${GITHUB.href}" rel="noopener">GitHub</a>`,
+    `</div>`,
+    `<div class="dcl-bar">`,
     `<a class="dcl-brand" href="/" aria-label="DataCivicLab, homepage"><span class="dcl-mark" aria-hidden="true">${symbol}</span><span class="dcl-wordmark">DataCivicLab</span></a>`,
     `<nav class="dcl-nav" aria-label="Navigazione principale">${desktopNav}</nav>`,
     `<div class="dcl-tools">`,
-    renderLangSwitch({ lang, alternates }),
-    theme,
-    navLink(CONTACT, path, "dcl-cta"),
+    `<a class="dcl-cta" href="${escapeHtml(CTA.href)}" rel="noopener">${escapeHtml(CTA.label)}</a>`,
     `<details class="dcl-menu"><summary class="dcl-menu-toggle">Menu</summary>`,
     `<nav class="dcl-menu-panel" aria-label="Navigazione mobile"><ul>${mobileNav}</ul></nav>`,
     `</details>`,
     `</div>`,
     `</div>`,
+    `</div>`,
   ].join("");
 }
 
-/** Footer della shell, con "Torna su" verso l'inizio del contenuto. */
-export function renderShellFooter() {
+/** Footer della shell, con marchio, colonne e barra finale con "Torna su". */
+export function renderShellFooter({ symbol = "" } = {}) {
   const columns = FOOTER_COLUMNS.map(({ title, links }) => {
     const items = links
       .map(({ href, label, external }) => {
@@ -174,11 +214,12 @@ export function renderShellFooter() {
   }).join("");
   return [
     `<div class="dcl-footer">`,
-    `<div class="dcl-footer-brand"><p class="dcl-footer-name">DataCivicLab</p>`,
-    `<p class="dcl-footer-sub">Laboratorio aperto sui dati pubblici italiani.</p></div>`,
+    `<div class="dcl-footer-brand"><p class="dcl-footer-name"><span class="dcl-mark" aria-hidden="true">${symbol}</span>DataCivicLab</p>`,
+    `<p class="dcl-footer-claim">Progetto civico open source sui dati pubblici italiani</p>`,
+    `<p class="dcl-footer-sub">Laboratorio aperto: codice, metodi e dati riutilizzabili, con le licenze indicate in ogni scheda.</p></div>`,
     `<nav class="dcl-footer-nav" aria-label="Collegamenti del sito">${columns}</nav>`,
-    `<div class="dcl-footer-meta"><p>Codice e dati aperti, con le licenze indicate in ogni scheda.</p>`,
-    `<a class="dcl-backtop" href="#observablehq-main">Torna su</a></div>`,
+    `<div class="dcl-footer-meta"><p>DataCivicLab è un progetto civico open source.</p>`,
+    `<p class="dcl-footer-meta-links"><a href="${GITHUB.href}" rel="noopener">GitHub</a><a class="dcl-backtop" href="#observablehq-main">Torna su</a></p></div>`,
     `</div>`,
   ].join("");
 }

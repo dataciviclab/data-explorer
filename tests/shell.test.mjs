@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import {
+  DEFAULT_THEME,
+  LAB_MENU,
   NAV,
   SHELL_PATHS,
   THEME_SCRIPT,
@@ -40,7 +42,15 @@ describe("renderShellHeader()", () => {
   it("ha la navigazione principale e quella mobile etichettate", () => {
     assert.match(html, /<nav class="dcl-nav" aria-label="Navigazione principale">/);
     assert.match(html, /<nav class="dcl-menu-panel" aria-label="Navigazione mobile">/);
-    for (const { label } of NAV) assert.ok(html.includes(`>${label}</a>`), label);
+    for (const { label } of [...NAV, ...LAB_MENU]) assert.ok(html.includes(`>${label}</a>`), label);
+    assert.match(html, /<summary class="dcl-nav-link">Il Lab<\/summary>/);
+  });
+  it("due livelli come nel prototipo: barra di servizio e barra principale", () => {
+    assert.ok(html.indexOf('class="dcl-utility"') < html.indexOf('class="dcl-bar"'));
+    assert.match(html, /class="dcl-cta" href="https:\/\/github.com\/orgs\/dataciviclab\/discussions\/new\?category=Domanda" rel="noopener">Proponi una domanda/);
+  });
+  it("'Il Lab' risulta attivo sulle sue sottopagine", () => {
+    assert.match(renderShellHeader({ path: "/chi-siamo" }), /<summary class="dcl-nav-link" data-active="true">Il Lab/);
   });
   it("segna la pagina corrente con aria-current", () => {
     const progetti = renderShellHeader({ path: "/progetti/index" });
@@ -77,8 +87,9 @@ describe("tema", () => {
     const html = renderThemeToggle();
     for (const id of ["system", "light", "dark"]) assert.match(html, new RegExp(`data-theme-choice="${id}" aria-pressed="false"`));
   });
-  it("R-05: primo accesso chiaro, 'Sistema' solo come scelta salvata", () => {
-    assert.match(THEME_SCRIPT, /if\(v!=="light"&&v!=="dark"&&v!=="system"\)v="light"/);
+  it("primo accesso: Sistema come nel prototipo (divergenza da R-05 dichiarata)", () => {
+    assert.equal(DEFAULT_THEME, "system");
+    assert.match(THEME_SCRIPT, /if\(v!=="light"&&v!=="dark"&&v!=="system"\)v="system"/);
   });
 });
 

@@ -288,7 +288,7 @@ if (isMainModule()) {
 
     const config = `// Shell unica (U-03): header e footer per path, vedi scripts/shell.mjs.
 const SHELL_HEADERS = ${JSON.stringify(shellHeaders)};
-const SHELL_FOOTER = ${JSON.stringify(renderShellFooter())};
+const SHELL_FOOTER = ${JSON.stringify(renderShellFooter({ symbol: shellSymbol }))};
 const LEGACY_HEADER = ${JSON.stringify(headerHtml)};
 const DEFAULT_FOOTER = ${JSON.stringify(frameworkDefaultFooter())};
 const shellPath = (path = "/") => (path === "/index" || path === "" ? "/" : String(path).endsWith("/index") ? String(path).slice(0, -5) : String(path));
