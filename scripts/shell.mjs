@@ -445,7 +445,7 @@ export function renderShellHeader({ path = "/", title = "", frame = null } = {})
 }
 
 /** Footer istituzionale (fascia scura a tutta larghezza), come nel prototipo. */
-export function renderShellFooter({ path = "/", updatedAt = "", searchItems = null, frame = null } = {}) {
+export function renderShellFooter({ path = "/", updatedAt = "", searchItems = null, assistantPreview = false, frame = null } = {}) {
   const columns = FOOTER_COLUMNS.map(({ title, items, mono }) => {
     const links = items
       .map((id) => `<li>${routeLink(id, path, `dcl-foot-link${id === "labOps" ? " is-strong" : ""}`)}</li>`)
@@ -477,6 +477,7 @@ export function renderShellFooter({ path = "/", updatedAt = "", searchItems = nu
     `</div>`,
     searchItems ? `<script type="application/json" id="dcl-search-data">${JSON.stringify(searchItems).replace(/</g, "\\u003c")}</script>` : "",
     SHELL_SCRIPT,
+    assistantPreview ? `<script type="module" src="/import/assistant-preview.js"></script>` : "",
   ].join("");
 }
 

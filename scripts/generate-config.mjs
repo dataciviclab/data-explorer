@@ -18,6 +18,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync, existsSync, readdirSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { assistantPreviewEnabled, buildAssistantPreview } from "./build-assistant-preview.mjs";
 import { buildSearchIndex } from "./search-index.mjs";
 import { buildFrames, readFrontMatter } from "./frames.mjs";
 
@@ -286,6 +287,8 @@ if (isMainModule()) {
       // Senza schede progetto la ricerca copre solo dataset e pagine.
     }
     const searchItems = buildSearchIndex({ catalog, projects, pages });
+    const assistantPreview = assistantPreviewEnabled();
+    if (assistantPreview) buildAssistantPreview(ROOT, catalog, projects);
 
     // Cornici di pagina (testata e colonna del prototipo) per guide, dataset,
     // schede, temi e viste incrociate, dai metadati che esistono già.
@@ -323,7 +326,7 @@ export default {
   // temi, poi applica i colori di brand (lab-ops/standards/brand.md, sezione 3).
   style: "style.css",
   header: ({ path, title }) => renderShellHeader({ path, title, frame: FRAMES[framePath(path)] }),
-  footer: ({ path }) => renderShellFooter({ path, updatedAt: UPDATED_AT, searchItems: SEARCH_ITEMS, frame: FRAMES[framePath(path)] }),
+  footer: ({ path }) => renderShellFooter({ path, updatedAt: UPDATED_AT, searchItems: SEARCH_ITEMS, assistantPreview: ${JSON.stringify(assistantPreview)}, frame: FRAMES[framePath(path)] }),
   sidebar: false,
   toc: false,
   pager: false,
