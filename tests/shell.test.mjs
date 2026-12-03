@@ -20,6 +20,7 @@ import {
 import { homeDatasets, homeKpis, projectItaly, selectHomeProjects } from "../src/import/home.js";
 import { buildSearchIndex, flattenPages, searchIndex } from "../scripts/search-index.mjs";
 import { datasetHref, filterCatalog, themeBreakdown } from "../src/import/explorer.js";
+import { filterProjects, withCatalogState } from "../src/import/projects.js";
 
 const header = renderShellHeader({ path: "/" });
 const footer = renderShellFooter({ path: "/", updatedAt: "2026-12-01" });
@@ -90,6 +91,9 @@ describe("tema", () => {
   it("primo accesso: Sistema come nel prototipo (divergenza da R-05 tracciata)", () => {
     assert.equal(DEFAULT_THEME, "system");
     assert.match(THEME_SCRIPT, /v="system"/);
+  });
+  it("il tema sta in testa all header: le pagine con head nel front matter non lo perdono", () => {
+    assert.ok(renderShellHeader({ path: "/chi-siamo" }).startsWith(THEME_SCRIPT));
   });
   it("espone data-theme effettivo (light|dark), l'attributo dei token del prototipo", () => {
     assert.match(THEME_SCRIPT, /setAttribute\("data-theme",c==="system"\?/);
@@ -169,6 +173,36 @@ describe("homepage: dati reali o stato di attesa", () => {
     assert.deepEqual(projectItaly(6.6, 47.15), [28, 20]);
     assert.deepEqual(projectItaly(12.49, 41.9), [168.2, 188]);
   });
+});
+
+describe("progetti", () => {
+  const list = [
+    { slug: "b", name: "Bilancio", status: "active", featured: false, domain: "finanza-pubblica", n_datasets: 3, clean_rows: 10, period: { end: 2020 }, datasets: [{ url_slug: "x", published: false }] },
+    { slug: "a", name: "Appalti", status: "active", featured: true, domain: "finanza-pubblica", n_datasets: 1, clean_rows: 99, period: { end: 2026 }, datasets: [] },
+    { slug: "c", name: "Costituzione", status: "reference", featured: false, domain: "politica", n_datasets: 9, clean_rows: 1, period: { end: 1948 }, datasets: [] },
+  ];
+  it("pubblicati secondo il catalogo Explorer, come nella pagina precedente", () => {
+    assert.equal(withCatalogState(list, { datasets: [{ url_slug: "x", published: true }] })[0].n_published, 1);
+  });
+  it("filtri per stato, tema (dominio) e testo; ordinamenti della vecchia tabella", () => {
+    assert.deepEqual(filterProjects(list).map((p) => p.slug), ["a", "b", "c"]);
+    assert.deepEqual(filterProjects(list, { status: "reference" }).map((p) => p.slug), ["c"]);
+    assert.deepEqual(filterProjects(list, { topic: "politica" }).map((p) => p.slug), ["c"]);
+    assert.deepEqual(filterProjects(list, { query: "appalti" }).map((p) => p.slug), ["a"]);
+    assert.deepEqual(filterProjects(list, { sort: "datasets" }).map((p) => p.slug), ["c", "b", "a"]);
+    assert.deepEqual(filterProjects(list, { sort: "rows" }).map((p) => p.slug), ["a", "b", "c"]);
+  });
+});
+
+describe("pagine istituzionali (testi U-04 invariati, template del prototipo)", () => {
+  for (const f of ["metodo/index.md", "chi-siamo.md", "collaborazioni.md", "community.md", "contatti.md"]) {
+    it(f, () => {
+      const t = read(`../src/${f}`);
+      assert.match(t, /<div id="dcl-main-content" class="dcl-page dcl-inst">/);
+      assert.match(t, /<ul class="dcl-toc" data-dcl-toc><\/ul>/);
+      assert.ok(!/^# /m.test(t), "il titolo è nella testata, non un H1 Markdown");
+    });
+  }
 });
 
 describe("helper e stili", () => {

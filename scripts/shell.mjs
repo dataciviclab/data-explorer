@@ -114,7 +114,7 @@ export const MAIN_ANCHOR = "dcl-main-content";
  * nel loro Markdown. Sulle altre (template ancora di Framework) lo skip link e
  * l'anchor li crea lo script, così Framework non segnala link rotti.
  */
-export const TEMPLATE_PAGES = ["/", "/esplora", "/catalogo"];
+export const TEMPLATE_PAGES = ["/", "/esplora", "/catalogo", "/progetti/", "/metodo/", "/chi-siamo", "/collaborazioni", "/community", "/contatti"];
 
 const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 export function escapeHtml(value) {
@@ -297,6 +297,7 @@ var main=q("#observablehq-main");
 if(main){var bc=q("[data-dcl-breadcrumbs]");if(bc)main.parentNode.insertBefore(bc,main);
 if(!q("#"+UI.anchor)){var an=document.createElement("span");an.id=UI.anchor;an.tabIndex=-1;main.insertBefore(an,main.firstChild);}
 if(!q(".dcl-skip")){var sk=document.createElement("a");sk.className="dcl-skip";sk.href="#"+UI.anchor;sk.textContent=UI.skip;var sh=q(".dcl-shell");if(sh)sh.insertBefore(sk,sh.firstChild);}}
+qa("[data-dcl-toc]").forEach(function(ul){var prose=q(".dcl-prose");if(!prose)return;ul.innerHTML=qa("h2[id]",prose).map(function(h){return '<li><a href="#'+esc(h.id)+'">'+esc(h.textContent.trim())+"</a></li>"}).join("");var card=ul.closest(".dcl-aside-card");if(card&&!ul.children.length)card.hidden=true;});
 var lab=q("[data-dcl-lab]"),labBtn=lab&&q("button",lab),labMenu=q("#dcl-lab-menu");
 var menuBtn=q("[data-dcl-menu-toggle]"),menu=q("#dcl-mobile-nav");
 var searchBtn=q("[data-dcl-search-toggle]"),search=q("#dcl-search-panel");
@@ -372,6 +373,9 @@ export function renderBreadcrumbs(path, title) {
 /** Header completo della shell (va nel `header` di Framework). */
 export function renderShellHeader({ path = "/", title = "" } = {}) {
   return [
+    // Il tema sta in testa all'header e non nell'`head` di Framework: molte
+    // pagine ridefiniscono `head` nel front matter e lo perderebbero.
+    THEME_SCRIPT,
     `<div class="dcl-shell">`,
     TEMPLATE_PAGES.includes(normalizeShellPath(path)) ? `<a class="dcl-skip" href="#${MAIN_ANCHOR}">${TEXT.skipLink}</a>` : "",
     utilityBar(path),

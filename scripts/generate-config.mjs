@@ -287,7 +287,7 @@ if (isMainModule()) {
     const searchItems = buildSearchIndex({ catalog, projects, pages });
 
     const config = `// Shell unica (U-03): header, breadcrumb e footer da scripts/shell.mjs.
-import { THEME_SCRIPT, renderShellFooter, renderShellHeader } from "./scripts/shell.mjs";
+import { renderShellFooter, renderShellHeader } from "./scripts/shell.mjs";
 
 const UPDATED_AT = ${JSON.stringify(updatedAt)};
 const SEARCH_ITEMS = ${JSON.stringify(searchItems)};
@@ -304,7 +304,6 @@ export default {
   style: "style.css",
   header: ({ path, title }) => renderShellHeader({ path, title }),
   footer: ({ path }) => renderShellFooter({ path, updatedAt: UPDATED_AT, searchItems: SEARCH_ITEMS }),
-  head: THEME_SCRIPT,
   sidebar: false,
   toc: false,
   pager: false,
