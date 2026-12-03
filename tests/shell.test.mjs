@@ -7,6 +7,7 @@ import {
   MAIN_ANCHOR,
   ROUTES,
   SHELL_PATHS,
+  breadcrumbItems,
   THEME_SCRIPT,
   escapeHtml,
   frameworkDefaultFooter,
@@ -16,14 +17,9 @@ import {
   renderShellHeader,
   routeLink,
 } from "../scripts/shell.mjs";
-import {
-  buildSearchIndex,
-  homeDatasets,
-  homeKpis,
-  projectItaly,
-  searchIndex,
-  selectHomeProjects,
-} from "../src/import/home.js";
+import { homeDatasets, homeKpis, projectItaly, selectHomeProjects } from "../src/import/home.js";
+import { buildSearchIndex, flattenPages, searchIndex } from "../scripts/search-index.mjs";
+import { datasetHref, filterCatalog, themeBreakdown } from "../src/import/explorer.js";
 
 const header = renderShellHeader({ path: "/" });
 const footer = renderShellFooter({ path: "/", updatedAt: "2026-12-01" });
@@ -34,10 +30,21 @@ describe("path della shell", () => {
     assert.equal(normalizeShellPath("/index"), "/");
     assert.equal(normalizeShellPath("/metodo/index"), "/metodo/");
   });
-  it("R-07: per ora la shell è attiva solo sulla homepage", () => {
-    assert.deepEqual(SHELL_PATHS, ["/"]);
+  it("R-07: verificata sulla homepage, ora estesa a tutte le pagine", () => {
+    assert.equal(SHELL_PATHS, null);
     assert.ok(isShellPath("/index"));
-    assert.ok(!isShellPath("/dataset/rifiuti-urbani"));
+    assert.ok(isShellPath("/dataset/rifiuti-urbani"));
+  });
+  it("breadcrumb: nessuno in homepage, percorso del prototipo altrove", () => {
+    assert.deepEqual(breadcrumbItems("/index", "x"), []);
+    assert.deepEqual(breadcrumbItems("/dataset/rifiuti-urbani", "Rifiuti"), [["Home", "/"], ["Esplora", "/esplora"], ["Catalogo dataset", "/catalogo"], ["Rifiuti", null]]);
+    assert.deepEqual(breadcrumbItems("/catalogo", "Catalogo dataset"), [["Home", "/"], ["Esplora", "/esplora"], ["Catalogo dataset", null]]);
+    assert.deepEqual(breadcrumbItems("/progetti/index", "Progetti"), [["Home", "/"], ["Progetti", null]]);
+  });
+  it("pagine non ancora trasposte: skip link e ancora li crea lo script (nessun link rotto)", () => {
+    const legacy = renderShellHeader({ path: "/dataset/x", title: "X" });
+    assert.ok(!legacy.includes('class="dcl-skip"'));
+    assert.match(legacy, /aria-label="Percorso di navigazione"/);
   });
 });
 
@@ -135,12 +142,28 @@ describe("homepage: dati reali o stato di attesa", () => {
     assert.equal(k[3].value, "4");
     assert.ok(k.filter((x) => x.pending).every((x) => x.value === undefined));
   });
-  it("ricerca su progetti, dataset pubblicati e pagine, senza accenti", () => {
-    const idx = buildSearchIndex(catalog, projects);
-    assert.equal(idx.datasets.length, 2);
-    assert.deepEqual(searchIndex(idx, "sanità").datasets.map((d) => d.title), ["Alfa"]);
-    assert.deepEqual(searchIndex(idx, "rifiuti").datasets.map((d) => d.title), ["Beta rifiuti"]);
-    assert.ok(searchIndex(idx, "contatti").pages.length === 1);
+  it("ricerca su progetti, dataset pubblicati e pagine della navigazione, senza accenti", () => {
+    const pages = [{ name: "Sanità", path: "/temi/sanita", pages: [{ name: "Alfa", path: "/dataset/a" }, { name: "Spesa", path: "/dataset/spesa" }] }];
+    assert.equal(flattenPages(pages).length, 3);
+    const idx = buildSearchIndex({ catalog, projects, pages });
+    assert.equal(idx.filter((i) => i[0] === "datasets").length, 2);
+    assert.deepEqual(searchIndex(idx, "sanità").datasets.map((d) => d[1]), ["Alfa"]);
+    assert.deepEqual(searchIndex(idx, "rifiuti").datasets.map((d) => d[1]), ["Beta rifiuti"]);
+    assert.equal(searchIndex(idx, "contatti").pages.length, 1);
+    assert.equal(searchIndex(idx, "spesa").pages.length, 1, "le pagine della navigazione restano cercabili");
+    assert.equal(idx.filter((i) => i[3] === "/dataset/a").length, 1, "nessun doppione tra dataset e pagine");
+  });
+  it("catalogo: filtri per tema, stato e testo come la vecchia homepage, più l'ordinamento", () => {
+    const ds = catalog.datasets.map((d, i) => ({ ...d, theme: ["sanita", "ambiente", "", "sanita"][i] }));
+    assert.equal(filterCatalog(ds, { theme: "sanita" }).length, 2);
+    assert.equal(filterCatalog(ds, { theme: "none" }).length, 1);
+    assert.equal(filterCatalog(ds, { state: "published" }).length, 2);
+    assert.equal(filterCatalog(ds, { state: "incubating" }).length, 2);
+    assert.deepEqual(filterCatalog(ds, { search: "rifiuti" }).map((d) => d.slug), ["b"]);
+    assert.deepEqual(filterCatalog(ds, { sort: "name" }).map((d) => d.name), ["Alfa", "Beta rifiuti", "Delta", "Gamma"]);
+    assert.equal(datasetHref({ page_url: null, has_card: true, url_slug: "z" }), "/schede/z");
+    assert.equal(datasetHref({ page_url: null, has_card: false }), null);
+    assert.deepEqual(themeBreakdown({ datasets: ds }, [{ slug: "sanita", name: "Sanità" }]), [{ slug: "sanita", name: "Sanità", total: 2, published: 1 }]);
   });
   it("proiezione della mappa identica al prototipo", () => {
     assert.deepEqual(projectItaly(6.6, 47.15), [28, 20]);

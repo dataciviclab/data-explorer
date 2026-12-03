@@ -17,8 +17,13 @@
 
 import { icon } from "../src/import/icons.js";
 
-/** Pagine su cui la shell è attiva (path di Framework, senza estensione). */
-export const SHELL_PATHS = ["/"];
+/**
+ * Pagine su cui la shell è attiva. R-07: verificata prima sulla homepage
+ * (approvata come struttura da Matteo, 2026-12-03), poi estesa a tutte le
+ * pagine su sua richiesta, in modo che header, breadcrumb, footer e tema
+ * restino coerenti in tutta la navigazione. `null` = tutte.
+ */
+export const SHELL_PATHS = null;
 
 /** Selettore tema Sistema/Chiaro/Scuro (R-05), come nel prototipo. */
 export const THEME_TOGGLE = true;
@@ -41,8 +46,8 @@ const OFFICIAL = {
  */
 export const ROUTES = {
   home: { href: "/", label: "DataCivicLab" },
-  explorer: { href: "/esplora", label: "Esplora", match: ["/esplora", "/temi", "/dataset", "/schede"] },
-  catalog: { href: "/esplora#tutti-i-dataset", label: "Catalogo dataset", match: [] },
+  explorer: { href: "/esplora", label: "Esplora", match: ["/esplora", "/catalogo", "/temi", "/dataset", "/schede", "/cross-views"] },
+  catalog: { href: "/catalogo", label: "Catalogo dataset", match: ["/catalogo"] },
   observatories: { href: null, label: "Osservatori", pending: "Osservatorio fonti: I-17 (#7)" },
   visualizations: { href: null, label: "Visualizzazioni", pending: "Visualizzazioni: I-13 (#16)" },
   projects: { href: "/progetti/", label: "Progetti", match: ["/progetti"] },
@@ -104,6 +109,13 @@ export const TEXT = {
 /** Anchor del contenuto principale: è nella pagina, non nell'header. */
 export const MAIN_ANCHOR = "dcl-main-content";
 
+/**
+ * Pagine già trasposte dal prototipo: contengono l'anchor `#dcl-main-content`
+ * nel loro Markdown. Sulle altre (template ancora di Framework) lo skip link e
+ * l'anchor li crea lo script, così Framework non segnala link rotti.
+ */
+export const TEMPLATE_PAGES = ["/", "/esplora", "/catalogo"];
+
 const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 export function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, (c) => ESC[c]);
@@ -116,7 +128,7 @@ export function normalizeShellPath(path = "/") {
 }
 
 export function isShellPath(path) {
-  return SHELL_PATHS.includes(normalizeShellPath(path));
+  return SHELL_PATHS === null || SHELL_PATHS.includes(normalizeShellPath(path));
 }
 
 function isActive(route, path) {
@@ -262,13 +274,29 @@ function mobileNav(path) {
 /**
  * Comportamento della shell, inline e senza dipendenze: menu "Il Lab", menu
  * mobile, pannello di ricerca (Esc chiude e riporta il focus al pulsante),
- * "Torna su", tema (scelta salvata; "Sistema" segue il sistema operativo).
+ * ricerca globale sull'indice `#dcl-search-data`, breadcrumb sotto l'header
+ * (non sticky, come nel prototipo), skip link sulle pagine non ancora
+ * trasposte, "Torna su", tema (scelta salvata; "Sistema" segue il sistema).
  */
+const SEARCH_UI = {
+  icons: { projects: icon("folder-kanban"), datasets: icon("database"), pages: icon("file-text"), arrow: icon("arrow-right") },
+  groups: { projects: "Progetti e analisi", datasets: "Dataset nel catalogo", pages: "Pagine della piattaforma" },
+  tags: ["rifiuti", "ispra", "aifa", "sanita", "ckan", "energia"],
+  skip: TEXT.skipLink,
+  anchor: MAIN_ANCHOR,
+};
+
 export const SHELL_SCRIPT = `<script>(function(){
+var UI=${JSON.stringify(SEARCH_UI)};
 var d=document.documentElement;
 function q(s,r){return (r||document).querySelector(s)}
 function qa(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))}
+function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function setOpen(btn,panel,open){if(!btn||!panel)return;btn.setAttribute("aria-expanded",String(open));btn.classList.toggle("is-open",open);panel.hidden=!open;}
+var main=q("#observablehq-main");
+if(main){var bc=q("[data-dcl-breadcrumbs]");if(bc)main.parentNode.insertBefore(bc,main);
+if(!q("#"+UI.anchor)){var an=document.createElement("span");an.id=UI.anchor;an.tabIndex=-1;main.insertBefore(an,main.firstChild);}
+if(!q(".dcl-skip")){var sk=document.createElement("a");sk.className="dcl-skip";sk.href="#"+UI.anchor;sk.textContent=UI.skip;var sh=q(".dcl-shell");if(sh)sh.insertBefore(sk,sh.firstChild);}}
 var lab=q("[data-dcl-lab]"),labBtn=lab&&q("button",lab),labMenu=q("#dcl-lab-menu");
 var menuBtn=q("[data-dcl-menu-toggle]"),menu=q("#dcl-mobile-nav");
 var searchBtn=q("[data-dcl-search-toggle]"),search=q("#dcl-search-panel");
@@ -281,6 +309,20 @@ qa("[data-dcl-top]").forEach(function(b){b.addEventListener("click",function(){v
 function syncTheme(){var c=d.getAttribute("data-theme-choice");qa("button[data-theme-choice]").forEach(function(b){b.setAttribute("aria-pressed",String(b.getAttribute("data-theme-choice")===c));});}
 qa("button[data-theme-choice]").forEach(function(b){b.addEventListener("click",function(){if(window.dclSetTheme)window.dclSetTheme(b.getAttribute("data-theme-choice"));syncTheme();});b.addEventListener("keydown",function(e){if(e.key!=="ArrowRight"&&e.key!=="ArrowLeft")return;e.preventDefault();var g=qa("button[data-theme-choice]",b.parentNode),k=g.indexOf(b),n=g[(k+(e.key==="ArrowRight"?1:g.length-1))%g.length];if(window.dclSetTheme)window.dclSetTheme(n.getAttribute("data-theme-choice"));syncTheme();n.focus();});});
 syncTheme();
+var data=q("#dcl-search-data"),items=[];try{items=JSON.parse(data?data.textContent:"[]")}catch(e){}
+function norm(s){return String(s||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase()}
+function find(qs,limit){var t=norm(qs).split(/\\s+/).filter(Boolean),o={projects:[],datasets:[],pages:[]};if(!t.length)return o;items.forEach(function(it){var g=o[it[0]];if(g.length<limit&&t.every(function(x){return it[4].indexOf(x)>=0}))g.push(it)});return o}
+var counts={projects:0,datasets:0,pages:0};items.forEach(function(it){counts[it[0]]++});
+var tags=UI.tags.filter(function(t){var r=find(t,1);return r.projects.length+r.datasets.length+r.pages.length>0});
+var hint="Digita almeno 2 caratteri per cercare tra le "+counts.projects+" schede progetto, i "+counts.datasets+" dataset pubblicati e le "+counts.pages+" pagine. Le fonti dell'Osservatorio arrivano con l'indice unico (U-07).";
+function group(k,list){if(!list.length)return "";return '<div class="dcl-sr-group"><div class="dcl-sr-title">'+esc(UI.groups[k])+" ("+list.length+")</div>"+list.map(function(it){return '<a class="dcl-sr-item" href="'+esc(it[3])+'"><span class="dcl-sr-main">'+UI.icons[k]+'<span class="dcl-sr-text"><span class="dcl-sr-name">'+esc(it[1])+'</span><span class="dcl-sr-sub">'+esc(it[2])+"</span></span></span>"+(k==="pages"?'<span class="dcl-sr-path">'+esc(it[3])+"</span>":UI.icons.arrow)+"</a>"}).join("")+"</div>"}
+qa("[data-dcl-search]").forEach(function(root){var input=q(".dcl-search-input",root),clear=q("[data-dcl-search-clear]",root),out=q(".dcl-search-results",root);if(!input||!out)return;
+function render(){var v=input.value.trim();if(clear)clear.hidden=input.value.length===0;
+if(v.length<2){out.innerHTML='<div class="dcl-sr-box dcl-sr-empty"><p>'+esc(hint)+'</p><div class="dcl-sr-tags">'+tags.map(function(t){return '<button type="button" class="dcl-sr-tag" data-tag="'+esc(t)+'">'+esc(t)+"</button>"}).join("")+"</div></div>";return}
+var r=find(v,6),n=r.projects.length+r.datasets.length+r.pages.length;
+out.innerHTML=n===0?'<div class="dcl-sr-box"><div class="dcl-sr-none">Nessun risultato trovato per «<span class="dcl-mono">'+esc(v)+'</span>»</div><p>Prova con un tema (rifiuti, energia, sanita) o uno slug (ispra-emissioni-ghg).</p><div class="dcl-sr-links"><a href="/progetti/">Progetti'+UI.icons.arrow+'</a><a href="/catalogo">Catalogo dataset'+UI.icons.arrow+"</a></div></div>":'<div class="dcl-sr-box dcl-sr-list">'+group("projects",r.projects)+group("datasets",r.datasets)+group("pages",r.pages)+"</div>"}
+input.addEventListener("input",render);if(clear)clear.addEventListener("click",function(){input.value="";render();input.focus()});
+out.addEventListener("click",function(e){var tg=e.target.closest&&e.target.closest("[data-tag]");if(tg){input.value=tg.getAttribute("data-tag");render();input.focus()}});render()});
 })();</script>`;
 
 /**
@@ -291,21 +333,58 @@ syncTheme();
  */
 export const THEME_SCRIPT = `<script>(function(){var d=document.documentElement,k="dcl-theme",m=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)");function apply(c){d.setAttribute("data-theme-choice",c);d.setAttribute("data-theme",c==="system"?(m&&m.matches?"dark":"light"):c);}var v;try{v=localStorage.getItem(k)}catch(e){}if(v!=="light"&&v!=="dark"&&v!=="system")v="${DEFAULT_THEME}";apply(v);if(m&&m.addEventListener)m.addEventListener("change",function(){if(d.getAttribute("data-theme-choice")==="system")apply("system")});window.dclSetTheme=function(c){try{localStorage.setItem(k,c)}catch(e){}apply(c)};})();</script>`;
 
+/** Sezioni del percorso di navigazione (Breadcrumbs.tsx del prototipo). */
+const TRAIL = [
+  { prefix: "/catalogo", trail: [["Esplora", "/esplora"]] },
+  { prefix: "/dataset/", trail: [["Esplora", "/esplora"], ["Catalogo dataset", "/catalogo"]] },
+  { prefix: "/schede/", trail: [["Esplora", "/esplora"], ["Schede dataset", "/schede/"]] },
+  { prefix: "/temi/", trail: [["Esplora", "/esplora"]] },
+  { prefix: "/cross-views/", trail: [["Esplora", "/esplora"]] },
+  { prefix: "/progetti/", trail: [["Progetti", "/progetti/"]] },
+  { prefix: "/metodo/documentazione/", trail: [["Metodo", "/metodo/"], ["Documentazione tecnica", "/metodo/documentazione/"]] },
+  { prefix: "/metodo/", trail: [["Metodo", "/metodo/"]] },
+];
+
+/** Percorso: Home › sezioni › pagina corrente. Vuoto sulla homepage. */
+export function breadcrumbItems(path, title) {
+  const p = normalizeShellPath(path);
+  if (p === "/") return [];
+  const items = [["Home", "/"]];
+  const rule = TRAIL.find((r) => p.startsWith(r.prefix) || `${p}/` === r.prefix);
+  for (const [label, href] of rule?.trail || []) {
+    if (normalizeShellPath(href) !== p && href !== p) items.push([label, href]);
+  }
+  items.push([title || p, null]);
+  return items;
+}
+
+export function renderBreadcrumbs(path, title) {
+  const items = breadcrumbItems(path, title);
+  if (!items.length) return "";
+  const lis = items.map(([label, href], i) => {
+    const sep = i > 0 ? icon("chevron-right", "dcl-icon dcl-bc-sep") : "";
+    const body = href ? `<a class="dcl-bc-link" href="${escapeHtml(href)}">${escapeHtml(label)}</a>` : `<span class="dcl-bc-current" aria-current="page">${escapeHtml(label)}</span>`;
+    return `<li class="dcl-bc-item">${sep}${body}</li>`;
+  }).join("");
+  return `<div class="dcl-breadcrumbs" data-dcl-breadcrumbs><div class="dcl-container"><nav aria-label="Percorso di navigazione"><ol>${lis}</ol></nav></div></div>`;
+}
+
 /** Header completo della shell (va nel `header` di Framework). */
-export function renderShellHeader({ path = "/" } = {}) {
+export function renderShellHeader({ path = "/", title = "" } = {}) {
   return [
     `<div class="dcl-shell">`,
-    `<a class="dcl-skip" href="#${MAIN_ANCHOR}">${TEXT.skipLink}</a>`,
+    TEMPLATE_PAGES.includes(normalizeShellPath(path)) ? `<a class="dcl-skip" href="#${MAIN_ANCHOR}">${TEXT.skipLink}</a>` : "",
     utilityBar(path),
     mainBar(path),
     searchPanel(),
     mobileNav(path),
     `</div>`,
+    renderBreadcrumbs(path, title),
   ].join("");
 }
 
 /** Footer istituzionale (fascia scura a tutta larghezza), come nel prototipo. */
-export function renderShellFooter({ path = "/", updatedAt = "" } = {}) {
+export function renderShellFooter({ path = "/", updatedAt = "", searchItems = null } = {}) {
   const columns = FOOTER_COLUMNS.map(({ title, items, mono }) => {
     const links = items
       .map((id) => `<li>${routeLink(id, path, `dcl-foot-link${id === "labOps" ? " is-strong" : ""}`)}</li>`)
@@ -334,6 +413,7 @@ export function renderShellFooter({ path = "/", updatedAt = "" } = {}) {
     `</div>`,
     `</div></div>`,
     `</div>`,
+    searchItems ? `<script type="application/json" id="dcl-search-data">${JSON.stringify(searchItems).replace(/</g, "\\u003c")}</script>` : "",
     SHELL_SCRIPT,
   ].join("");
 }

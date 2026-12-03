@@ -18,7 +18,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync, existsSync, readdirSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { SHELL_PATHS, THEME_SCRIPT, frameworkDefaultFooter, renderShellFooter, renderShellHeader } from "./shell.mjs";
+import { buildSearchIndex } from "./search-index.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..");
@@ -273,26 +273,24 @@ if (isMainModule()) {
 
     const pages = buildSidebar(themes, catalog);
 
-    // Simbolo di brand: copia dichiarata da lab-ops (sorgente + sha nell'header
-    // del file). Inline nel config perche' l'header del sito e' una stringa HTML.
-    const symbol = readFileSync(resolve(ROOT, "catalog/brand/symbol.svg"), "utf-8")
-      .replace(/<!--[\s\S]*?-->/g, "")
-      .replace(/width="24" height="24"/, 'width="22" height="22"');
-    const headerHtml = `<div class="dcl-header"><span class="dcl-mark">${symbol}</span><span class="dcl-wordmark">DataCivicLab <span class="dcl-product">Explorer</span></span></div>`;
-
-    // Shell unica (U-03): attiva solo sui path di SHELL_PATHS (R-07, una pagina
-    // reale prima di estendere). Le altre pagine restano come prima.
+    // Shell unica (U-03) su tutte le pagine: header, breadcrumb, footer e tema
+    // coerenti in tutta la navigazione. La sidebar, l'indice e il pager di
+    // Framework non fanno parte del prototipo: la navigazione passa da
+    // Esplora, dal catalogo e dalla ricerca globale della shell.
     const updatedAt = String(catalog.updated_at || "").slice(0, 10);
-    const shellHeaders = Object.fromEntries(SHELL_PATHS.map((p) => [p, renderShellHeader({ path: p })]));
-    const shellFooters = Object.fromEntries(SHELL_PATHS.map((p) => [p, renderShellFooter({ path: p, updatedAt })]));
+    let projects = { projects: [] };
+    try {
+      projects = JSON.parse(readFileSync(resolve(ROOT, "src/data/projects.json"), "utf-8"));
+    } catch {
+      // Senza schede progetto la ricerca copre solo dataset e pagine.
+    }
+    const searchItems = buildSearchIndex({ catalog, projects, pages });
 
-    const config = `// Shell unica (U-03): header e footer per path, vedi scripts/shell.mjs.
-const SHELL_HEADERS = ${JSON.stringify(shellHeaders)};
-const SHELL_FOOTERS = ${JSON.stringify(shellFooters)};
-const SHELL_HEAD = ${JSON.stringify(THEME_SCRIPT)};
-const LEGACY_HEADER = ${JSON.stringify(headerHtml)};
-const DEFAULT_FOOTER = ${JSON.stringify(frameworkDefaultFooter())};
-const shellPath = (path = "/") => (path === "/index" || path === "" ? "/" : String(path).endsWith("/index") ? String(path).slice(0, -5) : String(path));
+    const config = `// Shell unica (U-03): header, breadcrumb e footer da scripts/shell.mjs.
+import { THEME_SCRIPT, renderShellFooter, renderShellHeader } from "./scripts/shell.mjs";
+
+const UPDATED_AT = ${JSON.stringify(updatedAt)};
+const SEARCH_ITEMS = ${JSON.stringify(searchItems)};
 
 export default {
   root: "src",
@@ -304,9 +302,12 @@ export default {
   // style sostituisce theme: il file importa il default del framework e i due
   // temi, poi applica i colori di brand (lab-ops/standards/brand.md, sezione 3).
   style: "style.css",
-  header: ({ path }) => SHELL_HEADERS[shellPath(path)] ?? LEGACY_HEADER,
-  footer: ({ path }) => SHELL_FOOTERS[shellPath(path)] ?? DEFAULT_FOOTER,
-  head: ({ path }) => (shellPath(path) in SHELL_HEADERS ? SHELL_HEAD : ""),
+  header: ({ path, title }) => renderShellHeader({ path, title }),
+  footer: ({ path }) => renderShellFooter({ path, updatedAt: UPDATED_AT, searchItems: SEARCH_ITEMS }),
+  head: THEME_SCRIPT,
+  sidebar: false,
+  toc: false,
+  pager: false,
   interpreters: {
     ".py": ${JSON.stringify((process.env.PYTHON3 || "python3").split(/\s+/))}
   },

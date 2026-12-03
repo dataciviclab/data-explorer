@@ -190,87 +190,8 @@ export function renderDatasets(target, catalog) {
   if (count) count.textContent = num(catalog.published);
 }
 
-// ── Ricerca globale (ponte fino a U-07) ─────────────────────────────────────
-
-const PAGES = [
-  { title: "Esplora i dati", summary: "Temi, catalogo con filtri e dataset in evidenza", path: "/esplora" },
-  { title: "Progetti", summary: "Le schede progetto pubbliche", path: "/progetti/" },
-  { title: "Metodo", summary: "Metodologia e qualità dei dati", path: "/metodo/" },
-  { title: "Documentazione tecnica", summary: "Strumenti open source e contratto dataset.yml", path: "/metodo/documentazione/" },
-  { title: "Schede dataset", summary: "Dizionario delle colonne e fonti", path: "/schede/" },
-  { title: "Collaborazioni", summary: "Enti, PA, fondazioni e organizzazioni", path: "/collaborazioni" },
-  { title: "Community open source", summary: "Partecipazione libera e gratuita", path: "/community" },
-  { title: "Chi siamo e team", summary: "Membri, principi e governance", path: "/chi-siamo" },
-  { title: "Contatti e Domanda civica", summary: "Canali ufficiali e Domanda civica", path: "/contatti" },
-];
-
-const norm = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-
-export function buildSearchIndex(catalog, projectsDoc) {
-  return {
-    projects: projectsDoc.projects.map((p) => ({
-      title: p.name, sub: `${p.slug} · ${[p.domain, ...(p.sources || [])].filter(Boolean).slice(0, 3).join(", ")}`,
-      href: `/progetti/${encodeURIComponent(p.slug)}`, text: norm([p.slug, p.name, p.description, p.domain, ...(p.sources || [])].join(" ")),
-    })),
-    datasets: catalog.datasets.filter((d) => d.published && d.page_url).map((d) => ({
-      title: d.name, sub: `${d.url_slug} · ${(d.source_id || "").toUpperCase()} · ${periodLabel(d.period)}`,
-      href: d.page_url, text: norm([d.slug, d.url_slug, d.name, d.description, d.source_id, d.theme_name, ...(d.tags || [])].join(" ")),
-    })),
-    pages: PAGES.map((p) => ({ title: p.title, sub: p.summary, href: p.path, path: p.path, text: norm(`${p.title} ${p.summary}`) })),
-  };
-}
-
-export function searchIndex(index, query, limit = 6) {
-  const terms = norm(query).split(/\s+/).filter(Boolean);
-  const hit = (item) => terms.every((t) => item.text.includes(t));
-  return {
-    projects: index.projects.filter(hit).slice(0, limit),
-    datasets: index.datasets.filter(hit).slice(0, limit),
-    pages: index.pages.filter(hit).slice(0, limit),
-  };
-}
-
-const QUICK_TAGS = ["rifiuti", "ispra", "aifa", "sanita", "ckan", "energia"];
-
-function group(title, items, ic, showPath) {
-  if (!items.length) return "";
-  return `<div class="dcl-sr-group"><div class="dcl-sr-title">${esc(title)} (${items.length})</div>${items.map((it) => `
-    <a class="dcl-sr-item" href="${esc(it.href)}"><span class="dcl-sr-main">${icon(ic)}<span class="dcl-sr-text"><span class="dcl-sr-name">${esc(it.title)}</span><span class="dcl-sr-sub">${esc(it.sub)}</span></span></span>${showPath ? `<span class="dcl-sr-path">${esc(it.path)}</span>` : icon("arrow-right")}</a>`).join("")}</div>`;
-}
-
-export function initSearch(index) {
-  const tags = QUICK_TAGS.filter((t) => {
-    const r = searchIndex(index, t);
-    return r.projects.length + r.datasets.length + r.pages.length > 0;
-  });
-  const hint = `Digita almeno 2 caratteri per cercare tra le ${num(index.projects.length)} schede progetto, i ${num(index.datasets.length)} dataset pubblicati e le pagine. Le fonti dell'Osservatorio arrivano con l'indice unico (U-07).`;
-  document.querySelectorAll("[data-dcl-search]").forEach((root) => {
-    const input = root.querySelector(".dcl-search-input");
-    const clear = root.querySelector("[data-dcl-search-clear]");
-    const out = root.querySelector(".dcl-search-results");
-    if (!input || !out) return;
-    const render = () => {
-      const q = input.value.trim();
-      if (clear) clear.hidden = input.value.length === 0;
-      if (q.length < 2) {
-        out.innerHTML = `<div class="dcl-sr-box dcl-sr-empty"><p>${esc(hint)}</p><div class="dcl-sr-tags">${tags.map((t) => `<button type="button" class="dcl-sr-tag" data-tag="${esc(t)}">${esc(t)}</button>`).join("")}</div></div>`;
-        return;
-      }
-      const r = searchIndex(index, q);
-      const total = r.projects.length + r.datasets.length + r.pages.length;
-      out.innerHTML = total === 0
-        ? `<div class="dcl-sr-box"><div class="dcl-sr-none">Nessun risultato trovato per «<span class="dcl-mono">${esc(q)}</span>»</div><p>Prova con un tema (rifiuti, energia, sanita) o uno slug (ispra-emissioni-ghg).</p><div class="dcl-sr-links"><a href="/progetti/">Progetti${icon("arrow-right")}</a><a href="/esplora#tutti-i-dataset">Catalogo dataset${icon("arrow-right")}</a></div></div>`
-        : `<div class="dcl-sr-box dcl-sr-list">${group("Progetti e analisi", r.projects, "folder-kanban")}${group("Dataset nel catalogo", r.datasets, "database")}${group("Pagine della piattaforma", r.pages, "file-text", true)}</div>`;
-    };
-    input.addEventListener("input", render);
-    clear?.addEventListener("click", () => { input.value = ""; render(); input.focus(); });
-    out.addEventListener("click", (e) => {
-      const tag = e.target.closest("[data-tag]");
-      if (tag) { input.value = tag.dataset.tag; render(); input.focus(); }
-    });
-    render();
-  });
-}
+// La ricerca globale (header e hero) la gestisce la shell: scripts/shell.mjs
+// e scripts/search-index.mjs, uguale su tutte le pagine.
 
 /** Monta tutti i blocchi dati della homepage. */
 export function mountHome({ catalog, projects, geo }) {
@@ -278,7 +199,6 @@ export function mountHome({ catalog, projects, geo }) {
   renderKpis($("#dcl-home-kpis"), homeKpis(catalog, projects));
   renderProjects($("#dcl-home-projects"), projects);
   renderDatasets($("#dcl-home-datasets"), catalog);
-  initSearch(buildSearchIndex(catalog, projects));
   const date = $("#dcl-home-kpi-date");
   if (date) date.textContent = String(catalog.updated_at || "").slice(0, 10);
 }
