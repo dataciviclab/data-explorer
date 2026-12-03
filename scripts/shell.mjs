@@ -57,6 +57,39 @@ export const CTA = {
 export const GITHUB = { href: "https://github.com/dataciviclab", label: "DataCivicLab su GitHub" };
 
 /**
+ * Ricerca globale nell'header, come nel prototipo (R-08).
+ *
+ * U-03 predispone solo il punto d'ingresso; la ricerca vera (indice unico su
+ * pagine, dataset, fonti e progetti, pannello con risultati) è U-07
+ * (platform-prototype#13). Fino ad allora il pulsante fa da ponte verso la
+ * ricerca che esiste già sulla homepage: il campo "Cerca" del catalogo in
+ * "Tutti i dataset". Funziona anche senza JavaScript (è un link); con
+ * JavaScript porta anche il focus nel campo.
+ *
+ * Per U-07 basta cambiare `mode` e collegare il pannello: markup, posizione e
+ * stile del pulsante restano.
+ */
+export const SEARCH = {
+  label: "Ricerca globale",
+  mode: "bridge",
+  href: "/#tutti-i-dataset",
+  target: "#observablehq-main input[type=search]",
+};
+
+const SEARCH_ICON = '<svg class="dcl-search-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10.5 10.5 14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+
+/** Pulsante della ricerca globale (punto d'ingresso, vedi SEARCH). */
+export function renderSearchTrigger() {
+  return `<a class="dcl-search" href="${escapeHtml(SEARCH.href)}" data-dcl-search="${SEARCH.mode}">${SEARCH_ICON}<span>${escapeHtml(SEARCH.label)}</span></a>`;
+}
+
+/**
+ * Ponte temporaneo: dopo il salto al catalogo mette il focus nel campo di
+ * ricerca. Solo inline e senza dipendenze; sparisce con U-07.
+ */
+export const SEARCH_BRIDGE_SCRIPT = `<script>document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest('[data-dcl-search="bridge"]');if(!a)return;var i=document.querySelector(${JSON.stringify(SEARCH.target)});if(!i)return;e.preventDefault();i.scrollIntoView({block:"center"});i.focus({preventScroll:true});history.replaceState(null,"",a.getAttribute("href"))});</script>`;
+
+/**
  * Colonne del footer, con i titoli del prototipo. Link esterni: quelli del
  * sito live, come in U-04. "Osservatori", "Visualizzazioni" e "Lab Ops" del
  * prototipo non hanno ancora una pagina e restano fuori.
@@ -183,6 +216,8 @@ export function renderShellHeader({ path = "/", symbol = "", lang = "it", altern
     `<div class="dcl-shell">`,
     `<a class="dcl-skip" href="#observablehq-main">Vai al contenuto</a>`,
     `<div class="dcl-utility">`,
+    renderSearchTrigger(),
+    `<span class="dcl-utility-sep" aria-hidden="true"></span>`,
     renderLangSwitch({ lang, alternates }),
     theme,
     `<a class="dcl-utility-link" href="${GITHUB.href}" rel="noopener">GitHub</a>`,
@@ -197,6 +232,7 @@ export function renderShellHeader({ path = "/", symbol = "", lang = "it", altern
     `</details>`,
     `</div>`,
     `</div>`,
+    SEARCH.mode === "bridge" ? SEARCH_BRIDGE_SCRIPT : "",
     `</div>`,
   ].join("");
 }

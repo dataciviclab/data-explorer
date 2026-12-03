@@ -6,6 +6,8 @@ import {
   DEFAULT_THEME,
   LAB_MENU,
   NAV,
+  SEARCH,
+  SEARCH_BRIDGE_SCRIPT,
   SHELL_PATHS,
   THEME_SCRIPT,
   escapeHtml,
@@ -66,6 +68,23 @@ describe("renderShellHeader()", () => {
   it("nessun colore scritto nel markup", () => {
     assert.ok(!/#[0-9a-f]{3,8}\b|rgb\(|style="/i.test(renderShellHeader({ path: "/" })));
     assert.ok(!/#[0-9a-f]{3,8}\b|rgb\(|style="/i.test(renderShellFooter()));
+  });
+});
+
+describe("ricerca globale (R-08)", () => {
+  const html = renderShellHeader({ path: "/" });
+  it("il punto d'ingresso sta nella barra di servizio, prima della lingua", () => {
+    const u = html.indexOf('class="dcl-utility"');
+    assert.ok(u < html.indexOf('class="dcl-search"') && html.indexOf('class="dcl-search"') < html.indexOf('class="dcl-lang"'));
+    assert.match(html, /<a class="dcl-search" href="\/#tutti-i-dataset" data-dcl-search="bridge">/);
+  });
+  it("ponte temporaneo verso la ricerca esistente, finché U-07 non c'è", () => {
+    assert.equal(SEARCH.mode, "bridge");
+    assert.ok(html.includes(SEARCH_BRIDGE_SCRIPT));
+  });
+  it("l'icona è decorativa, il nome è il testo", () => {
+    assert.match(html, /<svg class="dcl-search-icon"[^>]*aria-hidden="true"/);
+    assert.match(html, /<span>Ricerca globale<\/span>/);
   });
 });
 

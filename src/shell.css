@@ -61,6 +61,33 @@
   border-bottom: 1px solid var(--dcl-border, var(--theme-foreground-faintest));
   font-size: 0.8rem;
 }
+/* Ricerca globale: punto d'ingresso (U-03); pannello e indice in U-07 */
+.dcl-shell a.dcl-search {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.25rem;
+  margin-right: auto;
+  color: var(--dcl-ink, var(--theme-foreground));
+  text-decoration: none;
+}
+.dcl-shell a.dcl-search:hover span {
+  text-decoration: underline;
+}
+.dcl-utility-sep {
+  display: none;
+}
+@media (min-width: 641px) {
+  .dcl-shell a.dcl-search {
+    margin-right: 0;
+  }
+  .dcl-utility-sep {
+    display: block;
+    width: 1px;
+    height: 1rem;
+    background: var(--dcl-border, var(--theme-foreground-faint));
+  }
+}
 .dcl-shell a.dcl-utility-link {
   color: var(--dcl-ink-muted, var(--theme-foreground-muted));
   text-decoration: none;
