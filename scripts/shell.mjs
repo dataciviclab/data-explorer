@@ -295,9 +295,11 @@ function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){retur
 function setOpen(btn,panel,open){if(!btn||!panel)return;btn.setAttribute("aria-expanded",String(open));btn.classList.toggle("is-open",open);panel.hidden=!open;}
 var main=q("#observablehq-main");
 if(main){var bc=q("[data-dcl-breadcrumbs]");if(bc)main.parentNode.insertBefore(bc,main);
+var band=q("[data-dcl-frame-band]"),aside=q("[data-dcl-frame-aside]");
+if(band){main.parentNode.insertBefore(band,main);var notice=q("[data-dcl-frame-notice]",band);var wrap=document.createElement("div");wrap.className="dcl-container dcl-frame"+(band.hasAttribute("data-dcl-prose")?" dcl-page":"");if(notice)wrap.appendChild(notice);var grid=document.createElement("div");grid.className="dcl-frame-grid"+(aside?"":" is-single");var body=document.createElement("div");body.className="dcl-frame-main"+(band.hasAttribute("data-dcl-prose")?" dcl-prose":"");while(main.firstChild)body.appendChild(main.firstChild);grid.appendChild(body);if(aside)grid.appendChild(aside);wrap.appendChild(grid);main.appendChild(wrap);main.classList.add("dcl-framed");}
 if(!q("#"+UI.anchor)){var an=document.createElement("span");an.id=UI.anchor;an.tabIndex=-1;main.insertBefore(an,main.firstChild);}
 if(!q(".dcl-skip")){var sk=document.createElement("a");sk.className="dcl-skip";sk.href="#"+UI.anchor;sk.textContent=UI.skip;var sh=q(".dcl-shell");if(sh)sh.insertBefore(sk,sh.firstChild);}}
-qa("[data-dcl-toc]").forEach(function(ul){var prose=q(".dcl-prose");if(!prose)return;ul.innerHTML=qa("h2[id]",prose).map(function(h){return '<li><a href="#'+esc(h.id)+'">'+esc(h.textContent.trim())+"</a></li>"}).join("");var card=ul.closest(".dcl-aside-card");if(card&&!ul.children.length)card.hidden=true;});
+qa("[data-dcl-toc]").forEach(function(ul){var prose=q(".dcl-frame-main")||q(".dcl-prose");if(!prose)return;ul.innerHTML=qa("h2[id]",prose).map(function(h){return '<li><a href="#'+esc(h.id)+'">'+esc(h.textContent.trim())+"</a></li>"}).join("");var card=ul.closest(".dcl-aside-card");if(card&&!ul.children.length)card.hidden=true;});
 var lab=q("[data-dcl-lab]"),labBtn=lab&&q("button",lab),labMenu=q("#dcl-lab-menu");
 var menuBtn=q("[data-dcl-menu-toggle]"),menu=q("#dcl-mobile-nav");
 var searchBtn=q("[data-dcl-search-toggle]"),search=q("#dcl-search-panel");
@@ -370,8 +372,62 @@ export function renderBreadcrumbs(path, title) {
   return `<div class="dcl-breadcrumbs" data-dcl-breadcrumbs><div class="dcl-container"><nav aria-label="Percorso di navigazione"><ol>${lis}</ol></nav></div></div>`;
 }
 
+/**
+ * Cornice di pagina (scripts/frames.mjs): testata del prototipo e colonna
+ * laterale attorno al contenuto esistente. Lo script la monta attorno al
+ * contenuto di Framework senza spostarne grafici e filtri.
+ */
+export function renderFrameBand(frame) {
+  if (!frame) return "";
+  const top = frame.badge || frame.eyebrow
+    ? `<div class="dcl-pagehead-top${frame.badge && !frame.eyebrow ? " is-end" : ""}">${frame.eyebrow ? `<div class="dcl-eyebrow-text">${escapeHtml(frame.eyebrow)}</div>` : ""}${frame.badge ? `<span class="dcl-badge is-icon">${icon("database")}<span>${escapeHtml(frame.badge)}</span></span>` : ""}</div>`
+    : "";
+  const meta = frame.meta?.length
+    ? `<div class="dcl-frame-meta">${frame.meta.map((m, i) => `${i ? '<span class="dcl-frame-dot" aria-hidden="true">·</span>' : ""}<span class="${i === 0 ? "is-accent" : i === frame.meta.length - 1 ? "is-strong" : ""}">${escapeHtml(m)}</span>`).join("")}</div>`
+    : "";
+  const tags = frame.tags?.length ? `<div class="dcl-frame-tags">${frame.tags.map((t) => `<span>#${escapeHtml(t)}</span>`).join("")}</div>` : "";
+  const notice = frame.notice
+    ? `<div class="dcl-frame-notice" data-dcl-frame-notice>${icon("triangle-alert")}<div><div class="dcl-frame-notice-title">${escapeHtml(frame.notice.title)}</div><p>${escapeHtml(frame.notice.text)}</p></div></div>`
+    : "";
+  return [
+    `<div data-dcl-frame-band${frame.prose ? ' data-dcl-prose' : ""}>`,
+    `<section class="dcl-pagehead dcl-page"><div class="dcl-container dcl-pagehead-inner">`,
+    top,
+    `<div class="dcl-frame-head">${meta}<h1 class="dcl-h1">${escapeHtml(frame.title)}</h1>${frame.lead ? `<p class="dcl-lead">${escapeHtml(frame.lead)}</p>` : ""}${tags}</div>`,
+    `</div></section>`,
+    notice,
+    `</div>`,
+  ].join("");
+}
+
+export function renderFrameAside(frame) {
+  if (!frame?.aside) return "";
+  const a = frame.aside;
+  const card = (title, body) => `<div class="dcl-aside-card"><div class="dcl-aside-title">${escapeHtml(title)}</div>${body}</div>`;
+  const parts = [];
+  if (a.pending) parts.push(`<div class="dcl-aside-card is-pending"><div class="dcl-aside-title">${escapeHtml(a.pending.title)}</div><p class="dcl-aside-text">${escapeHtml(a.pending.text)}</p></div>`);
+  if (a.toc) parts.push(`<nav class="dcl-aside-card" aria-label="Indice della pagina"><div class="dcl-aside-title">In questa pagina</div><ul class="dcl-toc" data-dcl-toc></ul></nav>`);
+  if (a.metadata) parts.push(`<div class="dcl-aside-card"><h2 class="dcl-aside-h">Scheda metadati</h2><dl class="dcl-meta-list">${a.metadata.map(([k, v, mono]) => `<div><dt>${escapeHtml(k)}</dt><dd${mono ? ' class="is-mono"' : ""}>${escapeHtml(v)}</dd></div>`).join("")}</dl></div>`);
+  if (a.links?.length) parts.push(card("Collegamenti", `<div class="dcl-aside-links">${a.links.map(([t, u]) => `<a class="dcl-aside-link" href="${escapeHtml(u)}"><span>${escapeHtml(t)}</span>${icon("arrow-right")}</a>`).join("")}</div>`));
+  if (a.list) parts.push(`<div class="dcl-aside-card"><h2 class="dcl-aside-h">${escapeHtml(a.list.title)}</h2><div class="dcl-aside-links">${a.list.items.map((it) => `<a class="dcl-rel" href="${escapeHtml(it.href)}"><span class="dcl-rel-text"><span class="dcl-rel-name">${escapeHtml(it.title)}</span><span class="dcl-rel-sub">${escapeHtml(it.sub)}</span></span>${icon("arrow-right")}</a>`).join("")}</div></div>`);
+  if (a.related?.length) parts.push(card("Approfondimenti collegati", `<div class="dcl-aside-links">${a.related.map(([t, u]) => `<a class="dcl-aside-link" href="${escapeHtml(u)}"><span>${escapeHtml(t)}</span>${icon("arrow-right")}</a>`).join("")}</div>`));
+  return `<aside class="dcl-inst-aside dcl-page" data-dcl-frame-aside>${parts.join("")}</aside>`;
+}
+
+/**
+ * Titolo della cornice: per i dataset vale il titolo della pagina (quello
+ * curato nel Markdown), per le pagine dinamiche con titolo generico quello
+ * dei metadati.
+ */
+const GENERIC_TITLES = new Set(["", "Tema", "Scheda dataset"]);
+export function frameTitle(frame, pageTitle = "") {
+  if (!frame) return pageTitle;
+  if (frame.kind === "dataset" && !GENERIC_TITLES.has(String(pageTitle).trim())) return pageTitle;
+  return frame.title || pageTitle;
+}
+
 /** Header completo della shell (va nel `header` di Framework). */
-export function renderShellHeader({ path = "/", title = "" } = {}) {
+export function renderShellHeader({ path = "/", title = "", frame = null } = {}) {
   return [
     // Il tema sta in testa all'header e non nell'`head` di Framework: molte
     // pagine ridefiniscono `head` nel front matter e lo perderebbero.
@@ -383,12 +439,13 @@ export function renderShellHeader({ path = "/", title = "" } = {}) {
     searchPanel(),
     mobileNav(path),
     `</div>`,
-    renderBreadcrumbs(path, title),
+    renderBreadcrumbs(path, frameTitle(frame, title)),
+    renderFrameBand(frame && { ...frame, title: frameTitle(frame, title) }),
   ].join("");
 }
 
 /** Footer istituzionale (fascia scura a tutta larghezza), come nel prototipo. */
-export function renderShellFooter({ path = "/", updatedAt = "", searchItems = null } = {}) {
+export function renderShellFooter({ path = "/", updatedAt = "", searchItems = null, frame = null } = {}) {
   const columns = FOOTER_COLUMNS.map(({ title, items, mono }) => {
     const links = items
       .map((id) => `<li>${routeLink(id, path, `dcl-foot-link${id === "labOps" ? " is-strong" : ""}`)}</li>`)
@@ -397,6 +454,7 @@ export function renderShellFooter({ path = "/", updatedAt = "", searchItems = nu
   }).join("");
   const meta = updatedAt ? `${TEXT.footerMeta} ${escapeHtml(updatedAt)} · ${TEXT.footerOpenNote}` : TEXT.footerOpenNote;
   return [
+    renderFrameAside(frame),
     `<div class="dcl-footer">`,
     `<div class="dcl-foot-motif" aria-hidden="true">${brandMark(172)}</div>`,
     `<div class="dcl-container dcl-foot-grid">`,

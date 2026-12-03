@@ -19,6 +19,7 @@ import { readFileSync, writeFileSync, existsSync, readdirSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { buildSearchIndex } from "./search-index.mjs";
+import { buildFrames, readFrontMatter } from "./frames.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..");
@@ -286,11 +287,30 @@ if (isMainModule()) {
     }
     const searchItems = buildSearchIndex({ catalog, projects, pages });
 
+    // Cornici di pagina (testata e colonna del prototipo) per guide, dataset,
+    // schede, temi e viste incrociate, dai metadati che esistono già.
+    let manifest = { pages: [] };
+    try {
+      manifest = JSON.parse(readFileSync(resolve(ROOT, "catalog/content-manifest.json"), "utf-8"));
+    } catch {
+      // Senza manifest le guide restano senza cornice.
+    }
+    const crossDir = resolve(ROOT, "src/cross-views");
+    const crossViews = existsSync(crossDir)
+      ? readdirSync(crossDir).filter((f) => f.endsWith(".md")).map((f) => ({
+        path: `/cross-views/${f.replace(/\.md$/, "")}`,
+        ...readFrontMatter(readFileSync(resolve(crossDir, f), "utf-8")),
+      }))
+      : [];
+    const frames = buildFrames({ catalog, themes, manifest, crossViews });
+
     const config = `// Shell unica (U-03): header, breadcrumb e footer da scripts/shell.mjs.
 import { renderShellFooter, renderShellHeader } from "./scripts/shell.mjs";
 
 const UPDATED_AT = ${JSON.stringify(updatedAt)};
 const SEARCH_ITEMS = ${JSON.stringify(searchItems)};
+const FRAMES = ${JSON.stringify(frames)};
+const framePath = (path = "/") => (String(path).endsWith("/index") ? String(path).slice(0, -5) : String(path));
 
 export default {
   root: "src",
@@ -302,8 +322,8 @@ export default {
   // style sostituisce theme: il file importa il default del framework e i due
   // temi, poi applica i colori di brand (lab-ops/standards/brand.md, sezione 3).
   style: "style.css",
-  header: ({ path, title }) => renderShellHeader({ path, title }),
-  footer: ({ path }) => renderShellFooter({ path, updatedAt: UPDATED_AT, searchItems: SEARCH_ITEMS }),
+  header: ({ path, title }) => renderShellHeader({ path, title, frame: FRAMES[framePath(path)] }),
+  footer: ({ path }) => renderShellFooter({ path, updatedAt: UPDATED_AT, searchItems: SEARCH_ITEMS, frame: FRAMES[framePath(path)] }),
   sidebar: false,
   toc: false,
   pager: false,

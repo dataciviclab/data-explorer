@@ -21,6 +21,8 @@ import { homeDatasets, homeKpis, projectItaly, selectHomeProjects } from "../src
 import { buildSearchIndex, flattenPages, searchIndex } from "../scripts/search-index.mjs";
 import { datasetHref, filterCatalog, themeBreakdown } from "../src/import/explorer.js";
 import { filterProjects, withCatalogState } from "../src/import/projects.js";
+import { buildFrames, readFrontMatter } from "../scripts/frames.mjs";
+import { frameTitle, renderFrameAside, renderFrameBand } from "../scripts/shell.mjs";
 
 const header = renderShellHeader({ path: "/" });
 const footer = renderShellFooter({ path: "/", updatedAt: "2026-12-01" });
@@ -203,6 +205,40 @@ describe("pagine istituzionali (testi U-04 invariati, template del prototipo)", 
       assert.ok(!/^# /m.test(t), "il titolo è nella testata, non un H1 Markdown");
     });
   }
+});
+
+describe("cornici di pagina (guide, dataset, schede, temi, viste)", () => {
+  const catalog = {
+    updated_at: "2026-12-01T00:00:00",
+    datasets: [
+      { slug: "x_base", url_slug: "x-base", name: "X Base", page_url: "/dataset/x", published: true, theme: "t", theme_name: "Tema T", period: { start: 2020, end: 2024 }, source_id: "ispra", tags: ["a"] },
+      { slug: "x", url_slug: "x", name: "X curato", page_url: "/dataset/x", has_card: true, published: true, theme: "t", theme_name: "Tema T", period: { start: 2010, end: 2024 }, source_id: "ispra", tags: [] },
+    ],
+  };
+  const frames = buildFrames({
+    catalog,
+    themes: [{ slug: "t", name: "Tema T", description: "Desc", datasets: ["x"] }],
+    manifest: { pages: [{ path: "/metodo/documentazione/g", title: "Glossario", description: "Termini" }] },
+    crossViews: [{ path: "/cross-views/v", title: "Vista", description: "D", datasets: ["x"] }],
+  });
+  it("una cornice per guide, dataset, schede, temi e viste, dai metadati esistenti", () => {
+    for (const p of ["/metodo/documentazione/g", "/metodo/documentazione/", "/dataset/x", "/schede/x", "/temi/t", "/cross-views/v", "/schede/"]) assert.ok(frames[p], p);
+    assert.equal(frames["/dataset/x"].meta[1], "x", "vince la voce del catalogo con lo stesso slug della pagina");
+  });
+  it("nessun download e nessuna licenza non verificata", () => {
+    const html = renderFrameBand(frames["/dataset/x"]) + renderFrameAside(frames["/dataset/x"]);
+    assert.ok(!/download=|\.csv|\.parquet|CC BY|CC0|IODL/i.test(html));
+    assert.match(html, /Da verificare/);
+    assert.match(html, /I-12 \(#14\)/);
+  });
+  it("titolo: quello curato della pagina dataset, quello dei metadati per le pagine dinamiche", () => {
+    assert.equal(frameTitle(frames["/dataset/x"], "Rifiuti urbani nei comuni"), "Rifiuti urbani nei comuni");
+    assert.equal(frameTitle(frames["/temi/t"], "Tema"), "Tema T");
+  });
+  it("front matter delle viste incrociate", () => {
+    const fm = ["---", 'title: "A"', "datasets:", "  - x", "  - y", "---", ""].join(String.fromCharCode(10));
+    assert.deepEqual(readFrontMatter(fm), { title: "A", datasets: ["x", "y"] });
+  });
 });
 
 describe("helper e stili", () => {
