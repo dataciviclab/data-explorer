@@ -114,7 +114,7 @@ export const MAIN_ANCHOR = "dcl-main-content";
  * nel loro Markdown. Sulle altre (template ancora di Framework) lo skip link e
  * l'anchor li crea lo script, così Framework non segnala link rotti.
  */
-export const TEMPLATE_PAGES = ["/", "/esplora", "/catalogo", "/progetti/", "/metodo/", "/chi-siamo", "/collaborazioni", "/community", "/contatti"];
+export const TEMPLATE_PAGES = ["/", "/esplora", "/catalogo", "/progetti/", "/metodo/", "/chi-siamo", "/collaborazioni", "/community", "/contatti", "/metodo/documentazione/"];
 
 const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 export function escapeHtml(value) {

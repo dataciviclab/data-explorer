@@ -1,85 +1,44 @@
 ---
-title: Contatti e domanda civica
+title: "Contatti e Domanda civica"
 head: '<meta name="description" content="Canali ufficiali di DataCivicLab e modulo per preparare una domanda civica da aprire come Discussion.">'
 toc: false
 ---
 
-<!-- Template istituzionale (U-03) trasposto da platform-prototype
-(InstitutionalPages.tsx, ParticipationPages.tsx): testata e due colonne con
-indice e approfondimenti. Testi invariati (U-04). -->
+<!-- ContactsPage trasposta da ParticipationPages.tsx di platform-prototype (U-03, D-FED-01).
+Testi e dati: prototipo e contenuti verificati di U-04; niente dati inventati. -->
 
 <div id="dcl-main-content" class="dcl-page dcl-inst">
 <section class="dcl-pagehead">
 <div class="dcl-container dcl-pagehead-inner">
-<div class="dcl-pagehead-top"><div class="dcl-eyebrow-text">Contatti · canali ufficiali e domanda civica</div></div>
-<h1 class="dcl-h1">Contatti e domanda civica</h1>
-<p class="dcl-lead">DataCivicLab lavora in pubblico: il canale principale per proporre una domanda, una fonte o una collaborazione è una <a href="https://github.com/orgs/dataciviclab/discussions" target="_blank" rel="noopener noreferrer">Discussion su GitHub</a>. Non c'è al momento un indirizzo email ufficiale.</p>
+<div class="dcl-eyebrow-text">Contatti · canali ufficiali e domanda civica</div>
+<h1 class="dcl-h1">Canali ufficiali e compositore di Domanda civica</h1>
+<p class="dcl-lead">DataCivicLab lavora in pubblico: qui trovi esclusivamente i canali ufficiali verificati (GitHub Discussions, Discord, LinkedIn e Open Board). Non c'è al momento un indirizzo email ufficiale.</p>
 </div>
 </section>
-<div class="dcl-container dcl-inst-layout">
-<div class="dcl-prose">
-
-## Canali ufficiali
-
-- [GitHub Discussions](https://github.com/orgs/dataciviclab/discussions): canale principale, categoria “Domanda”.
-- [Discord](https://discord.gg/rAHpuTrYK3): scambio veloce con la community.
-- [LinkedIn](https://www.linkedin.com/company/dataciviclab/): aggiornamenti pubblici.
-- [Open Board](https://github.com/orgs/dataciviclab/projects/5): lavoro in corso.
-
-## Prepara la tua domanda civica
-
-Compila i campi: il testo si aggiorna e puoi aprirlo come nuova Discussion nella categoria “Domanda”. Nulla viene inviato da questa pagina.
+<section class="dcl-container dcl-contact-body">
+<div class="dcl-sec"><h2 class="dcl-h2-lg">Canali ufficiali del laboratorio</h2><div class="dcl-grid-2"><div class="dcl-box is-p4 dcl-channel"><div class="dcl-channel-head"><a class="dcl-channel-link" href="https://github.com/orgs/dataciviclab/discussions" target="_blank" rel="noopener noreferrer"><span>GitHub Discussions</span><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a><span class="dcl-tag-upper">community</span></div><p class="dcl-text-xs">Canale principale per aprire una «Domanda», proporre fonti o discutere decisioni.</p></div><div class="dcl-box is-p4 dcl-channel"><div class="dcl-channel-head"><a class="dcl-channel-link" href="https://discord.gg/rAHpuTrYK3" target="_blank" rel="noopener noreferrer"><span>Discord</span><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a><span class="dcl-tag-upper">community</span></div><p class="dcl-text-xs">Coordinamento rapido della community open source e confronto su dati e codice.</p></div><div class="dcl-box is-p4 dcl-channel"><div class="dcl-channel-head"><a class="dcl-channel-link" href="https://www.linkedin.com/company/dataciviclab/" target="_blank" rel="noopener noreferrer"><span>LinkedIn</span><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a><span class="dcl-tag-upper">social</span></div><p class="dcl-text-xs">Aggiornamenti pubblici del laboratorio e contatto per proposte di collaborazione.</p></div><div class="dcl-box is-p4 dcl-channel"><div class="dcl-channel-head"><a class="dcl-channel-link" href="https://github.com/orgs/dataciviclab/projects/5" target="_blank" rel="noopener noreferrer"><span>Open Board e Roadmap (GitHub Projects)</span><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a><span class="dcl-tag-upper">governance</span></div><p class="dcl-text-xs">Stato pubblico delle attività, priorità e ticket etichettati good first issue e core-team.</p></div></div></div>
+<div class="dcl-composer" id="dcl-composer">
+<div class="dcl-box is-p6 is-gap-lg">
+<div class="dcl-sec-head is-tight"><div class="dcl-eyebrow-text">Compositore locale · nessun invio server</div><h2 class="dcl-h2-xl">Prepara una «Domanda» per GitHub Discussions</h2><p class="dcl-text-xs">Compila i campi per generare una traccia Markdown chiara da copiare o da aprire come nuova Discussion nella categoria «Domanda». Nulla viene inviato da questa pagina.</p></div>
+<div class="dcl-fields">
+<label class="dcl-field" for="dcl-q-title"><span>Domanda di interesse pubblico</span><input id="dcl-q-title" type="text" placeholder="Es. Come varia la spesa farmaceutica convenzionata per regione?"></label>
+<label class="dcl-field" for="dcl-q-territory"><span>Territorio o ambito</span><input id="dcl-q-territory" type="text" placeholder="Es. Regioni italiane, 2018–2025"></label>
+<label class="dcl-field" for="dcl-q-sources"><span>Fonti istituzionali note (opzionale)</span><input id="dcl-q-sources" type="text" placeholder="Es. AIFA, ISPRA, OpenBDAP, ISTAT"></label>
+<label class="dcl-field" for="dcl-q-context"><span>Contesto e perché conta</span><textarea id="dcl-q-context" rows="4" placeholder="Spiega quale lacuna informativa vuoi chiarire e come i dati potrebbero essere riutilizzati."></textarea></label>
+</div>
+<div class="dcl-validation" id="dcl-q-validation" role="status" aria-live="polite"></div>
+</div>
+<div class="dcl-box is-p6 is-gap-lg">
+<div class="dcl-preview-head"><div class="dcl-aside-title">Anteprima Markdown pronta da copiare</div><button type="button" class="dcl-copy" id="dcl-q-copy"><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copia</span></button></div>
+<pre class="dcl-md-preview" id="dcl-q-preview"></pre>
+<div class="dcl-btn-row"><a class="dcl-btn-solid" id="dcl-q-open" href="https://github.com/orgs/dataciviclab/discussions/new?category=Domanda" target="_blank" rel="noopener noreferrer"><span>Apri GitHub Discussions</span><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a><a class="dcl-btn-outline is-solid-sm" href="/metodo/#flusso"><span>Come funziona lo scouting</span><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a></div>
+<p class="dcl-text-xs is-muted">Se la Discussion si apre senza i campi precompilati, incolla il testo copiato: serve un account GitHub.</p>
+</div>
+</div>
+</section>
+</div>
 
 ```js
-const titolo = view(Inputs.text({label: "Titolo della domanda", placeholder: "Es. Quanto si spende per…?", width: 560}));
-const territorio = view(Inputs.text({label: "Ambito / territorio", placeholder: "Italia / da precisare", width: 560}));
-const fonti = view(Inputs.text({label: "Fonti ipotizzate", placeholder: "Se le conosci", width: 560}));
-const contesto = view(Inputs.textarea({label: "Contesto e rilevanza pubblica", placeholder: "Cosa non sappiamo oggi e perché chiarirlo con dati pubblici è utile", rows: 4, width: 560}));
+import {mountComposer} from "./import/institutional.js";
+mountComposer();
 ```
-
-```js
-const testo = [
-  `## ${titolo.trim() || "[Titolo della domanda civica]"}`,
-  "",
-  `- **Ambito / territorio:** ${territorio.trim() || "Italia / da precisare"}`,
-  `- **Fonti ipotizzate:** ${fonti.trim() || "Da verificare in fase di scouting"}`,
-  "- **Categoria GitHub Discussions:** Domanda",
-  "",
-  "### Contesto e rilevanza pubblica",
-  contesto.trim() || "Descrivi cosa non sappiamo oggi e perché chiarirlo con dati pubblici è utile."
-].join("\n");
-const MIN_TITOLO = 10;
-const errori = [];
-if (titolo.trim().length < MIN_TITOLO) errori.push(`Il titolo deve avere almeno ${MIN_TITOLO} caratteri.`);
-if (contesto.trim().length === 0) errori.push("Descrivi il contesto e la rilevanza pubblica.");
-const valido = errori.length === 0;
-const URL_MAX = 6000; // oltre questa lunghezza il link precompilato non e' affidabile
-const url = `https://github.com/orgs/dataciviclab/discussions/new?category=Domanda&title=${encodeURIComponent(titolo.trim())}&body=${encodeURIComponent(testo)}`;
-display(html`<pre class="dcl-preview">${testo}</pre>`);
-const linkOk = valido && url.length <= URL_MAX;
-display(valido
-  ? html`<p class="dcl-validazione" role="status">${linkOk ? "Pronto: puoi aprire la Discussion o copiare il testo." : "Testo troppo lungo per il link precompilato: usa \u201cCopia il testo\u201d e incollalo in una nuova Discussion."}</p>`
-  : html`<ul class="dcl-validazione" role="alert">${errori.map((e) => html`<li>${e}</li>`)}</ul>`);
-const apri = html`<a class="dcl-cta" href="${url}" rel="noopener" aria-disabled="${!linkOk}" target="_blank">Apri come Discussion su GitHub</a>`;
-if (!linkOk) apri.removeAttribute("href");
-const copia = html`<button type="button" disabled=${!valido}>Copia il testo</button>`;
-copia.addEventListener("click", async () => {
-  try {
-    await navigator.clipboard.writeText(testo);
-    copia.textContent = "Testo copiato";
-  } catch {
-    copia.textContent = "Copia non riuscita: seleziona il testo sopra";
-  }
-});
-display(html`<p>${apri} · ${copia}</p>`);
-```
-
-Se la Discussion si apre senza i campi precompilati, incolla il testo copiato: richiede un account GitHub.
-
-</div>
-<aside class="dcl-inst-aside">
-<nav class="dcl-aside-card" aria-label="Indice della pagina"><div class="dcl-aside-title">In questa pagina</div><ul class="dcl-toc" data-dcl-toc></ul></nav>
-<div class="dcl-aside-card"><div class="dcl-aside-title">Approfondimenti collegati</div><div class="dcl-aside-links"><a class="dcl-aside-link" href="/community"><span>Community open source</span><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a><a class="dcl-aside-link" href="/collaborazioni"><span>Collaborazioni</span><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a><a class="dcl-aside-link" href="/metodo/documentazione/come-contribuire"><span>Come contribuire</span><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a></div></div>
-</aside>
-</div>
-</div>

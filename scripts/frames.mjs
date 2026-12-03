@@ -85,10 +85,7 @@ export function buildFrames({ catalog, themes = [], manifest = { pages: [] }, cr
       aside: { toc: true, related: DOC_RELATED },
     };
   }
-  frames["/metodo/documentazione/"] = {
-    kind: "doc", eyebrow: "Metodo · documentazione tecnica", title: "Documentazione tecnica", lead: "", prose: true,
-    aside: { toc: true, related: [["Metodo", "/metodo/"], ["Come contribuire → Community", "/community"]] },
-  };
+  // L'indice della documentazione ha il suo template (DocumentationPage, build_docs.mjs).
   // Più voci del catalogo possono puntare alla stessa pagina: vale quella il
   // cui slug coincide con la pagina, altrimenti la prima pubblicata.
   for (const d of catalog.datasets || []) {

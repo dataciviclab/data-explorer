@@ -1,77 +1,30 @@
 ---
-title: Community
+title: "Community open source"
 head: '<meta name="description" content="La community open source di DataCivicLab: canali, come proporre una domanda civica e come contribuire.">'
 toc: false
 ---
 
-<!-- Template istituzionale (U-03) trasposto da platform-prototype
-(InstitutionalPages.tsx, ParticipationPages.tsx): testata e due colonne con
-indice e approfondimenti. Testi invariati (U-04). -->
+<!-- CommunityPage trasposta da ParticipationPages.tsx di platform-prototype (U-03, D-FED-01).
+Testi e dati: prototipo e contenuti verificati di U-04; niente dati inventati. -->
 
 <div id="dcl-main-content" class="dcl-page dcl-inst">
 <section class="dcl-pagehead">
 <div class="dcl-container dcl-pagehead-inner">
-<div class="dcl-pagehead-top"><div class="dcl-eyebrow-text">Community open source · partecipazione aperta e gratuita</div><a class="dcl-crosslink" href="/collaborazioni">Cerchi collaborazioni professionali con enti/PA? →</a></div>
-<h1 class="dcl-h1">Community</h1>
-<p class="dcl-lead">Non serve essere esperti per partecipare. La community si ritrova sui canali pubblici del Lab: scegli quello più adatto a ciò che vuoi fare.</p>
+<div class="dcl-pagehead-top"><div class="dcl-eyebrow-text is-verified">Community open source · partecipazione aperta e gratuita</div><a class="dcl-crosslink" href="/collaborazioni">Cerchi collaborazioni professionali con enti/PA? →</a></div>
+<h1 class="dcl-h1">Partecipare e contribuire a DataCivicLab</h1>
+<p class="dcl-lead">La partecipazione alla community è aperta e gratuita per chiunque voglia proporre una domanda civica, segnalare una fonte pubblica, scrivere SQL o migliorare la documentazione. Non serve essere esperti per partecipare.</p>
 </div>
 </section>
-<div class="dcl-container dcl-inst-layout">
-<div class="dcl-prose">
-
-## Canali
-
-<div class="dcl-canali">
-<div>
-
-### GitHub Discussions
-
-Proposte, domande, confronto. È il punto di ingresso per una [domanda civica](https://github.com/orgs/dataciviclab/discussions/new?category=Domanda).
-
-[Apri le Discussions](https://github.com/orgs/dataciviclab/discussions)
-
-</div>
-<div>
-
-### Discord
-
-Scambio veloce con la community.
-
-[Entra su Discord](https://discord.gg/rAHpuTrYK3)
-
-</div>
-<div>
-
-### LinkedIn
-
-Aggiornamenti pubblici del Lab.
-
-[Pagina LinkedIn](https://www.linkedin.com/company/dataciviclab/)
-
-</div>
-<div>
-
-### Open Board
-
-Il lavoro in corso, visibile a tutti.
-
-[Apri l'Open Board](https://github.com/orgs/dataciviclab/projects/5)
-
-</div>
-</div>
-
-## Dal dubbio al contributo
-
-1. **Discussion.** Si apre nella categoria “Domanda” per proporre un tema, una fonte pubblica o un miglioramento.
-2. **Issue.** Quando il perimetro è chiaro, il lavoro diventa una issue nel repository giusto.
-3. **Pull request.** Il contributo arriva con `dataset.yml`, SQL o documentazione, e i controlli automatici ne validano configurazione e test.
-
-Il percorso completo, anche per chi non programma, è in [Come contribuire](/metodo/documentazione/come-contribuire). Per portare una domanda al Lab usa la pagina [Contatti](/contatti).
-
+<section class="dcl-container dcl-inst-layout">
+<div class="dcl-inst-main">
+<div id="come-partecipare" class="dcl-sec"><h2 class="dcl-h2-lg">1. Il percorso: Discussion → issue → PR</h2><div class="dcl-grid-3"><div class="dcl-box is-p4 is-gap-sm"><span class="dcl-step-num">01</span><h3 class="dcl-h3-base">Discussion</h3><p class="dcl-text-xs">Apri una Discussion nella categoria «Domanda» per proporre un tema, una fonte pubblica o un miglioramento.</p></div><div class="dcl-box is-p4 is-gap-sm"><span class="dcl-step-num">02</span><h3 class="dcl-h3-base">Issue</h3><p class="dcl-text-xs">Quando il perimetro è chiaro, il lavoro diventa una issue tracciata sull’Open Board con etichette condivise.</p></div><div class="dcl-box is-p4 is-gap-sm"><span class="dcl-step-num">03</span><h3 class="dcl-h3-base">Pull Request</h3><p class="dcl-text-xs">Invia la PR con dataset.yml, SQL o documentazione: i controlli automatici validano configurazioni e test.</p></div></div><p class="dcl-text-xs is-muted">Il percorso completo, anche per chi non programma, è in <a class="dcl-inline-link" href="/metodo/documentazione/come-contribuire">Come contribuire</a>.</p></div>
+<div id="etichette" class="dcl-sec"><h2 class="dcl-h2-lg">2. Etichette operative e risposta entro 7 giorni</h2><p class="dcl-text-sm dcl-measure">I maintainer si impegnano a rispondere a nuove Discussion, issue e Pull Request entro 7 giorni (<a class="dcl-inline-link" href="/metodo/documentazione/governance-model">modello di governance</a>). Per orientarti nell’Open Board usa le due etichette principali:</p><div class="dcl-grid-2"><div class="dcl-box is-p4 is-gap-sm"><span class="dcl-label is-verified">good first issue</span><p class="dcl-text-xs">Attività autocontenute e documentate, ideali per il primo contributo a DataCivicLab.</p></div><div class="dcl-box is-p4 is-gap-sm"><span class="dcl-label is-accent">core-team</span><p class="dcl-text-xs">Interventi infrastrutturali, revisione di contratto tecnico o manutenzione trasversale dei workflow.</p></div></div></div>
+<div id="ruoli" class="dcl-sec"><h2 class="dcl-h2-lg">3. Ruoli nella community e Core contributor</h2><div class="dcl-grid-2 is-gap-35"><div class="dcl-box is-p4 is-gap-xs"><div class="dcl-role"><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><line x1="6" x2="6" y1="9" y2="21"/></svg><span>Maintainer</span></div><p class="dcl-text-xs">Cura direzione tecnica, revisione finale, merge e risposta ai contributi entro 7 giorni.</p></div><div class="dcl-box is-p4 is-gap-xs"><div class="dcl-role"><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><line x1="6" x2="6" y1="9" y2="21"/></svg><span>Core contributor</span></div><p class="dcl-text-xs">Ruolo riconosciuto con almeno 2 contributi integrati, interesse dichiarato e proposta di un maintainer.</p></div><div class="dcl-box is-p4 is-gap-xs"><div class="dcl-role"><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><line x1="6" x2="6" y1="9" y2="21"/></svg><span>Contributor</span></div><p class="dcl-text-xs">Chiunque partecipi tramite Discussion, issue, Pull Request, segnalazione di fonti o documentazione.</p></div><div class="dcl-box is-p4 is-gap-xs"><div class="dcl-role"><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><line x1="6" x2="6" y1="9" y2="21"/></svg><span>Reviewer</span></div><p class="dcl-text-xs">Ruolo trasversale dedicato alla revisione di qualità su dati, SQL, metodologia e chiarezza documentale.</p></div></div></div>
+<div id="canali" class="dcl-sec"><h2 class="dcl-h2-lg">4. Canali ufficiali della community</h2><div class="dcl-grid-2"><div class="dcl-box is-p4 dcl-channel"><div class="dcl-channel-head"><a class="dcl-channel-link" href="https://github.com/orgs/dataciviclab/discussions" target="_blank" rel="noopener noreferrer"><span>GitHub Discussions</span><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a><span class="dcl-tag-upper">community</span></div><p class="dcl-text-xs">Canale principale per aprire una «Domanda», proporre fonti o discutere decisioni.</p></div><div class="dcl-box is-p4 dcl-channel"><div class="dcl-channel-head"><a class="dcl-channel-link" href="https://discord.gg/rAHpuTrYK3" target="_blank" rel="noopener noreferrer"><span>Discord</span><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a><span class="dcl-tag-upper">community</span></div><p class="dcl-text-xs">Coordinamento rapido della community open source e confronto su dati e codice.</p></div><div class="dcl-box is-p4 dcl-channel"><div class="dcl-channel-head"><a class="dcl-channel-link" href="https://www.linkedin.com/company/dataciviclab/" target="_blank" rel="noopener noreferrer"><span>LinkedIn</span><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a><span class="dcl-tag-upper">social</span></div><p class="dcl-text-xs">Aggiornamenti pubblici del laboratorio e contatto per proposte di collaborazione.</p></div><div class="dcl-box is-p4 dcl-channel"><div class="dcl-channel-head"><a class="dcl-channel-link" href="https://github.com/orgs/dataciviclab/projects/5" target="_blank" rel="noopener noreferrer"><span>Open Board e Roadmap (GitHub Projects)</span><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a><span class="dcl-tag-upper">governance</span></div><p class="dcl-text-xs">Stato pubblico delle attività, priorità e ticket etichettati good first issue e core-team.</p></div></div></div>
 </div>
 <aside class="dcl-inst-aside">
-<nav class="dcl-aside-card" aria-label="Indice della pagina"><div class="dcl-aside-title">In questa pagina</div><ul class="dcl-toc" data-dcl-toc></ul></nav>
-<div class="dcl-aside-card"><div class="dcl-aside-title">Approfondimenti collegati</div><div class="dcl-aside-links"><a class="dcl-aside-link" href="/metodo/documentazione/come-contribuire"><span>Come contribuire</span><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a><a class="dcl-aside-link" href="/contatti"><span>Contatti e Domanda civica</span><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a><a class="dcl-aside-link" href="/collaborazioni"><span>Collaborazioni</span><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a></div></div>
+<nav class="dcl-aside-card" aria-label="Indice Community"><div class="dcl-aside-title">In questa pagina</div><ul class="dcl-toc"><li><a href="#come-partecipare">Come partecipare (Discussion → issue → PR)</a></li><li><a href="#etichette">Etichette e tempi di risposta</a></li><li><a href="#ruoli">Ruoli e Core contributor</a></li><li><a href="#canali">Canali ufficiali della community</a></li></ul></nav>
+<div class="dcl-aside-card"><div class="dcl-aside-title has-icon is-accent"><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></svg><span>Inizia subito</span></div><p class="dcl-aside-text">Hai un problema di interesse pubblico da approfondire con dati aperti? Prepara una bozza strutturata per GitHub Discussions.</p><a class="dcl-btn-block" href="/contatti"><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/></svg><span>Contribuisci</span></a><a class="dcl-btn-block is-secondary" href="https://github.com/orgs/dataciviclab/projects/5" target="_blank" rel="noopener noreferrer"><span>Apri Open Board su GitHub</span><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a></div>
 </aside>
-</div>
+</section>
 </div>

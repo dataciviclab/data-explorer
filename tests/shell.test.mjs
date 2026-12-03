@@ -196,15 +196,58 @@ describe("progetti", () => {
   });
 });
 
-describe("pagine istituzionali (testi U-04 invariati, template del prototipo)", () => {
-  for (const f of ["metodo/index.md", "chi-siamo.md", "collaborazioni.md", "community.md", "contatti.md"]) {
+describe("pagine istituzionali: ogni pagina dal suo componente TSX del prototipo", () => {
+  const PAGES = {
+    "metodo/index.md": ["Domanda, Scouting, Incubazione, Esplorazione", ["flusso", "ciclo-vita", "automazioni", "governance", "documentazione-tecnica", "glossario"]],
+    "chi-siamo.md": ["Un progetto civico open source sui dati pubblici italiani", ["identita", "principi", "membri", "contributor", "collaboratori", "core-contributor", "licenza"]],
+    "collaborazioni.md": ["In quali ambiti possiamo collaborare", []],
+    "community.md": ["Partecipare e contribuire a DataCivicLab", ["come-partecipare", "etichette", "ruoli", "canali"]],
+    "contatti.md": ["Canali ufficiali e compositore di Domanda civica", []],
+  };
+  for (const [f, [h1, ids]] of Object.entries(PAGES)) {
     it(f, () => {
       const t = read(`../src/${f}`);
       assert.match(t, /<div id="dcl-main-content" class="dcl-page dcl-inst">/);
-      assert.match(t, /<ul class="dcl-toc" data-dcl-toc><\/ul>/);
-      assert.ok(!/^# /m.test(t), "il titolo è nella testata, non un H1 Markdown");
+      assert.ok(t.includes(`<h1 class="dcl-h1">${h1}</h1>`), h1);
+      for (const id of ids) {
+        assert.ok(t.includes(`id="${id}"`), `sezione ${id}`);
+        assert.ok(t.includes(`href="#${id}"`), `indice ${id}`);
+      }
+      assert.ok(!/^# /m.test(t));
+      assert.ok(!/discord\.gg\/ppmxB98cZ/.test(t), "canale Discord del sito live (U-04), non quello del prototipo");
     });
   }
+  it("Documentazione: generata da build_docs.mjs dal solo manifest, con le guide versionate", async () => {
+    const { renderIndex } = await import("../scripts/build_docs.mjs");
+    const html = renderIndex([{ group: "Iniziare", title: "Guida", description: "D", path: "/metodo/documentazione/guida" }]);
+    for (const id of ["strumenti", "contratto", "guide", "console-sql"]) assert.ok(html.includes(`id="${id}"`), id);
+    assert.match(html, /href="\/metodo\/documentazione\/guida"/);
+    assert.match(html, /aria-disabled="true"/, "Console SQL e Lab Ops non sono link rotti");
+  });
+});
+
+describe("pagine istituzionali: parti dinamiche", async () => {
+  const { civicQuestionMarkdown, composerState, personCard, collabEvidence, initials } = await import("../src/import/institutional.js");
+  it("compositore: testo del prototipo, validazione e link precompilato della versione precedente", () => {
+    const empty = composerState({ title: "", territory: "", sources: "", context: "" });
+    assert.equal(empty.valid, false);
+    assert.equal(empty.prefilled, false);
+    assert.match(empty.text, /## \[Titolo della domanda civica\]/);
+    const ok = composerState({ title: "Quanto si spende per la sanità?", territory: "", sources: "", context: "Serve un confronto." });
+    assert.equal(ok.valid, true);
+    assert.match(ok.url, /discussions\/new\?category=Domanda&title=/);
+    assert.match(civicQuestionMarkdown({ title: "T", date: "2026-12-03" }), /Data bozza:\*\* 2026-12-03/);
+  });
+  it("persone: ruoli nell'ordine del prototipo, campi vuoti omessi", () => {
+    const html = personCard({ id: "x", displayName: "Zio Gabber", roles: ["reviewer", "maintainer"], links: { github: "https://github.com/x" } });
+    assert.ok(html.indexOf("Maintainer") < html.indexOf("Reviewer"));
+    assert.ok(!html.includes("dcl-person-main\"><div><h3 class=\"dcl-h3-base\">undefined"));
+    assert.equal(initials({ displayName: "Matteo Cavo" }), "MC");
+  });
+  it("evidenze delle Collaborazioni: solo conteggi reali", () => {
+    const k = collabEvidence({ catalog: { total: 5, published: 2, datasets: [{ has_card: true }, {}] }, projects: { projects: [1, 2, 3] } });
+    assert.deepEqual(k.map((x) => x.value), ["3", "5", "2", "1"]);
+  });
 });
 
 describe("cornici di pagina (guide, dataset, schede, temi, viste)", () => {
@@ -222,7 +265,7 @@ describe("cornici di pagina (guide, dataset, schede, temi, viste)", () => {
     crossViews: [{ path: "/cross-views/v", title: "Vista", description: "D", datasets: ["x"] }],
   });
   it("una cornice per guide, dataset, schede, temi e viste, dai metadati esistenti", () => {
-    for (const p of ["/metodo/documentazione/g", "/metodo/documentazione/", "/dataset/x", "/schede/x", "/temi/t", "/cross-views/v", "/schede/"]) assert.ok(frames[p], p);
+    for (const p of ["/metodo/documentazione/g", "/dataset/x", "/schede/x", "/temi/t", "/cross-views/v", "/schede/"]) assert.ok(frames[p], p);
     assert.equal(frames["/dataset/x"].meta[1], "x", "vince la voce del catalogo con lo stesso slug della pagina");
   });
   it("nessun download e nessuna licenza non verificata", () => {
