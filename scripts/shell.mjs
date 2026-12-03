@@ -1,0 +1,195 @@
+/**
+ * shell.mjs — markup della shell unica (U-03, platform-prototype#9).
+ *
+ * Solo struttura: header con navigazione, menu mobile, selettore lingua,
+ * footer, skip link e "Torna su". Colori, font e spaziature arrivano dai token
+ * (U-01): qui nessun valore, solo classi che `src/shell.css` mappa su variabili.
+ *
+ * R-07: la shell si verifica su una sola pagina reale prima di estenderla.
+ * Per questo `SHELL_PATHS` contiene solo la homepage; le altre pagine tengono
+ * l'header attuale e il footer di Framework finché la verifica non è chiusa.
+ *
+ * Il modulo è puro (stringhe in, stringhe out): lo usa generate-config.mjs e lo
+ * testano i test senza fare build.
+ */
+
+/** Pagine su cui la shell è attiva (path di Framework, senza estensione). */
+export const SHELL_PATHS = ["/"];
+
+/**
+ * Selettore tema Sistema/Chiaro/Scuro (R-05). Spento finché U-01 non espone i
+ * token sotto `[data-theme]`: oggi `style.css` cambia tema solo con
+ * `prefers-color-scheme`, quindi un selettore acceso non avrebbe effetto.
+ */
+export const THEME_TOGGLE = false;
+
+/** Lingue: l'inglese compare come link solo quando esiste la pagina (U-05). */
+export const LOCALES = [
+  { code: "it", label: "IT", name: "Italiano" },
+  { code: "en", label: "EN", name: "English" },
+];
+
+/** Voci di navigazione principale: solo route che esistono già su main. */
+export const NAV = [
+  { href: "/#temi", label: "Temi", match: [] },
+  { href: "/progetti/", label: "Progetti", match: ["/progetti"] },
+  { href: "/metodo/", label: "Metodo", match: ["/metodo"] },
+  { href: "/collaborazioni", label: "Collaborazioni", match: ["/collaborazioni"] },
+  { href: "/community", label: "Community", match: ["/community"] },
+  { href: "/chi-siamo", label: "Chi siamo", match: ["/chi-siamo"] },
+];
+
+export const CONTACT = { href: "/contatti", label: "Contatti", match: ["/contatti"] };
+
+/** Colonne del footer. Link esterni: quelli del sito live, come in U-04. */
+export const FOOTER_COLUMNS = [
+  {
+    title: "Esplora",
+    links: [
+      { href: "/#temi", label: "Temi" },
+      { href: "/#tutti-i-dataset", label: "Tutti i dataset" },
+      { href: "/schede/", label: "Schede dataset" },
+      { href: "/progetti/", label: "Progetti" },
+    ],
+  },
+  {
+    title: "Il Lab",
+    links: [
+      { href: "/metodo/", label: "Metodo" },
+      { href: "/chi-siamo", label: "Chi siamo" },
+      { href: "/collaborazioni", label: "Collaborazioni" },
+      { href: "/contatti", label: "Contatti" },
+    ],
+  },
+  {
+    title: "Partecipa",
+    links: [
+      { href: "/community", label: "Community" },
+      { href: "https://github.com/orgs/dataciviclab/discussions", label: "Discussioni su GitHub", external: true },
+      { href: "https://discord.gg/rAHpuTrYK3", label: "Discord", external: true },
+      { href: "https://www.linkedin.com/company/dataciviclab/", label: "LinkedIn", external: true },
+      { href: "https://github.com/dataciviclab", label: "GitHub", external: true },
+    ],
+  },
+];
+
+const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+export function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, (c) => ESC[c]);
+}
+
+/** Path di Framework per la homepage: "/index" e "/" valgono entrambi "/". */
+export function normalizeShellPath(path = "/") {
+  const p = String(path).replace(/\/index$/, "/").replace(/\.html$/, "");
+  return p === "" ? "/" : p;
+}
+
+export function isShellPath(path) {
+  return SHELL_PATHS.includes(normalizeShellPath(path));
+}
+
+function isActive(item, path) {
+  const p = normalizeShellPath(path);
+  return item.match.some((m) => p === m || p.startsWith(`${m}/`));
+}
+
+function navLink(item, path, cls) {
+  const current = isActive(item, path) ? ' aria-current="page"' : "";
+  return `<a class="${cls}" href="${escapeHtml(item.href)}"${current}>${escapeHtml(item.label)}</a>`;
+}
+
+/**
+ * Selettore lingua. `alternates` mappa codice lingua → URL della stessa pagina
+ * in quella lingua; una lingua senza URL resta testo non attivo, non un link
+ * rotto.
+ */
+export function renderLangSwitch({ lang = "it", alternates = {} } = {}) {
+  const items = LOCALES.map(({ code, label, name }) => {
+    if (code === lang) {
+      return `<span class="dcl-lang-item" aria-current="true" lang="${code}" title="${escapeHtml(name)}">${label}</span>`;
+    }
+    const href = alternates[code];
+    if (!href) {
+      return `<span class="dcl-lang-item dcl-lang-off" lang="${code}" title="${escapeHtml(name)}: non ancora disponibile">${label}</span>`;
+    }
+    return `<a class="dcl-lang-item" href="${escapeHtml(href)}" hreflang="${code}" lang="${code}" title="${escapeHtml(name)}">${label}</a>`;
+  });
+  return `<div class="dcl-lang" role="group" aria-label="Lingua">${items.join('<span class="dcl-lang-sep" aria-hidden="true">/</span>')}</div>`;
+}
+
+/** Selettore tema: tre pulsanti con aria-pressed, gestiti da THEME_SCRIPT. */
+export function renderThemeToggle() {
+  const options = [
+    ["system", "Sistema"],
+    ["light", "Chiaro"],
+    ["dark", "Scuro"],
+  ];
+  const buttons = options
+    .map(([id, label]) => `<button type="button" class="dcl-theme-btn" data-theme-choice="${id}" aria-pressed="false">${label}</button>`)
+    .join("");
+  return `<div class="dcl-theme" role="group" aria-label="Tema">${buttons}</div>`;
+}
+
+/**
+ * Script del tema per l'`head`: applica la scelta salvata prima del paint.
+ * Primo accesso = chiaro (R-05); "Sistema" solo come scelta esplicita.
+ */
+export const THEME_SCRIPT = `<script>(function(){var k="dcl-theme",d=document.documentElement,v;try{v=localStorage.getItem(k)}catch(e){}if(v!=="light"&&v!=="dark"&&v!=="system")v="light";d.dataset.theme=v;document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-theme-choice]");if(!b)return;var c=b.getAttribute("data-theme-choice");d.dataset.theme=c;try{localStorage.setItem(k,c)}catch(e){}sync()});function sync(){var t=d.dataset.theme;document.querySelectorAll("[data-theme-choice]").forEach(function(b){b.setAttribute("aria-pressed",String(b.getAttribute("data-theme-choice")===t))})}document.addEventListener("DOMContentLoaded",sync)})();</script>`;
+
+/**
+ * Header della shell. `symbol` è l'SVG del marchio (copia dichiarata da
+ * lab-ops), già ripulito dei commenti.
+ */
+export function renderShellHeader({ path = "/", symbol = "", lang = "it", alternates = {} } = {}) {
+  const desktopNav = NAV.map((item) => navLink(item, path, "dcl-nav-link")).join("");
+  const mobileNav = [...NAV, CONTACT].map((item) => `<li>${navLink(item, path, "dcl-menu-link")}</li>`).join("");
+  const theme = THEME_TOGGLE ? renderThemeToggle() : "";
+  return [
+    `<div class="dcl-shell">`,
+    `<a class="dcl-skip" href="#observablehq-main">Vai al contenuto</a>`,
+    `<a class="dcl-brand" href="/" aria-label="DataCivicLab, homepage"><span class="dcl-mark" aria-hidden="true">${symbol}</span><span class="dcl-wordmark">DataCivicLab</span></a>`,
+    `<nav class="dcl-nav" aria-label="Navigazione principale">${desktopNav}</nav>`,
+    `<div class="dcl-tools">`,
+    renderLangSwitch({ lang, alternates }),
+    theme,
+    navLink(CONTACT, path, "dcl-cta"),
+    `<details class="dcl-menu"><summary class="dcl-menu-toggle">Menu</summary>`,
+    `<nav class="dcl-menu-panel" aria-label="Navigazione mobile"><ul>${mobileNav}</ul></nav>`,
+    `</details>`,
+    `</div>`,
+    `</div>`,
+  ].join("");
+}
+
+/** Footer della shell, con "Torna su" verso l'inizio del contenuto. */
+export function renderShellFooter() {
+  const columns = FOOTER_COLUMNS.map(({ title, links }) => {
+    const items = links
+      .map(({ href, label, external }) => {
+        const ext = external ? ' rel="noopener"' : "";
+        return `<li><a href="${escapeHtml(href)}"${ext}>${escapeHtml(label)}</a></li>`;
+      })
+      .join("");
+    return `<div class="dcl-footer-col"><h2 class="dcl-footer-title">${escapeHtml(title)}</h2><ul>${items}</ul></div>`;
+  }).join("");
+  return [
+    `<div class="dcl-footer">`,
+    `<div class="dcl-footer-brand"><p class="dcl-footer-name">DataCivicLab</p>`,
+    `<p class="dcl-footer-sub">Laboratorio aperto sui dati pubblici italiani.</p></div>`,
+    `<nav class="dcl-footer-nav" aria-label="Collegamenti del sito">${columns}</nav>`,
+    `<div class="dcl-footer-meta"><p>Codice e dati aperti, con le licenze indicate in ogni scheda.</p>`,
+    `<a class="dcl-backtop" href="#observablehq-main">Torna su</a></div>`,
+    `</div>`,
+  ].join("");
+}
+
+/**
+ * Footer predefinito di Framework, replicato per le pagine fuori dalla shell:
+ * una funzione `footer` nel config sostituisce il default anche dove non serve.
+ */
+export function frameworkDefaultFooter(date = new Date()) {
+  const pad = (n, l = 2) => String(n).padStart(l, "0");
+  const iso = `${pad(date.getFullYear(), 4)}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+  const local = date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  return `Built with <a href="https://observablehq.com/" target="_blank">Observable</a> on <a title="${iso}">${local}</a>.`;
+}

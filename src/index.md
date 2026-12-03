@@ -1,5 +1,7 @@
 ---
 title: DataCivicLab Explorer
+# Shell unica (U-03): la navigazione sta nell'header, non nella sidebar.
+sidebar: false
 description: "I dati pubblici italiani, puliti e pronti all'uso — dal IRPEF ai bandi ANAC, dalla spesa sanitaria ai progetti PNRR"
 ---
 

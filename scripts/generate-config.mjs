@@ -18,6 +18,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync, existsSync, readdirSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { SHELL_PATHS, THEME_SCRIPT, THEME_TOGGLE, frameworkDefaultFooter, renderShellFooter, renderShellHeader } from "./shell.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..");
@@ -279,7 +280,20 @@ if (isMainModule()) {
       .replace(/width="24" height="24"/, 'width="22" height="22"');
     const headerHtml = `<div class="dcl-header"><span class="dcl-mark">${symbol}</span><span class="dcl-wordmark">DataCivicLab <span class="dcl-product">Explorer</span></span></div>`;
 
-    const config = `export default {
+    // Shell unica (U-03): attiva solo sui path di SHELL_PATHS (R-07, una pagina
+    // reale prima di estendere). Le altre pagine restano come prima.
+    const shellSymbol = symbol.replace(/width="22" height="22"/, 'width="24" height="24"');
+    const shellHeaders = Object.fromEntries(SHELL_PATHS.map((p) => [p, renderShellHeader({ path: p, symbol: shellSymbol })]));
+    const shellHead = THEME_TOGGLE ? THEME_SCRIPT : "";
+
+    const config = `// Shell unica (U-03): header e footer per path, vedi scripts/shell.mjs.
+const SHELL_HEADERS = ${JSON.stringify(shellHeaders)};
+const SHELL_FOOTER = ${JSON.stringify(renderShellFooter())};
+const LEGACY_HEADER = ${JSON.stringify(headerHtml)};
+const DEFAULT_FOOTER = ${JSON.stringify(frameworkDefaultFooter())};
+const shellPath = (path = "/") => (path === "/index" || path === "" ? "/" : String(path).endsWith("/index") ? String(path).slice(0, -5) : String(path));
+
+export default {
   root: "src",
   output: "dist/observable",
   title: "DataCivicLab Explorer",
@@ -289,7 +303,9 @@ if (isMainModule()) {
   // style sostituisce theme: il file importa il default del framework e i due
   // temi, poi applica i colori di brand (lab-ops/standards/brand.md, sezione 3).
   style: "style.css",
-  header: ${JSON.stringify(headerHtml)},
+  header: ({ path }) => SHELL_HEADERS[shellPath(path)] ?? LEGACY_HEADER,
+  footer: ({ path }) => (shellPath(path) in SHELL_HEADERS ? SHELL_FOOTER : DEFAULT_FOOTER),${shellHead ? `
+  head: ${JSON.stringify(shellHead)},` : ""}
   interpreters: {
     ".py": ${JSON.stringify((process.env.PYTHON3 || "python3").split(/\s+/))}
   },

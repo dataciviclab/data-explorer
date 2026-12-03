@@ -12,6 +12,8 @@
 @import url("observablehq:default.css");
 @import url("observablehq:theme-air.css") (prefers-color-scheme: light);
 @import url("observablehq:theme-ocean-floor.css") (prefers-color-scheme: dark);
+/* Shell unica (U-03): solo struttura, legge i token definiti qui (U-01). */
+@import url("./shell.css");
 
 /* Chiaro: inchiostro su carta, accento blu */
 @media (prefers-color-scheme: light) {
