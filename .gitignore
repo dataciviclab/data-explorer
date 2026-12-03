@@ -22,6 +22,9 @@ test-results/
 # Schede dataset generate da scripts/build-cards.py (artefatto, non sorgente)
 src/data/cards.json
 
+# Snapshot dati installato dal job sito (U-02, scripts/snapshot-site.mjs).
+.snapshot/
+
 # Progetti generati da scripts/build_projects.py (artefatto, non sorgente).
 # L'indice resta sorgente: è l'unico file scritto a mano.
 src/data/projects.json
