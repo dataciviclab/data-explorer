@@ -1,129 +1,108 @@
 /**
- * shell.mjs — markup della shell unica (U-03, platform-prototype#9).
+ * shell.mjs — shell unica della piattaforma (U-03, platform-prototype#9).
  *
- * Solo struttura: header con navigazione, menu mobile, selettore lingua,
- * footer, skip link e "Torna su". Colori, font e spaziature arrivano dai token
- * (U-01): qui nessun valore, solo classi che `src/shell.css` mappa su variabili.
+ * Trasposizione in HTML statico di `src/components/PublicShell.tsx` e
+ * `BrandMark.tsx` di platform-prototype, che è il riferimento vincolante
+ * (decisione di Matteo, 2026-12-03): stessa struttura, stesse misure, stesse
+ * icone, stesso comportamento responsive. Il comportamento interattivo
+ * (menu, pannello di ricerca, tema) è in SHELL_SCRIPT, senza dipendenze.
  *
- * R-07: la shell si verifica su una sola pagina reale prima di estenderla.
- * Per questo `SHELL_PATHS` contiene solo la homepage; le altre pagine tengono
- * l'header attuale e il footer di Framework finché la verifica non è chiusa.
+ * Valori di colore e font: solo token `--dcl-*` (U-01, nomi da
+ * `src/styles/tokens.css` del prototipo). Qui nessun valore.
  *
- * Il modulo è puro (stringhe in, stringhe out): lo usa generate-config.mjs e lo
- * testano i test senza fare build.
+ * R-07: la shell si verifica su una sola pagina reale prima di estenderla,
+ * quindi SHELL_PATHS contiene solo la homepage. Le altre pagine restano
+ * invariate finché la verifica non è chiusa.
  */
+
+import { icon } from "../src/import/icons.js";
 
 /** Pagine su cui la shell è attiva (path di Framework, senza estensione). */
 export const SHELL_PATHS = ["/"];
 
-/**
- * Selettore tema Sistema/Chiaro/Scuro (R-05). Spento finché U-01 non espone i
- * token sotto `[data-theme]`: oggi `style.css` cambia tema solo con
- * `prefers-color-scheme`, quindi un selettore acceso non avrebbe effetto.
- */
-export const THEME_TOGGLE = false;
-
-/** Lingue: l'inglese compare come link solo quando esiste la pagina (U-05). */
-export const LOCALES = [
-  { code: "it", label: "IT", name: "Italiano" },
-  { code: "en", label: "EN", name: "English" },
-];
+/** Selettore tema Sistema/Chiaro/Scuro (R-05), come nel prototipo. */
+export const THEME_TOGGLE = true;
 
 /**
- * Navigazione principale, ordinata come nel prototipo (Esplora, Progetti,
- * Metodo, Collaborazioni, Il Lab). Solo route che esistono già su main:
- * "Osservatori" del prototipo non ha ancora una pagina e resta fuori.
+ * Tema al primo accesso: "Sistema", come nel prototipo (decisione di Matteo,
+ * 2026-12-03). R-05 chiede "chiaro al primo accesso": il riallineamento resta
+ * tracciato in platform-prototype#9 e cambia solo questa costante.
  */
+export const DEFAULT_THEME = "system";
+
+const OFFICIAL = {
+  githubOrg: "https://github.com/dataciviclab",
+};
+
+/**
+ * Rotte della piattaforma. `href: null` = pagina non ancora esistente in
+ * Explorer: la voce resta nella struttura del prototipo ma non è un link
+ * (niente link rotti, niente funzioni simulate). `pending` dice chi la porta.
+ */
+export const ROUTES = {
+  home: { href: "/", label: "DataCivicLab" },
+  explorer: { href: "/esplora", label: "Esplora", match: ["/esplora", "/temi", "/dataset", "/schede"] },
+  catalog: { href: "/esplora#tutti-i-dataset", label: "Catalogo dataset", match: [] },
+  observatories: { href: null, label: "Osservatori", pending: "Osservatorio fonti: I-17 (#7)" },
+  visualizations: { href: null, label: "Visualizzazioni", pending: "Visualizzazioni: I-13 (#16)" },
+  projects: { href: "/progetti/", label: "Progetti", match: ["/progetti"] },
+  methodology: { href: "/metodo/", label: "Metodo", match: ["/metodo"] },
+  collaborations: { href: "/collaborazioni", label: "Collaborazioni", match: ["/collaborazioni"] },
+  about: { href: "/chi-siamo", label: "Chi siamo e team", match: ["/chi-siamo"] },
+  community: { href: "/community", label: "Community open source", match: ["/community"] },
+  documentation: { href: "/metodo/documentazione/", label: "Documentazione tecnica", match: ["/metodo/documentazione"] },
+  contacts: { href: "/contatti", label: "Contatti e Domanda civica", match: ["/contatti"] },
+  labOps: { href: null, label: "Lab Ops", pending: "Lab Ops: I-20 (#19)" },
+};
+
+/** Navigazione desktop (lg+), ordine del prototipo. `xlOnly`: solo da 1280 px. */
 export const NAV = [
-  { href: "/#temi", label: "Esplora", match: ["/temi", "/dataset", "/schede"] },
-  { href: "/progetti/", label: "Progetti", match: ["/progetti"] },
-  { href: "/metodo/", label: "Metodo", match: ["/metodo"] },
-  { href: "/collaborazioni", label: "Collaborazioni", match: ["/collaborazioni"] },
+  { id: "explorer" },
+  { id: "observatories" },
+  { id: "projects" },
+  { id: "methodology" },
+  { id: "collaborations", xlOnly: true },
 ];
 
-/** Sottomenu "Il Lab" (nel prototipo: menu a tendina). */
+/** Menu "Il Lab", con i sottotitoli del prototipo. */
 export const LAB_MENU = [
-  { href: "/chi-siamo", label: "Chi siamo", match: ["/chi-siamo"] },
-  { href: "/community", label: "Community", match: ["/community"] },
-  { href: "/contatti", label: "Contatti", match: ["/contatti"] },
+  { id: "collaborations", sub: "Enti, PA, fondazioni e organizzazioni", onlyBelowXl: true },
+  { id: "about", sub: "Membri, principi e governance" },
+  { id: "community", sub: "Partecipazione libera e gratuita" },
+  { id: "documentation", sub: "Strumenti open source e contratto dataset.yml" },
+  { id: "visualizations", sub: "Grafici, mappa GeoJSON e tabelle" },
+  { id: "contacts", sub: "Canali ufficiali e Domanda civica" },
 ];
 
-/** Invito all'azione del prototipo: apre una domanda nelle Discussions. */
-export const CTA = {
-  href: "https://github.com/orgs/dataciviclab/discussions/new?category=Domanda",
-  label: "Proponi una domanda",
-};
+/** Menu mobile e tablet: griglia a due colonne del prototipo. */
+export const MOBILE_NAV = [
+  "explorer", "catalog", "observatories", "visualizations", "projects", "methodology",
+  "collaborations", "community", "about", "documentation", "contacts", "labOps",
+];
 
-export const GITHUB = { href: "https://github.com/dataciviclab", label: "DataCivicLab su GitHub" };
-
-/**
- * Ricerca globale nell'header, come nel prototipo (R-08).
- *
- * U-03 predispone solo il punto d'ingresso; la ricerca vera (indice unico su
- * pagine, dataset, fonti e progetti, pannello con risultati) è U-07
- * (platform-prototype#13). Fino ad allora il pulsante fa da ponte verso la
- * ricerca che esiste già sulla homepage: il campo "Cerca" del catalogo in
- * "Tutti i dataset". Funziona anche senza JavaScript (è un link); con
- * JavaScript porta anche il focus nel campo.
- *
- * Per U-07 basta cambiare `mode` e collegare il pannello: markup, posizione e
- * stile del pulsante restano.
- */
-export const SEARCH = {
-  label: "Ricerca globale",
-  mode: "bridge",
-  href: "/#tutti-i-dataset",
-  target: "#observablehq-main input[type=search]",
-};
-
-const SEARCH_ICON = '<svg class="dcl-search-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10.5 10.5 14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
-
-/** Pulsante della ricerca globale (punto d'ingresso, vedi SEARCH). */
-export function renderSearchTrigger() {
-  return `<a class="dcl-search" href="${escapeHtml(SEARCH.href)}" data-dcl-search="${SEARCH.mode}">${SEARCH_ICON}<span>${escapeHtml(SEARCH.label)}</span></a>`;
-}
-
-/**
- * Ponte temporaneo: dopo il salto al catalogo mette il focus nel campo di
- * ricerca. Solo inline e senza dipendenze; sparisce con U-07.
- */
-export const SEARCH_BRIDGE_SCRIPT = `<script>document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest('[data-dcl-search="bridge"]');if(!a)return;var i=document.querySelector(${JSON.stringify(SEARCH.target)});if(!i)return;e.preventDefault();i.scrollIntoView({block:"center"});i.focus({preventScroll:true});history.replaceState(null,"",a.getAttribute("href"))});</script>`;
-
-/**
- * Colonne del footer, con i titoli del prototipo. Link esterni: quelli del
- * sito live, come in U-04. "Osservatori", "Visualizzazioni" e "Lab Ops" del
- * prototipo non hanno ancora una pagina e restano fuori.
- */
 export const FOOTER_COLUMNS = [
-  {
-    title: "Piattaforma",
-    links: [
-      { href: "/#temi", label: "Esplora" },
-      { href: "/#tutti-i-dataset", label: "Catalogo dataset" },
-      { href: "/schede/", label: "Schede dataset" },
-      { href: "/progetti/", label: "Progetti" },
-    ],
-  },
-  {
-    title: "Partecipa e collabora",
-    links: [
-      { href: "/collaborazioni", label: "Collaborazioni" },
-      { href: "/community", label: "Community" },
-      { href: "/metodo/", label: "Metodo" },
-      { href: "/chi-siamo", label: "Chi siamo" },
-      { href: "/contatti", label: "Contatti" },
-    ],
-  },
-  {
-    title: "Area tecnica e canali",
-    links: [
-      { href: "/metodo/documentazione/come-contribuire", label: "Documentazione tecnica" },
-      { href: "https://github.com/orgs/dataciviclab/discussions", label: "Discussioni su GitHub", external: true },
-      { href: "https://discord.gg/rAHpuTrYK3", label: "Discord", external: true },
-      { href: "https://www.linkedin.com/company/dataciviclab/", label: "LinkedIn", external: true },
-    ],
-  },
+  { title: "Piattaforma", items: ["explorer", "catalog", "observatories", "visualizations", "projects"] },
+  { title: "Partecipa e collabora", items: ["collaborations", "community", "methodology", "about", "contacts"] },
+  { title: "Area tecnica e standard", items: ["labOps", "documentation"], mono: true },
 ];
+
+/** Testi della shell, da `src/i18n/it.json` del prototipo. */
+export const TEXT = {
+  skipLink: "Salta al contenuto principale",
+  globalSearch: "Ricerca globale",
+  openSearch: "Apri ricerca globale",
+  lab: "Il Lab",
+  ctaQuestion: "Proponi una domanda",
+  openMenu: "Apri menu di navigazione",
+  taglineShort: "Progetto civico open source sui dati pubblici italiani",
+  footerSub: "Laboratorio di competenze sui dati pubblici italiani. Conoscenza come bene comune, trasparenza, indipendenza della ricerca e collaborazione aperta.",
+  footerMeta: "Catalogo aggiornato al",
+  footerOpenNote: "Codice, metodi e standard aperti",
+  footerStatement: "DataCivicLab è un progetto civico open source.",
+};
+
+/** Anchor del contenuto principale: è nella pagina, non nell'header. */
+export const MAIN_ANCHOR = "dcl-main-content";
 
 const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 export function escapeHtml(value) {
@@ -140,123 +119,222 @@ export function isShellPath(path) {
   return SHELL_PATHS.includes(normalizeShellPath(path));
 }
 
-function isActive(item, path) {
+function isActive(route, path) {
   const p = normalizeShellPath(path);
-  return item.match.some((m) => p === m || p.startsWith(`${m}/`));
+  return (route.match || []).some((m) => p === m || p.startsWith(`${m}/`));
 }
 
-function navLink(item, path, cls) {
-  const current = isActive(item, path) ? ' aria-current="page"' : "";
-  return `<a class="${cls}" href="${escapeHtml(item.href)}"${current}>${escapeHtml(item.label)}</a>`;
+const GITHUB_MARK = `<svg class="dcl-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.530 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"/></svg>`;
+
+/** Griglia Civica B (7 rettangoli, currentColor), come `BrandMark.tsx`. */
+export function brandMark(size = 30) {
+  return `<svg class="dcl-mark" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><rect x="2.5" y="4" width="5" height="5" rx="0.75" fill="currentColor"/><rect x="9.5" y="4" width="5" height="5" rx="0.75" fill="currentColor"/><rect x="2.5" y="11" width="5" height="10.5" rx="0.75" fill="currentColor"/><rect x="9.5" y="11" width="5" height="5" rx="0.75" fill="currentColor"/><rect x="9.5" y="17.5" width="10.5" height="4" rx="0.75" fill="currentColor"/><rect x="16.5" y="11" width="3.5" height="5" rx="0.75" fill="currentColor"/><rect x="16.5" y="2" width="5.5" height="5.5" rx="1" fill="currentColor"/></svg>`;
+}
+
+/** Lockup: marchio + wordmark (header md 30/20 px, footer sm 26/18 px). */
+export function brandLockup(size = "md") {
+  const px = size === "sm" ? 26 : 30;
+  return `<span class="dcl-lockup dcl-lockup-${size}">${brandMark(px)}<span class="dcl-wordmark">DataCivicLab</span></span>`;
+}
+
+/** Tooltip del prototipo (decorativo: il nome accessibile sta sul controllo). */
+function tooltip(label, cls = "") {
+  return `<span class="dcl-tooltip ${cls}" aria-hidden="true">${escapeHtml(label)}</span>`;
 }
 
 /**
- * Selettore lingua. `alternates` mappa codice lingua → URL della stessa pagina
- * in quella lingua; una lingua senza URL resta testo non attivo, non un link
- * rotto.
+ * Collegamento a una rotta. Se la pagina non esiste ancora, la voce resta
+ * visibile ma non è un link: `aria-disabled` e motivo nel title.
  */
-export function renderLangSwitch({ lang = "it", alternates = {} } = {}) {
-  const items = LOCALES.map(({ code, label, name }) => {
-    if (code === lang) {
-      return `<span class="dcl-lang-item" aria-current="true" lang="${code}" title="${escapeHtml(name)}">${label}</span>`;
-    }
-    const href = alternates[code];
-    if (!href) {
-      return `<span class="dcl-lang-item dcl-lang-off" lang="${code}" title="${escapeHtml(name)}: non ancora disponibile">${label}</span>`;
-    }
-    return `<a class="dcl-lang-item" href="${escapeHtml(href)}" hreflang="${code}" lang="${code}" title="${escapeHtml(name)}">${label}</a>`;
-  });
-  return `<div class="dcl-lang" role="group" aria-label="Lingua">${items.join('<span class="dcl-lang-sep" aria-hidden="true">/</span>')}</div>`;
+export function routeLink(id, path, cls, { label, inner } = {}) {
+  const route = ROUTES[id];
+  const text = inner ?? escapeHtml(label ?? route.label);
+  if (!route.href) {
+    return `<span class="${cls} is-pending" aria-disabled="true" title="${escapeHtml(`In arrivo — ${route.pending}`)}">${text}</span>`;
+  }
+  const current = isActive(route, path) ? ' aria-current="page"' : "";
+  return `<a class="${cls}" href="${escapeHtml(route.href)}"${current}>${text}</a>`;
 }
 
-/** Selettore tema: tre pulsanti con aria-pressed, gestiti da THEME_SCRIPT. */
-export function renderThemeToggle() {
+function themeControl(size) {
   const options = [
-    ["system", "Sistema"],
-    ["light", "Chiaro"],
-    ["dark", "Scuro"],
+    ["system", "Tema di sistema", "monitor"],
+    ["light", "Tema chiaro", "sun"],
+    ["dark", "Tema scuro", "moon"],
   ];
   const buttons = options
-    .map(([id, label]) => `<button type="button" class="dcl-theme-btn" data-theme-choice="${id}" aria-pressed="false">${label}</button>`)
+    .map(([id, label, ic]) => `<button type="button" class="dcl-theme-btn" data-theme-choice="${id}" aria-pressed="${id === DEFAULT_THEME}" aria-label="${label}">${icon(ic)}${tooltip(label, size === "touch" ? "is-top" : "")}</button>`)
     .join("");
-  return `<div class="dcl-theme" role="group" aria-label="Tema">${buttons}</div>`;
+  return `<div class="dcl-theme dcl-theme-${size}" role="group" aria-label="Selettore tema">${buttons}</div>`;
 }
 
-/**
- * Script del tema per l'`head`: applica la scelta salvata prima del paint.
- *
- * Primo accesso = "Sistema", come nel prototipo (decisione di Matteo,
- * 2026-12-03). R-05 chiede invece "chiaro al primo accesso": la divergenza
- * è dichiarata in platform-prototype#9 e va riallineata con il team prima del
- * merge (cambia solo DEFAULT_THEME).
- */
-export const DEFAULT_THEME = "system";
-export const THEME_SCRIPT = `<script>(function(){var k="dcl-theme",d=document.documentElement,v;try{v=localStorage.getItem(k)}catch(e){}if(v!=="light"&&v!=="dark"&&v!=="system")v="${DEFAULT_THEME}";d.dataset.theme=v;document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-theme-choice]");if(!b)return;var c=b.getAttribute("data-theme-choice");d.dataset.theme=c;try{localStorage.setItem(k,c)}catch(e){}sync()});function sync(){var t=d.dataset.theme;document.querySelectorAll("[data-theme-choice]").forEach(function(b){b.setAttribute("aria-pressed",String(b.getAttribute("data-theme-choice")===t))})}document.addEventListener("DOMContentLoaded",sync)})();</script>`;
+function githubIconLink(variant) {
+  return `<a class="dcl-gh dcl-gh-${variant}" href="${OFFICIAL.githubOrg}" target="_blank" rel="noopener noreferrer" aria-label="DataCivicLab su GitHub">${GITHUB_MARK}${tooltip("DataCivicLab su GitHub", variant === "touch" ? "is-top" : "")}</a>`;
+}
 
-/**
- * Header della shell, su due livelli come nel prototipo: barra di servizio
- * (lingua, tema, GitHub) e barra principale (marchio, navigazione, invito
- * all'azione, menu mobile). `symbol` è l'SVG del marchio (copia dichiarata da
- * lab-ops), già ripulito dei commenti.
- */
-export function renderShellHeader({ path = "/", symbol = "", lang = "it", alternates = {} } = {}) {
-  const labActive = LAB_MENU.some((item) => isActive(item, path));
-  const labLinks = LAB_MENU.map((item) => `<li>${navLink(item, path, "dcl-menu-link")}</li>`).join("");
-  const desktopNav = [
-    ...NAV.map((item) => navLink(item, path, "dcl-nav-link")),
-    `<details class="dcl-lab"><summary class="dcl-nav-link"${labActive ? ' data-active="true"' : ""}>Il Lab</summary>`,
-    `<ul class="dcl-menu-panel">${labLinks}</ul></details>`,
-  ].join("");
-  const mobileNav = [
-    ...[...NAV, ...LAB_MENU].map((item) => `<li>${navLink(item, path, "dcl-menu-link")}</li>`),
-    `<li class="dcl-menu-cta"><a class="dcl-menu-link" href="${escapeHtml(CTA.href)}" rel="noopener">${escapeHtml(CTA.label)}</a></li>`,
-  ].join("");
-  const theme = THEME_TOGGLE ? renderThemeToggle() : "";
+/** Barra di servizio: Ricerca globale · IT/EN · Tema · Lab Ops · GitHub. */
+function utilityBar(path) {
+  const sep = `<span class="dcl-util-sep" aria-hidden="true"></span>`;
   return [
-    `<div class="dcl-shell">`,
-    `<a class="dcl-skip" href="#observablehq-main">Vai al contenuto</a>`,
-    `<div class="dcl-utility">`,
-    renderSearchTrigger(),
-    `<span class="dcl-utility-sep" aria-hidden="true"></span>`,
-    renderLangSwitch({ lang, alternates }),
-    theme,
-    `<a class="dcl-utility-link" href="${GITHUB.href}" rel="noopener">GitHub</a>`,
+    `<div class="dcl-utility"><div class="dcl-container dcl-utility-inner">`,
+    `<button type="button" class="dcl-util-search" data-dcl-search-toggle aria-expanded="false" aria-controls="dcl-search-panel">${icon("search")}<span class="dcl-util-search-label">${TEXT.globalSearch}</span>${tooltip(TEXT.openSearch, "is-left-md")}</button>`,
+    sep,
+    `<div class="dcl-lang" role="group" aria-label="Lingua">`,
+    `<span class="dcl-lang-btn" aria-current="true" lang="it" title="Italiano">it</span>`,
+    `<span class="dcl-lang-sep" aria-hidden="true">/</span>`,
+    `<span class="dcl-lang-btn is-pending" aria-disabled="true" lang="en" title="English — in arrivo con U-05 (#11)">en</span>`,
     `</div>`,
-    `<div class="dcl-bar">`,
-    `<a class="dcl-brand" href="/" aria-label="DataCivicLab, homepage"><span class="dcl-mark" aria-hidden="true">${symbol}</span><span class="dcl-wordmark">DataCivicLab</span></a>`,
-    `<nav class="dcl-nav" aria-label="Navigazione principale">${desktopNav}</nav>`,
-    `<div class="dcl-tools">`,
-    `<a class="dcl-cta" href="${escapeHtml(CTA.href)}" rel="noopener">${escapeHtml(CTA.label)}</a>`,
-    `<details class="dcl-menu"><summary class="dcl-menu-toggle">Menu</summary>`,
-    `<nav class="dcl-menu-panel" aria-label="Navigazione mobile"><ul>${mobileNav}</ul></nav>`,
-    `</details>`,
-    `</div>`,
-    `</div>`,
-    SEARCH.mode === "bridge" ? SEARCH_BRIDGE_SCRIPT : "",
-    `</div>`,
+    sep,
+    THEME_TOGGLE ? `<div class="dcl-util-md">${themeControl("compact")}</div>${sep}` : "",
+    routeLink("labOps", path, "dcl-util-labops"),
+    githubIconLink("utility"),
+    `</div></div>`,
   ].join("");
 }
 
-/** Footer della shell, con marchio, colonne e barra finale con "Torna su". */
-export function renderShellFooter({ symbol = "" } = {}) {
-  const columns = FOOTER_COLUMNS.map(({ title, links }) => {
-    const items = links
-      .map(({ href, label, external }) => {
-        const ext = external ? ' rel="noopener"' : "";
-        return `<li><a href="${escapeHtml(href)}"${ext}>${escapeHtml(label)}</a></li>`;
-      })
-      .join("");
-    return `<div class="dcl-footer-col"><h2 class="dcl-footer-title">${escapeHtml(title)}</h2><ul>${items}</ul></div>`;
+function labDropdown(path) {
+  const groupActive = ["about", "community", "documentation", "contacts"].some((id) => isActive(ROUTES[id], path));
+  const items = LAB_MENU.map(({ id, sub, onlyBelowXl }) => {
+    const inner = `<span class="dcl-lab-title">${escapeHtml(ROUTES[id].label)}</span><span class="dcl-lab-sub">${escapeHtml(sub)}</span>`;
+    return routeLink(id, path, `dcl-lab-item${onlyBelowXl ? " is-below-xl" : ""}`, { inner });
   }).join("");
   return [
-    `<div class="dcl-footer">`,
-    `<div class="dcl-footer-brand"><p class="dcl-footer-name"><span class="dcl-mark" aria-hidden="true">${symbol}</span>DataCivicLab</p>`,
-    `<p class="dcl-footer-claim">Progetto civico open source sui dati pubblici italiani</p>`,
-    `<p class="dcl-footer-sub">Laboratorio aperto: codice, metodi e dati riutilizzabili, con le licenze indicate in ogni scheda.</p></div>`,
-    `<nav class="dcl-footer-nav" aria-label="Collegamenti del sito">${columns}</nav>`,
-    `<div class="dcl-footer-meta"><p>DataCivicLab è un progetto civico open source.</p>`,
-    `<p class="dcl-footer-meta-links"><a href="${GITHUB.href}" rel="noopener">GitHub</a><a class="dcl-backtop" href="#observablehq-main">Torna su</a></p></div>`,
+    `<div class="dcl-lab" data-dcl-lab>`,
+    `<button type="button" class="dcl-nav-link dcl-lab-toggle${groupActive ? " is-active" : ""}" aria-expanded="false" aria-haspopup="true" aria-controls="dcl-lab-menu">`,
+    `<span>${TEXT.lab}</span>${icon("chevron-down", "dcl-icon dcl-chevron")}</button>`,
+    `<div class="dcl-lab-menu" id="dcl-lab-menu" hidden>${items}</div>`,
     `</div>`,
+  ].join("");
+}
+
+/** Barra principale: lockup · navigazione · CTA · menu mobile. */
+function mainBar(path) {
+  const nav = NAV.map(({ id, xlOnly }) => routeLink(id, path, `dcl-nav-link${xlOnly ? " is-xl" : ""}`)).join("");
+  return [
+    `<div class="dcl-mainbar"><div class="dcl-container dcl-mainbar-inner">`,
+    `<a class="dcl-brand" href="/" aria-label="DataCivicLab Homepage"${normalizeShellPath(path) === "/" ? ' aria-current="page"' : ""}>${brandLockup("md")}</a>`,
+    `<nav class="dcl-nav" aria-label="Navigazione principale">${nav}${labDropdown(path)}</nav>`,
+    `<div class="dcl-actions">`,
+    `<a class="dcl-cta" href="${ROUTES.contacts.href}">${TEXT.ctaQuestion}</a>`,
+    `<button type="button" class="dcl-menu-toggle" data-dcl-menu-toggle aria-expanded="false" aria-controls="dcl-mobile-nav" aria-label="${TEXT.openMenu}">${icon("menu", "dcl-icon dcl-icon-open")}${icon("x", "dcl-icon dcl-icon-close")}</button>`,
+    `</div>`,
+    `</div></div>`,
+  ].join("");
+}
+
+/**
+ * Campo di ricerca del prototipo (`GlobalSearch.tsx`). I risultati li scrive
+ * `src/import/shell-search.js` sui dati reali disponibili; finché U-07 (#13)
+ * non porta l'indice unico, il gruppo "Fonti" resta dichiaratamente assente.
+ */
+export function searchField({ closable = true } = {}) {
+  return [
+    `<div class="dcl-search-box">${icon("search", "dcl-icon dcl-search-icon")}`,
+    `<input type="search" class="dcl-search-input" placeholder="Cerca progetti, dataset, pagine..." aria-label="${TEXT.globalSearch}" autocomplete="off">`,
+    `<button type="button" class="dcl-search-clear" data-dcl-search-clear aria-label="Cancella la ricerca" hidden>${icon("x")}</button>`,
+    closable ? `<button type="button" class="dcl-search-close" data-dcl-search-close>Chiudi</button>` : "",
+    `</div>`,
+    `<div class="dcl-search-results" aria-live="polite"></div>`,
+  ].join("");
+}
+
+/** Pannello di ricerca globale (si apre dalla barra di servizio). */
+function searchPanel() {
+  return [
+    `<div class="dcl-search-panel" id="dcl-search-panel" hidden>`,
+    `<div class="dcl-search-panel-inner">`,
+    `<div class="dcl-search" data-dcl-search>${searchField({ closable: true })}</div>`,
+    `</div></div>`,
+  ].join("");
+}
+
+function mobileNav(path) {
+  const items = MOBILE_NAV.map((id) => routeLink(id, path, `dcl-mnav-item${id === "labOps" ? " is-mono" : ""}`)).join("");
+  return [
+    `<nav class="dcl-mobile-nav" id="dcl-mobile-nav" aria-label="Navigazione mobile" hidden>`,
+    `<div class="dcl-mnav-grid">${items}</div>`,
+    `<div class="dcl-mnav-tools">${THEME_TOGGLE ? themeControl("touch") : ""}${githubIconLink("touch")}</div>`,
+    `<a class="dcl-mnav-cta" href="${ROUTES.contacts.href}">${TEXT.ctaQuestion}</a>`,
+    `</nav>`,
+  ].join("");
+}
+
+/**
+ * Comportamento della shell, inline e senza dipendenze: menu "Il Lab", menu
+ * mobile, pannello di ricerca (Esc chiude e riporta il focus al pulsante),
+ * "Torna su", tema (scelta salvata; "Sistema" segue il sistema operativo).
+ */
+export const SHELL_SCRIPT = `<script>(function(){
+var d=document.documentElement;
+function q(s,r){return (r||document).querySelector(s)}
+function qa(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))}
+function setOpen(btn,panel,open){if(!btn||!panel)return;btn.setAttribute("aria-expanded",String(open));btn.classList.toggle("is-open",open);panel.hidden=!open;}
+var lab=q("[data-dcl-lab]"),labBtn=lab&&q("button",lab),labMenu=q("#dcl-lab-menu");
+var menuBtn=q("[data-dcl-menu-toggle]"),menu=q("#dcl-mobile-nav");
+var searchBtn=q("[data-dcl-search-toggle]"),search=q("#dcl-search-panel");
+if(labBtn)labBtn.addEventListener("click",function(e){e.stopPropagation();setOpen(labBtn,labMenu,labMenu.hidden);});
+if(menuBtn)menuBtn.addEventListener("click",function(){var o=menu.hidden;setOpen(searchBtn,search,false);setOpen(menuBtn,menu,o);});
+if(searchBtn)searchBtn.addEventListener("click",function(){var o=search.hidden;setOpen(menuBtn,menu,false);setOpen(searchBtn,search,o);if(o){var i=q("input",search);if(i)i.focus();}});
+document.addEventListener("click",function(e){if(lab&&labMenu&&!lab.contains(e.target))setOpen(labBtn,labMenu,false);var c=e.target.closest&&e.target.closest("[data-dcl-search-close]");if(c){setOpen(searchBtn,search,false);if(searchBtn)searchBtn.focus();}});
+document.addEventListener("keydown",function(e){if(e.key!=="Escape")return;var wasSearch=search&&!search.hidden;setOpen(labBtn,labMenu,false);setOpen(menuBtn,menu,false);setOpen(searchBtn,search,false);if(wasSearch&&searchBtn)searchBtn.focus();});
+qa("[data-dcl-top]").forEach(function(b){b.addEventListener("click",function(){var r=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;window.scrollTo({top:0,left:0,behavior:r?"auto":"smooth"});});});
+function syncTheme(){var c=d.getAttribute("data-theme-choice");qa("button[data-theme-choice]").forEach(function(b){b.setAttribute("aria-pressed",String(b.getAttribute("data-theme-choice")===c));});}
+qa("button[data-theme-choice]").forEach(function(b){b.addEventListener("click",function(){if(window.dclSetTheme)window.dclSetTheme(b.getAttribute("data-theme-choice"));syncTheme();});b.addEventListener("keydown",function(e){if(e.key!=="ArrowRight"&&e.key!=="ArrowLeft")return;e.preventDefault();var g=qa("button[data-theme-choice]",b.parentNode),k=g.indexOf(b),n=g[(k+(e.key==="ArrowRight"?1:g.length-1))%g.length];if(window.dclSetTheme)window.dclSetTheme(n.getAttribute("data-theme-choice"));syncTheme();n.focus();});});
+syncTheme();
+})();</script>`;
+
+/**
+ * Script del tema per l'`head`: applica la scelta prima del paint.
+ * `data-theme-choice` = scelta (system|light|dark); `data-theme` = tema
+ * effettivo (light|dark), l'attributo su cui U-01 espone i token, come in
+ * `tokens.css` del prototipo.
+ */
+export const THEME_SCRIPT = `<script>(function(){var d=document.documentElement,k="dcl-theme",m=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)");function apply(c){d.setAttribute("data-theme-choice",c);d.setAttribute("data-theme",c==="system"?(m&&m.matches?"dark":"light"):c);}var v;try{v=localStorage.getItem(k)}catch(e){}if(v!=="light"&&v!=="dark"&&v!=="system")v="${DEFAULT_THEME}";apply(v);if(m&&m.addEventListener)m.addEventListener("change",function(){if(d.getAttribute("data-theme-choice")==="system")apply("system")});window.dclSetTheme=function(c){try{localStorage.setItem(k,c)}catch(e){}apply(c)};})();</script>`;
+
+/** Header completo della shell (va nel `header` di Framework). */
+export function renderShellHeader({ path = "/" } = {}) {
+  return [
+    `<div class="dcl-shell">`,
+    `<a class="dcl-skip" href="#${MAIN_ANCHOR}">${TEXT.skipLink}</a>`,
+    utilityBar(path),
+    mainBar(path),
+    searchPanel(),
+    mobileNav(path),
+    `</div>`,
+  ].join("");
+}
+
+/** Footer istituzionale (fascia scura a tutta larghezza), come nel prototipo. */
+export function renderShellFooter({ path = "/", updatedAt = "" } = {}) {
+  const columns = FOOTER_COLUMNS.map(({ title, items, mono }) => {
+    const links = items
+      .map((id) => `<li>${routeLink(id, path, `dcl-foot-link${id === "labOps" ? " is-strong" : ""}`)}</li>`)
+      .join("");
+    return `<div class="dcl-foot-col"><div class="dcl-foot-title">${escapeHtml(title)}</div><ul${mono ? ' class="is-mono"' : ""}>${links}</ul></div>`;
+  }).join("");
+  const meta = updatedAt ? `${TEXT.footerMeta} ${escapeHtml(updatedAt)} · ${TEXT.footerOpenNote}` : TEXT.footerOpenNote;
+  return [
+    `<div class="dcl-footer">`,
+    `<div class="dcl-foot-motif" aria-hidden="true">${brandMark(172)}</div>`,
+    `<div class="dcl-container dcl-foot-grid">`,
+    `<div class="dcl-foot-brand">`,
+    `<a class="dcl-foot-lockup" href="/">${brandLockup("sm")}</a>`,
+    `<p class="dcl-foot-tagline">${TEXT.taglineShort}</p>`,
+    `<p class="dcl-foot-sub">${TEXT.footerSub}</p>`,
+    `<p class="dcl-foot-meta">${meta}</p>`,
+    `</div>`,
+    `<nav class="dcl-foot-cols" aria-label="Collegamenti del sito">${columns}</nav>`,
+    `</div>`,
+    `<div class="dcl-foot-bottom"><div class="dcl-container dcl-foot-bottom-inner">`,
+    `<p class="dcl-foot-statement">${TEXT.footerStatement}</p>`,
+    `<div class="dcl-foot-actions">`,
+    `<a class="dcl-foot-gh" href="${OFFICIAL.githubOrg}" target="_blank" rel="noopener noreferrer" aria-label="GitHub DataCivicLab (si apre in una nuova scheda)">${GITHUB_MARK}<span>GitHub</span></a>`,
+    `<span class="dcl-foot-sep" aria-hidden="true"></span>`,
+    `<button type="button" class="dcl-foot-top" data-dcl-top aria-label="Torna all’inizio della pagina"><span>Torna su</span><span aria-hidden="true">↑</span></button>`,
+    `</div>`,
+    `</div></div>`,
+    `</div>`,
+    SHELL_SCRIPT,
   ].join("");
 }
 

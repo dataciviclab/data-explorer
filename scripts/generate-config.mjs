@@ -18,7 +18,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync, existsSync, readdirSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { SHELL_PATHS, THEME_SCRIPT, THEME_TOGGLE, frameworkDefaultFooter, renderShellFooter, renderShellHeader } from "./shell.mjs";
+import { SHELL_PATHS, THEME_SCRIPT, frameworkDefaultFooter, renderShellFooter, renderShellHeader } from "./shell.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..");
@@ -282,13 +282,14 @@ if (isMainModule()) {
 
     // Shell unica (U-03): attiva solo sui path di SHELL_PATHS (R-07, una pagina
     // reale prima di estendere). Le altre pagine restano come prima.
-    const shellSymbol = symbol.replace(/width="22" height="22"/, 'width="24" height="24"');
-    const shellHeaders = Object.fromEntries(SHELL_PATHS.map((p) => [p, renderShellHeader({ path: p, symbol: shellSymbol })]));
-    const shellHead = THEME_TOGGLE ? THEME_SCRIPT : "";
+    const updatedAt = String(catalog.updated_at || "").slice(0, 10);
+    const shellHeaders = Object.fromEntries(SHELL_PATHS.map((p) => [p, renderShellHeader({ path: p })]));
+    const shellFooters = Object.fromEntries(SHELL_PATHS.map((p) => [p, renderShellFooter({ path: p, updatedAt })]));
 
     const config = `// Shell unica (U-03): header e footer per path, vedi scripts/shell.mjs.
 const SHELL_HEADERS = ${JSON.stringify(shellHeaders)};
-const SHELL_FOOTER = ${JSON.stringify(renderShellFooter({ symbol: shellSymbol }))};
+const SHELL_FOOTERS = ${JSON.stringify(shellFooters)};
+const SHELL_HEAD = ${JSON.stringify(THEME_SCRIPT)};
 const LEGACY_HEADER = ${JSON.stringify(headerHtml)};
 const DEFAULT_FOOTER = ${JSON.stringify(frameworkDefaultFooter())};
 const shellPath = (path = "/") => (path === "/index" || path === "" ? "/" : String(path).endsWith("/index") ? String(path).slice(0, -5) : String(path));
@@ -304,8 +305,8 @@ export default {
   // temi, poi applica i colori di brand (lab-ops/standards/brand.md, sezione 3).
   style: "style.css",
   header: ({ path }) => SHELL_HEADERS[shellPath(path)] ?? LEGACY_HEADER,
-  footer: ({ path }) => (shellPath(path) in SHELL_HEADERS ? SHELL_FOOTER : DEFAULT_FOOTER),${shellHead ? `
-  head: ${JSON.stringify(shellHead)},` : ""}
+  footer: ({ path }) => SHELL_FOOTERS[shellPath(path)] ?? DEFAULT_FOOTER,
+  head: ({ path }) => (shellPath(path) in SHELL_HEADERS ? SHELL_HEAD : ""),
   interpreters: {
     ".py": ${JSON.stringify((process.env.PYTHON3 || "python3").split(/\s+/))}
   },

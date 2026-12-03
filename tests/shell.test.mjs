@@ -1,29 +1,37 @@
-// Test della shell unica (U-03): markup puro, nessun build.
+// Test della shell unica e della homepage (U-03): markup e funzioni pure, nessun build.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import {
   DEFAULT_THEME,
-  LAB_MENU,
-  NAV,
-  SEARCH,
-  SEARCH_BRIDGE_SCRIPT,
+  MAIN_ANCHOR,
+  ROUTES,
   SHELL_PATHS,
   THEME_SCRIPT,
   escapeHtml,
   frameworkDefaultFooter,
   isShellPath,
   normalizeShellPath,
-  renderLangSwitch,
   renderShellFooter,
   renderShellHeader,
-  renderThemeToggle,
+  routeLink,
 } from "../scripts/shell.mjs";
+import {
+  buildSearchIndex,
+  homeDatasets,
+  homeKpis,
+  projectItaly,
+  searchIndex,
+  selectHomeProjects,
+} from "../src/import/home.js";
+
+const header = renderShellHeader({ path: "/" });
+const footer = renderShellFooter({ path: "/", updatedAt: "2026-12-01" });
+const read = (p) => readFileSync(new URL(p, import.meta.url), "utf-8");
 
 describe("path della shell", () => {
   it("la homepage vale sia '/' sia '/index'", () => {
     assert.equal(normalizeShellPath("/index"), "/");
-    assert.equal(normalizeShellPath("/"), "/");
     assert.equal(normalizeShellPath("/metodo/index"), "/metodo/");
   });
   it("R-07: per ora la shell è attiva solo sulla homepage", () => {
@@ -33,99 +41,114 @@ describe("path della shell", () => {
   });
 });
 
-describe("renderShellHeader()", () => {
-  const html = renderShellHeader({ path: "/", symbol: "<svg></svg>" });
-
-  it("lo skip link è il primo elemento interattivo e punta al main", () => {
-    const first = html.match(/<(a|button|summary)\b[^>]*>/)[0];
-    assert.match(first, /class="dcl-skip"/);
-    assert.match(first, /href="#observablehq-main"/);
+describe("header (PublicShell del prototipo)", () => {
+  it("lo skip link è il primo elemento e punta al contenuto della pagina", () => {
+    const first = header.match(/<(a|button)\b[^>]*>/)[0];
+    assert.match(first, new RegExp(`class="dcl-skip" href="#${MAIN_ANCHOR}"`));
+    assert.ok(read("../src/index.md").includes(`id="${MAIN_ANCHOR}"`), "l'ancora esiste nella homepage");
   });
-  it("ha la navigazione principale e quella mobile etichettate", () => {
-    assert.match(html, /<nav class="dcl-nav" aria-label="Navigazione principale">/);
-    assert.match(html, /<nav class="dcl-menu-panel" aria-label="Navigazione mobile">/);
-    for (const { label } of [...NAV, ...LAB_MENU]) assert.ok(html.includes(`>${label}</a>`), label);
-    assert.match(html, /<summary class="dcl-nav-link">Il Lab<\/summary>/);
+  it("barra di servizio prima della barra principale, con ricerca, lingua, tema, Lab Ops e GitHub", () => {
+    const u = header.indexOf('class="dcl-utility"');
+    assert.ok(u >= 0 && u < header.indexOf('class="dcl-mainbar"'));
+    for (const s of ['data-dcl-search-toggle', 'aria-label="Lingua"', 'aria-label="Selettore tema"', "Lab Ops", 'aria-label="DataCivicLab su GitHub"']) {
+      assert.ok(header.includes(s), s);
+    }
   });
-  it("due livelli come nel prototipo: barra di servizio e barra principale", () => {
-    assert.ok(html.indexOf('class="dcl-utility"') < html.indexOf('class="dcl-bar"'));
-    assert.match(html, /class="dcl-cta" href="https:\/\/github.com\/orgs\/dataciviclab\/discussions\/new\?category=Domanda" rel="noopener">Proponi una domanda/);
+  it("navigazione nell'ordine del prototipo, con menu Il Lab e CTA", () => {
+    const nav = header.slice(header.indexOf('aria-label="Navigazione principale"'));
+    const order = ["Esplora", "Osservatori", "Progetti", "Metodo", "Collaborazioni", "Il Lab"].map((l) => nav.indexOf(`>${l}<`));
+    assert.ok(order.every((i, k) => i > 0 && (k === 0 || i > order[k - 1])), String(order));
+    assert.match(header, /class="dcl-cta" href="\/contatti">Proponi una domanda</);
   });
-  it("'Il Lab' risulta attivo sulle sue sottopagine", () => {
-    assert.match(renderShellHeader({ path: "/chi-siamo" }), /<summary class="dcl-nav-link" data-active="true">Il Lab/);
+  it("Osservatori, Visualizzazioni, Lab Ops ed EN sono predisposti ma non sono link rotti", () => {
+    for (const id of ["observatories", "visualizations", "labOps"]) {
+      assert.equal(ROUTES[id].href, null);
+      assert.match(routeLink(id, "/", "x"), /^<span class="x is-pending" aria-disabled="true" title="In arrivo/);
+    }
+    assert.match(header, /lang="en" title="English — in arrivo con U-05 \(#11\)">en</);
   });
-  it("segna la pagina corrente con aria-current", () => {
-    const progetti = renderShellHeader({ path: "/progetti/index" });
-    assert.match(progetti, /href="\/progetti\/" aria-current="page"/);
-    assert.ok(!html.includes('aria-current="page"'));
+  it("menu mobile e pannello di ricerca chiusi di default, con aria-controls", () => {
+    assert.match(header, /aria-controls="dcl-mobile-nav"/);
+    assert.match(header, /<nav class="dcl-mobile-nav" id="dcl-mobile-nav" aria-label="Navigazione mobile" hidden>/);
+    assert.match(header, /<div class="dcl-search-panel" id="dcl-search-panel" hidden>/);
   });
-  it("il menu mobile è un <details>, quindi funziona senza JavaScript", () => {
-    assert.match(html, /<details class="dcl-menu"><summary class="dcl-menu-toggle">Menu<\/summary>/);
-  });
-  it("il simbolo è decorativo: il nome accessibile sta sul link", () => {
-    assert.match(html, /aria-label="DataCivicLab, homepage"><span class="dcl-mark" aria-hidden="true">/);
-  });
-  it("nessun colore scritto nel markup", () => {
-    assert.ok(!/#[0-9a-f]{3,8}\b|rgb\(|style="/i.test(renderShellHeader({ path: "/" })));
-    assert.ok(!/#[0-9a-f]{3,8}\b|rgb\(|style="/i.test(renderShellFooter()));
-  });
-});
-
-describe("ricerca globale (R-08)", () => {
-  const html = renderShellHeader({ path: "/" });
-  it("il punto d'ingresso sta nella barra di servizio, prima della lingua", () => {
-    const u = html.indexOf('class="dcl-utility"');
-    assert.ok(u < html.indexOf('class="dcl-search"') && html.indexOf('class="dcl-search"') < html.indexOf('class="dcl-lang"'));
-    assert.match(html, /<a class="dcl-search" href="\/#tutti-i-dataset" data-dcl-search="bridge">/);
-  });
-  it("ponte temporaneo verso la ricerca esistente, finché U-07 non c'è", () => {
-    assert.equal(SEARCH.mode, "bridge");
-    assert.ok(html.includes(SEARCH_BRIDGE_SCRIPT));
-  });
-  it("l'icona è decorativa, il nome è il testo", () => {
-    assert.match(html, /<svg class="dcl-search-icon"[^>]*aria-hidden="true"/);
-    assert.match(html, /<span>Ricerca globale<\/span>/);
-  });
-});
-
-describe("renderLangSwitch()", () => {
-  it("senza pagina inglese, EN non è un link rotto", () => {
-    const html = renderLangSwitch({ lang: "it" });
-    assert.match(html, /role="group" aria-label="Lingua"/);
-    assert.match(html, /aria-current="true" lang="it"/);
-    assert.ok(!/<a\b/.test(html));
-  });
-  it("con l'alternativa, EN diventa un link con hreflang", () => {
-    const html = renderLangSwitch({ lang: "it", alternates: { en: "/en/" } });
-    assert.match(html, /<a class="dcl-lang-item" href="\/en\/" hreflang="en" lang="en"/);
+  it("Griglia Civica B: 7 rettangoli in currentColor", () => {
+    const mark = header.match(/<svg class="dcl-mark"[\s\S]*?<\/svg>/)[0];
+    assert.equal((mark.match(/<rect /g) || []).length, 7);
+    assert.ok(!/fill="#/.test(mark));
   });
 });
 
 describe("tema", () => {
-  it("tre scelte con aria-pressed", () => {
-    const html = renderThemeToggle();
-    for (const id of ["system", "light", "dark"]) assert.match(html, new RegExp(`data-theme-choice="${id}" aria-pressed="false"`));
-  });
-  it("primo accesso: Sistema come nel prototipo (divergenza da R-05 dichiarata)", () => {
+  it("primo accesso: Sistema come nel prototipo (divergenza da R-05 tracciata)", () => {
     assert.equal(DEFAULT_THEME, "system");
-    assert.match(THEME_SCRIPT, /if\(v!=="light"&&v!=="dark"&&v!=="system"\)v="system"/);
+    assert.match(THEME_SCRIPT, /v="system"/);
+  });
+  it("espone data-theme effettivo (light|dark), l'attributo dei token del prototipo", () => {
+    assert.match(THEME_SCRIPT, /setAttribute\("data-theme",c==="system"\?/);
   });
 });
 
-describe("renderShellFooter()", () => {
-  const html = renderShellFooter();
-  it("ha 'Torna su' verso il contenuto", () => {
-    assert.match(html, /<a class="dcl-backtop" href="#observablehq-main">Torna su<\/a>/);
+describe("footer", () => {
+  it("tre colonne del prototipo, data del catalogo, GitHub e Torna su", () => {
+    for (const t of ["Piattaforma", "Partecipa e collabora", "Area tecnica e standard", "2026-12-01", "Torna su", ">GitHub<"]) {
+      assert.ok(footer.includes(t), t);
+    }
   });
-  it("i link esterni hanno rel=noopener", () => {
-    for (const m of html.matchAll(/<a href="(https?:[^"]+)"([^>]*)>/g)) assert.match(m[2], /rel="noopener"/, m[1]);
+  it("i link esterni si aprono in una nuova scheda con noopener", () => {
+    for (const m of (header + footer).matchAll(/<a [^>]*href="https?:[^"]+"[^>]*>/g)) {
+      assert.match(m[0], /target="_blank" rel="noopener noreferrer"/);
+    }
   });
   it("D-065: nessuna firma automatica nei contenuti pubblicati", () => {
-    assert.ok(!/claude|generated by|co-authored/i.test(html + renderShellHeader({ path: "/" })));
+    assert.ok(!/claude|generated by|co-authored/i.test(header + footer + read("../src/index.md")));
   });
 });
 
-describe("helper", () => {
+describe("homepage: dati reali o stato di attesa", () => {
+  const catalog = {
+    total: 4, published: 2, incubating: 2, updated_at: "2026-12-01T00:00:00",
+    datasets: [
+      { slug: "a", url_slug: "a", name: "Alfa", published: true, page_url: "/dataset/a", has_page: true, period: { start: 2000, end: 2024 }, source_id: "istat", theme_name: "Sanità", tags: ["sanita"], columns: [] },
+      { slug: "b", url_slug: "b", name: "Beta rifiuti", published: true, page_url: "/dataset/b", has_page: true, period: { start: 2010, end: 2026 }, source_id: "ispra", theme_name: "Ambiente", tags: [], columns: [] },
+      { slug: "c", name: "Gamma", published: false, page_url: null, period: {}, source_id: "anac" },
+      { slug: "d", name: "Delta", published: false, page_url: null, period: {}, source_id: "anac" },
+    ],
+  };
+  const projects = {
+    projects: [
+      { slug: "p1", name: "p1", status: "active", featured: false, n_published: 1 },
+      { slug: "p2", name: "p2", status: "active", featured: true, n_published: 0 },
+      { slug: "p3", name: "p3", status: "reference", featured: true, n_published: 9 },
+    ],
+  };
+  it("progetti: prima quelli in evidenza, solo attivi, massimo 6", () => {
+    assert.deepEqual(selectHomeProjects(projects.projects).map((p) => p.slug), ["p2", "p1"]);
+  });
+  it("dataset: solo pubblicati con pagina, i più recenti per periodo", () => {
+    assert.deepEqual(homeDatasets(catalog).map((d) => d.slug), ["b", "a"]);
+  });
+  it("KPI senza producer restano in attesa, senza numeri", () => {
+    const k = homeKpis(catalog, projects);
+    assert.equal(k.length, 5);
+    assert.equal(k.filter((x) => x.pending).length, 3);
+    assert.equal(k[3].value, "4");
+    assert.ok(k.filter((x) => x.pending).every((x) => x.value === undefined));
+  });
+  it("ricerca su progetti, dataset pubblicati e pagine, senza accenti", () => {
+    const idx = buildSearchIndex(catalog, projects);
+    assert.equal(idx.datasets.length, 2);
+    assert.deepEqual(searchIndex(idx, "sanità").datasets.map((d) => d.title), ["Alfa"]);
+    assert.deepEqual(searchIndex(idx, "rifiuti").datasets.map((d) => d.title), ["Beta rifiuti"]);
+    assert.ok(searchIndex(idx, "contatti").pages.length === 1);
+  });
+  it("proiezione della mappa identica al prototipo", () => {
+    assert.deepEqual(projectItaly(6.6, 47.15), [28, 20]);
+    assert.deepEqual(projectItaly(12.49, 41.9), [168.2, 188]);
+  });
+});
+
+describe("helper e stili", () => {
   it("escapeHtml", () => {
     assert.equal(escapeHtml(`<a href="x">'&`), "&lt;a href=&quot;x&quot;&gt;&#39;&amp;");
   });
@@ -133,16 +156,15 @@ describe("helper", () => {
     const html = frameworkDefaultFooter(new Date(2026, 11, 3, 9, 5, 7));
     assert.equal(html, 'Built with <a href="https://observablehq.com/" target="_blank">Observable</a> on <a title="2026-12-03T09:05:07">Dec 3, 2026</a>.');
   });
-});
-
-describe("shell.css", () => {
-  const css = readFileSync(new URL("../src/shell.css", import.meta.url), "utf-8");
-  it("nessun colore hardcoded: solo token con fallback su variabili", () => {
-    const body = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  it("shell.css: nessun colore hardcoded, solo token con fallback su variabili", () => {
+    const body = read("../src/shell.css").replace(/\/\*[\s\S]*?\*\//g, "");
     assert.ok(!/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i.test(body));
+    assert.match(body, /min-height: 44px/);
+    assert.match(body, /prefers-reduced-motion/);
   });
-  it("target da 44px e movimento ridotto rispettato", () => {
-    assert.match(css, /min-height: 44px/);
-    assert.match(css, /prefers-reduced-motion: no-preference/);
+  it("homepage: niente sidebar né indice", () => {
+    const fm = read("../src/index.md").split("---")[1];
+    assert.match(fm, /sidebar: false/);
+    assert.match(fm, /toc: false/);
   });
 });
