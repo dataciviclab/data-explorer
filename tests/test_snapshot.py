@@ -207,3 +207,35 @@ class TestReport:
         report.write_text("a\nb\n", encoding="utf-8")
         _write(tmp_path / "data" / "a.json", "[1]")
         assert sn.check_report(report, tmp_path / "data") == ["b"]
+
+
+class TestRecuperoLastRun:
+    """Regressione: una base senza `last_run` non deve forzare un refresh completo."""
+
+    CURRENT = {"a": "2026-12-03T00:00:00+00:00", "b": "2026-12-03T00:00:00+00:00"}
+
+    def _base(self, runs):
+        source = {"id": "acb_topic_index"}
+        if runs is not None:
+            source["dataset_last_runs"] = runs
+        return {"inputs": [source]}
+
+    @pytest.mark.parametrize("runs", [None, {}])
+    def test_base_senza_last_run_non_marca_tutti_i_dataset(self, runs):
+        datasets, note = sn.datasets_to_refresh(self._base(runs), ["x"], self.CURRENT)
+        assert datasets == ["x"]
+        assert "recupero dei data_updated saltato" in note
+
+    def test_base_senza_ingresso_acb(self):
+        datasets, note = sn.datasets_to_refresh({"inputs": []}, [], self.CURRENT)
+        assert datasets == []
+        assert "saltato" in note
+
+    def test_bootstrap_senza_base(self):
+        assert sn.datasets_to_refresh(None, ["x"], self.CURRENT) == (["x"], "")
+
+    def test_base_con_last_run_recupera_solo_i_cambiati(self):
+        base = self._base({"a": "2026-12-03T00:00:00+00:00", "b": "2026-12-01T00:00:00+00:00"})
+        datasets, note = sn.datasets_to_refresh(base, ["x"], self.CURRENT)
+        assert datasets == ["b", "x"]
+        assert note.startswith("last_run cambiato")

@@ -158,6 +158,37 @@ def changed_datasets(previous: dict[str, str], current: dict[str, str]) -> list[
     return sorted(slug for slug, at in current.items() if previous.get(slug) != at)
 
 
+def base_last_runs(base: dict | None) -> dict[str, str]:
+    """`dataset_last_runs` registrati nello snapshot di base (vuoto se assenti)."""
+    for source in (base or {}).get("inputs", []):
+        if source.get("id") == "acb_topic_index":
+            return source.get("dataset_last_runs") or {}
+    return {}
+
+
+def datasets_to_refresh(
+    base: dict | None, requested: list[str], current_runs: dict[str, str]
+) -> tuple[list[str], str]:
+    """Dataset da rinfrescare: quelli richiesti più i `last_run` cambiati dalla base.
+
+    Se la base non registra i `last_run` (bootstrap, snapshot di prova), il
+    confronto segnerebbe tutto come cambiato: un refresh completo non chiesto,
+    con egress GCS. In quel caso il recupero si salta con un avviso.
+    """
+    datasets = sorted(set(requested))
+    if not base:
+        return datasets, ""
+    previous = base_last_runs(base)
+    if not previous:
+        return datasets, "! base senza dataset_last_runs: recupero dei data_updated saltato"
+    recovered = changed_datasets(previous, current_runs)
+    if not recovered:
+        return datasets, ""
+    return sorted(set(datasets) | set(recovered)), (
+        f"last_run cambiato dopo lo snapshot precedente: {len(recovered)} dataset"
+    )
+
+
 def loader_sources(texts: dict[str, str], last_runs: dict[str, str]) -> dict[str, str]:
     """loader → `last_run` più recente tra i dataset che legge (se noti)."""
     from scripts.invalidate_cache import _mentions  # noqa: PLC0415 — stessa regola dell'invalidazione
@@ -376,20 +407,10 @@ def build(args: argparse.Namespace) -> int:
 
     registry = load_registry()
     acb = acb_input(registry, now, Path(_CACHE_PATH), args.max_age_hours)
-    previous_runs = next(
-        (i.get("dataset_last_runs", {}) for i in (base or {}).get("inputs", []) if i.get("id") == "acb_topic_index"),
-        {},
-    )
-    datasets = [d.strip() for d in args.datasets.split(",") if d.strip()]
-    if base and not previous_runs:
-        # Base senza registro dei last_run (es. bootstrap): il confronto
-        # segnerebbe tutto come cambiato, cioè un refresh completo non chiesto.
-        print("! base senza dataset_last_runs: recupero dei data_updated saltato", file=sys.stderr)
-    elif base:
-        recovered = changed_datasets(previous_runs, acb["dataset_last_runs"])
-        if recovered:
-            print(f"last_run cambiato dopo lo snapshot precedente: {len(recovered)} dataset")
-            datasets = sorted(set(datasets) | set(recovered))
+    requested = [d.strip() for d in args.datasets.split(",") if d.strip()]
+    datasets, note = datasets_to_refresh(base, requested, acb["dataset_last_runs"])
+    if note:
+        print(note, file=sys.stderr)
 
     # 3. Invalidazione rispetto al commit dell'ultimo snapshot valido
     report = out.parent / f"{out.name}.report.txt"
