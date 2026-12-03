@@ -1183,14 +1183,14 @@
 /* Card */
 .dcl-card-grid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
 }
 @media (min-width: 768px) {
-  .dcl-card-grid { grid-template-columns: repeat(2, 1fr); }
+  .dcl-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (min-width: 1024px) {
-  .dcl-card-grid { grid-template-columns: repeat(3, 1fr); }
+  .dcl-card-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 .dcl-page .dcl-card {
   display: flex;
@@ -3137,4 +3137,13 @@
 }
 .dcl-page .dcl-prose pre {
   margin: 0;
+}
+.dcl-page .dcl-prose :is(h1, h2, h3, h4) a.observablehq-header-anchor {
+  color: inherit;
+  font-weight: inherit;
+}
+/* Griglie a una colonna: senza minmax(0, 1fr) un contenuto lungo allarga la
+ * pagina oltre lo schermo su mobile */
+.dcl-page :is(.dcl-section, .dcl-hub-body, .dcl-cat-body, .dcl-proj-section, .dcl-proj-panel, .dcl-prose, .dcl-cat-results, .dcl-hub-section, .dcl-pagehead-inner) {
+  grid-template-columns: minmax(0, 1fr);
 }
