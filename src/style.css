@@ -1,8 +1,8 @@
 /* DataCivicLab Explorer — identità visiva
  *
- * Valori da lab-ops/standards/brand.md §3 (Colori):
- *   chiaro   inchiostro #0F172A · accento #2563EB · carta #FFFFFF
- *   scuro    fondo #0E1117 · accento #60A5FA
+ * Valori da lab-ops/standards/brand.md (D-A presa il 2026-12-03):
+ *   chiaro   inchiostro #0F172A · accento #1E4FD0 (6,81:1) · carta #FFFFFF
+ *   scuro    fondo #0E1117 · accento #60A5FA (7,43:1)
  *
  * `style` SOSTITUISCE il tema (`theme` viene ignorato): qui importiamo il
  * default del framework e i due temi, poi sovrascriviamo le variabili.
@@ -18,8 +18,8 @@
   :root {
     --theme-background-a: #ffffff;
     --theme-foreground: #0f172a;
-    --theme-foreground-focus: #2563eb;
-    --theme-blue: #2563eb;
+    --theme-foreground-focus: #1e4fd0;
+    --theme-blue: #1e4fd0;
   }
 }
 
