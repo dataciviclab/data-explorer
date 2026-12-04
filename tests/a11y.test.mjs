@@ -179,3 +179,13 @@ describe("residui R-06 sulla build combinata U-01/U-03", () => {
     assert.deepEqual(hs.map((h) => h.attrs["aria-level"]), [undefined, undefined, "4"]);
   });
 });
+
+describe("scheda dataset: riga di contesto (color-contrast)", () => {
+  it("niente opacity sul paragrafo: il link al tema conserva il colore pieno", () => {
+    const md = readFileSync(new URL("../src/schede/[slug].md", import.meta.url), "utf-8");
+    const line = md.split(/\r?\n/).find((l) => l.includes('display(html`<p style="margin-top:-0.4rem;'));
+    assert.ok(line, "riga di contesto");
+    assert.doesNotMatch(line, /opacity/);
+    assert.match(line, /color:var\(--theme-foreground-muted\)/);
+  });
+});
