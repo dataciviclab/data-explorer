@@ -8,21 +8,25 @@
  * Le pagine istituzionali usano `head` per `<meta name="description">` e
  * `noindex`: senza questo passo perdono i font e le favicon.
  *
+ * Il documento si legge con **parse5** (`sourceCodeLocationInfo`), non con
+ * ricerca testuale: un `</head>` dentro un commento, un `<head>` implicito o una
+ * dichiarazione commentata non devono ingannare il controllo. Con un parser si
+ * ragiona sui **nodi effettivi** e sugli **offset sorgente**, e l'iniezione non
+ * riscrive il documento.
+ *
  * Comportamento:
- *  - **incrementale**: inserisce solo le dichiarazioni che mancano, quindi una
- *    pagina con `head` parziale viene completata, non saltata;
- *  - **fail-closed**: una pagina senza `</head>` è un errore, non un salto
- *    silenzioso;
- *  - **portabile**: il controllo "sono il main?" usa `pathToFileURL`, non la
- *    concatenazione `file://` + path (che su Windows non combacia e faceva
- *    uscire lo script con 0 senza iniettare nulla).
+ *  - **incrementale**: inserisce solo le dichiarazioni mancanti nel head attivo;
+ *  - **fail-closed**: senza `<head>` o senza `</head>` esplicito esce con errore;
+ *  - **verificato**: dopo l'iniezione il documento viene riletto e le
+ *    dichiarazioni attive devono risultare complete, altrimenti errore.
  *
  * Uso: `node scripts/inject-head.mjs` (penultimo passo di `npm run build`).
  */
 import { readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+import { parse } from "parse5";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const DIST = join(ROOT, "dist", "observable");
@@ -36,10 +40,10 @@ const FONTS = [
 ];
 
 const ICONS = [
-  ['<link rel="icon" href="/favicon.svg" type="image/svg+xml">', 'href="/favicon.svg"'],
+  ['<link rel="icon" href="/favicon.svg" type="image/svg+xml">', "/favicon.svg"],
   [
     '<link rel="icon" href="/favicon-dark.svg" type="image/svg+xml" media="(prefers-color-scheme: dark)">',
-    'href="/favicon-dark.svg"',
+    "/favicon-dark.svg",
   ],
 ];
 
@@ -53,69 +57,124 @@ export function fontFaces() {
   return FONTS.map(face).join("");
 }
 
+/** Primo discendente con un certo `tagName`. */
+function discendente(nodo, tagName) {
+  for (const figlio of nodo.childNodes || []) {
+    if (figlio.tagName === tagName) return figlio;
+    const trovato = discendente(figlio, tagName);
+    if (trovato) return trovato;
+  }
+  return null;
+}
+
+/** Tutti i discendenti con un certo `tagName`. */
+function discendenti(nodo, tagName, out = []) {
+  for (const figlio of nodo.childNodes || []) {
+    if (figlio.tagName === tagName) out.push(figlio);
+    discendenti(figlio, tagName, out);
+  }
+  return out;
+}
+
+/** Testo di un nodo (solo nodi di testo effettivi: niente commenti). */
+function testoDi(nodo) {
+  let out = "";
+  for (const figlio of nodo.childNodes || []) {
+    if (figlio.nodeName === "#text") out += figlio.value;
+    else if (figlio.tagName) out += testoDi(figlio);
+  }
+  return out;
+}
+
 /**
- * Limiti del `head`, verificati **prima** di ogni altra cosa.
+ * Limiti del `head` **espliciti**, letti dal parser.
  *
- * Un controllo sull'intero HTML non basta: le dichiarazioni possono essere
- * commentate, stare nel `body` o convivere con un `</head>` mancante. In tutti e
- * tre i casi il passo deve fallire, non dichiarare successo.
+ * `fine` è l'offset di `</head>`: senza un end tag esplicito il documento non è
+ * componibile in modo affidabile, quindi è un errore — non si indovina dove
+ * inserire.
  *
- * @returns {{inizio: number, fine: number, errore?: string}}
+ * @returns {{inizio: number, fine: number, nodo?: object, errore?: string}}
  */
 export function headBounds(html) {
-  const apertura = html.search(/<head\b[^>]*>/i);
-  if (apertura === -1) return { inizio: -1, fine: -1, errore: "manca <head>" };
-  const inizio = html.indexOf(">", apertura) + 1;
-  const fine = html.toLowerCase().indexOf("</head>", inizio);
-  if (fine === -1) return { inizio, fine: -1, errore: "head non chiuso: manca </head>" };
-  return { inizio, fine };
+  const doc = parse(html, { sourceCodeLocationInfo: true });
+  const head = discendente(doc, "head");
+  if (!head) return { inizio: -1, fine: -1, errore: "manca <head>" };
+  const posizione = head.sourceCodeLocation;
+  if (!posizione?.startTag || !posizione?.endTag) {
+    return { inizio: -1, fine: -1, errore: "head non chiuso: manca </head>" };
+  }
+  return {
+    inizio: posizione.startTag.endOffset,
+    fine: posizione.endTag.startOffset,
+    nodo: head,
+  };
 }
 
-/** Il contenuto del `head` senza commenti HTML: le dichiarazioni attive. */
-export function activeHead(html) {
-  const { inizio, fine, errore } = headBounds(html);
-  if (errore) return { testo: "", errore };
-  return { testo: html.slice(inizio, fine).replace(/<!--[\s\S]*?-->/g, "") };
-}
-
-/** Cosa manca in un `head`: `"fonts"`, `"favicon"`, `"favicon-dark"` o nessuna. */
+/**
+ * Cosa manca **nel head attivo**: `"fonts"`, `"favicon"`, `"favicon-dark"`.
+ * Si guardano solo i nodi effettivi: `style` per i font, `link[rel=icon]` per le
+ * favicon. Commenti e `script` non contano.
+ */
 export function missingParts(html) {
-  const { testo, errore } = activeHead(html);
-  if (errore) return ["head"];
+  const limiti = headBounds(html);
+  if (limiti.errore) return ["head"];
+
+  const stili = discendenti(limiti.nodo, "style").map(testoDi).join("");
+  const icone = new Set(
+    discendenti(limiti.nodo, "link")
+      .filter((link) => {
+        const attr = Object.fromEntries((link.attrs || []).map((a) => [a.name, a.value]));
+        return (attr.rel || "").split(/\s+/).includes("icon");
+      })
+      .map((link) => Object.fromEntries((link.attrs || []).map((a) => [a.name, a.value])).href)
+  );
+
   const manca = [];
-  // Tutte e cinque le dichiarazioni: un `head` con solo il 400 è incompleto.
-  if (FONTS.some((f) => !testo.includes(face(f)))) manca.push("fonts");
-  for (const [tag, marcatore] of ICONS) {
-    if (!testo.includes(marcatore)) manca.push(tag.includes("dark") ? "favicon-dark" : "favicon");
+  if (FONTS.some((f) => !stili.includes(face(f)))) manca.push("fonts");
+  for (const [, href] of ICONS) {
+    if (!icone.has(href)) manca.push(href.includes("dark") ? "favicon-dark" : "favicon");
   }
   return manca;
 }
 
 /**
- * Inserisce le dichiarazioni mancanti in una pagina.
+ * Inserisce le dichiarazioni mancanti nel head attivo.
  *
  * @returns {{html: string, aggiunte: string[], errore?: string}}
  */
 export function inject(html) {
-  // La struttura si verifica per prima: con un `</head>` mancante non si può
-  // decidere niente, nemmeno se le dichiarazioni ci sono.
   const limiti = headBounds(html);
   if (limiti.errore) return { html, aggiunte: [], errore: limiti.errore };
 
-  const { testo } = activeHead(html);
-  const facceMancanti = FONTS.filter((f) => !testo.includes(face(f)));
-  const iconeMancanti = ICONS.filter(([, marcatore]) => !testo.includes(marcatore));
-  if (!facceMancanti.length && !iconeMancanti.length) return { html, aggiunte: [] };
+  const manca = missingParts(html);
+  if (!manca.length) return { html, aggiunte: [] };
+
+  const stili = discendenti(limiti.nodo, "style").map(testoDi).join("");
+  const facceMancanti = FONTS.filter((f) => !stili.includes(face(f)));
+  const iconePresenti = new Set(
+    discendenti(limiti.nodo, "link")
+      .filter((link) => {
+        const attr = Object.fromEntries((link.attrs || []).map((a) => [a.name, a.value]));
+        return (attr.rel || "").split(/\s+/).includes("icon");
+      })
+      .map((link) => Object.fromEntries((link.attrs || []).map((a) => [a.name, a.value])).href)
+  );
 
   let blocco = "";
-  // Solo le facce mancanti: un head che ha già il 400 non deve riceverlo due volte.
   if (facceMancanti.length) blocco += `<style>${facceMancanti.map(face).join("")}</style>`;
-  for (const [tag] of iconeMancanti) blocco += tag;
+  for (const [tag, href] of ICONS) {
+    if (!iconePresenti.has(href)) blocco += tag;
+  }
 
-  const aggiunte = [];
-  if (facceMancanti.length) aggiunte.push("fonts");
-  for (const [tag] of iconeMancanti) aggiunte.push(tag.includes("dark") ? "favicon-dark" : "favicon");
-  return { html: html.slice(0, limiti.fine) + blocco + html.slice(limiti.fine), aggiunte };
+  const risultato = html.slice(0, limiti.fine) + blocco + html.slice(limiti.fine);
+
+  // Verifica sul risultato, non sull'intenzione: se le dichiarazioni attive
+  // restano incomplete, il passo fallisce invece di pubblicare un head mutilo.
+  const residuo = missingParts(risultato);
+  if (residuo.length) {
+    return { html, aggiunte: [], errore: `iniezione incompleta: resta ${residuo.join(", ")}` };
+  }
+  return { html: risultato, aggiunte: manca };
 }
 
 function pagine(dir, out = []) {

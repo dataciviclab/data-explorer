@@ -95,3 +95,30 @@ describe("fail-closed: solo le dichiarazioni attive nel head", () => {
     assert.equal(esito.html, rotto);
   });
 });
+
+describe("parse5: il documento si legge dai nodi effettivi", () => {
+  it("un `</head>` dentro un commento non è la chiusura", () => {
+    // Il caso che ha fatto fallire la ricerca testuale: la stringa c'è, ma è
+    // dentro un commento; l'iniezione deve finire prima del `</head>` vero.
+    const pagina = '<!doctype html><html><head><title>x</title><!-- </head> --></head><body>ok</body></html>';
+    const esito = inject(pagina);
+    assert.ok(!esito.errore, esito.errore);
+    const iCommento = esito.html.indexOf("-->");
+    const iFont = esito.html.indexOf("IBM Plex Sans");
+    // `indexOf` troverebbe quello nel commento: la chiusura vera è l'ultima.
+    const iHeadFine = esito.html.lastIndexOf("</head>");
+    assert.ok(iFont > iCommento, "iniettato dentro il commento");
+    assert.ok(iFont < iHeadFine, "iniettato dopo </head>");
+  });
+
+  it("un `<head>` implicito (senza tag) è un errore, non un indovinello", () => {
+    const implicito = "<!doctype html><html><title>x</title><body>ok</body></html>";
+    const esito = inject(implicito);
+    assert.ok(esito.errore, "atteso errore: nessun <head> esplicito");
+  });
+
+  it("un commento con `</head>` e head regolare resta idempotente", () => {
+    const pagina = inject('<!doctype html><html><head><!-- </head> --></head><body></body></html>').html;
+    assert.deepEqual(inject(pagina).aggiunte, []);
+  });
+});
