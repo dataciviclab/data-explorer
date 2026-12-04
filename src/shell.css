@@ -2777,8 +2777,18 @@
 }
 .dcl-proj-sort {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.375rem;
+  /* A 320 px, con un monospace più largo, etichetta e select superavano il
+     viewport di 4 px (review #326): il select si restringe e va a capo. */
+  min-width: 0;
+  max-width: 100%;
+}
+.dcl-proj-sort .dcl-select {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
 }
 .dcl-select.is-inline {
   min-height: 0;

@@ -298,6 +298,13 @@ describe("helper e stili", () => {
     assert.match(body, /min-height: 44px/);
     assert.match(body, /prefers-reduced-motion/);
   });
+  it("progetti: l'ordinamento non sfora il viewport a 320 px (review #326)", () => {
+    const body = read("../src/shell.css");
+    const sort = body.match(/\.dcl-proj-sort \{[^}]*\}/)[0];
+    assert.match(sort, /max-width: 100%/);
+    assert.match(sort, /flex-wrap: wrap/);
+    assert.match(body, /\.dcl-proj-sort \.dcl-select \{[^}]*min-width: 0;/);
+  });
   it("homepage: niente sidebar né indice", () => {
     const fm = read("../src/index.md").split("---")[1];
     assert.match(fm, /sidebar: false/);
