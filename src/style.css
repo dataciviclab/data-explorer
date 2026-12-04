@@ -12,28 +12,23 @@
 @import url("observablehq:default.css");
 @import url("observablehq:theme-air.css") (prefers-color-scheme: light);
 @import url("observablehq:theme-ocean-floor.css") (prefers-color-scheme: dark);
+
+/* Token del Lab (U-01): definizioni e mappatura --theme-* per tema. */
+@import url("./tokens.css");
 /* Shell unica (U-03): solo struttura, legge i token definiti qui (U-01). */
 @import url("./shell.css");
 
-/* Chiaro: inchiostro su carta, accento blu */
-@media (prefers-color-scheme: light) {
-  :root {
-    --theme-background-a: #ffffff;
-    --theme-foreground: #0f172a;
-    --theme-foreground-focus: #1e4fd0;
-    --theme-blue: #1e4fd0;
-  }
+/* Font del Lab (D-B): le @font-face arrivano dall'head generato; qui si
+ * mappano sulle variabili che il framework e i temi già usano. */
+:root {
+  --sans-serif: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --monospace-font: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
-/* Scuro: fondo brand, inchiostro chiaro, accento più luminoso */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --theme-background-b: #0e1117;
-    --theme-foreground: #dcdcee;
-    --theme-foreground-focus: #60a5fa;
-    --theme-blue: #60a5fa;
-  }
-}
+/* Tema e token: definiti in tokens.css, sotto i selettori `:root`,
+ * `[data-theme="light"]` e `[data-theme="dark"]`. Qui non si scrivono valori:
+ * il selettore della shell e `prefers-color-scheme` devono dire la stessa cosa,
+ * e due sorgenti lo rendevano impossibile da verificare. */
 
 /* Header di brand: simbolo (currentColor) + wordmark, separato da una linea */
 .dcl-header {
