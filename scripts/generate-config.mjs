@@ -322,7 +322,13 @@ if (isMainModule()) {
           `@font-face{font-family:"${family}";font-style:normal;font-weight:${weight};font-display:swap;src:url("/fonts/${file}") format("woff2")}`
       )
       .join("");
-    const FONT_CSS = `<style>${FONT_FACE}</style>`;
+    // Favicon adattiva (standard: lab-ops, brand.md §2 «Favicon adattiva»): la
+    // variante la sceglie il browser con `media`, non l'SVG. Copie verificate
+    // degli asset canonici, portate in output da scripts/copy-static.mjs.
+    const ICON_LINKS =
+      '<link rel="icon" href="/favicon.svg" type="image/svg+xml">' +
+      '<link rel="icon" href="/favicon-dark.svg" type="image/svg+xml" media="(prefers-color-scheme: dark)">';
+    const FONT_CSS = `<style>${FONT_FACE}</style>${ICON_LINKS}`;
 
     const config = `// Shell unica (U-03): header, breadcrumb e footer da scripts/shell.mjs.
 import { renderShellFooter, renderShellHeader } from "./scripts/shell.mjs";

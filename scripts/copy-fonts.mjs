@@ -17,25 +17,29 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const SRC = join(ROOT, "src", "fonts");
-const OUT = join(ROOT, "dist", "observable", "fonts");
+const FONTS = join(ROOT, "src", "fonts");
+const OUT_FONTS = join(ROOT, "dist", "observable", "fonts");
+// Nota: le favicon NON si copiano qui. Sono referenziate dall'head, quindi
+// Observable le visita e le emette in `_file/` con hash (verificato: link
+// riscritti in `_file/favicon.<hash>.svg`). I font invece non sono referenziati
+// da nessuna pagina, e senza questa copia non arriverebbero in output.
 
-if (!existsSync(SRC)) {
+if (!existsSync(FONTS)) {
   // Nessun font da copiare non è un errore: il sito resta sui font di sistema.
   console.log("copy-fonts: src/fonts assente, niente da copiare");
   process.exit(0);
 }
 
-const files = readdirSync(SRC).filter((name) => name.endsWith(".woff2"));
+const files = readdirSync(FONTS).filter((name) => name.endsWith(".woff2"));
 if (!files.length) {
   console.log("copy-fonts: nessun .woff2 in src/fonts");
   process.exit(0);
 }
 
-mkdirSync(OUT, { recursive: true });
+mkdirSync(OUT_FONTS, { recursive: true });
 let bytes = 0;
 for (const name of files) {
-  copyFileSync(join(SRC, name), join(OUT, name));
-  bytes += (await import("node:fs")).statSync(join(SRC, name)).size;
+  copyFileSync(join(FONTS, name), join(OUT_FONTS, name));
+  bytes += (await import("node:fs")).statSync(join(FONTS, name)).size;
 }
 console.log(`copy-fonts: ${files.length} file, ${(bytes / 1024).toFixed(0)} KB → dist/observable/fonts`);
