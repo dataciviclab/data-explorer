@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "prebuild": "node scripts/ensure-cards.mjs && node scripts/ensure-projects.mjs",
-    "build": "node scripts/generate-config.mjs && observable build && node scripts/write-sitemap.mjs",
+    "build": "node scripts/generate-config.mjs && observable build && node scripts/write-sitemap.mjs && node scripts/copy-fonts.mjs",
     "predev": "node scripts/ensure-cards.mjs && node scripts/ensure-projects.mjs",
     "dev": "node scripts/generate-config.mjs && observable preview",
     "prepreview": "node scripts/ensure-cards.mjs && node scripts/ensure-projects.mjs",

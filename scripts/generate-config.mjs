@@ -307,6 +307,23 @@ if (isMainModule()) {
       : [];
     const frames = buildFrames({ catalog, themes, manifest, crossViews });
 
+    // Font del Lab (U-01, D-B): la regola vive in head e non in style.css,
+    // perché quel CSS passa da Vite, che non ha un loader per .woff2; i file
+    // li copia scripts/copy-fonts.mjs in fondo al build.
+    const FONT_FACE = [
+      ["IBM Plex Sans", 400, "ibm-plex-sans-latin-400-normal.woff2"],
+      ["IBM Plex Sans", 500, "ibm-plex-sans-latin-500-normal.woff2"],
+      ["IBM Plex Sans", 600, "ibm-plex-sans-latin-600-normal.woff2"],
+      ["IBM Plex Mono", 400, "ibm-plex-mono-latin-400-normal.woff2"],
+      ["IBM Plex Mono", 500, "ibm-plex-mono-latin-500-normal.woff2"],
+    ]
+      .map(
+        ([family, weight, file]) =>
+          `@font-face{font-family:"${family}";font-style:normal;font-weight:${weight};font-display:swap;src:url("/fonts/${file}") format("woff2")}`
+      )
+      .join("");
+    const FONT_CSS = `<style>${FONT_FACE}</style>`;
+
     const config = `// Shell unica (U-03): header, breadcrumb e footer da scripts/shell.mjs.
 import { renderShellFooter, renderShellHeader } from "./scripts/shell.mjs";
 
@@ -325,6 +342,7 @@ export default {
   // style sostituisce theme: il file importa il default del framework e i due
   // temi, poi applica i colori di brand (lab-ops/standards/brand.md, sezione 3).
   style: "style.css",
+  head: ${JSON.stringify(FONT_CSS)},
   header: ({ path, title }) => renderShellHeader({ path, title, frame: FRAMES[framePath(path)] }),
   footer: ({ path }) => renderShellFooter({ path, updatedAt: UPDATED_AT, searchItems: SEARCH_ITEMS, assistantPreview: ${JSON.stringify(assistantPreview)}, frame: FRAMES[framePath(path)] }),
   sidebar: false,
