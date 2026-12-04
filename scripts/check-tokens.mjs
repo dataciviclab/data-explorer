@@ -35,21 +35,42 @@ function usati(testo) {
 }
 
 const tokens = readFileSync(TOKENS, "utf-8");
-// Un token è definito se compare in una dichiarazione (`--dcl-x:`), non solo citato.
-const definiti = new Set([...tokens.matchAll(/^\s*(--dcl-[a-z0-9-]+)\s*:/gm)].map((m) => m[1]));
+
+/** Token definiti dentro un blocco che inizia con `selettore`. */
+function definitiIn(selettore) {
+  const i = tokens.indexOf(selettore);
+  if (i === -1) return new Set();
+  const fine = tokens.indexOf("\n}", i);
+  const corpo = tokens.slice(i, fine === -1 ? undefined : fine);
+  return new Set([...corpo.matchAll(/^\s*(--dcl-[a-z0-9-]+)\s*:/gm)].map((m) => m[1]));
+}
+
+// Un token usato deve esistere in ENTRAMBI i temi: se manca in uno solo, quel
+// tema torna al fallback — e il difetto si vede solo in una metà delle pagine.
+const temi = {
+  chiaro: definitiIn(':root,\n[data-theme="light"] {'),
+  scuro: definitiIn('[data-theme="dark"] {'),
+};
 
 let errori = 0;
 for (const file of cssFiles(join(ROOT, "src"))) {
   if (file === TOKENS) continue;
-  const mancanti = [...usati(readFileSync(file, "utf-8"))].filter((t) => !definiti.has(t));
-  if (mancanti.length) {
-    console.error(`✗ ${file.slice(ROOT.length + 1)}: token non definiti → ${mancanti.join(", ")}`);
-    errori += 1;
+  const usatiQui = usati(readFileSync(file, "utf-8"));
+  for (const [tema, definiti] of Object.entries(temi)) {
+    const mancanti = [...usatiQui].filter((t) => !definiti.has(t));
+    if (mancanti.length) {
+      console.error(
+        `✗ ${file.slice(ROOT.length + 1)} (tema ${tema}): non definiti → ${mancanti.join(", ")}`
+      );
+      errori += 1;
+    }
   }
 }
 
 if (errori) {
-  console.error(`\n${errori} file usano token non definiti in src/tokens.css`);
+  console.error(`\n${errori} casi: token usati e non definiti in src/tokens.css`);
   process.exit(1);
 }
-console.log(`✓ token: ${definiti.size} definiti in tokens.css, tutti quelli usati sono coperti`);
+console.log(
+  `✓ token: ${temi.chiaro.size} chiari, ${temi.scuro.size} scuri — ogni token usato esiste in entrambi`
+);

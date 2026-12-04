@@ -31,6 +31,9 @@ if (!existsSync(FONTS)) {
 }
 
 const files = readdirSync(FONTS).filter((name) => name.endsWith(".woff2"));
+// Favicon: referenziate dall'head, ma con un path che Observable non riscrive
+// (l'inject gira dopo il build), quindi si copiano qui.
+const ICONS = ["favicon.svg", "favicon-dark.svg"];
 if (!files.length) {
   console.log("copy-fonts: nessun .woff2 in src/fonts");
   process.exit(0);
@@ -42,4 +45,8 @@ for (const name of files) {
   copyFileSync(join(FONTS, name), join(OUT_FONTS, name));
   bytes += (await import("node:fs")).statSync(join(FONTS, name)).size;
 }
-console.log(`copy-fonts: ${files.length} file, ${(bytes / 1024).toFixed(0)} KB → dist/observable/fonts`);
+const icone = ICONS.filter((name) => existsSync(join(ROOT, "src", name)));
+for (const name of icone) copyFileSync(join(ROOT, "src", name), join(ROOT, "dist", "observable", name));
+console.log(
+  `copy-fonts: ${files.length} font (${(bytes / 1024).toFixed(0)} KB), ${icone.length} favicon → dist/observable`
+);

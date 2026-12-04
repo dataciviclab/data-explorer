@@ -23,6 +23,9 @@
 /* Chiaro: è anche il default senza JavaScript (nessun `data-theme`). */
 :root,
 [data-theme="light"] {
+  /* I widget nativi (input, select) seguono `color-scheme`, non `data-theme`:
+   * senza, in tema manuale opposto al sistema restano illeggibili. */
+  color-scheme: light;
 /* --- Token del prototipo, tema light --- */
   --dcl-accent: #1E4FD0;
   --dcl-accent-border: #C4D4F9;
@@ -84,6 +87,7 @@
 }
 
 [data-theme="dark"] {
+  color-scheme: dark;
 /* --- Token del prototipo, tema dark --- */
   --dcl-accent: #60A5FA;
   --dcl-accent-border: #244070;
@@ -149,6 +153,52 @@
  * selettore della shell. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
+    color-scheme: dark;
+  --dcl-accent: #60A5FA;
+  --dcl-accent-border: #244070;
+  --dcl-accent-on: #081120;
+  --dcl-accent-tint: #13223D;
+  --dcl-band-ink-bg: #070C16;
+  --dcl-band-ink-border: #1E2E4A;
+  --dcl-band-ink-fg: #F8FAFC;
+  --dcl-band-ink-muted: #94A3B8;
+  --dcl-band-ink-secondary: #CBD5E1;
+  --dcl-border: #253248;
+  --dcl-border-strong: #374A6A;
+  --dcl-canvas: #0A0F1A;
+  --dcl-code-bg: #070C16;
+  --dcl-code-border: #24324A;
+  --dcl-code-fg: #E2E8F0;
+  --dcl-collab-bg: #111D33;
+  --dcl-collab-border: #253A5E;
+  --dcl-collab-ink: #F1F5F9;
+  --dcl-collab-muted: #CBD5E1;
+  --dcl-divider: #1D293E;
+  --dcl-font-display: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --dcl-font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --dcl-font-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --dcl-ink: #F1F5F9;
+  --dcl-ink-muted: #94A3B8;
+  --dcl-ink-secondary: #CBD5E1;
+  --dcl-logo-color: #FFFFFF;
+  --dcl-map-land: #1A2840;
+  --dcl-map-stroke: #5A7BA8;
+  --dcl-map-tick: #516684;
+  --dcl-measure-prose: 68ch;
+  --dcl-motif-color: #FFFFFF;
+  --dcl-motif-opacity: 0.055;
+  --dcl-status-alert: #FB7185;
+  --dcl-status-verified: #34D399;
+  --dcl-status-verified-bg: #0D2922;
+  --dcl-status-verified-border: #145343;
+  --dcl-status-warning: #FBBF24;
+  --dcl-status-warning-bg: #2B200B;
+  --dcl-status-warning-border: #713F12;
+  --dcl-surface: #111827;
+  --dcl-surface-muted: #172135;
+  --dcl-surface-subtle: #0D1524;
+  --dcl-tracking-heading: -0.02em;
+  --dcl-tracking-tight: -0.03em;
     --theme-background: #0E1117;
     --theme-background-a: #0E1117;
     --theme-background-b: #0E1117;
