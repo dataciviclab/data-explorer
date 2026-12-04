@@ -204,6 +204,9 @@
     --theme-background-b: #0E1117;
     --theme-background-alt: #111827;
     --theme-foreground: #DCDCEE;
+    --theme-foreground-muted: #94A3B8;
+    --theme-foreground-faint: #334155;
+    --theme-foreground-faintest: #1E2E4A;
     --theme-blue: #60A5FA;
     --theme-foreground-focus: #60A5FA;
   }

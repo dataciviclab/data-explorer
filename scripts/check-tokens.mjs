@@ -34,7 +34,9 @@ function usati(testo) {
   return new Set([...testo.matchAll(/var\((--dcl-[a-z0-9-]+)/g)].map((m) => m[1]));
 }
 
-const tokens = readFileSync(TOKENS, "utf-8");
+// Un checkout Windows porta CRLF: senza normalizzare, il selettore con
+// newline non combacia e il lint fallisce con token integri.
+const tokens = readFileSync(TOKENS, "utf-8").replace(/\r\n/g, "\n");
 
 /** Token definiti dentro un blocco che inizia con `selettore`. */
 function definitiIn(selettore) {
