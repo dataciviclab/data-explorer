@@ -85,7 +85,7 @@ with safe_connect() as con:
                COUNT(*) AS n_gare
         FROM read_parquet('{url}')
         WHERE descrizione_procedura_aggiudicazione IS NOT NULL
-        GROUP BY 1 ORDER BY 2 DESC
+        GROUP BY 1 ORDER BY 2 DESC, 1
     """).fetchall()
 
     per_procedura = [

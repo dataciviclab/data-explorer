@@ -40,7 +40,7 @@ with safe_connect() as con:
         SELECT incarico, ruolo, COUNT(*) AS n
         FROM read_parquet('{url('camera_incarichi')}')
         WHERE incarico IS NOT NULL
-        GROUP BY 1, 2 ORDER BY 3 DESC
+        GROUP BY 1, 2 ORDER BY 3 DESC, 1, 2
         LIMIT 15
     """).fetchall()
 
