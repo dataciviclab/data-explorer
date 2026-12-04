@@ -918,10 +918,22 @@
 @media (min-width: 1024px) {
   .dcl-footer .dcl-foot-lockup { min-height: 0; }
 }
-/* Il footer è una fascia scura in entrambi i temi: lockup in bianco puro (D-C). */
+/* Il footer è una fascia scura in entrambi i temi: lockup in bianco puro (D-C).
+   Nessun token nuovo (i 45 di U-01 restano quelli del prototipo): sul chiaro il
+   bianco puro è --dcl-band-ink-fg, sullo scuro è --dcl-logo-color. */
 .dcl-footer .dcl-lockup .dcl-mark,
 .dcl-footer .dcl-lockup .dcl-wordmark {
-  color: var(--dcl-logo-on-ink, var(--dcl-band-ink-fg, var(--theme-background)));
+  color: var(--dcl-band-ink-fg, var(--theme-background));
+}
+:root[data-theme="dark"] .dcl-footer .dcl-lockup .dcl-mark,
+:root[data-theme="dark"] .dcl-footer .dcl-lockup .dcl-wordmark {
+  color: var(--dcl-logo-color, var(--dcl-band-ink-fg));
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .dcl-footer .dcl-lockup .dcl-mark,
+  :root:not([data-theme]) .dcl-footer .dcl-lockup .dcl-wordmark {
+    color: var(--dcl-logo-color, var(--dcl-band-ink-fg));
+  }
 }
 .dcl-foot-tagline {
   font-size: 0.875rem;

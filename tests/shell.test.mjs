@@ -94,10 +94,12 @@ describe("header (PublicShell del prototipo)", () => {
     const css = readFileSync(new URL("../src/shell.css", import.meta.url), "utf-8");
     assert.match(css, /\.dcl-lockup \.dcl-mark \{[^}]*color: var\(--dcl-logo-color/);
     assert.match(css, /\.dcl-lockup \.dcl-wordmark \{\s*color: var\(--dcl-logo-color/);
-    assert.match(css, /\.dcl-footer \.dcl-lockup \.dcl-mark,\s*\.dcl-footer \.dcl-lockup \.dcl-wordmark \{\s*color: var\(--dcl-logo-on-ink/);
+    assert.match(css, /\.dcl-footer \.dcl-lockup \.dcl-mark,\s*\.dcl-footer \.dcl-lockup \.dcl-wordmark \{\s*color: var\(--dcl-band-ink-fg/);
+    assert.match(css, /:root\[data-theme="dark"\] \.dcl-footer \.dcl-lockup \.dcl-wordmark \{\s*color: var\(--dcl-logo-color/);
+    assert.match(css, /:root:not\(\[data-theme\]\) \.dcl-footer \.dcl-lockup \.dcl-wordmark \{\s*color: var\(--dcl-logo-color/);
     const tokens = readFileSync(new URL("../src/tokens.css", import.meta.url), "utf-8");
     assert.deepEqual(tokens.match(/--dcl-logo-color: #[0-9A-F]{6}/gi), ["--dcl-logo-color: #000000", "--dcl-logo-color: #FFFFFF", "--dcl-logo-color: #FFFFFF"]);
-    assert.deepEqual(tokens.match(/--dcl-logo-on-ink: #[0-9A-F]{6}/gi), ["--dcl-logo-on-ink: #FFFFFF", "--dcl-logo-on-ink: #FFFFFF", "--dcl-logo-on-ink: #FFFFFF"]);
+    assert.match(tokens, /:root,\s*\[data-theme="light"\] \{[^}]*--dcl-band-ink-fg: #FFFFFF;/);
   });
 });
 

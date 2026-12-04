@@ -54,7 +54,6 @@
   --dcl-ink-muted: #52627A;
   --dcl-ink-secondary: #334155;
   --dcl-logo-color: #000000;
-  --dcl-logo-on-ink: #FFFFFF; /* D-C: lockup sulle fasce scure (footer) in entrambi i temi */
   --dcl-map-land: #E7EEF7;
   --dcl-map-stroke: #2E496E;
   --dcl-map-tick: #94A3B8;
@@ -117,7 +116,6 @@
   --dcl-ink-muted: #94A3B8;
   --dcl-ink-secondary: #CBD5E1;
   --dcl-logo-color: #FFFFFF;
-  --dcl-logo-on-ink: #FFFFFF;
   --dcl-map-land: #1A2840;
   --dcl-map-stroke: #5A7BA8;
   --dcl-map-tick: #516684;
@@ -183,7 +181,6 @@
   --dcl-ink-muted: #94A3B8;
   --dcl-ink-secondary: #CBD5E1;
   --dcl-logo-color: #FFFFFF;
-  --dcl-logo-on-ink: #FFFFFF;
   --dcl-map-land: #1A2840;
   --dcl-map-stroke: #5A7BA8;
   --dcl-map-tick: #516684;
