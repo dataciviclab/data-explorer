@@ -44,8 +44,12 @@ export function catalogSources(catalog) {
   return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 }
 
-export function renderMap(target, geo, catalog) {
-  if (!target) return;
+/**
+ * SVG della mappa. Le regioni sono focalizzabili (Tab, Invio): il contenitore è un
+ * gruppo etichettato, non un'immagine, perché `role="img"` rende i figli
+ * presentazionali e axe segnala gli interattivi annidati (`nested-interactive`, R-06).
+ */
+export function mapSvg(geo, catalog) {
   const sources = catalogSources(catalog);
   const published = catalog.datasets.filter((d) => d.published).length;
   const ticksLat = [46, 42, 38].map((lat) => {
@@ -61,7 +65,12 @@ export function renderMap(target, geo, catalog) {
     return `<path class="dcl-map-region" d="${ringToSvgPath(f.geometry.coordinates[0])}" tabindex="0" role="button" data-code="${esc(p.code)}" aria-label="${esc(`${p.name} (${p.nuts2}, ${p.macro_it})`)}"><title>${esc(`${p.name} · ISTAT ${p.code} · ${p.nuts2} (${p.macro_it})`)}</title></path>`;
   }).join("");
   const [rx, ry] = projectItaly(12.49, 41.9);
-  target.innerHTML = `<svg viewBox="0 0 340 385" class="dcl-map-svg" role="img" aria-label="Mappa geografica reale delle 20 regioni italiane (GeoJSON semplificato locale), usata come mappa di copertura e orientamento senza valori regionali stimati">${ticksLat}${ticksLon}${regions}<circle cx="${rx}" cy="${ry}" r="2.8" class="dcl-map-rome"/><circle cx="${rx}" cy="${ry}" r="6.5" class="dcl-map-rome-ring"/><g transform="translate(198, 74)" class="dcl-map-label"><text x="0" y="0" class="dcl-map-label-title">Copertura nazionale</text><text x="0" y="12.5" class="dcl-map-label-sub">20 regioni · ${sources.length} fonti nel catalogo</text><text x="0" y="24" class="dcl-map-label-sub">${num(published)} dataset pubblicati</text></g></svg>`;
+  return `<svg viewBox="0 0 340 385" class="dcl-map-svg" role="group" aria-label="Mappa geografica reale delle 20 regioni italiane (GeoJSON semplificato locale), usata come mappa di copertura e orientamento senza valori regionali stimati">${ticksLat}${ticksLon}${regions}<circle cx="${rx}" cy="${ry}" r="2.8" class="dcl-map-rome"/><circle cx="${rx}" cy="${ry}" r="6.5" class="dcl-map-rome-ring"/><g transform="translate(198, 74)" class="dcl-map-label"><text x="0" y="0" class="dcl-map-label-title">Copertura nazionale</text><text x="0" y="12.5" class="dcl-map-label-sub">20 regioni · ${sources.length} fonti nel catalogo</text><text x="0" y="24" class="dcl-map-label-sub">${num(published)} dataset pubblicati</text></g></svg>`;
+}
+
+export function renderMap(target, geo, catalog) {
+  if (!target) return;
+  target.innerHTML = mapSvg(geo, catalog);
 
   const inspector = target.parentElement.querySelector(".dcl-map-inspector");
   const hint = inspector?.innerHTML;

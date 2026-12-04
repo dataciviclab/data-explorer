@@ -283,6 +283,9 @@ const SEARCH_UI = {
   groups: { projects: "Progetti e analisi", datasets: "Dataset nel catalogo", pages: "Pagine della piattaforma" },
   tags: ["rifiuti", "ispra", "aifa", "sanita", "ckan", "energia"],
   skip: TEXT.skipLink,
+  // Nomi accessibili per le caselle di selezione di Inputs.table (axe `label`, R-06).
+  rowsAll: "Seleziona tutte le righe",
+  rowOne: "Seleziona la riga",
   anchor: MAIN_ANCHOR,
 };
 
@@ -296,7 +299,7 @@ function setOpen(btn,panel,open){if(!btn||!panel)return;btn.setAttribute("aria-e
 var main=q("#observablehq-main");
 if(main){var bc=q("[data-dcl-breadcrumbs]");if(bc)main.parentNode.insertBefore(bc,main);
 var band=q("[data-dcl-frame-band]"),aside=q("[data-dcl-frame-aside]");
-if(band){main.parentNode.insertBefore(band,main);var notice=q("[data-dcl-frame-notice]",band);var wrap=document.createElement("div");wrap.className="dcl-container dcl-frame"+(band.hasAttribute("data-dcl-prose")?" dcl-page":"");if(notice)wrap.appendChild(notice);var grid=document.createElement("div");grid.className="dcl-frame-grid"+(aside?"":" is-single");var body=document.createElement("div");body.className="dcl-frame-main"+(band.hasAttribute("data-dcl-prose")?" dcl-prose":"");while(main.firstChild)body.appendChild(main.firstChild);grid.appendChild(body);if(aside)grid.appendChild(aside);wrap.appendChild(grid);main.appendChild(wrap);main.classList.add("dcl-framed");}
+if(band){main.parentNode.insertBefore(band,main);if(!band.hasAttribute("role")){var bh=q("h1",band);band.setAttribute("role","region");band.setAttribute("aria-label",bh?bh.textContent.trim():document.title);}var notice=q("[data-dcl-frame-notice]",band);var wrap=document.createElement("div");wrap.className="dcl-container dcl-frame"+(band.hasAttribute("data-dcl-prose")?" dcl-page":"");if(notice)wrap.appendChild(notice);var grid=document.createElement("div");grid.className="dcl-frame-grid"+(aside?"":" is-single");var body=document.createElement("div");body.className="dcl-frame-main"+(band.hasAttribute("data-dcl-prose")?" dcl-prose":"");while(main.firstChild)body.appendChild(main.firstChild);grid.appendChild(body);if(aside)grid.appendChild(aside);wrap.appendChild(grid);main.appendChild(wrap);main.classList.add("dcl-framed");}
 if(!q("#"+UI.anchor)){var an=document.createElement("span");an.id=UI.anchor;an.tabIndex=-1;main.insertBefore(an,main.firstChild);}
 if(!q(".dcl-skip")){var sk=document.createElement("a");sk.className="dcl-skip";sk.href="#"+UI.anchor;sk.textContent=UI.skip;var sh=q(".dcl-shell");if(sh)sh.insertBefore(sk,sh.firstChild);}}
 qa("[data-dcl-toc]").forEach(function(ul){var prose=q(".dcl-frame-main")||q(".dcl-prose");if(!prose)return;ul.innerHTML=qa("h2[id]",prose).map(function(h){return '<li><a href="#'+esc(h.id)+'">'+esc(h.textContent.trim())+"</a></li>"}).join("");var card=ul.closest(".dcl-aside-card");if(card&&!ul.children.length)card.hidden=true;});
@@ -308,6 +311,8 @@ if(menuBtn)menuBtn.addEventListener("click",function(){var o=menu.hidden;setOpen
 if(searchBtn)searchBtn.addEventListener("click",function(){var o=search.hidden;setOpen(menuBtn,menu,false);setOpen(searchBtn,search,o);if(o){var i=q("input",search);if(i)i.focus();}});
 document.addEventListener("click",function(e){if(lab&&labMenu&&!lab.contains(e.target))setOpen(labBtn,labMenu,false);var c=e.target.closest&&e.target.closest("[data-dcl-search-close]");if(c){setOpen(searchBtn,search,false);if(searchBtn)searchBtn.focus();}});
 document.addEventListener("keydown",function(e){if(e.key!=="Escape")return;var trigger=(search&&!search.hidden&&searchBtn)||(menu&&!menu.hidden&&menuBtn)||(labMenu&&!labMenu.hidden&&labBtn);setOpen(labBtn,labMenu,false);setOpen(menuBtn,menu,false);setOpen(searchBtn,search,false);if(trigger){e.preventDefault();trigger.focus();}});
+function labelTables(root){qa("table input[type=checkbox]",root).forEach(function(c){if(c.hasAttribute("aria-label")||c.labels&&c.labels.length&&c.labels[0].textContent.trim())return;var head=c.closest("thead");if(head){c.setAttribute("aria-label",UI.rowsAll);return}var tr=c.closest("tr"),cell=tr&&tr.querySelector("td:not(:first-child)");c.setAttribute("aria-label",UI.rowOne+(cell?": "+cell.textContent.trim().slice(0,60):" "+(Number(c.value)+1)));});}
+if(main){labelTables(main);if(window.MutationObserver)new MutationObserver(function(){labelTables(main)}).observe(main,{childList:true,subtree:true});}
 qa("[data-dcl-top]").forEach(function(b){b.addEventListener("click",function(){var r=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;window.scrollTo({top:0,left:0,behavior:r?"auto":"smooth"});});});
 function syncTheme(){var c=d.getAttribute("data-theme-choice");qa("button[data-theme-choice]").forEach(function(b){b.setAttribute("aria-pressed",String(b.getAttribute("data-theme-choice")===c));});}
 qa("button[data-theme-choice]").forEach(function(b){b.addEventListener("click",function(){if(window.dclSetTheme)window.dclSetTheme(b.getAttribute("data-theme-choice"));syncTheme();});b.addEventListener("keydown",function(e){if(e.key!=="ArrowRight"&&e.key!=="ArrowLeft")return;e.preventDefault();var g=qa("button[data-theme-choice]",b.parentNode),k=g.indexOf(b),n=g[(k+(e.key==="ArrowRight"?1:g.length-1))%g.length];if(window.dclSetTheme)window.dclSetTheme(n.getAttribute("data-theme-choice"));syncTheme();n.focus();});});
@@ -471,7 +476,7 @@ export function renderShellFooter({ path = "/", updatedAt = "", searchItems = nu
     `<div class="dcl-foot-actions">`,
     `<a class="dcl-foot-gh" href="${OFFICIAL.githubOrg}" target="_blank" rel="noopener noreferrer" aria-label="GitHub DataCivicLab (si apre in una nuova scheda)">${GITHUB_MARK}<span>GitHub</span></a>`,
     `<span class="dcl-foot-sep" aria-hidden="true"></span>`,
-    `<button type="button" class="dcl-foot-top" data-dcl-top aria-label="Torna all’inizio della pagina"><span>Torna su</span><span aria-hidden="true">↑</span></button>`,
+    `<button type="button" class="dcl-foot-top" data-dcl-top aria-label="Torna su, all’inizio della pagina"><span>Torna su</span><span aria-hidden="true">↑</span></button>`,
     `</div>`,
     `</div></div>`,
     `</div>`,
