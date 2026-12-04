@@ -307,28 +307,9 @@ if (isMainModule()) {
       : [];
     const frames = buildFrames({ catalog, themes, manifest, crossViews });
 
-    // Font del Lab (U-01, D-B): la regola vive in head e non in style.css,
-    // perché quel CSS passa da Vite, che non ha un loader per .woff2; i file
-    // li copia scripts/copy-fonts.mjs in fondo al build.
-    const FONT_FACE = [
-      ["IBM Plex Sans", 400, "ibm-plex-sans-latin-400-normal.woff2"],
-      ["IBM Plex Sans", 500, "ibm-plex-sans-latin-500-normal.woff2"],
-      ["IBM Plex Sans", 600, "ibm-plex-sans-latin-600-normal.woff2"],
-      ["IBM Plex Mono", 400, "ibm-plex-mono-latin-400-normal.woff2"],
-      ["IBM Plex Mono", 500, "ibm-plex-mono-latin-500-normal.woff2"],
-    ]
-      .map(
-        ([family, weight, file]) =>
-          `@font-face{font-family:"${family}";font-style:normal;font-weight:${weight};font-display:swap;src:url("/fonts/${file}") format("woff2")}`
-      )
-      .join("");
-    // Favicon adattiva (standard: lab-ops, brand.md §2 «Favicon adattiva»): la
-    // variante la sceglie il browser con `media`, non l'SVG. Copie verificate
-    // degli asset canonici, portate in output da scripts/copy-static.mjs.
-    const ICON_LINKS =
-      '<link rel="icon" href="/favicon.svg" type="image/svg+xml">' +
-      '<link rel="icon" href="/favicon-dark.svg" type="image/svg+xml" media="(prefers-color-scheme: dark)">';
-    const FONT_CSS = `<style>${FONT_FACE}</style>${ICON_LINKS}`;
+    // Font (U-01, D-B) e favicon adattive non passano da qui: li dichiara in ogni
+    // pagina scripts/inject-head.mjs (head composto con parse5) e li copia
+    // scripts/copy-fonts.mjs, in coda a `npm run build`.
 
     const config = `// Shell unica (U-03): header, breadcrumb e footer da scripts/shell.mjs.
 import { renderShellFooter, renderShellHeader } from "./scripts/shell.mjs";
