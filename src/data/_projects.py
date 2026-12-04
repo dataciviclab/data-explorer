@@ -344,10 +344,10 @@ def build_page(project: dict[str, Any], site: str) -> str:
 <div class="dcl-sec is-tight"><div class="dcl-sec-row"><h2 class="dcl-h3-lg">Dataset associati nel catalogo</h2><span class="dcl-mono-11" id="dcl-proj-datasets-count"></span></div><div id="dcl-proj-datasets"></div></div>
 <div class="dcl-sec is-tight"><h2 class="dcl-h3-lg">Altre schede sugli stessi temi</h2><div id="dcl-proj-related" class="dcl-grid-2 is-gap-3"></div></div>
 </div>
-<aside class="dcl-inst-aside">
+<div class="dcl-inst-aside">
 <div class="dcl-aside-card"><div class="dcl-aside-title">Metadati tecnici scheda</div><dl class="dcl-meta-list"><div><dt>slug</dt><dd class="is-mono">{slug}</dd></div><div><dt>dominio</dt><dd class="is-mono">{domain}</dd></div><div><dt>status</dt><dd class="is-mono">{status}</dd></div><div><dt>fonte</dt><dd class="is-mono">src/data/projects.json</dd></div></dl></div>
 <div class="dcl-aside-card project-meta"><div class="dcl-aside-title">Repository GitHub</div><div class="dcl-aside-links"><a class="dcl-aside-link" href="{repo_url}" target="_blank" rel="noopener noreferrer"><span class="dcl-mono">{repo_label}</span></a></div>{sources_block}</div>
-{site_card}</aside>
+{site_card}</div>
 </section>
 </div>
 

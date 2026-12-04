@@ -81,7 +81,8 @@ describe("shell (label-content-name-mismatch, label, region)", () => {
     assert.match(SHELL_SCRIPT, /function labelTables\(root\)/);
     assert.match(SHELL_SCRIPT, /"rowsAll":"Seleziona tutte le righe"/);
     assert.match(SHELL_SCRIPT, /"rowOne":"Seleziona la riga"/);
-    assert.match(SHELL_SCRIPT, /new MutationObserver\(function\(\)\{labelTables\(main\)\}\)/);
+    assert.match(SHELL_SCRIPT, /function a11y\(\)\{labelTables\(main\);/);
+    assert.match(SHELL_SCRIPT, /new MutationObserver\(function\(\)\{/);
   });
   it("la fascia della cornice è una regione con nome", () => {
     assert.match(SHELL_SCRIPT, /band\.setAttribute\("role","region"\)/);
@@ -89,5 +90,92 @@ describe("shell (label-content-name-mismatch, label, region)", () => {
   });
   it("lo script della shell è JavaScript valido", () => {
     assert.doesNotThrow(() => new Function(SHELL_SCRIPT.replace(/^<script>/, "").replace(/<\/script>$/, "")));
+  });
+});
+
+describe("residui R-06 sulla build combinata U-01/U-03", () => {
+  const geo = {
+    features: ["12", "13"].map((code) => ({ properties: { code, name: `R${code}`, nuts2: "IT", macro_it: "Centro" }, geometry: { coordinates: [[[12, 42], [13, 42], [13, 41], [12, 42]]] } })),
+  };
+  const catalog = { datasets: [{ published: true, source: "ISTAT" }] };
+
+  /** DOM minimo per renderMap: abbastanza per click, tastiera e attributi. */
+  function fakeMap() {
+    const regions = geo.features.map((f) => {
+      const attrs = { "aria-pressed": "false" };
+      const handlers = {};
+      return {
+        dataset: { code: f.properties.code },
+        classList: { toggle() {} },
+        setAttribute: (k, v) => { attrs[k] = v; },
+        getAttribute: (k) => attrs[k],
+        addEventListener: (type, fn) => { handlers[type] = fn; },
+        fire: (type, e = {}) => handlers[type]({ preventDefault() {}, ...e }),
+      };
+    });
+    const target = {
+      innerHTML: "",
+      parentElement: { querySelector: () => null },
+      querySelectorAll: () => regions,
+    };
+    return { target, regions };
+  }
+
+  it("mappa: la regione fissata espone aria-pressed, che segue il fissaggio", async () => {
+    const { renderMap } = await import("../src/import/home.js");
+    const { target, regions } = fakeMap();
+    renderMap(target, geo, catalog);
+    assert.match(target.innerHTML, /role="button" aria-pressed="false"/);
+    regions[0].fire("click");
+    assert.deepEqual(regions.map((r) => r.getAttribute("aria-pressed")), ["true", "false"]);
+    regions[0].fire("blur");
+    assert.equal(regions[0].getAttribute("aria-pressed"), "true", "lo stato resta quando il focus esce");
+    regions[1].fire("keydown", { key: "Enter" });
+    assert.deepEqual(regions.map((r) => r.getAttribute("aria-pressed")), ["false", "true"]);
+    regions[1].fire("keydown", { key: " " });
+    assert.deepEqual(regions.map((r) => r.getAttribute("aria-pressed")), ["false", "false"]);
+  });
+
+  it("contrasto: il colore del pulsante a blocco prevale sulla regola dei link della shell", () => {
+    const css = readFileSync(new URL("../src/shell.css", import.meta.url), "utf-8");
+    assert.match(css, /\.dcl-page \.dcl-btn-block,\s*\.dcl-page a\.dcl-btn-block\[href\] \{[^}]*color: var\(--dcl-accent-on/);
+    assert.match(css, /\.dcl-page a\.dcl-btn-block\.is-secondary\[href\] \{[^}]*color: var\(--dcl-ink/);
+  });
+
+  it("link nel testo dei contenuti incorniciati: sottolineati", () => {
+    const css = readFileSync(new URL("../src/shell.css", import.meta.url), "utf-8");
+    assert.match(css, /\.dcl-frame-main :is\(p, li, td, dd, figcaption\) > a\[href\]:not\(\[class\]\)[^{]*\{\s*text-decoration: underline;/);
+  });
+
+  it("nessun aside complementare annidato nel main delle pagine istituzionali e dei progetti", () => {
+    const files = ["../src/chi-siamo.md", "../src/collaborazioni.md", "../src/community.md", "../src/metodo/index.md",
+      "../src/metodo/documentazione/index.md", "../src/data/_projects.py", "../scripts/build_docs.mjs"];
+    for (const f of files) {
+      const text = readFileSync(new URL(f, import.meta.url), "utf-8");
+      assert.doesNotMatch(text, /<aside class="dcl-inst-aside"/, f);
+      assert.match(text, /<div class="dcl-inst-aside">/, f);
+    }
+  });
+
+  it("grafici Plot e livelli dei titoli: la shell corregge ARIA e gerarchia, anche sui contenuti caricati dopo", () => {
+    assert.match(SHELL_SCRIPT, /function plotGroups\(root\)\{qa\("svg g\[aria-label\]:not\(\[role\]\)",root\)/);
+    assert.match(SHELL_SCRIPT, /function headingLevels\(root\)/);
+    assert.match(SHELL_SCRIPT, /function a11y\(\)\{labelTables\(main\);plotGroups\(main\);headingLevels\(main\)\}/);
+  });
+
+  it("livelli dei titoli: nessun salto, aria-level solo dove serve e reversibile", () => {
+    const body = SHELL_SCRIPT.match(/function headingLevels\(root\)\{[\s\S]*?\}\);\}/)[0];
+    const make = (tag) => {
+      const attrs = {};
+      return { tagName: tag, setAttribute: (k, v) => { attrs[k] = v; }, removeAttribute: (k) => { delete attrs[k]; }, attrs };
+    };
+    const hs = [make("H3"), make("H3"), make("H2"), make("H3"), make("H5")];
+    const qa = (sel) => (sel === "[data-dcl-level]" ? hs.filter((h) => "data-dcl-level" in h.attrs) : hs);
+    const run = new Function("qa", `${body}; return headingLevels;`)(qa);
+    run(null);
+    assert.deepEqual(hs.map((h) => h.attrs["aria-level"]), ["2", "2", undefined, undefined, "4"]);
+    hs.splice(0, 2);
+    run(null);
+    assert.deepEqual(hs.map((h) => h.attrs["aria-level"]), [undefined, undefined, "4"]);
   });
 });

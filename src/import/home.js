@@ -62,7 +62,7 @@ export function mapSvg(geo, catalog) {
   }).join("");
   const regions = geo.features.map((f) => {
     const p = f.properties;
-    return `<path class="dcl-map-region" d="${ringToSvgPath(f.geometry.coordinates[0])}" tabindex="0" role="button" data-code="${esc(p.code)}" aria-label="${esc(`${p.name} (${p.nuts2}, ${p.macro_it})`)}"><title>${esc(`${p.name} · ISTAT ${p.code} · ${p.nuts2} (${p.macro_it})`)}</title></path>`;
+    return `<path class="dcl-map-region" d="${ringToSvgPath(f.geometry.coordinates[0])}" tabindex="0" role="button" aria-pressed="false" data-code="${esc(p.code)}" aria-label="${esc(`${p.name} (${p.nuts2}, ${p.macro_it})`)}"><title>${esc(`${p.name} · ISTAT ${p.code} · ${p.nuts2} (${p.macro_it})`)}</title></path>`;
   }).join("");
   const [rx, ry] = projectItaly(12.49, 41.9);
   return `<svg viewBox="0 0 340 385" class="dcl-map-svg" role="group" aria-label="Mappa geografica reale delle 20 regioni italiane (GeoJSON semplificato locale), usata come mappa di copertura e orientamento senza valori regionali stimati">${ticksLat}${ticksLon}${regions}<circle cx="${rx}" cy="${ry}" r="2.8" class="dcl-map-rome"/><circle cx="${rx}" cy="${ry}" r="6.5" class="dcl-map-rome-ring"/><g transform="translate(198, 74)" class="dcl-map-label"><text x="0" y="0" class="dcl-map-label-title">Copertura nazionale</text><text x="0" y="12.5" class="dcl-map-label-sub">20 regioni · ${sources.length} fonti nel catalogo</text><text x="0" y="24" class="dcl-map-label-sub">${num(published)} dataset pubblicati</text></g></svg>`;
@@ -77,7 +77,11 @@ export function renderMap(target, geo, catalog) {
   const byCode = new Map(geo.features.map((f) => [f.properties.code, f.properties]));
   let pinned = null;
   const show = (code) => {
-    target.querySelectorAll(".dcl-map-region").forEach((el) => el.classList.toggle("is-selected", el.dataset.code === code));
+    // is-selected: regione evidenziata (anche al passaggio); aria-pressed: regione fissata.
+    target.querySelectorAll(".dcl-map-region").forEach((el) => {
+      el.classList.toggle("is-selected", el.dataset.code === code);
+      el.setAttribute("aria-pressed", String(el.dataset.code === pinned));
+    });
     if (!inspector) return;
     const p = byCode.get(code);
     inspector.innerHTML = p
