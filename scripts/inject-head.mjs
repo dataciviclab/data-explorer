@@ -53,13 +53,40 @@ export function fontFaces() {
   return FONTS.map(face).join("");
 }
 
+/**
+ * Limiti del `head`, verificati **prima** di ogni altra cosa.
+ *
+ * Un controllo sull'intero HTML non basta: le dichiarazioni possono essere
+ * commentate, stare nel `body` o convivere con un `</head>` mancante. In tutti e
+ * tre i casi il passo deve fallire, non dichiarare successo.
+ *
+ * @returns {{inizio: number, fine: number, errore?: string}}
+ */
+export function headBounds(html) {
+  const apertura = html.search(/<head\b[^>]*>/i);
+  if (apertura === -1) return { inizio: -1, fine: -1, errore: "manca <head>" };
+  const inizio = html.indexOf(">", apertura) + 1;
+  const fine = html.toLowerCase().indexOf("</head>", inizio);
+  if (fine === -1) return { inizio, fine: -1, errore: "head non chiuso: manca </head>" };
+  return { inizio, fine };
+}
+
+/** Il contenuto del `head` senza commenti HTML: le dichiarazioni attive. */
+export function activeHead(html) {
+  const { inizio, fine, errore } = headBounds(html);
+  if (errore) return { testo: "", errore };
+  return { testo: html.slice(inizio, fine).replace(/<!--[\s\S]*?-->/g, "") };
+}
+
 /** Cosa manca in un `head`: `"fonts"`, `"favicon"`, `"favicon-dark"` o nessuna. */
 export function missingParts(html) {
+  const { testo, errore } = activeHead(html);
+  if (errore) return ["head"];
   const manca = [];
   // Tutte e cinque le dichiarazioni: un `head` con solo il 400 è incompleto.
-  if (FONTS.some((f) => !html.includes(face(f)))) manca.push("fonts");
+  if (FONTS.some((f) => !testo.includes(face(f)))) manca.push("fonts");
   for (const [tag, marcatore] of ICONS) {
-    if (!html.includes(marcatore)) manca.push(tag.includes("dark") ? "favicon-dark" : "favicon");
+    if (!testo.includes(marcatore)) manca.push(tag.includes("dark") ? "favicon-dark" : "favicon");
   }
   return manca;
 }
@@ -70,20 +97,25 @@ export function missingParts(html) {
  * @returns {{html: string, aggiunte: string[], errore?: string}}
  */
 export function inject(html) {
-  const manca = missingParts(html);
-  if (!manca.length) return { html, aggiunte: [] };
-  const chiusura = html.lastIndexOf("</head>");
-  if (chiusura === -1) {
-    return { html, aggiunte: [], errore: "head non chiuso: manca </head>" };
-  }
+  // La struttura si verifica per prima: con un `</head>` mancante non si può
+  // decidere niente, nemmeno se le dichiarazioni ci sono.
+  const limiti = headBounds(html);
+  if (limiti.errore) return { html, aggiunte: [], errore: limiti.errore };
+
+  const { testo } = activeHead(html);
+  const facceMancanti = FONTS.filter((f) => !testo.includes(face(f)));
+  const iconeMancanti = ICONS.filter(([, marcatore]) => !testo.includes(marcatore));
+  if (!facceMancanti.length && !iconeMancanti.length) return { html, aggiunte: [] };
+
   let blocco = "";
   // Solo le facce mancanti: un head che ha già il 400 non deve riceverlo due volte.
-  const facceMancanti = FONTS.filter((f) => !html.includes(face(f)));
   if (facceMancanti.length) blocco += `<style>${facceMancanti.map(face).join("")}</style>`;
-  for (const [tag, marcatore] of ICONS) {
-    if (!html.includes(marcatore)) blocco += tag;
-  }
-  return { html: html.slice(0, chiusura) + blocco + html.slice(chiusura), aggiunte: manca };
+  for (const [tag] of iconeMancanti) blocco += tag;
+
+  const aggiunte = [];
+  if (facceMancanti.length) aggiunte.push("fonts");
+  for (const [tag] of iconeMancanti) aggiunte.push(tag.includes("dark") ? "favicon-dark" : "favicon");
+  return { html: html.slice(0, limiti.fine) + blocco + html.slice(limiti.fine), aggiunte };
 }
 
 function pagine(dir, out = []) {

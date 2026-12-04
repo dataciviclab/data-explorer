@@ -65,3 +65,33 @@ describe("inject()", () => {
     assert.equal((facce.match(/@font-face/g) || []).length, 5);
   });
 });
+
+describe("fail-closed: solo le dichiarazioni attive nel head", () => {
+  it("dichiarazioni commentate non contano: vengono aggiunte", () => {
+    const commentate = PAGINA(`<!-- <style>${fontFaces()}</style>
+      <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+      <link rel="icon" href="/favicon-dark.svg" type="image/svg+xml" media="(prefers-color-scheme: dark)"> -->`);
+    const esito = inject(commentate);
+    assert.deepEqual(esito.aggiunte.sort(), ["favicon", "favicon-dark", "fonts"]);
+    assert.ok(!esito.errore);
+  });
+
+  it("dichiarazioni nel body non contano", () => {
+    const nelBody = `<!doctype html><html><head><title>x</title></head><body><style>${fontFaces()}</style>
+      <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+      <link rel="icon" href="/favicon-dark.svg" type="image/svg+xml" media="(prefers-color-scheme: dark)"></body></html>`;
+    const esito = inject(nelBody);
+    assert.deepEqual(esito.aggiunte.sort(), ["favicon", "favicon-dark", "fonts"]);
+    // le dichiarazioni finiscono nel head, non nel body
+    assert.ok(esito.html.indexOf("IBM Plex Sans") < esito.html.indexOf("</head>"));
+  });
+
+  it("head con tutte le dichiarazioni ma senza chiusura → errore", () => {
+    const rotto = `<!doctype html><html><head><title>x</title><style>${fontFaces()}</style>
+      <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+      <link rel="icon" href="/favicon-dark.svg" type="image/svg+xml" media="(prefers-color-scheme: dark)"><body>x</body></html>`;
+    const esito = inject(rotto);
+    assert.ok(esito.errore, "atteso errore: il head non è chiuso");
+    assert.equal(esito.html, rotto);
+  });
+});
