@@ -418,6 +418,10 @@
   flex: none;
   color: var(--dcl-logo-color, var(--theme-foreground));
 }
+/* D-C: simbolo e wordmark nello stesso nero o bianco puro (token di U-01). */
+.dcl-lockup .dcl-wordmark {
+  color: var(--dcl-logo-color, var(--theme-foreground));
+}
 .dcl-wordmark {
   font-family: var(--dcl-font-display, var(--dcl-font-sans, var(--sans-serif)));
   font-weight: 600;
@@ -914,9 +918,10 @@
 @media (min-width: 1024px) {
   .dcl-footer .dcl-foot-lockup { min-height: 0; }
 }
+/* Il footer è una fascia scura in entrambi i temi: lockup in bianco puro (D-C). */
 .dcl-footer .dcl-lockup .dcl-mark,
-.dcl-footer .dcl-wordmark {
-  color: var(--dcl-band-ink-fg, var(--theme-background));
+.dcl-footer .dcl-lockup .dcl-wordmark {
+  color: var(--dcl-logo-on-ink, var(--dcl-band-ink-fg, var(--theme-background)));
 }
 .dcl-foot-tagline {
   font-size: 0.875rem;

@@ -86,6 +86,18 @@ describe("header (PublicShell del prototipo)", () => {
     const mark = header.match(/<svg class="dcl-mark"[\s\S]*?<\/svg>/)[0];
     assert.equal((mark.match(/<rect /g) || []).length, 7);
     assert.ok(!/fill="#/.test(mark));
+    // D-C: marchio interamente monocromatico, nessun modulo d'accento.
+    assert.equal((mark.match(/<rect [^>]*fill="currentColor"/g) || []).length, 7);
+    assert.doesNotMatch(mark, /--dcl-accent/);
+  });
+  it("D-C: simbolo e wordmark in nero o bianco puro, bianco sul footer scuro", () => {
+    const css = readFileSync(new URL("../src/shell.css", import.meta.url), "utf-8");
+    assert.match(css, /\.dcl-lockup \.dcl-mark \{[^}]*color: var\(--dcl-logo-color/);
+    assert.match(css, /\.dcl-lockup \.dcl-wordmark \{\s*color: var\(--dcl-logo-color/);
+    assert.match(css, /\.dcl-footer \.dcl-lockup \.dcl-mark,\s*\.dcl-footer \.dcl-lockup \.dcl-wordmark \{\s*color: var\(--dcl-logo-on-ink/);
+    const tokens = readFileSync(new URL("../src/tokens.css", import.meta.url), "utf-8");
+    assert.deepEqual(tokens.match(/--dcl-logo-color: #[0-9A-F]{6}/gi), ["--dcl-logo-color: #000000", "--dcl-logo-color: #FFFFFF", "--dcl-logo-color: #FFFFFF"]);
+    assert.deepEqual(tokens.match(/--dcl-logo-on-ink: #[0-9A-F]{6}/gi), ["--dcl-logo-on-ink: #FFFFFF", "--dcl-logo-on-ink: #FFFFFF", "--dcl-logo-on-ink: #FFFFFF"]);
   });
 });
 
