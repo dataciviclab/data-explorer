@@ -73,9 +73,17 @@ describe("header (PublicShell del prototipo)", () => {
   it("Osservatori, Visualizzazioni, Lab Ops ed EN sono predisposti ma non sono link rotti", () => {
     for (const id of ["observatories", "visualizations", "labOps"]) {
       assert.equal(ROUTES[id].href, null);
-      assert.match(routeLink(id, "/", "x"), /^<span class="x is-pending" aria-disabled="true" title="In arrivo/);
+      assert.match(routeLink(id, "/", "x"), /^<span class="x is-pending" title="[^"]+"><span><span class="dcl-pending-name">[^<]+<\/span> <span class="dcl-pending-label">· in arrivo<\/span><\/span><\/span>$/);
     }
-    assert.match(header, /lang="en" title="English — in arrivo con U-05 \(#11\)">en</);
+    assert.match(header, /lang="en" title="English — U-05 \(#11\)"><span>en<span class="dcl-pending-label" lang="it"> · in arrivo<\/span>/);
+  });
+  it("R-06: voci in arrivo con etichetta testuale, senza aria-disabled e senza focus", () => {
+    const html = header + renderShellFooter({ path: "/" });
+    assert.doesNotMatch(html, /aria-disabled/);
+    const pending = html.match(/<span class="[^"]*is-pending[^"]*"[^>]*>/g) ?? [];
+    assert.ok(pending.length >= 8, String(pending.length));
+    for (const tag of pending) assert.doesNotMatch(tag, /tabindex|role=/);
+    assert.match(html, /<span class="dcl-lab-title">Visualizzazioni <span class="dcl-pending-label">· in arrivo<\/span><\/span>/);
   });
   it("menu mobile e pannello di ricerca chiusi di default, con aria-controls", () => {
     assert.match(header, /aria-controls="dcl-mobile-nav"/);
@@ -236,7 +244,8 @@ describe("pagine istituzionali: ogni pagina dal suo componente TSX del prototipo
     const html = renderIndex([{ group: "Iniziare", title: "Guida", description: "D", path: "/metodo/documentazione/guida" }]);
     for (const id of ["strumenti", "contratto", "guide", "console-sql"]) assert.ok(html.includes(`id="${id}"`), id);
     assert.match(html, /href="\/metodo\/documentazione\/guida"/);
-    assert.match(html, /aria-disabled="true"/, "Console SQL e Lab Ops non sono link rotti");
+    assert.match(html, /is-pending" title="Lab Ops: I-20/, "Console SQL e Lab Ops non sono link rotti");
+    assert.doesNotMatch(html, /aria-disabled/);
   });
 });
 
