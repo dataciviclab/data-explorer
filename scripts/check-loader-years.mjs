@@ -26,6 +26,8 @@ const PATTERNS = [
   { re: /\byear\s*=\s*20\d{2}\b/g, msg: "year = YYYY" },
   { re: /_parquet_refs\([^)]*\[\s*20\d{2}\b/g, msg: "_parquet_refs(..., [YYYY])" },
   { re: /EXTRACT\(YEAR[^)]*\)\s*>=\s*20\d{2}\b/gi, msg: "EXTRACT(YEAR ...) >= YYYY" },
+  { re: /\bANNI\s*=\s*\[\s*20\d{2}\b/g, msg: "ANNI=[YYYY...]" },
+  { re: /\bBETWEEN\s+20\d{2}\s+AND\s+20\d{2}\b/gi, msg: "BETWEEN YYYY AND YYYY" },
 ];
 
 /** Occorrenze di una finestra di anni scritta a mano nel sorgente. */

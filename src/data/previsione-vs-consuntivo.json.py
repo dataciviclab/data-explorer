@@ -12,7 +12,7 @@ import pathlib
 import sys
 
 sys.path.insert(0, "src/data")
-from _util import _parquet_refs, get_location
+from _util import _parquet_refs, get_location, single_file_ref
 from _views import dataset_years, latest_year
 from lab_connectors.duckdb import safe_connect
 
@@ -23,7 +23,7 @@ spese_loc = get_location("bdap_spese_stato")
 pag_loc = get_location("bdap_pagamenti_stato")
 PAGAMENTI_YEARS = dataset_years("bdap_pagamenti_stato", since=2014, until="last_complete")
 
-if not SPESE_YEARS or not PAGAMENTI_YEARS:
+if not spese_refs or not PAGAMENTI_YEARS:
     json.dump([], sys.stdout)
     sys.exit(0)
 
@@ -32,7 +32,9 @@ sql_path = pathlib.Path(__file__).resolve().parents[2] / "cross-views" / "defs" 
 sql_template = sql_path.read_text()
 
 # Costruisci CTE con UNION ALL multi-anno
-spese_refs = _parquet_refs("bdap_spese_stato", SPESE_YEARS, spese_loc)
+spese_refs = [single_file_ref("bdap_spese_stato", spese_loc)]
+if not spese_refs[0]:
+    spese_refs = []
 pagamenti_refs = _parquet_refs("bdap_pagamenti_stato", PAGAMENTI_YEARS, pag_loc)
 
 cte_spese = " UNION ALL ".join(f"SELECT * FROM read_parquet('{r}')" for r in spese_refs)

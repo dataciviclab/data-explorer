@@ -2,12 +2,14 @@
 """Data loader: ISTAT Housing Crowding — densità abitativa per anno e titolo godimento."""
 import json, sys
 sys.path.insert(0, "src/data")
-from _util import get_location, _parquet_refs
+from _util import get_location, single_file_ref
 from lab_connectors.duckdb import safe_connect
 
 slug = "istat_housing_crowding"
 location = get_location(slug)
-url = _parquet_refs(slug, [], location)[0]
+url = single_file_ref(slug, location)
+if not url:
+    raise RuntimeError(f"housing-crowding: parquet non trovato per {slug}")
 
 with safe_connect() as con:
     rows = con.sql(f"""

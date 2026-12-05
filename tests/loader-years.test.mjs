@@ -28,6 +28,8 @@ test("segnala le finestre di anni scritte a mano", () => {
     "year = 2026",
     "_parquet_refs(slug, [2026], loc)",
     "WHERE EXTRACT(YEAR FROM data) >= 2018",
+    "ANNI = [2018, 2019]",
+    "WHERE anno BETWEEN 2018 AND 2025",
   ];
   for (const source of bad) {
     assert.ok(yearWindowFindings(source).length > 0, source);

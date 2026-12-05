@@ -11,7 +11,7 @@ import pathlib
 import sys
 
 sys.path.insert(0, "src/data")
-from _util import _parquet_refs, get_location
+from _util import get_location, single_file_ref
 from _views import latest_year
 from lab_connectors.duckdb import safe_connect
 
@@ -23,8 +23,13 @@ sql_path = pathlib.Path(__file__).resolve().parents[2] / "cross-views" / "defs" 
 sql_template = sql_path.read_text()
 
 # Costruisci CTE con UNION ALL (un file per dataset)
-entrate_refs = _parquet_refs("bdap_entrate_stato", ENTRATE_YEARS, get_location("bdap_entrate_stato"))
-spese_refs = _parquet_refs("bdap_spese_stato", SPESE_YEARS, get_location("bdap_spese_stato"))
+entrate = single_file_ref("bdap_entrate_stato", get_location("bdap_entrate_stato"))
+spese = single_file_ref("bdap_spese_stato", get_location("bdap_spese_stato"))
+if not entrate or not spese:
+    json.dump([], sys.stdout)
+    sys.exit(0)
+entrate_refs = [entrate]
+spese_refs = [spese]
 
 cte_entrate = " UNION ALL ".join(f"SELECT * FROM read_parquet('{r}')" for r in entrate_refs)
 cte_spese = " UNION ALL ".join(f"SELECT * FROM read_parquet('{r}')" for r in spese_refs)

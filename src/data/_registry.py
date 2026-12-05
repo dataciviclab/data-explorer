@@ -225,16 +225,33 @@ def local_card_slugs() -> set[str]:
     return set(local_cards())
 
 
+YEAR_MIN = 1900
+YEAR_MAX = 2100
+
+
+def partition_years(partitions: dict | None) -> list[int]:
+    """Chiavi di partizione che sono anni plausibili.
+
+    Alcuni dataset sono partizionati per legislatura (``camera_relatori``:
+    16-19), non per anno. Una chiave fuori da ``YEAR_MIN..YEAR_MAX`` non è un
+    anno e non va esposta come tale.
+    """
+    return sorted(
+        int(key)
+        for key in (partitions or {})
+        if str(key).isdigit() and YEAR_MIN <= int(key) <= YEAR_MAX
+    )
+
+
 def _published_years(ds: dict) -> list[int]:
     """Anni effettivamente pubblicati di un dataset.
 
-    - multi-file: chiavi di ``partitions`` (i file pubblicati).
-    - single-file: ``period`` (la serie sta in un'unica tabella).
+    - multi-file con partizioni-anno: chiavi di ``partitions``.
+    - single-file o partizioni non-anno: ``period`` (copertura dichiarata).
     """
     location = ds.get("location") or {}
     if location.get("multi_file") is not False:
-        partitions = ds.get("partitions") or {}
-        years = sorted(int(key) for key in partitions if str(key).isdigit())
+        years = partition_years(ds.get("partitions"))
         if years:
             return years
     period = ds.get("period") or {}

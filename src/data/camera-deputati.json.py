@@ -4,18 +4,17 @@
 Combina 3 dataset open-politica in un JSON unico per la pagina Camera.
 """
 import sys; sys.path.insert(0, "src/data")
-from _util import get_location, _parquet_refs
+from _util import get_location, single_file_ref
 from lab_connectors.duckdb import safe_connect
 import json
 
 def url(slug):
     """Ref HTTPS del file unico del dataset (il path viene dal registry)."""
-    loc = get_location(slug)
-    refs = _parquet_refs(slug, [], loc)
-    if not refs:
+    ref = single_file_ref(slug, get_location(slug))
+    if not ref:
         json.dump({"error": f"parquet {slug} not found"}, sys.stdout)
         sys.exit(0)
-    return refs[0]
+    return ref
 
 with safe_connect() as con:
     # 1. Gruppi per legislatura

@@ -359,29 +359,49 @@ def group_rows(
 # ── Anni dichiarati/pubblicati da un dataset ────────────────────────────────
 
 
+def available_partitions(slug: str) -> list[int]:
+    """Chiavi di partizione del dataset (anni, legislature, ...).
+
+    Separato da ``available_years``: ``camera_relatori`` è partizionato per
+    legislatura (16-19), quindi le chiavi non sono anni.
+    """
+    meta = _dataset_meta(slug)
+    return sorted(
+        int(key) for key in (meta.get("partitions") or {}) if str(key).isdigit()
+    )
+
+
+def latest_partition(slug: str) -> int:
+    """Ultima chiave di partizione (anno, legislatura, ...)."""
+    keys = available_partitions(slug)
+    if not keys:
+        raise RuntimeError(f"_views: nessuna partizione numerica per {slug!r}")
+    return keys[-1]
+
+
 def available_years(slug: str, *, published: bool = False) -> list[int]:
     """Anni disponibili del dataset.
 
-    - ``multi_file=True`` → chiavi di ``partitions`` (i file pubblicati).
-    - ``multi_file=False`` → intervallo dichiarato in ``period``: la serie sta
-      in un'unica tabella, quindi le partizioni non sono la copertura.
+    - ``multi_file=True`` con partizioni-anno → chiavi di ``partitions``.
+    - ``multi_file=False`` o partizioni non-anno (legislature) → ``period``:
+      la serie sta in un'unica tabella o le partizioni non sono anni.
     - location assente o legacy → fallback al registry del repo.
 
     ``published=True`` resta per il fallback: verifica le partizioni su GCS.
     """
+    from _registry import partition_years
+
     meta = _dataset_meta(slug)
     location = meta.get("location") or {}
     if location.get("multi_file") is not False:
-        partitions = meta.get("partitions")
-        if isinstance(partitions, dict) and partitions:
-            years = sorted(int(key) for key in partitions if str(key).isdigit())
-            if years:
-                return years
-    else:
-        period = meta.get("period") or {}
-        start, end = period.get("start"), period.get("end")
-        if isinstance(start, int) and isinstance(end, int) and start <= end:
-            return list(range(start, end + 1))
+        years = partition_years(meta.get("partitions"))
+        if years:
+            return years
+
+    period = meta.get("period") or {}
+    start, end = period.get("start"), period.get("end")
+    if isinstance(start, int) and isinstance(end, int) and start <= end:
+        return list(range(start, end + 1))
 
     from lab_connectors.registry.availability import published_years, year_range
 

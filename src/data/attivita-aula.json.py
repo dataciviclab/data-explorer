@@ -7,8 +7,8 @@ Legge camera_interventi + camera_relatori e produce JSON con:
 - top_relatori: deputati che relazionano di più
 """
 import sys; sys.path.insert(0, "src/data")
-from _util import get_location, _parquet_refs
-from _views import dataset_years, latest_year
+from _util import get_location, _parquet_refs, single_file_ref
+from _views import dataset_years, latest_partition
 from lab_connectors.duckdb import safe_connect
 import json
 
@@ -33,14 +33,24 @@ def _source(refs):
 
 # camera_relatori è partizionato per legislatura (16-19): leggere solo
 # l'ultima evita di contare due volte il 2022 a cavallo di XVIII/XIX.
-rel_refs = _refs_for("camera_relatori", [latest_year("camera_relatori")])
+rel_refs = _refs_for("camera_relatori", [latest_partition("camera_relatori")])
 inter_refs = _refs_for("camera_interventi", anni)
 dep_loc = get_location("camera_deputati_legislature")
-dep_url = _parquet_refs("camera_deputati_legislature", [], dep_loc)[0] if dep_loc else None
+dep_url = single_file_ref("camera_deputati_legislature", dep_loc)
 
 with safe_connect() as con:
     con.sql("SET preserve_insertion_order = false")
     con.sql("SET threads = 2")
+
+    leg_row = (
+        con.sql(
+            f"SELECT legislatura FROM read_parquet('{dep_url}') "
+            "WHERE legislatura IS NOT NULL ORDER BY 1 DESC LIMIT 1"
+        ).fetchone()
+        if dep_url
+        else None
+    )
+    legislatura = leg_row[0] if leg_row else "repubblica_19"
 
     # --- Interventi ---
     if inter_refs:
@@ -91,7 +101,7 @@ with safe_connect() as con:
                    d.nome, d.cognome
             FROM {inter_source} i
             LEFT JOIN read_parquet('{dep_url}') d
-              ON i.deputato_id = d.persona_id AND d.legislatura = 'repubblica_19'
+              ON i.deputato_id = d.persona_id AND d.legislatura = '{legislatura}'
             WHERE EXTRACT(YEAR FROM i.data) >= {anno_top}
             GROUP BY 1, 3, 4
             ORDER BY 2 DESC
@@ -112,7 +122,7 @@ with safe_connect() as con:
                    d.nome, d.cognome
             FROM {rel_source} r
             LEFT JOIN read_parquet('{dep_url}') d
-              ON r.deputato_id = d.persona_id AND d.legislatura = 'repubblica_19'
+              ON r.deputato_id = d.persona_id AND d.legislatura = '{legislatura}'
             WHERE EXTRACT(YEAR FROM r.data) >= {anno_top}
             GROUP BY 1, 3, 4
             ORDER BY 2 DESC

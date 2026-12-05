@@ -271,3 +271,19 @@ class TestAvailableYears:
             },
         )
         assert _views.latest_year("x") == 2025
+
+    def test_multi_file_legislature_usa_period_e_partizioni(self, monkeypatch):
+        from src.data import _views
+
+        monkeypatch.setattr(
+            _views,
+            "_dataset_meta",
+            lambda slug: {
+                "location": {"multi_file": True},
+                "partitions": {"16": 1, "17": 2, "19": 3},
+                "period": {"start": 2008, "end": 2010},
+            },
+        )
+        assert _views.available_years("camera_relatori") == [2008, 2009, 2010]
+        assert _views.available_partitions("camera_relatori") == [16, 17, 19]
+        assert _views.latest_partition("camera_relatori") == 19

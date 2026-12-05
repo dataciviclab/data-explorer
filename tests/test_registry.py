@@ -212,6 +212,17 @@ class TestBuildCatalog:
         assert by_slug["multi"]["published_years"] == [2022, 2023]
         assert by_slug["single"]["published_years"] == [2004, 2005, 2006]
 
+    def test_published_years_ignora_partizioni_legislatura(self):
+        """camera_relatori è partizionato 16-19: non sono anni."""
+        registry = {"updated_at": "t", "datasets": [{
+            **_registry_entry("relatori", "politica"),
+            "location": {"type": "gcs", "path": "gs://b/relatori", "multi_file": True},
+            "partitions": {"16": 1, "17": 2, "19": 3},
+            "period": {"start": 2008, "end": 2010},
+        }]}
+        cat = build_catalog(registry)
+        assert cat["datasets"][0]["published_years"] == [2008, 2009, 2010]
+
 
 class TestPublishedV2:
     """v2: `published` deriva dalle pagine; lo `stage` storico resta fallback."""

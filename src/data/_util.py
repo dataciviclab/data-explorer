@@ -116,6 +116,30 @@ def _parquet_refs(slug: str, years: list[int], location: dict | None = None) -> 
     return [https_url("clean", "clean_parquet", slug=slug, year=year) for year in years]
 
 
+def single_file_ref(slug: str, location: dict | None = None) -> str | None:
+    """Ref HTTPS di un dataset single-file, solo se il file esiste su GCS.
+
+    ``_parquet_refs`` restituisce il path del registry anche se il file non
+    c'è: per un loader single-file serve un HEAD esplicito, altrimenti un
+    registry stale produce un errore DuckDB invece di un messaggio leggibile.
+    """
+    refs = _parquet_refs(slug, [], location)
+    if not refs:
+        return None
+    ref = refs[0]
+    try:
+        if ref.startswith("https://storage.googleapis.com/"):
+            rest = ref[len("https://storage.googleapis.com/") :]
+            bucket, _, key = rest.partition("/")
+            return ref if object_exists(bucket, key) else None
+        if ref.startswith("gs://"):
+            return ref if object_exists(*parse_gs_url(ref)) else None
+    except Exception:
+        # Rete/permessi: meglio provare a leggere il file che fallire qui.
+        return ref
+    return ref
+
+
 def _warn_missing(
     slug: str,
     years: list[int],
