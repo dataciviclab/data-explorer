@@ -196,6 +196,22 @@ class TestBuildCatalog:
         assert d["columns"][1]["semantic_type"] == ""
         assert d["columns"][1]["description"] == ""
 
+    def test_published_years_multi_file_e_single_file(self):
+        """Additivo: multi-file → partitions, single-file → period."""
+        registry = {"updated_at": "t", "datasets": [
+            {**_registry_entry("multi", "ambiente"),
+             "location": {"type": "gcs", "path": "gs://b/multi", "multi_file": True},
+             "partitions": {"2022": 1, "2023": 2}},
+            {**_registry_entry("single", "ambiente"),
+             "location": {"type": "gcs", "path": "gs://b/single", "multi_file": False},
+             "partitions": {"2026": 1},
+             "period": {"start": 2004, "end": 2006}},
+        ]}
+        cat = build_catalog(registry)
+        by_slug = {d["slug"]: d for d in cat["datasets"]}
+        assert by_slug["multi"]["published_years"] == [2022, 2023]
+        assert by_slug["single"]["published_years"] == [2004, 2005, 2006]
+
 
 class TestPublishedV2:
     """v2: `published` deriva dalle pagine; lo `stage` storico resta fallback."""

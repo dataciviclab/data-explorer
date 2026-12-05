@@ -225,6 +225,25 @@ def local_card_slugs() -> set[str]:
     return set(local_cards())
 
 
+def _published_years(ds: dict) -> list[int]:
+    """Anni effettivamente pubblicati di un dataset.
+
+    - multi-file: chiavi di ``partitions`` (i file pubblicati).
+    - single-file: ``period`` (la serie sta in un'unica tabella).
+    """
+    location = ds.get("location") or {}
+    if location.get("multi_file") is not False:
+        partitions = ds.get("partitions") or {}
+        years = sorted(int(key) for key in partitions if str(key).isdigit())
+        if years:
+            return years
+    period = ds.get("period") or {}
+    start, end = period.get("start"), period.get("end")
+    if isinstance(start, int) and isinstance(end, int) and start <= end:
+        return list(range(start, end + 1))
+    return []
+
+
 def build_catalog(registry: dict | None = None) -> dict:
     """Costruisce il catalogo explorer (output di catalog.json.py).
 
@@ -296,6 +315,9 @@ def build_catalog(registry: dict | None = None) -> dict:
             "clean_rows": clean_rows,
             "mart_refs": ds.get("mart_refs", []),
             "location": ds.get("location", {}),
+            # Additivo: gli anni realmente pubblicati, distinti dal `period`
+            # dichiarato. L'audit li usa per accorgersi di un period fermo.
+            "published_years": _published_years(ds),
             "columns": [
                 {
                     "name": c.get("name"),
