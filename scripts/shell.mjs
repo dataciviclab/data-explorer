@@ -161,9 +161,10 @@ function tooltip(label, cls = "") {
 /**
  * Etichetta testuale delle voci non ancora disponibili (R-06, WCAG 1.4.1 e
  * 1.3.1): lo stato non è affidato al solo colore ed è letto dagli screen
- * reader. Stesso schema « · in arrivo» della pagina Documentazione.
+ * reader. Stesso schema « · in arrivo» della pagina Documentazione. Lo spazio sta
+ * fuori dall'etichetta: se manca posto, «· in arrivo» scende a capo intero.
  */
-export const PENDING_LABEL = `<span class="dcl-pending-label"> · in arrivo</span>`;
+export const PENDING_LABEL = ` <span class="dcl-pending-label">· in arrivo</span>`;
 
 /**
  * Collegamento a una rotta. Se la pagina non esiste ancora, la voce resta
