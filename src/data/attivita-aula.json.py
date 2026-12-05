@@ -8,13 +8,15 @@ Legge camera_interventi + camera_relatori e produce JSON con:
 """
 import sys; sys.path.insert(0, "src/data")
 from _util import get_location, _parquet_refs, single_file_ref
-from _views import dataset_years, latest_partition
+from _views import dataset_years, last_complete_year, latest_partition
 from lab_connectors.duckdb import safe_connect
 import json
 
 LEGISLATURA_MIN = 2022
 anni = dataset_years("camera_interventi", since=LEGISLATURA_MIN)
-anno_top = max(anni) - 1 if anni else LEGISLATURA_MIN
+# I KPI usano solo anni completi: l'anno in corso non è confrontabile.
+anno_completo = last_complete_year()
+anno_top = anno_completo - 1 if anni else LEGISLATURA_MIN
 
 def _refs_for(slug, years=None):
     """Ref HTTPS del dataset.
@@ -136,10 +138,13 @@ with safe_connect() as con:
         for r in top_rel
     ]
 
-    anni_kpi = [t["anno"] for t in trend[-2:]]
+    anni_kpi = [t["anno"] for t in trend if t["anno"] <= anno_completo][-2:]
     tot_inter = sum(t["n_interventi"] for t in trend if t["anno"] in anni_kpi)
     tot_rel = sum(t["n_relat"] for t in trend if t["anno"] in anni_kpi)
-    ultimo = trend[-1] if trend else {"anno": None, "n_parlanti": 0}
+    ultimo = next(
+        (t for t in reversed(trend) if t["anno"] <= anno_completo),
+        trend[-1] if trend else {"anno": None, "n_parlanti": 0},
+    )
     parlanti_ultimo = ultimo["n_parlanti"]
 
 json.dump({
@@ -150,6 +155,8 @@ json.dump({
         "parlanti_ultimo": parlanti_ultimo,
         "anno_parlanti": ultimo["anno"],
         "anni_kpi": anni_kpi,
+        "anno_completo": anno_completo,
+        "ultimo_anno_dati": max(anni) if anni else None,
     },
     "trend": trend,
     "top_parlanti": top_parlanti,

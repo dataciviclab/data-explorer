@@ -44,7 +44,7 @@ const topRel = data.top_relatori.filter(r => r.nome && r.cognome);
   </div>
 </div>
 
-La Camera lavora attraverso interventi in aula e relazioni sui provvedimenti. L'attività è cresciuta dalla fondazione della legislatura (2022, anno parziale) a un picco nel 2024.
+La Camera lavora attraverso interventi in aula e relazioni sui provvedimenti. L'attività è cresciuta dalla fondazione della legislatura (2022, anno parziale) a un picco.
 
 ---
 
@@ -67,7 +67,7 @@ display(plot.plot({
 }))
 ```
 
-> Gli interventi sono circa 10 volte più numerosi delle relazioni. Entrambi seguono lo stesso andamento: crescita fino al 2024, poi leggero calo.
+> Gli interventi sono circa 10 volte più numerosi delle relazioni. Entrambi seguono lo stesso andamento: crescita fino al picco, poi leggero calo.
 
 ---
 
@@ -109,7 +109,7 @@ Inputs.table(topRel, {
 
 ## Limiti
 
-- **Copertura**: XIX legislatura (2022-2026). Il 2022 è anno parziale (inizio legislatura).
+- **Copertura**: XIX legislatura (2022-2026). Il 2022 è parziale (inizio legislatura) e il ${data.kpi.ultimo_anno_dati} è in corso: KPI e classifiche usano gli ultimi due anni completi (${data.kpi.anni_kpi.join("-")}).
 - **Interventi**: il dataset registra gli interventi in aula. Non include interventi in commissione o scritti.
 - **Relatori**: il tipo è sempre "Relatore" nel clean. Il dataset non distingue tra relatore di maggioranza e di minoranza.
 - **Nomini**: i nomi derivano dal join con `camera_deputati_legislature` sulla legislatura XIX. Deputati non presenti nella XIX non hanno nome.

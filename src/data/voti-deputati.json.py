@@ -11,13 +11,14 @@ import sys; sys.path.insert(0, "src/data")
 import json
 
 from _util import get_location, single_file_ref
-from _views import dataset_years, latest_year
+from _views import dataset_years, latest_partition
 from lab_connectors.duckdb import safe_connect
 from lab_connectors.gcs import object_exists
 from lab_connectors.gcs.paths import MART_BUCKET, https_url, resolve
 
 anni = dataset_years("camera_voti", since=2022)
-anno_max = max(anni) if anni else latest_year("camera_voti")
+# anno_max è l'anno della cartella fisica (partizione), non il period.end.
+anno_max = latest_partition("camera_voti")
 anno_top = anno_max - 1
 
 def _mart_url(slug, year, table):
