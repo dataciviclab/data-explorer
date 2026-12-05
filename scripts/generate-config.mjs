@@ -18,6 +18,9 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync, existsSync, readdirSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { assistantPreviewEnabled, buildAssistantPreview } from "./build-assistant-preview.mjs";
+import { buildSearchIndex } from "./search-index.mjs";
+import { buildFrames, readFrontMatter } from "./frames.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..");
@@ -272,14 +275,51 @@ if (isMainModule()) {
 
     const pages = buildSidebar(themes, catalog);
 
-    // Simbolo di brand: copia dichiarata da lab-ops (sorgente + sha nell'header
-    // del file). Inline nel config perche' l'header del sito e' una stringa HTML.
-    const symbol = readFileSync(resolve(ROOT, "catalog/brand/symbol.svg"), "utf-8")
-      .replace(/<!--[\s\S]*?-->/g, "")
-      .replace(/width="24" height="24"/, 'width="22" height="22"');
-    const headerHtml = `<div class="dcl-header"><span class="dcl-mark">${symbol}</span><span class="dcl-wordmark">DataCivicLab <span class="dcl-product">Explorer</span></span></div>`;
+    // Shell unica (U-03) su tutte le pagine: header, breadcrumb, footer e tema
+    // coerenti in tutta la navigazione. La sidebar, l'indice e il pager di
+    // Framework non fanno parte del prototipo: la navigazione passa da
+    // Esplora, dal catalogo e dalla ricerca globale della shell.
+    const updatedAt = String(catalog.updated_at || "").slice(0, 10);
+    let projects = { projects: [] };
+    try {
+      projects = JSON.parse(readFileSync(resolve(ROOT, "src/data/projects.json"), "utf-8"));
+    } catch {
+      // Senza schede progetto la ricerca copre solo dataset e pagine.
+    }
+    const searchItems = buildSearchIndex({ catalog, projects, pages });
+    const assistantPreview = assistantPreviewEnabled();
+    if (assistantPreview) buildAssistantPreview(ROOT, catalog, projects);
 
-    const config = `export default {
+    // Cornici di pagina (testata e colonna del prototipo) per guide, dataset,
+    // schede, temi e viste incrociate, dai metadati che esistono già.
+    let manifest = { pages: [] };
+    try {
+      manifest = JSON.parse(readFileSync(resolve(ROOT, "catalog/content-manifest.json"), "utf-8"));
+    } catch {
+      // Senza manifest le guide restano senza cornice.
+    }
+    const crossDir = resolve(ROOT, "src/cross-views");
+    const crossViews = existsSync(crossDir)
+      ? readdirSync(crossDir).filter((f) => f.endsWith(".md")).map((f) => ({
+        path: `/cross-views/${f.replace(/\.md$/, "")}`,
+        ...readFrontMatter(readFileSync(resolve(crossDir, f), "utf-8")),
+      }))
+      : [];
+    const frames = buildFrames({ catalog, themes, manifest, crossViews });
+
+    // Font (U-01, D-B) e favicon adattive non passano da qui: li dichiara in ogni
+    // pagina scripts/inject-head.mjs (head composto con parse5) e li copia
+    // scripts/copy-fonts.mjs, in coda a `npm run build`.
+
+    const config = `// Shell unica (U-03): header, breadcrumb e footer da scripts/shell.mjs.
+import { renderShellFooter, renderShellHeader } from "./scripts/shell.mjs";
+
+const UPDATED_AT = ${JSON.stringify(updatedAt)};
+const SEARCH_ITEMS = ${JSON.stringify(searchItems)};
+const FRAMES = ${JSON.stringify(frames)};
+const framePath = (path = "/") => (String(path).endsWith("/index") ? String(path).slice(0, -5) : String(path));
+
+export default {
   root: "src",
   output: "dist/observable",
   title: "DataCivicLab Explorer",
@@ -289,7 +329,11 @@ if (isMainModule()) {
   // style sostituisce theme: il file importa il default del framework e i due
   // temi, poi applica i colori di brand (lab-ops/standards/brand.md, sezione 3).
   style: "style.css",
-  header: ${JSON.stringify(headerHtml)},
+  header: ({ path, title }) => renderShellHeader({ path, title, frame: FRAMES[framePath(path)] }),
+  footer: ({ path }) => renderShellFooter({ path, updatedAt: UPDATED_AT, searchItems: SEARCH_ITEMS, assistantPreview: ${JSON.stringify(assistantPreview)}, frame: FRAMES[framePath(path)] }),
+  sidebar: false,
+  toc: false,
+  pager: false,
   interpreters: {
     ".py": ${JSON.stringify((process.env.PYTHON3 || "python3").split(/\s+/))}
   },

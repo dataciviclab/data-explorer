@@ -1,71 +1,41 @@
 ---
-title: Chi siamo
+title: "Chi siamo e team"
 head: '<meta name="description" content="Chi c''è dietro DataCivicLab e come funziona: principi, team e modo di lavorare.">'
 toc: false
 ---
 
+<!-- AboutPage trasposta da InstitutionalPages.tsx di platform-prototype (U-03, D-FED-01).
+Testi e dati: prototipo e contenuti verificati di U-04; niente dati inventati. -->
+
+<div id="dcl-main-content" class="dcl-page dcl-inst">
+<section class="dcl-pagehead">
+<div class="dcl-container dcl-pagehead-inner">
+<div class="dcl-eyebrow-text">Chi siamo · team e governance</div>
+<h1 class="dcl-h1">Un progetto civico open source sui dati pubblici italiani</h1>
+<p class="dcl-lead">DataCivicLab è una piattaforma civica open source e un laboratorio di competenze sui dati pubblici italiani, senza forma giuridica. Lavoriamo per ridurre ciò che non sappiamo sui problemi di interesse pubblico.</p>
+</div>
+</section>
+<section class="dcl-container dcl-inst-layout">
+<div class="dcl-inst-main">
+<div id="identita" class="dcl-sec is-tight"><h2 class="dcl-h2-lg">Identità e posizionamento</h2><p class="dcl-text-sm dcl-measure">Esploriamo fonti di dati pubblici, costruiamo dataset riproducibili e strumenti open source, indaghiamo fenomeni economici, sociali, istituzionali e territoriali e rendiamo le informazioni verificabili e riutilizzabili. La partecipazione alla community è aperta e gratuita, nettamente distinta dalle collaborazioni professionali con enti e organizzazioni.</p></div>
+<div id="principi" class="dcl-sec dcl-about-principles"><h2 class="dcl-h2-lg">Principi operativi</h2><div class="dcl-grid-2"><div class="dcl-box is-gap-sm"><h3 class="dcl-h3-base">Dati al ritmo giusto</h3><p class="dcl-text-xs">Privilegiamo qualità, verificabilità e riproducibilità rispetto alla fretta di pubblicare numeri non controllati.</p></div><div class="dcl-box is-gap-sm"><h3 class="dcl-h3-base">Pubblico per default</h3><p class="dcl-text-xs">Codice, scelte metodologiche, discussioni e limiti noti restano aperti e ispezionabili da chiunque.</p></div><div class="dcl-box is-gap-sm"><h3 class="dcl-h3-base">Senza barriere</h3><p class="dcl-text-xs">Riduciamo le soglie di ingresso tecniche e informative, rendendo i dati leggibili anche a chi non scrive SQL.</p></div><div class="dcl-box is-gap-sm"><h3 class="dcl-h3-base">Domande, non solo dati</h3><p class="dcl-text-xs">Partiamo da domande concrete di interesse pubblico per decidere quali fonti cercare e quali strumenti costruire.</p></div></div></div>
+<div class="dcl-note">Profili in aggiornamento: i dati vengono completati con le persone interessate. Foto, qualifiche e competenze solo con il loro consenso; fino ad allora si mostrano le iniziali.</div>
+<div id="membri" class="dcl-sec"><div class="dcl-sec-head is-tight"><h2 class="dcl-h2-lg">Membri</h2><p class="dcl-text-xs is-muted dcl-measure">Ruoli secondo i team GitHub dell'organizzazione: sono ruoli operativi, non qualifiche professionali.</p></div><div id="dcl-team-members" class="dcl-grid-2 is-stretch"></div></div>
+<div id="contributor" class="dcl-sec is-tight"><h2 class="dcl-h2-lg">Contributor</h2><div class="dcl-box"><p class="dcl-text-xs dcl-measure">Chiunque partecipi con segnalazioni di fonti, apertura di Domande, codice SQL, documentazione o revisione rientra nella community dei contributor. I profili individuali vengono pubblicati su adesione diretta delle persone interessate.</p><a class="dcl-text-link" href="/community"><span>Come contribuire</span><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a></div></div>
+<div id="collaboratori" class="dcl-sec is-tight"><h2 class="dcl-h2-lg">Collaboratori</h2><div class="dcl-box"><p class="dcl-text-xs dcl-measure">Sezione predisposta per professionisti, ricercatori e referenti che collaborano su progetti specifici con enti, pubbliche amministrazioni o organizzazioni.</p><a class="dcl-text-link" href="/community"><span>Come contribuire</span><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a></div></div>
+<div id="core-contributor" class="dcl-sec"><h2 class="dcl-h2-lg">Come si diventa Core contributor</h2><div class="dcl-box"><div class="dcl-check-row"><svg class="dcl-icon is-accent" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><line x1="6" x2="6" y1="9" y2="21"/></svg><span>Criteri espliciti di governance</span></div><ol class="dcl-ol"><li>Almeno 2 contributi integrati nei repository di DataCivicLab (codice, pipeline, dataset o documentazione).</li><li>Interesse dichiarato a partecipare con continuità al laboratorio e alle decisioni tecniche.</li><li>Proposta formale da parte di un maintainer del progetto.</li></ol><p class="dcl-text-xs is-muted">Dettagli nel <a class="dcl-inline-link" href="/metodo/documentazione/governance-model">modello di governance</a> e nel <a class="dcl-inline-link" href="/metodo/documentazione/dataset-project-flow">flusso dataset / progetto</a>.</p></div></div>
+<div id="licenza" class="dcl-sec is-tight"><h2 class="dcl-h2-lg">Licenza</h2><p class="dcl-text-sm dcl-measure">I dati e il codice del Lab sono rilasciati sotto licenze aperte. Vedi il <a class="dcl-inline-link" href="https://github.com/dataciviclab/dataciviclab/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">LICENSE del repository</a>; per i dati vale la licenza indicata in ogni scheda dataset.</p><p class="dcl-text-xs is-muted">Testi dei principi e delle sezioni “Come partecipare” e “Licenza” tratti da <a class="dcl-inline-link" href="https://github.com/dataciviclab/dataciviclab/blob/main/src/pages/chi-siamo.astro" target="_blank" rel="noopener noreferrer">dataciviclab/dataciviclab · chi-siamo</a>.</p></div>
+</div>
+<div class="dcl-inst-aside">
+<nav class="dcl-aside-card" aria-label="Indice Chi siamo"><div class="dcl-aside-title">In questa pagina</div><ul class="dcl-toc"><li><a href="#identita">Identità e posizionamento</a></li><li><a href="#principi">Principi operativi</a></li><li><a href="#membri">Membri</a></li><li><a href="#contributor">Contributor</a></li><li><a href="#collaboratori">Collaboratori</a></li><li><a href="#core-contributor">Come si diventa Core contributor</a></li><li><a href="#licenza">Licenza</a></li></ul></nav>
+<div class="dcl-aside-card"><div class="dcl-aside-title has-icon"><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></svg><span>Canali ufficiali</span></div><ul class="dcl-channel-list"><li><a class="dcl-channel-link" href="https://github.com/orgs/dataciviclab/discussions" target="_blank" rel="noopener noreferrer"><span>GitHub Discussions</span><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a><p>Canale principale per aprire una «Domanda», proporre fonti o discutere decisioni.</p></li><li><a class="dcl-channel-link" href="https://discord.gg/rAHpuTrYK3" target="_blank" rel="noopener noreferrer"><span>Discord</span><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a><p>Coordinamento rapido della community open source e confronto su dati e codice.</p></li><li><a class="dcl-channel-link" href="https://www.linkedin.com/company/dataciviclab/" target="_blank" rel="noopener noreferrer"><span>LinkedIn</span><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a><p>Aggiornamenti pubblici del laboratorio e contatto per proposte di collaborazione.</p></li><li><a class="dcl-channel-link" href="https://github.com/orgs/dataciviclab/projects/5" target="_blank" rel="noopener noreferrer"><span>Open Board e Roadmap (GitHub Projects)</span><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a><p>Stato pubblico delle attività, priorità e ticket etichettati good first issue e core-team.</p></li></ul></div>
+<div class="dcl-aside-card"><div class="dcl-aside-title has-icon"><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></svg><span>Collaborare con noi</span></div><p class="dcl-aside-text">Per proposte di collaborazione professionale con PA, enti o organizzazioni consulta la pagina dedicata o scrivici tramite i canali ufficiali.</p><a class="dcl-aside-link is-tint" href="/collaborazioni"><span>Vai a Collaborazioni</span><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a></div>
+</div>
+</section>
+</div>
+
 ```js
-import {teamGrid} from "./import/team.js";
+import {mountTeam} from "./import/institutional.js";
 const team = await FileAttachment("./data/team.json").json();
+mountTeam(team);
 ```
-
-# Chi siamo
-
-DataCivicLab è uno spazio civico aperto. Raccogliamo domande sui dati pubblici italiani e cerchiamo di rispondere con dati verificabili, pipeline riproducibili e strumenti aperti.
-
-## Principi
-
-<div class="dcl-principi">
-<div>
-
-### Dati al ritmo giusto
-
-Lavoriamo al ritmo che i dati permettono, non più veloce. La qualità conta più della velocità.
-
-</div>
-<div>
-
-### Pubblico per default
-
-Tutto è aperto: codice, dati, discussioni, decisioni. Il lavoro del Lab è verificabile da chiunque.
-
-</div>
-<div>
-
-### Senza barriere
-
-Non servono competenze tecniche per partecipare. Le domande civiche sono il punto di ingresso.
-
-</div>
-<div>
-
-### Domande, non solo dati
-
-I dati non parlano da soli: servono domande, metodo e contesto per trasformarli in conoscenza.
-
-</div>
-</div>
-
-## Il team
-
-```js
-display(teamGrid({html, team}));
-```
-
-I ruoli indicati sono quelli operativi sul team GitHub dell'organizzazione, non qualifiche professionali. Foto e profili completi saranno aggiunti solo con il consenso delle persone interessate; fino ad allora si mostrano le iniziali.
-
-## Come lavoriamo
-
-- [Modello di governance](/metodo/documentazione/governance-model): ruoli e decisioni.
-- [Flusso dataset / progetto](/metodo/documentazione/dataset-project-flow): come una domanda diventa dati pubblici.
-- [Metodo](/metodo/): standard e documentazione tecnica.
-
-## Come partecipare
-
-Il modo più semplice è aprire una [Discussion](https://github.com/orgs/dataciviclab/discussions/new?category=Domanda) con la tua domanda civica, oppure usare la pagina [Contatti](/contatti). Per i dettagli: [Come contribuire](/metodo/documentazione/come-contribuire) e la pagina [Community](/community).
-
-## Licenza
-
-I dati e il codice del Lab sono rilasciati sotto licenze aperte. Vedi il [LICENSE del repository](https://github.com/dataciviclab/dataciviclab/blob/main/LICENSE); per i dati vale la licenza indicata in ogni scheda dataset.
-
-<p class="dcl-attribution"><small>Testi dei principi e delle sezioni “Come partecipare” e “Licenza” tratti da <a href="https://github.com/dataciviclab/dataciviclab/blob/main/src/pages/chi-siamo.astro">dataciviclab/dataciviclab · chi-siamo</a>.</small></p>

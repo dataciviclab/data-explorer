@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "prebuild": "node scripts/ensure-cards.mjs && node scripts/ensure-projects.mjs",
-    "build": "node scripts/generate-config.mjs && observable build && node scripts/write-sitemap.mjs",
+    "build": "node scripts/generate-config.mjs && observable build && node scripts/write-sitemap.mjs && node scripts/copy-fonts.mjs && node scripts/inject-head.mjs",
     "predev": "node scripts/ensure-cards.mjs && node scripts/ensure-projects.mjs",
     "dev": "node scripts/generate-config.mjs && observable preview",
     "prepreview": "node scripts/ensure-cards.mjs && node scripts/ensure-projects.mjs",
@@ -21,7 +21,7 @@
     "coverage:js": "node --test --experimental-test-coverage tests/*.test.mjs",
     "coverage:py": "python3 -m pytest tests/ -q --tb=short --cov=src.data --cov-report=term-missing",
     "verify": "node scripts/verifica/verify-page.mjs",
-    "lint": "eslint scripts/ tests/ eslint.config.js && node scripts/lint-standards.mjs",
+    "lint": "eslint scripts/ tests/ eslint.config.js && node scripts/lint-standards.mjs && node scripts/check-tokens.mjs",
     "audit": "node scripts/audit.mjs",
     "lint:fix": "eslint scripts/ tests/ eslint.config.js --fix",
     "lint:standards": "node scripts/lint-standards.mjs",

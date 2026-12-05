@@ -10,6 +10,7 @@
 import { readdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { fixDist } from "./postbuild-html.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const DIST = join(ROOT, "dist/observable");
@@ -52,6 +53,9 @@ if (isMain()) {
     console.error("dist/observable assente: esegui prima la build");
     process.exit(1);
   }
+  // lang e zoom (R-06): attributi che Framework scrive fissi, vedi postbuild-html.mjs.
+  const fixed = fixDist(DIST);
+  console.log(`✓ lang e viewport: ${fixed.changed}/${fixed.files} HTML corretti`);
   const site = process.env.DCL_SITE_URL || "https://explorer.dataciviclab.org";
   const routes = walk(DIST)
     .filter((f) => !isNoindex(readFileSync(f, "utf-8")))

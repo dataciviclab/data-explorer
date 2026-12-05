@@ -18,6 +18,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { renderPage } from "./lib/content.mjs";
+import { icon } from "../src/import/icons.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT_DIR = join(ROOT, "src/metodo/documentazione");
@@ -64,16 +65,66 @@ async function remoteTree(repo, ref) {
   }
 }
 
-/** Indice statico della documentazione: niente file dati pubblicati. */
+/**
+ * Indice della documentazione: DocumentationPage di platform-prototype
+ * (U-03, D-FED-01). Dai soli metadati del manifest: nessun contenuto
+ * scaricato, nessun file dati pubblicato.
+ */
+const LAB_TOOLS = [
+  ["source-observatory", "Monitoraggio delle fonti pubbliche italiane: il workflow Radar programma ogni giorno un controllo delle fonti monitorate"],
+  ["source-check", "Valutazione di copertura, formati e fattibilità di una fonte (esiti: intake, watchlist, no-go)"],
+  ["dataset-incubator", "Incubazione dataset con contratto dataset.yml, sql/clean.sql e sql/mart.sql (RAW → CLEAN → MART)"],
+  ["toolkit", "Esecuzione pipeline raw → clean → mart, validazione e sincronizzazione su GCS e registry"],
+  ["Data Explorer (Observable Framework)", "Sito statico di esplorazione con pagine /dataset/<slug> e /schede/<slug>"],
+  [".github (workflow condivisi)", "Automazioni condivise su Pull Request e post-merge tra i repository dell’organizzazione"],
+];
+
 export function renderIndex(pages) {
-  const esc = (s) => String(s).replace(/[\[\]<>]/g, "");
-  const sections = GROUPS.map((g) => {
+  const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const arrow = icon("arrow-right");
+  const groups = GROUPS.map((g) => {
     const items = pages.filter((p) => p.group === g);
     if (!items.length) return "";
-    const lines = items.map((p) => `- [${esc(p.title)}](${p.path})${p.description ? ` - ${esc(p.description)}` : ""}`);
-    return `## ${g}\n\n${lines.join("\n")}\n`;
-  }).filter(Boolean);
-  return [`---`,`title: Documentazione`,`head: '<meta name="description" content="Guide tecniche e di processo di DataCivicLab, mostrate dai repository di origine.">'`,`toc: false`,`---`,``,`# Documentazione`,``,`Guide per partecipare e lavorare con il Lab. Le pagine sono sincronizzate dai file Markdown dei repository di origine con \`npm run docs\`: ogni pagina riporta in coda la fonte e la licenza.`,``,sections.join("\n")].join("\n");
+    const links = items.map((p) => `<a class="dcl-rel" href="${esc(p.path)}"><span class="dcl-rel-text"><span class="dcl-rel-name">${esc(p.title)}</span>${p.description ? `<span class="dcl-rel-desc">${esc(p.description)}</span>` : ""}</span>${arrow}</a>`).join("");
+    return `<div class="dcl-guide-group"><div class="dcl-aside-title">${esc(g)}</div><div class="dcl-aside-links">${links}</div></div>`;
+  }).filter(Boolean).join("");
+  const tools = LAB_TOOLS.map(([n, r]) => `<div class="dcl-box is-p4 is-gap-xs"><div class="dcl-tool-name">${icon("terminal")}<span>${esc(n)}</span></div><p class="dcl-text-xs">${esc(r)}</p></div>`).join("");
+  const toc = [["strumenti", "Strumenti open source"], ["contratto", "Contratto dataset.yml & SQL"], ["guide", "Guide versionate"], ["console-sql", "Console SQL in Lab Ops"]]
+    .map(([id, l]) => `<li><a href="#${id}">${esc(l)}</a></li>`).join("");
+  const tree = [
+    "datasets/&lt;slug&gt;/",
+    "├── dataset.yml        # fonte, schema atteso, licenza, periodo, metadati",
+    "├── sql/",
+    "│   ├── clean.sql      # RAW  -&gt; CLEAN (tipizzazione, chiavi, normalizzazione)",
+    "│   └── mart.sql       # CLEAN -&gt; MART (tabelle analitiche per Data Explorer)",
+    "└── README.md          # note metodologiche, limiti noti e citazione fonte",
+  ].join("\n");
+  return [
+    "---",
+    "title: Documentazione tecnica",
+    `head: '<meta name="description" content="Guide tecniche e di processo di DataCivicLab, mostrate dai repository di origine.">'`,
+    "toc: false",
+    "---",
+    "",
+    "<!-- DocumentationPage trasposta da platform-prototype (U-03). Generata da scripts/build_docs.mjs (renderIndex). -->",
+    "",
+    `<div id="dcl-main-content" class="dcl-page dcl-inst">`,
+    `<section class="dcl-pagehead"><div class="dcl-container dcl-pagehead-inner"><div class="dcl-eyebrow-text">Metodo · documentazione tecnica</div><h1 class="dcl-h1">Documentazione tecnica</h1><p class="dcl-lead">Riferimento tecnico unico per gli strumenti open source e il contratto dati della pipeline DataCivicLab.</p></div></section>`,
+    `<section class="dcl-container dcl-inst-layout">`,
+    `<div class="dcl-inst-main">`,
+    `<div id="strumenti" class="dcl-sec"><h2 class="dcl-h2-lg">1. Strumenti open source del laboratorio</h2><div class="dcl-grid-2 is-gap-35">${tools}</div></div>`,
+    `<div id="contratto" class="dcl-sec"><h2 class="dcl-h2-lg">2. Contratto tecnico dataset-incubator</h2><p class="dcl-text-sm dcl-measure">Ogni dataset incubato rispetta una struttura standard verificata automaticamente in Pull Request e processata dal toolkit dopo il merge verso Google Cloud Storage e il registry. Il Data Explorer (sito statico Observable Framework) genera quindi le pagine /dataset/&lt;slug&gt; e /schede/&lt;slug&gt;.</p><pre class="dcl-code-block">${tree}</pre></div>`,
+    `<div id="guide" class="dcl-sec"><h2 class="dcl-h2-lg">3. Guide versionate</h2><p class="dcl-text-sm dcl-measure">Le guide sono sincronizzate dai file Markdown dei repository di origine con <code class="dcl-code">npm run docs</code>: ogni pagina riporta in coda la fonte e la licenza.</p><p class="dcl-text-sm dcl-measure">Guide per partecipare e lavorare con il Lab, mostrate dai repository di origine con fonte, commit e licenza.</p><div class="dcl-guide-grid">${groups}</div></div>`,
+    `<div id="console-sql" class="dcl-sec"><h2 class="dcl-h2-lg">4. Console SQL dimostrativa</h2><div class="dcl-box"><p class="dcl-text-sm">Per ispezionare le query sugli schemi reali del catalogo e del radar fonti servirà la Console SQL dell'area tecnica Lab Ops.</p><span class="dcl-btn-outline is-tint is-pending" aria-disabled="true" title="In arrivo — Lab Ops: I-20 (#19), Query SQL: I-19 (#18)"><span>Console SQL in Lab Ops · in arrivo</span>${arrow}</span></div></div>`,
+    `</div>`,
+    `<div class="dcl-inst-aside">`,
+    `<nav class="dcl-aside-card" aria-label="Indice documentazione"><div class="dcl-aside-title">In questa pagina</div><ul class="dcl-toc">${toc}</ul></nav>`,
+    `<div class="dcl-aside-card"><div class="dcl-aside-title">Architettura portabile</div><p class="dcl-aside-text">Le pagine statiche dell’Explorer sono progettate per Observable Framework con isole interattive isolate e tema di sistema predefinito al primo accesso.</p><span class="dcl-aside-link is-pending" aria-disabled="true" title="In arrivo — Lab Ops: I-20 (#19)"><span>Area tecnica Lab Ops · in arrivo</span>${arrow}</span></div>`,
+    `</div>`,
+    `</section>`,
+    `</div>`,
+    "",
+  ].join("\n");
 }
 
 const MAX_SOURCE_CHARS = 300_000;

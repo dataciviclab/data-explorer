@@ -1,346 +1,137 @@
 ---
-title: DataCivicLab Explorer
-description: "I dati pubblici italiani, puliti e pronti all'uso — dal IRPEF ai bandi ANAC, dalla spesa sanitaria ai progetti PNRR"
+title: DataCivicLab
+description: "Dati pubblici italiani, resi leggibili, verificabili e riutilizzabili. Progetto civico open source."
+# Homepage nel layout del prototipo (U-03): niente sidebar, indice, pager.
+sidebar: false
+toc: false
 ---
 
-<style>
+<!-- Homepage (U-03). Struttura trasposta da src/pages/HomePage.tsx di
+platform-prototype, riferimento vincolante. I blocchi dati sono montati da
+src/import/home.js su dati reali; dove il producer manca, stato di attesa. -->
 
-.hero {
-  background: linear-gradient(135deg, var(--theme-background-alt) 0%, var(--theme-background) 100%);
-  border: 1px solid var(--theme-background-alt);
-  border-radius: 12px;
-  padding: 2.5rem 2rem 2rem;
-  margin-bottom: 1rem;
-}
-
-.hero h1 {
-  margin-top: 0 !important;
-  font-size: 1.85rem !important;
-  line-height: 1.3;
-}
-
-.hero p {
-  max-width: 640px;
-  opacity: 0.8;
-  line-height: 1.6;
-  font-size: 1.05rem;
-}
-
-.hero-cta {
-  display: inline-block;
-  margin-top: 1rem;
-  padding: 0.55rem 1.4rem;
-  color: #1b1e23;
-  background: transparent;
-  border: 2px solid var(--theme-foreground-focus);
-  border-radius: 8px;
-  text-decoration: none;
-  font-weight: 600;
-  font-size: 0.92rem;
-  cursor: pointer;
-  transition: opacity 0.15s ease;
-}
-
-.hero-cta:hover {
-  opacity: 0.85;
-}
-
-.spotlight-card {
-  border-left: 3px solid var(--theme-foreground-focus);
-  padding: 1rem 1.2rem;
-  background: var(--theme-background-alt);
-  border-radius: 0 8px 8px 0;
-  transition: box-shadow 0.15s ease;
-}
-
-.spotlight-card:hover {
-  box-shadow: 0 2px 12px rgba(0,0,0,0.06);
-}
-
-.spotlight-card h4 {
-  margin: 0 0 0.3rem;
-  font-size: 1rem;
-}
-
-.spotlight-card .spotlight-hook {
-  font-size: 0.92rem;
-  opacity: 0.75;
-  margin: 0 0 0.4rem;
-  line-height: 1.45;
-}
-
-.spotlight-card .spotlight-badge {
-  display: inline-block;
-  font-size: 0.75rem;
-  padding: 0.15rem 0.5rem;
-  border-radius: 999px;
-  background: var(--theme-foreground-focus);
-  color: var(--theme-background);
-  opacity: 0.85;
-  font-weight: 500;
-}
-
-.theme-card-icon {
-  font-size: 1.5rem;
-  margin-right: 0.4rem;
-  vertical-align: middle;
-}
-
-.method-note {
-  font-size: 0.88rem;
-  opacity: 0.7;
-  line-height: 1.6;
-  max-width: 640px;
-}
-
-.catalog-count {
-  font-size: 0.85rem;
-  opacity: 0.7;
-  margin: 0.2rem 0 1rem;
-}
-
-.catalog-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: 1rem;
-}
-
-.catalog-item {
-  border: 1px solid var(--theme-background-alt);
-  border-radius: 10px;
-  padding: 1rem 1.1rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
-}
-
-.catalog-item h3 {
-  margin: 0;
-  font-size: 1rem;
-  line-height: 1.35;
-}
-
-.catalog-item h3 a {
-  text-decoration: none;
-}
-
-.catalog-item h3 a:hover {
-  text-decoration: underline;
-}
-
-.catalog-desc {
-  margin: 0;
-  font-size: 0.9rem;
-  line-height: 1.45;
-  opacity: 0.78;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.catalog-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.2rem 0.8rem;
-  font-size: 0.8rem;
-  opacity: 0.7;
-  margin: 0;
-}
-
-.catalog-badges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-  margin: 0.15rem 0 0;
-}
-
-.catalog-badge {
-  font-size: 0.72rem;
-  padding: 0.1rem 0.5rem;
-  border-radius: 999px;
-  border: 1px solid var(--theme-background-alt);
-  white-space: nowrap;
-}
-
-.catalog-badge.ok {
-  border-color: var(--theme-foreground-focus);
-  color: var(--theme-foreground-focus);
-}
-
-.catalog-badge.muted {
-  opacity: 0.7;
-}
-
-@media (max-width: 640px) {
-  .catalog-list {
-    grid-template-columns: 1fr;
-  }
-}
-
-</style>
-
-<div class="hero">
-  <h1>I dati pubblici italiani, pronti all'uso</h1>
-  <p>
-    DataCivicLab raccoglie, pulisce e rende esplorabili i dati della pubblica
-    amministrazione — da IRPEF a bandi ANAC, dalla spesa sanitaria ai progetti PNRR.
-    Ogni dataset è un <strong>parquet pulito</strong>, interrogabile con DuckDB,
-    pronto per analisi e visualizzazioni.
-  </p>
-  <button class="hero-cta" onclick="document.querySelector('[id*=tutti-i-dataset]')?.scrollIntoView({behavior:'smooth'})" style="display:inline-block;margin-top:1rem;padding:0.55rem 1.4rem;color:var(--theme-foreground);background:transparent;border:2px solid var(--theme-foreground-focus);border-radius:8px;font-weight:600;font-size:0.92rem;cursor:pointer">Esplora il catalogo →</button>
-  <a class="hero-cta" href="/schede/" style="margin-left:0.5rem">Schede dataset →</a>
+<div id="dcl-main-content" class="dcl-page dcl-home">
+<section class="dcl-hero">
+<div class="dcl-hero-motif" aria-hidden="true"><svg class="dcl-mark" width="210" height="210" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><rect x="2.5" y="4" width="5" height="5" rx="0.75" fill="currentColor"/><rect x="9.5" y="4" width="5" height="5" rx="0.75" fill="currentColor"/><rect x="2.5" y="11" width="5" height="10.5" rx="0.75" fill="currentColor"/><rect x="9.5" y="11" width="5" height="5" rx="0.75" fill="currentColor"/><rect x="9.5" y="17.5" width="10.5" height="4" rx="0.75" fill="currentColor"/><rect x="16.5" y="11" width="3.5" height="5" rx="0.75" fill="currentColor"/><rect x="16.5" y="2" width="5.5" height="5.5" rx="1" fill="currentColor"/></svg></div>
+<div class="dcl-container dcl-hero-inner">
+<div class="dcl-hero-grid">
+<div class="dcl-hero-main">
+<div class="dcl-hero-text">
+<div class="dcl-eyebrow"><span class="dcl-eyebrow-dot" aria-hidden="true"></span><span>Civic data intelligence · open source · Italia</span></div>
+<h1 class="dcl-hero-title">Dati pubblici italiani, resi leggibili, verificabili e riutilizzabili.</h1>
+<p class="dcl-hero-sub">Esploriamo fonti istituzionali frammentate, costruiamo dataset riproducibili e strumenti open source per ridurre ciò che non sappiamo sui problemi di interesse pubblico.</p>
+<blockquote class="dcl-hero-quote">«Non lavoriamo per produrre più dati. Lavoriamo per ridurre ciò che non sappiamo sui problemi di interesse pubblico.»</blockquote>
+</div>
+<div class="dcl-hero-search"><div class="dcl-search is-compact" data-dcl-search><div class="dcl-search-box"><svg class="dcl-icon dcl-search-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg><input type="search" class="dcl-search-input" placeholder="Cerca progetti, dataset, pagine..." aria-label="Ricerca globale" autocomplete="off"><button type="button" class="dcl-search-clear" data-dcl-search-clear aria-label="Cancella la ricerca" hidden><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div><div class="dcl-search-results" aria-live="polite"></div></div></div>
+<div class="dcl-hero-ctas">
+<a class="dcl-btn dcl-btn-primary" href="/catalogo"><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></svg><span>Esplora il catalogo</span><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+<a class="dcl-btn dcl-btn-secondary" href="/contatti"><span>Proponi una domanda civica</span></a>
+<span class="dcl-btn-link is-pending" aria-disabled="true" title="In arrivo — Osservatorio fonti: I-17 (#7)"><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"/><path d="M19.075 4.933a10 10 0 0 1 0 14.134"/><path d="M4.925 19.067a10 10 0 0 1 0-14.134"/><path d="M7.753 16.239a6 6 0 0 1 0-8.478"/><circle cx="12" cy="12" r="2"/></svg><span>Osservatorio fonti</span></span>
+</div>
+</div>
+<div class="dcl-hero-side">
+<div class="dcl-map">
+<div class="dcl-map-head"><span class="dcl-map-title">Perimetro geografico delle fonti pubbliche (20 regioni · GeoJSON)</span><span class="dcl-map-note">Nessun dato regionale stimato</span></div>
+<div class="dcl-map-frame">
+<div id="dcl-home-map" class="dcl-map-canvas"></div>
+<div class="dcl-map-inspector" role="status" aria-live="polite"><span class="dcl-map-hint">Passa il cursore o usa Tab su una regione per codice ISTAT, NUTS2 e macro-area.</span></div>
+<div class="dcl-map-protocols"><span class="dcl-map-protocols-label">Protocolli delle fonti:</span><span class="dcl-pending-text">in attesa dell'Osservatorio fonti (I-17)</span></div>
+</div>
+</div>
+<div class="dcl-panel dcl-observatory">
+<div class="dcl-obs-head"><span class="dcl-obs-title">Osservatorio fonti · probe</span><div class="dcl-obs-legend" aria-hidden="true"><span><svg width="9" height="9" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" class="dcl-dot-ok"/></svg>Verdi</span><span><svg width="9" height="9" viewBox="0 0 10 10"><polygon points="5,1 9,9 1,9" class="dcl-dot-warn"/></svg>Gialle</span><span><svg width="9" height="9" viewBox="0 0 10 10"><rect x="1.5" y="1.5" width="7" height="7" class="dcl-dot-alert"/></svg>Rosse</span></div></div>
+<div class="dcl-obs-pending" role="note"><strong>In attesa dello snapshot dell'Osservatorio.</strong> La matrice delle fonti monitorate (stato delle probe, allerte persistenti) si accende quando source-observatory pubblica il suo snapshot: I-17 (#7) su U-02 (#4).</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section class="dcl-band" aria-label="Indicatori della piattaforma (popolazioni distinte)">
+<div class="dcl-container dcl-band-inner">
+<div class="dcl-band-head"><span class="dcl-band-title">Indicatori della piattaforma (popolazioni distinte)</span><span class="dcl-band-date">Riferimento al <span id="dcl-home-kpi-date"></span> · catalog.json, projects.json</span></div>
+<div id="dcl-home-kpis" class="dcl-kpi-grid"></div>
+<div class="dcl-band-foot"><span><strong>Contatori del sito pubblico:</strong> <span class="dcl-band-secondary">mai sommati agli indicatori sopra; arrivano con il producer KPI.</span></span><span class="dcl-band-mono">I-16 (#6)</span></div>
+</div>
+</section>
+<section class="dcl-container dcl-section">
+<div class="dcl-section-head is-narrow">
+<h2 class="dcl-h2">Due modi chiari di lavorare con DataCivicLab</h2>
+<p class="dcl-section-sub">La collaborazione professionale con enti e organizzazioni è nettamente separata dalla partecipazione libera e gratuita alla community open source.</p>
+</div>
+<div class="dcl-dual">
+<div class="dcl-path dcl-path-collab">
+<div class="dcl-path-body">
+<div class="dcl-path-tag is-accent"><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 12h4"/><path d="M10 8h4"/><path d="M14 21v-3a2 2 0 0 0-4 0v3"/><path d="M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2"/><path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"/></svg><span>Collaborazioni professionali</span></div>
+<h3 class="dcl-path-title">Collaborare con enti, PA, fondazioni e organizzazioni</h3>
+<p class="dcl-path-desc">Progetti condivisi di analisi dati pubblici, pipeline riproducibili, osservatori civici e supporto metodologico su qualità e standard aperti.</p>
+<div class="dcl-path-notes"><span>Analisi dati pubblici</span><span aria-hidden="true">·</span><span>Pipeline &amp; cataloghi</span><span aria-hidden="true">·</span><span>Osservatori civici</span></div>
+</div>
+<div><a class="dcl-btn dcl-btn-primary is-sm" href="/collaborazioni"><span>Scopri come collaborare</span><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a></div>
+</div>
+<div class="dcl-path dcl-path-community">
+<div class="dcl-path-body">
+<div class="dcl-path-tag is-verified"><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></svg><span>Community open source · gratuita</span></div>
+<h3 class="dcl-path-title">Contribuire liberamente a dati, codice e domande civiche</h3>
+<p class="dcl-path-desc">Partecipazione aperta a cittadini, giornalisti, ricercatori e sviluppatori: apri una Discussion «Domanda», adotta una good first issue o segnala una fonte.</p>
+<div class="dcl-path-notes is-muted"><span>Discussion → issue → PR</span><span aria-hidden="true">·</span><span>good first issue</span><span aria-hidden="true">·</span><span>core-team</span></div>
+</div>
+<div><a class="dcl-btn dcl-btn-secondary is-sm" href="/community"><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><line x1="6" x2="6" y1="3" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg><span>Partecipa e contribuisci</span><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a></div>
+</div>
+</div>
+</section>
+<div class="dcl-container"><div class="dcl-divider" aria-hidden="true"><span class="dcl-divider-line"></span><span class="dcl-divider-mark"><span></span><span class="is-accent"></span><span></span></span><span class="dcl-divider-line"></span></div></div>
+<section class="dcl-container dcl-section">
+<div class="dcl-section-head is-split">
+<div class="dcl-section-title">
+<div class="dcl-eyebrow-text">Progetti e analisi · schede reali</div>
+<h2 class="dcl-h2">Progetti e analisi</h2>
+<p class="dcl-section-sub">Selezione dalle schede progetto pubbliche (src/data/projects.json). Gli indicatori sono quelli del catalogo progetti.</p>
+</div>
+<div class="dcl-section-links">
+<a class="dcl-link" href="/progetti/"><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/><path d="M8 10v4"/><path d="M12 10v2"/><path d="M16 10v6"/></svg><span>Tutto il catalogo (<span id="dcl-home-projects-count"></span>)</span><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+<span class="dcl-link is-pending" aria-disabled="true" title="In arrivo — Visualizzazioni: I-13 (#16)"><span>Visualizzazioni</span><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>
+</div>
+</div>
+<div id="dcl-home-projects" class="dcl-card-grid"></div>
+<div class="dcl-source-note">Fonte catalogo progetti: src/data/projects.json</div>
+</section>
+<section class="dcl-surface-band">
+<div class="dcl-container dcl-section">
+<div class="dcl-section-head is-split is-end">
+<div class="dcl-section-title">
+<div class="dcl-eyebrow-text">Dal catalogo Explorer · dataset pubblicati</div>
+<h2 class="dcl-h2">Dataset recenti dal catalogo</h2>
+</div>
+<a class="dcl-link" href="/catalogo"><span>Tutti i dataset nel catalogo (<span id="dcl-home-datasets-count"></span>)</span><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+</div>
+<div id="dcl-home-datasets" class="dcl-card-grid"></div>
+</div>
+</section>
+<section class="dcl-container dcl-section">
+<div class="dcl-section-head is-split is-end">
+<div class="dcl-section-title is-narrow">
+<div class="dcl-eyebrow-text">Standard operativo</div>
+<h2 class="dcl-h2">Domanda, Scouting, Incubazione, Esplorazione</h2>
+<p class="dcl-section-sub is-sm">Il flusso operativo orienta il lavoro ma non è una catena rigida: si può entrare da una fonte già nota, da un dataset in incubazione o da una domanda civica.</p>
+</div>
+<div class="dcl-section-links">
+<a class="dcl-link" href="/metodo/"><span>Metodo</span><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+<a class="dcl-link" href="/chi-siamo"><span>Chi siamo e team</span><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+</div>
+</div>
+<div class="dcl-steps">
+<div class="dcl-step"><div class="dcl-step-head"><span class="dcl-step-num">01</span><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></svg></div><h3 class="dcl-step-title">Domanda</h3><p class="dcl-step-desc">Chiunque apre una Discussion di tipo «Domanda» per segnalare un problema di interesse pubblico che merita dati chiari e verificabili.</p><div class="dcl-step-detail">GitHub Discussions · categoria «Domanda»</div></div>
+<div class="dcl-step"><div class="dcl-step-head"><span class="dcl-step-num">02</span><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></svg></div><h3 class="dcl-step-title">Scouting</h3><p class="dcl-step-desc">Valutazione delle fonti istituzionali con source-observatory e source-check su copertura, formati, licenza e continuità.</p><div class="dcl-step-detail">Esiti: intake · watchlist · no-go</div></div>
+<div class="dcl-step"><div class="dcl-step-head"><span class="dcl-step-num">03</span><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></svg></div><h3 class="dcl-step-title">Incubazione</h3><p class="dcl-step-desc">Sviluppo in dataset-incubator con toolkit secondo il contratto tecnico (dataset.yml, sql/clean.sql, sql/mart.sql) nei livelli RAW → CLEAN → MART.</p><div class="dcl-step-detail">Stati: intake · incubating · ready-for-promotion · promoted</div></div>
+<div class="dcl-step"><div class="dcl-step-head"><span class="dcl-step-num">04</span><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></svg></div><h3 class="dcl-step-title">Esplorazione</h3><p class="dcl-step-desc">Pubblicazione nel Data Explorer (sito statico Observable Framework) con pagine /dataset/&lt;slug&gt; e /schede/&lt;slug&gt; (KPI, serie, mappa, classifiche).</p><div class="dcl-step-detail">Observable Framework · /dataset/&lt;slug&gt; · /schede/&lt;slug&gt;</div></div>
+</div>
+</section>
 </div>
 
 ```js
+import {mountHome} from "./import/home.js";
 const catalog = await FileAttachment("data/catalog.json").json();
-const themes = await FileAttachment("data/themes.json").json();
+const projects = await FileAttachment("data/projects.json").json();
+const geo = await FileAttachment("data/italy-regions.json").json();
+mountHome({catalog, projects, geo});
 ```
-
-```js
-// Metriche calcolate dal catalogo
-const publishedCount = catalog.published;
-const totalRows = catalog.total_clean_rows;
-const totalRowsLabel = totalRows >= 1e6 ? `${(totalRows / 1e6).toFixed(1)}M` : totalRows >= 1e3 ? `${(totalRows / 1e3).toFixed(0)}K` : totalRows;
-const themeCount = themes.length;
-const allYears = catalog.datasets.flatMap(d => d.period ? [d.period.start, d.period.end].filter(Boolean) : []);
-const yearMin = Math.min(...allYears);
-const yearMax = Math.max(...allYears);
-```
-
-<div class="grid grid-cols-4">
-  <div class="card"><h3>Dataset pubblicati</h3><span class="big">${publishedCount}</span></div>
-  <div class="card"><h3>Righe pulite</h3><span class="big">${totalRowsLabel}</span></div>
-  <div class="card"><h3>Temi</h3><span class="big">${themeCount}</span></div>
-  <div class="card"><h3>Copertura</h3><span class="big">${yearMin}–${yearMax}</span></div>
-</div>
-
----
-
-## Inizia da qui
-
-```js
-const spotlights = [
-  {
-    slug: "irpef-comunale",
-    title: "IRPEF — quanto reddito si dichiara in ogni territorio",
-    hook: "A Milano si dichiara il doppio che a Palermo. Come si distribuisce il reddito italiano?",
-    theme: "Finanza pubblica",
-  },
-  {
-    slug: "anac-bandi-gara",
-    title: "Bandi di gara pubblici ANAC",
-    hook: "10 anni di appalti: da 167 a 635 miliardi. Il Codice Appalti 2023 ha semplificato o frammentato?",
-    theme: "Finanza pubblica",
-  },
-  {
-    slug: "pnrr-progetti",
-    title: "PNRR Progetti — Italia Domani",
-    hook: "280mila progetti e 150 miliardi del Piano. Dove stanno finendo i soldi del PNRR?",
-    theme: "Finanza pubblica",
-  },
-  {
-    slug: "cinque-per-mille",
-    title: "5x1000 — beneficiari e importi per ente",
-    hook: "€601 milioni record nel 2025. A chi vanno i soldi del 5x1000?",
-    theme: "Terzo settore",
-  },
-];
-```
-
-```js
-display(html`<div class="grid grid-cols-2">
-  ${spotlights.map(s => html`<a href="/dataset/${s.slug}" class="spotlight-card" style="text-decoration:none; color:inherit;">
-    <h4>${s.title}</h4>
-    <p class="spotlight-hook">${s.hook}</p>
-    <span class="spotlight-badge">${s.theme}</span>
-  </a>`)}
-</div>`)
-```
-
----
-
-## Temi
-
-```js
-display(html`<div class="grid grid-cols-2">
-  ${themes.map(t => html`<div class="card">
-    <h3><a href="/temi/${t.slug}"><span class="theme-card-icon">${t.icon || ""}</span>${t.name}</a></h3>
-    <p style="opacity:0.7; font-size:0.9em">${t.description}</p>
-    <p style="font-size:0.85em; opacity:0.6">${t.datasets.length} dataset</p>
-  </div>`)}
-</div>`)
-```
-
----
-
-## Tutti i dataset
-
-```js
-const searchQuery = view(Inputs.search(catalog.datasets, {label: "Cerca", placeholder: "nome, descrizione, fonte…"}));
-```
-
-```js
-const themeNames = ["Tutti i temi", ...themes.map((t) => t.name)];
-const themeFilter = view(Inputs.select(themeNames, {label: "Tema", value: "Tutti i temi"}));
-```
-
-```js
-const stageFilter = view(Inputs.select(
-  ["Tutti", "Pubblicati", "In incubazione"],
-  {label: "Stato", value: "Tutti"}
-));
-```
-
-```js
-const limit = view(Inputs.select([24, 48, 96], {label: "Mostra", value: 24}));
-```
-
-```js
-const themeSlug = themeFilter === "Tutti i temi" ? null : themes.find((t) => t.name === themeFilter)?.slug;
-const filtered = searchQuery
-  .filter((d) => !themeSlug || d.theme === themeSlug)
-  .filter((d) => stageFilter === "Tutti" || d.published === (stageFilter === "Pubblicati"))
-  .sort((a, b) => a.name.localeCompare(b.name, "it"));
-const shown = filtered.slice(0, limit);
-```
-
-```js
-display(html`<p class="catalog-count">
-  ${filtered.length} dataset${filtered.length > shown.length ? ` · mostrati ${shown.length}` : ""}
-</p>
-${shown.length
-  ? html`<div class="catalog-list">
-      ${shown.map((d) => html`<article class="catalog-item">
-        <h3>${d.page_url ? html`<a href="${d.page_url}">${d.name}</a>` : d.name}</h3>
-        <p class="catalog-desc">${d.description || "Descrizione non disponibile."}</p>
-        <p class="catalog-meta">
-          ${d.theme_name ? html`<span>${d.theme_name}</span>` : ""}
-          ${d.years && d.years !== "?" ? html`<span>${d.years}</span>` : ""}
-          ${d.source ? html`<span>${d.source}</span>` : ""}
-        </p>
-        <p class="catalog-badges">
-          <span class="catalog-badge ${d.published ? "ok" : "muted"}">${d.published ? "Pubblicato" : "In incubazione"}</span>
-          ${d.has_card ? html`<span class="catalog-badge muted">Scheda</span>` : ""}
-          ${d.has_page ? html`<span class="catalog-badge muted">Pagina</span>` : ""}
-        </p>
-      </article>`)}
-    </div>`
-  : html`<p><em>Nessun dataset con questi filtri.</em></p>`}`);
-```
-
-<div style="margin-top: 2em; opacity: 0.5; font-size: 0.85em;">
-Catalogo aggiornato: ${catalog.updated_at}
-</div>
-
----
-
-<div class="method-note">
-
-## Come funzionano i dati
-
-Ogni dataset parte da una **fonte governativa pubblica** (MEF, ANAC, ISTAT, Terna, Ministero della Salute, …). I **data loader Python** leggono i parquet da Google Cloud Storage via DuckDB, calcolano le metriche a build-time e producono JSON aggregato per le visualizzazioni.
-
-Le pipeline sono open source: [dataset-incubator](https://github.com/dataciviclab/dataset-incubator) · [CONTRIBUTING.md](https://github.com/dataciviclab/data-explorer/blob/main/CONTRIBUTING.md)
-
-</div>
