@@ -5,20 +5,20 @@ hanno quote nella stessa societa).
 Loader custom perche' serve subquery di dedup non supportata da _util.py."""
 import json, sys
 sys.path.insert(0, "src/data")
-from _util import get_location, _parquet_exists, _parquet_refs
+from _util import get_location, _parquet_refs
+from _views import dataset_years
 from lab_connectors.duckdb import safe_connect
 
 slug = "mef_partecipazioni"
-years = list(range(2020, 2024))
+years = dataset_years(slug, since=2020, until="last_complete")
 
 location = get_location(slug)
-valid_years = [y for y in years if _parquet_exists(slug, y, location)]
-if not valid_years:
+if not years:
     json.dump([], sys.stdout)
     sys.exit(0)
 
 parquet_refs = " UNION ALL ".join(
-    f"SELECT * FROM read_parquet('{url}')" for url in _parquet_refs(slug, valid_years, location))
+    f"SELECT * FROM read_parquet('{url}')" for url in _parquet_refs(slug, years, location))
 
 with safe_connect() as con:
     rows = con.sql(f"""
