@@ -176,7 +176,7 @@ export function routeLink(id, path, cls, { label, inner } = {}) {
   const route = ROUTES[id];
   const text = inner ?? escapeHtml(label ?? route.label);
   if (!route.href) {
-    return `<span class="${cls} is-pending" title="${escapeHtml(route.pending)}">${inner ?? `<span>${text}${PENDING_LABEL}</span>`}</span>`;
+    return `<span class="${cls} is-pending" title="${escapeHtml(route.pending)}">${inner ?? `<span><span class="dcl-pending-name">${text}</span>${PENDING_LABEL}</span>`}</span>`;
   }
   const current = isActive(route, path) ? ' aria-current="page"' : "";
   return `<a class="${cls}" href="${escapeHtml(route.href)}"${current}>${text}</a>`;
@@ -208,7 +208,7 @@ function utilityBar(path) {
     `<div class="dcl-lang" role="group" aria-label="Lingua">`,
     `<span class="dcl-lang-btn" aria-current="true" lang="it" title="Italiano">it</span>`,
     `<span class="dcl-lang-sep" aria-hidden="true">/</span>`,
-    `<span class="dcl-lang-btn is-pending" lang="en" title="English — U-05 (#11)">en<span class="dcl-sr-only" lang="it"> (in arrivo)</span></span>`,
+    `<span class="dcl-lang-btn is-pending" lang="en" title="English — U-05 (#11)"><span>en<span class="dcl-pending-label" lang="it"> · in arrivo</span></span></span>`,
     `</div>`,
     sep,
     THEME_TOGGLE ? `<div class="dcl-util-md">${themeControl("compact")}</div>${sep}` : "",

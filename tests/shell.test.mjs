@@ -73,9 +73,9 @@ describe("header (PublicShell del prototipo)", () => {
   it("Osservatori, Visualizzazioni, Lab Ops ed EN sono predisposti ma non sono link rotti", () => {
     for (const id of ["observatories", "visualizations", "labOps"]) {
       assert.equal(ROUTES[id].href, null);
-      assert.match(routeLink(id, "/", "x"), /^<span class="x is-pending" title="[^"]+"><span>[^<]+<span class="dcl-pending-label"> · in arrivo<\/span><\/span><\/span>$/);
+      assert.match(routeLink(id, "/", "x"), /^<span class="x is-pending" title="[^"]+"><span><span class="dcl-pending-name">[^<]+<\/span><span class="dcl-pending-label"> · in arrivo<\/span><\/span><\/span>$/);
     }
-    assert.match(header, /lang="en" title="English — U-05 \(#11\)">en<span class="dcl-sr-only" lang="it"> \(in arrivo\)<\/span>/);
+    assert.match(header, /lang="en" title="English — U-05 \(#11\)"><span>en<span class="dcl-pending-label" lang="it"> · in arrivo<\/span>/);
   });
   it("R-06: voci in arrivo con etichetta testuale, senza aria-disabled e senza focus", () => {
     const html = header + renderShellFooter({ path: "/" });

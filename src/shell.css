@@ -155,10 +155,12 @@
   cursor: default;
 }
 /* R-06: etichetta «in arrivo» nel testo della voce, senza andare a capo da sola. */
+/* Il nome della voce non va a capo al suo interno (es. «Lab Ops» nel footer). */
+.dcl-pending-name,
 .dcl-pending-label {
   white-space: nowrap;
 }
-.dcl-lang-btn .dcl-sr-only {
+.dcl-lang-btn .dcl-pending-label {
   text-transform: none;
 }
 
