@@ -1,0 +1,145 @@
+name: Data snapshot (U-02)
+
+# Job dati (U-02, R-01): produce, valida e pubblica lo snapshot dei dati sul
+# branch orfano `snapshots`. Il sito lo consuma come file statici senza
+# eseguire loader (vedi site-from-snapshot.yml). Specifica: lab-ops,
+# proposals/platform-redesign/docs/SNAPSHOTS.md.
+#
+# FASE OMBRA: solo avvio manuale. deploy.yml resta il deploy di produzione.
+# L'esecuzione giornaliera (04:00 UTC, con controllo di prontezza dei producer
+# a monte) e gli eventi `catalog_updated`/`data_updated` si attivano solo dopo
+# la chiusura di dataciviclab/data-explorer#325 (loader non deterministici) e
+# con l'approvazione di Matteo:
+#
+#   schedule:
+#     - cron: "0 4 * * *"
+#   repository_dispatch:
+#     types: [catalog_updated, data_updated]
+
+on:
+  workflow_dispatch:
+    inputs:
+      full_refresh:
+        description: "Riesegue tutti i loader e rigenera tutte le schede (egress GCS)."
+        type: boolean
+        default: false
+      datasets:
+        description: "Dataset da rinfrescare (slug o url_slug, separati da virgola)."
+        type: string
+        default: ""
+
+# Solo questo workflow scrive sul repository, e solo sul branch `snapshots`.
+permissions:
+  contents: write
+
+# In coda, mai interrotto a metà di un push. Il push non forzato è il controllo
+# finale: se il branch è avanzato nel frattempo, questa esecuzione non pubblica.
+concurrency:
+  group: snapshots
+  cancel-in-progress: false
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    env:
+      DCL_CLIENT_NAME: dcl-data-explorer-snapshot/${{ github.run_id }}
+      SNAPSHOT_BRANCH: snapshots
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # serve il diff dal commit dell'ultimo snapshot valido
+
+      - name: Python setup
+        uses: dataciviclab/.github/actions/python-setup@main
+
+      # Base = ultimo snapshot valido, fissato a uno SHA. Senza branch: bootstrap.
+      - name: Resolve base snapshot
+        id: base
+        run: |
+          sha="$(git ls-remote origin "refs/heads/${SNAPSHOT_BRANCH}" | cut -f1)"
+          if [ -n "$sha" ]; then
+            git fetch --depth 1 origin "$sha"
+            git worktree add --detach "$RUNNER_TEMP/base" "$sha"
+            echo "base snapshot: $sha"
+          else
+            echo "nessuno snapshot pubblicato: bootstrap (refresh completo)"
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - name: Build and validate snapshot
+        env:
+          BASE_SHA: ${{ steps.base.outputs.sha }}
+          FULL: ${{ inputs.full_refresh }}
+          DATASETS: ${{ inputs.datasets }}
+          TRIGGER: ${{ github.event_name }}
+        run: |
+          args=(--out "$RUNNER_TEMP/next" --trigger "$TRIGGER" --source-commit "$GITHUB_SHA")
+          if [ -n "$BASE_SHA" ]; then
+            args+=(--base "$RUNNER_TEMP/base" --base-sha "$BASE_SHA")
+          else
+            args+=(--trigger bootstrap)
+          fi
+          [ "$FULL" = "true" ] && args+=(--full)
+          datasets="$(printf '%s' "$DATASETS" | tr -d '[:space:]')"
+          [ -n "$datasets" ] && args+=(--datasets "$datasets")
+          python3 scripts/snapshot.py build "${args[@]}"
+
+      # Un solo commit con l'albero completo, figlio della base: fast-forward,
+      # nessuna riscrittura della storia degli snapshot.
+      - name: Publish snapshot (fast-forward)
+        id: publish
+        env:
+          BASE_SHA: ${{ steps.base.outputs.sha }}
+        run: |
+          dir="$RUNNER_TEMP/publish"
+          if [ -n "$BASE_SHA" ]; then
+            git worktree add --detach "$dir" "$BASE_SHA"
+          else
+            git worktree add --detach "$dir" HEAD
+            git -C "$dir" checkout --orphan snapshot-publish
+            git -C "$dir" rm -rfq .
+          fi
+          rsync -a --delete --exclude .git "$RUNNER_TEMP/next/" "$dir/"
+          git -C "$dir" add -A
+          id="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["snapshot_id"])' "$dir/index.json")"
+          if [ -n "$BASE_SHA" ] && git -C "$dir" diff --cached --quiet -- . ':!index.json'; then
+            echo "dati invariati rispetto a $BASE_SHA: nessuna pubblicazione"
+            echo "sha=$BASE_SHA" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git -C "$dir" -c user.name="github-actions[bot]" \
+            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "snapshot: ${id} [skip ci]" -m "source_commit: ${GITHUB_SHA}" -m "run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          git -C "$dir" push origin "HEAD:refs/heads/${SNAPSHOT_BRANCH}"
+          echo "sha=$(git -C "$dir" rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Summary
+        if: always()
+        env:
+          BASE_SHA: ${{ steps.base.outputs.sha }}
+          PUBLISHED: ${{ steps.publish.outputs.sha }}
+          OUTCOME: ${{ job.status }}
+        run: |
+          {
+            echo "### Snapshot dati"
+            echo
+            if [ "$OUTCOME" = "success" ]; then
+              echo "- pubblicato: \`${PUBLISHED}\`"
+            else
+              echo "- **nessuna pubblicazione**: online resta \`${BASE_SHA:-nessuno}\`"
+              echo "::error::snapshot non pubblicato; il sito resta su ${BASE_SHA:-nessuno snapshot}"
+            fi
+            index="$RUNNER_TEMP/next/index.json"
+            if [ -f "$index" ]; then
+              python3 - "$index" <<'PY'
+          import json, sys
+          index = json.load(open(sys.argv[1], encoding="utf-8"))
+          files = index["files"]
+          reused = sum(1 for f in files if f["reused_from"])
+          print(f"- snapshot `{index['snapshot_id']}`: {len(files)} file, {reused} invariati, "
+                f"{sum(f['bytes'] for f in files) / 1e6:.1f} MB")
+          for source in index["inputs"]:
+              print(f"- fonte `{source['id']}`: aggiornata {source['source_updated_at']} ({source['freshness']})")
+          PY
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
