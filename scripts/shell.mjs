@@ -159,14 +159,24 @@ function tooltip(label, cls = "") {
 }
 
 /**
+ * Etichetta testuale delle voci non ancora disponibili (R-06, WCAG 1.4.1 e
+ * 1.3.1): lo stato non è affidato al solo colore ed è letto dagli screen
+ * reader. Stesso schema « · in arrivo» della pagina Documentazione.
+ */
+export const PENDING_LABEL = `<span class="dcl-pending-label"> · in arrivo</span>`;
+
+/**
  * Collegamento a una rotta. Se la pagina non esiste ancora, la voce resta
- * visibile ma non è un link: `aria-disabled` e motivo nel title.
+ * visibile ma non è un link né un elemento focalizzabile: testo seguito da
+ * «in arrivo». Nel title solo l'attività che la porterà, senza ripetere lo
+ * stato (il title è la descrizione accessibile). Con `inner` l'etichetta la
+ * mette il chiamante.
  */
 export function routeLink(id, path, cls, { label, inner } = {}) {
   const route = ROUTES[id];
   const text = inner ?? escapeHtml(label ?? route.label);
   if (!route.href) {
-    return `<span class="${cls} is-pending" aria-disabled="true" title="${escapeHtml(`In arrivo — ${route.pending}`)}">${text}</span>`;
+    return `<span class="${cls} is-pending" title="${escapeHtml(route.pending)}">${inner ?? `<span>${text}${PENDING_LABEL}</span>`}</span>`;
   }
   const current = isActive(route, path) ? ' aria-current="page"' : "";
   return `<a class="${cls}" href="${escapeHtml(route.href)}"${current}>${text}</a>`;
@@ -198,7 +208,7 @@ function utilityBar(path) {
     `<div class="dcl-lang" role="group" aria-label="Lingua">`,
     `<span class="dcl-lang-btn" aria-current="true" lang="it" title="Italiano">it</span>`,
     `<span class="dcl-lang-sep" aria-hidden="true">/</span>`,
-    `<span class="dcl-lang-btn is-pending" aria-disabled="true" lang="en" title="English — in arrivo con U-05 (#11)">en</span>`,
+    `<span class="dcl-lang-btn is-pending" lang="en" title="English — U-05 (#11)">en<span class="dcl-sr-only" lang="it"> (in arrivo)</span></span>`,
     `</div>`,
     sep,
     THEME_TOGGLE ? `<div class="dcl-util-md">${themeControl("compact")}</div>${sep}` : "",
@@ -211,7 +221,7 @@ function utilityBar(path) {
 function labDropdown(path) {
   const groupActive = ["about", "community", "documentation", "contacts"].some((id) => isActive(ROUTES[id], path));
   const items = LAB_MENU.map(({ id, sub, onlyBelowXl }) => {
-    const inner = `<span class="dcl-lab-title">${escapeHtml(ROUTES[id].label)}</span><span class="dcl-lab-sub">${escapeHtml(sub)}</span>`;
+    const inner = `<span class="dcl-lab-title">${escapeHtml(ROUTES[id].label)}${ROUTES[id].href ? "" : PENDING_LABEL}</span><span class="dcl-lab-sub">${escapeHtml(sub)}</span>`;
     return routeLink(id, path, `dcl-lab-item${onlyBelowXl ? " is-below-xl" : ""}`, { inner });
   }).join("");
   return [
