@@ -3,10 +3,12 @@
 import json, sys
 sys.path.insert(0, "src/data")
 from _util import get_location, _parquet_refs
+from _views import latest_year
 from lab_connectors.duckdb import safe_connect
 
 SLUG = "ade_cinque_per_mille"
-YEARS = [2024]
+ANNO = latest_year(SLUG)
+YEARS = [ANNO]
 
 location = get_location(SLUG)
 parquet_refs = " UNION ALL ".join(
@@ -73,7 +75,7 @@ with safe_connect() as con:
     """)[0]
 
 output = {
-    "anno": 2024,
+    "anno": ANNO,
     "num_enti": tot["num_enti"],
     "tot_scelte": tot["tot_scelte"],
     "importo_totale": tot["importo_totale"],

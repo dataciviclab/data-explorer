@@ -14,6 +14,8 @@ import {
   parseFrontmatter,
   parsePeriod,
   pageDatasetIssue,
+  periodOverclaim,
+  periodStale,
   periodViolation,
   publishedWithoutSurface,
 } from "../scripts/audit.mjs";
@@ -59,6 +61,18 @@ test("periodViolation trova solo gli anni fuori dal periodo", () => {
   assert.deepEqual(periodViolation("2018–2025", new Set([2018, 2024, 2025])), []);
   assert.deepEqual(periodViolation("2018–2025", new Set([2018, 2026])), [2026]);
   assert.deepEqual(periodViolation("2018–2025", new Set([2010])), [2010]);
+});
+
+test("periodStale segnala un period fermo a un anno completo già pubblicato", () => {
+  assert.deepEqual(periodStale("2018–2024", [2018, 2024, 2025], 2025), [2025]);
+  // L'anno in corso (2026) è parziale: non è stale.
+  assert.deepEqual(periodStale("2018–2025", [2018, 2025, 2026], 2025), []);
+  assert.deepEqual(periodStale("2018–2025", [2018, 2025], 2025), []);
+});
+
+test("periodOverclaim segnala un period più avanti dei dati", () => {
+  assert.deepEqual(periodOverclaim("2004–2025", [2004, 2024]), [2025]);
+  assert.deepEqual(periodOverclaim("2004–2024", [2004, 2024]), []);
 });
 
 test("parseFrontmatter gestisce stringhe e liste", () => {

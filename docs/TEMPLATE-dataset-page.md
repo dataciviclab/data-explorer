@@ -9,7 +9,7 @@ title: Nome leggibile del dataset
 description: Una frase che dice cosa contiene e perché è utile (max 150 caratteri)
 source: Ente che pubblica il dato originale (es. "ISTAT", "MEF — Dipartimento delle Finanze")
 source_url: URL della fonte originale
-period: "YYYY–YYYY"  # intervallo di anni coperto dal dataset
+period: "YYYY–YYYY"  # opzionale: solo override editoriale o dataset single-file
 last_modified: YYYY-MM-DD  # data dell'ultimo aggiornamento del parquet pulito
 dataset_slug: slug_del_dataset_su_gcs  # slug DI (con underscore) per data loader
 data_driven: true  # OBBLIGATORIO — attiva il lint per numeri hardcoded
@@ -67,7 +67,7 @@ const filtered = data.filter(d => d.anno === annoSel);
 
 Breve descrizione del dataset: cosa contiene, a che livello di dettaglio, qual è il periodo coperto. Ogni numero di questa pagina è calcolato dal dato a build-time.
 
-**Fonte**: [Nome ente](URL) · **Periodo**: {period}
+**Fonte**: [Nome ente](URL) · **Periodo**: dal primo all'ultimo anno disponibile
 
 <!--
   KPI CARDS
@@ -174,7 +174,7 @@ Inputs.table(filtered, {
   SEZIONE OBBLIGATORIA. Elenca cosa il dataset NON permette di dire.
   Tre punti massimi, linguaggio pubblico.
 -->
-- **Copertura**: il dataset copre {periodo}, non sono disponibili dati precedenti
+- **Copertura**: il dataset copre gli anni pubblicati dalla fonte; l'ultimo anno è quello disponibile nel parquet
 - **Granularità**: i dati sono aggregati per {livello}, non è possibile scendere a dettaglio {X}
 - **Nota metodologica**: {eventuale caveat sul significato delle metriche, doppi conteggi, cambi di classificazione}
 

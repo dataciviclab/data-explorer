@@ -5,12 +5,13 @@ import sys
 
 sys.path.insert(0, "src/data")
 from _util import get_location, _parquet_refs
+from _views import dataset_years
 
 from lab_connectors.duckdb import safe_connect
 
 
 SLUG = "fts_eu_grants"
-YEARS = [2020, 2021, 2022, 2023, 2024]
+YEARS = dataset_years(SLUG, since=2020, until="last_complete")
 
 
 location = get_location(SLUG)

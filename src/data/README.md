@@ -43,7 +43,9 @@ write({"trend": trend})
 Regole:
 
 - il path del mart viene dal registry (`marts[].location`), non costruito a mano;
-- gli anni vengono dal dato (`since`/`until`, o `available_years(slug)`), mai `range(YYYY, YYYY)`;
+- gli anni vengono dal registry: `dataset_years(slug, since=..., until=...)`.
+  `multi_file=True` → `partitions`; `multi_file=False` → `period`. Mai
+  `range(YYYY, YYYY)` o `years=[YYYY...]`;
 - un mart assente è un errore leggibile, non una pagina vuota;
 - per un mart partizionato per anno il loader deve avere successo in < 10 s
   (lettura unica via DuckDB, glob espanso una volta).
@@ -58,14 +60,20 @@ corrispondente esiste.
    1990-2023» è il modo in cui `ispra-emissioni-ghg` si è rotto quando la
    pipeline ha pubblicato il 2024: `_parquet_exists` confrontava l'anno del
    path, non trovava il 2023 e il loader scriveva `[]`. Gli anni vengono dal
-   mart (`mart_rows`) o dal registry (`available_years`).
+   mart (`mart_rows`) o dal registry (`dataset_years`/`available_years`).
+   `npm run lint` esegue `check-loader-years` e blocca una finestra scritta a
+   mano.
 2. **Niente output vuoto.** `load_dataset`/`raw_sample` ora **falliscono** se
    nessun anno richiesto ha un parquet: un `[]` produce una pagina che va in
    errore nel browser senza che il build se ne accorga. Se un dataset è
-   davvero senza dati, l'errore deve dirlo nel job.
+   davvero senza dati, l'errore deve dirlo nel job. Gli anni richiesti e
+   assenti vengono comunque segnalati su stderr: un anno che sparisce non deve
+   passare in silenzio.
 
 `npm run audit` (step CI dopo il build) verifica output vuoti, path GCS
-hardcoded, `published` senza superficie e copertura regioni delle mappe.
+hardcoded, `published` senza superficie, copertura regioni delle mappe e
+`period` delle pagine fermo a un anno completo già pubblicato (o più avanti
+dei dati). Gli anni pubblicati sono in `catalog.json → published_years`.
 
 `observable build` esegue i loader in sequenza (58 loader = ~694 s in CI):
 `scripts/prefetch.py` li esegue in parallelo (4 worker) e scrive la cache che

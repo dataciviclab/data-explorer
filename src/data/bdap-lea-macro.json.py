@@ -10,10 +10,11 @@ Deriva la macro-area dal primo carattere del codice voce contabile:
 import json, sys
 sys.path.insert(0, "src/data")
 from _util import get_location, _parquet_exists, _parquet_refs
+from _views import dataset_years
 from lab_connectors.duckdb import safe_connect
 
 slug = "bdap_lea"
-years = list(range(2019, 2025))
+years = dataset_years(slug, since=2019, until="last_complete")
 
 location = get_location(slug)
 valid_years = [y for y in years if _parquet_exists(slug, y, location)]

@@ -1,9 +1,8 @@
 ---
 title: IRPEF — quanto reddito si dichiara in ogni territorio
-description: "Contribuenti, reddito imponibile e reddito medio IRPEF per regione e capoluogo, 2019-2023 (MEF)"
+description: "Contribuenti, reddito imponibile e reddito medio IRPEF per regione e capoluogo, dal 2019 (MEF)"
 source: MEF — Dipartimento delle Finanze
 source_url: https://www1.finanze.gov.it/
-period: "2019–2023"
 last_modified: 2026-05-26
 dataset_slug: irpef_comunale
 data_driven: true
@@ -197,7 +196,7 @@ Inputs.table(searchCap, {
 
 ## Limiti
 
-- **Copertura**: i dati coprono il periodo 2019–2023. Al momento dell'ultimo aggiornamento i dati 2024 non sono ancora nelle intercettazioni del data loader; il periodo dipende da quanto pubblica il MEF.
+- **Copertura**: la serie parte dal 2019; l'ultimo anno è quello pubblicato dal MEF ed è selezionabile in pagina.
 - **Reddito medio**: è il rapporto tra reddito imponibile totale e numero di contribuenti. Non tiene conto della distribuzione interna (disuguaglianza) né delle differenze del costo della vita tra territori; è un reddito imponibile, non disponibile.
 - **Contribuenti**: i totali per regione si ottengono sommando le dichiarazioni per comune; un contribuente con più fonti di reddito può essere conteggiato una sola volta a seconda della metodologia di deduplicazione del MEF.
 - **Capoluoghi**: la lista comprende i comuni capoluogo di regione presenti nei dati; Aosta non è disponibile nel data loader.

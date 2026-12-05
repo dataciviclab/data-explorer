@@ -10,24 +10,20 @@ import pathlib
 import sys
 
 sys.path.insert(0, "src/data")
-from _util import _parquet_exists, _parquet_refs, get_location
+from _util import _parquet_refs, get_location
 from lab_connectors.duckdb import safe_connect
-
-NAMA_YEARS = [2026]
-PROD_YEARS = [2026]
-EMP_YEARS = [2026]
 
 nama_loc = get_location("eurostat_nama10_gdp")
 prod_loc = get_location("eurostat_labour_productivity_nuts3")
 emp_loc = get_location("eurostat_emp_nuts3")
 
-nama_years = [y for y in NAMA_YEARS if _parquet_exists("eurostat_nama10_gdp", y, nama_loc)]
-prod_years = [
-    y for y in PROD_YEARS if _parquet_exists("eurostat_labour_productivity_nuts3", y, prod_loc)
-]
-emp_years = [y for y in EMP_YEARS if _parquet_exists("eurostat_emp_nuts3", y, emp_loc)]
+# I tre dataset sono file unici: si leggono dal registry, l'anno nel path
+# non è una finestra.
+nama_refs = _parquet_refs("eurostat_nama10_gdp", [], nama_loc)
+prod_refs = _parquet_refs("eurostat_labour_productivity_nuts3", [], prod_loc)
+emp_refs = _parquet_refs("eurostat_emp_nuts3", [], emp_loc)
 
-if not nama_years or not prod_years or not emp_years:
+if not nama_refs or not prod_refs or not emp_refs:
     json.dump([], sys.stdout)
     sys.exit(0)
 
@@ -45,14 +41,9 @@ def cte(refs: list[str]) -> str:
 
 
 sql = (
-    sql_template.replace(
-        "{cte_nama}", cte(_parquet_refs("eurostat_nama10_gdp", nama_years, nama_loc))
-    )
-    .replace(
-        "{cte_prod}",
-        cte(_parquet_refs("eurostat_labour_productivity_nuts3", prod_years, prod_loc)),
-    )
-    .replace("{cte_emp}", cte(_parquet_refs("eurostat_emp_nuts3", emp_years, emp_loc)))
+    sql_template.replace("{cte_nama}", cte(nama_refs))
+    .replace("{cte_prod}", cte(prod_refs))
+    .replace("{cte_emp}", cte(emp_refs))
 )
 
 with safe_connect() as con:

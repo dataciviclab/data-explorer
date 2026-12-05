@@ -1,9 +1,8 @@
 ---
 title: Pensioni Pubblica Amministrazione — DAG
-description: Numero e importo delle pensioni della PA per microqualifica, regione e anno, 2017-2022
+description: Numero e importo delle pensioni della PA per microqualifica, regione e anno, dal 2017
 source: MEF — Dipartimento dell'Amministrazione Generale
 source_url: https://www.dag.mef.gov.it/aree-tematiche/dati-amministrativi/index.html
-period: "2017–2022"
 last_modified: 2026-05-20
 dataset_slug: pensioni_pa_dag
 data_driven: true
@@ -15,7 +14,7 @@ data_driven: true
 
 Numero di partite pensionistiche e importo mensile erogato per la PA, disaggregati per microqualifica professionale, regione e anno. I dati coprono pensioni dirette, di reversibilità e altri trattamenti erogati dal Dipartimento dell'Amministrazione Generale.
 
-**Fonte**: MEF — Dipartimento dell'Amministrazione Generale · **Periodo**: 2017–2022
+**Fonte**: MEF — Dipartimento dell'Amministrazione Generale · **Periodo**: dal 2017
 
 ```js
 import { num, euro, pct, tableFormat } from "../import/format-utils.js";
@@ -183,7 +182,7 @@ La spesa per le pensioni della PA è una voce strutturale collegata al turnover 
 
 - **Copertura geografica**: la regione si riferisce alla residenza del pensionato, non alla sede dell'amministrazione che eroga la pensione.
 - **Microqualifiche**: la classificazione delle microqualifiche segue le categorie ufficiali del DAG. Alcune voci possono essere aggregate o variare nel tempo.
-- **Periodo**: il dataset copre 2017–2022. Anni precedenti o successivi non sono disponibili in questo snapshot.
+- **Periodo**: la serie parte dal 2017; gli anni successivi compaiono quando il MEF li pubblica.
 - **Importo medio**: l'importo medio è calcolato come rapporto tra importo totale mensile pagato e numero di partite. Non include tredicesime, arretrati o ratei.
 
 ---

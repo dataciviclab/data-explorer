@@ -23,7 +23,7 @@ const topRel = data.top_relatori.filter(r => r.nome && r.cognome);
 
 # Attività in Aula — chi parla e chi relaziona?
 
-**${num(data.kpi.tot_interventi)} interventi e ${num(data.kpi.tot_relazioni)} relazioni nei due anni più recenti (2024-2025).** Ogni deputato può intervenire in aula o relazionare su un provvedimento. Questi dati mostrano chi è più attivo e come si distribuisce il lavoro legislativo.
+**${num(data.kpi.tot_interventi)} interventi e ${num(data.kpi.tot_relazioni)} relazioni nei due anni più recenti (${data.kpi.anni_kpi.join("-")}).** Ogni deputato può intervenire in aula o relazionare su un provvedimento. Questi dati mostrano chi è più attivo e come si distribuisce il lavoro legislativo.
 
 ---
 
@@ -31,20 +31,20 @@ const topRel = data.top_relatori.filter(r => r.nome && r.cognome);
 
 <div class="grid grid-cols-3">
   <div class="card">
-    <h3>Interventi (2024-25)</h3>
+    <h3>Interventi (${data.kpi.anni_kpi.join("-")})</h3>
     <span class="big">${num(data.kpi.tot_interventi)}</span>
   </div>
   <div class="card">
-    <h3>Relazioni (2024-25)</h3>
+    <h3>Relazioni (${data.kpi.anni_kpi.join("-")})</h3>
     <span class="big">${num(data.kpi.tot_relazioni)}</span>
   </div>
   <div class="card">
-    <h3>Parlanti (2025)</h3>
-    <span class="big">${data.kpi.parlanti_2025}</span>
+    <h3>Parlanti (${data.kpi.anno_parlanti})</h3>
+    <span class="big">${data.kpi.parlanti_ultimo}</span>
   </div>
 </div>
 
-La Camera lavora attraverso interventi in aula e relazioni sui provvedimenti. L'attività è cresciuta dalla fondazione della legislatura (2022, anno parziale) a un picco nel 2024.
+La Camera lavora attraverso interventi in aula e relazioni sui provvedimenti. L'attività è cresciuta dalla fondazione della legislatura (2022, anno parziale) a un picco.
 
 ---
 
@@ -67,13 +67,13 @@ display(plot.plot({
 }))
 ```
 
-> Gli interventi sono circa 10 volte più numerosi delle relazioni. Entrambi seguono lo stesso andamento: crescita fino al 2024, poi leggero calo.
+> Gli interventi sono circa 10 volte più numerosi delle relazioni. Entrambi seguono lo stesso andamento: crescita fino al picco, poi leggero calo.
 
 ---
 
 ## 3. Chi parla di più in aula
 
-I deputati con più interventi nei due anni più recenti (2024-2026).
+I deputati con più interventi nei due anni più recenti.
 
 ```js
 Inputs.table(topParl, {
@@ -109,7 +109,7 @@ Inputs.table(topRel, {
 
 ## Limiti
 
-- **Copertura**: XIX legislatura (2022-2026). Il 2022 è anno parziale (inizio legislatura).
+- **Copertura**: XIX legislatura, dal 2022. Il 2022 è parziale (inizio legislatura)${data.kpi.ultimo_anno_dati > data.kpi.anno_completo ? ` e il ${data.kpi.ultimo_anno_dati} è in corso` : ""}: KPI e classifiche usano gli ultimi due anni completi (${data.kpi.anni_kpi.join("-")}).
 - **Interventi**: il dataset registra gli interventi in aula. Non include interventi in commissione o scritti.
 - **Relatori**: il tipo è sempre "Relatore" nel clean. Il dataset non distingue tra relatore di maggioranza e di minoranza.
 - **Nomini**: i nomi derivano dal join con `camera_deputati_legislature` sulla legislatura XIX. Deputati non presenti nella XIX non hanno nome.

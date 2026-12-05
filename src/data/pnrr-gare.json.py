@@ -4,19 +4,18 @@
 Singolo file parquet (2026). Aggrega trend annuale, top submisure e mix procedure.
 """
 import sys; sys.path.insert(0, "src/data")
-from _util import get_location, _parquet_exists, _parquet_refs
+from _util import get_location, single_file_ref
 from lab_connectors.duckdb import safe_connect
 import json
 
 slug = "pnrr_gare"
-year = 2026
+ANNO_MIN = 2018
 
 location = get_location(slug)
-if not _parquet_exists(slug, year, location):
+url = single_file_ref(slug, location)
+if not url:
     json.dump({"error": "parquet not found"}, sys.stdout)
     sys.exit(0)
-
-url = _parquet_refs(slug, [year], location)[0]
 
 with safe_connect() as con:
     # KPI totali
@@ -47,7 +46,7 @@ with safe_connect() as con:
                ROUND(COALESCE(SUM(importo_aggiudicazione), 0) / 1e9, 2) AS aggiudicato_mld
         FROM read_parquet('{url}')
         WHERE data_pubblicazione_cig IS NOT NULL
-          AND EXTRACT(YEAR FROM data_pubblicazione_cig) >= 2018
+          AND EXTRACT(YEAR FROM data_pubblicazione_cig) >= {ANNO_MIN}
         GROUP BY 1 ORDER BY 1
     """).fetchall()
 
