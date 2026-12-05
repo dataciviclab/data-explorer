@@ -105,6 +105,7 @@ with safe_connect() as con:
             LEFT JOIN read_parquet('{dep_url}') d
               ON i.deputato_id = d.persona_id AND d.legislatura = '{legislatura}'
             WHERE EXTRACT(YEAR FROM i.data) >= {anno_top}
+              AND EXTRACT(YEAR FROM i.data) <= {anno_completo}
             GROUP BY 1, 3, 4
             ORDER BY 2 DESC
             LIMIT 15
@@ -126,6 +127,7 @@ with safe_connect() as con:
             LEFT JOIN read_parquet('{dep_url}') d
               ON r.deputato_id = d.persona_id AND d.legislatura = '{legislatura}'
             WHERE EXTRACT(YEAR FROM r.data) >= {anno_top}
+              AND EXTRACT(YEAR FROM r.data) <= {anno_completo}
             GROUP BY 1, 3, 4
             ORDER BY 2 DESC
             LIMIT 15
