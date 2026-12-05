@@ -7,7 +7,7 @@ from lab_connectors.duckdb import safe_connect
 
 slug = "istat_housing_crowding"
 location = get_location(slug)
-url = _parquet_refs(slug, [2024], location)[0]
+url = _parquet_refs(slug, [], location)[0]
 
 with safe_connect() as con:
     rows = con.sql(f"""

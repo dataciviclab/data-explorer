@@ -12,15 +12,16 @@ import pathlib
 import sys
 
 sys.path.insert(0, "src/data")
-from _util import _parquet_refs, _parquet_exists, get_location
+from _util import _parquet_refs, get_location
+from _views import dataset_years, latest_year
 from lab_connectors.duckdb import safe_connect
 
 # bdap_spese_stato: unico file multi-anno (contiene tutti gli anni dal 2008)
-SPESE_YEARS = [2025]
-# bdap_pagamenti_stato: file per-anno, overlap 2014-2025
+SPESE_YEARS = [latest_year("bdap_spese_stato")]
+# bdap_pagamenti_stato: file per-anno, overlap 2014-ultimo completo
 spese_loc = get_location("bdap_spese_stato")
 pag_loc = get_location("bdap_pagamenti_stato")
-PAGAMENTI_YEARS = [y for y in range(2014, 2026) if _parquet_exists("bdap_pagamenti_stato", y, pag_loc)]
+PAGAMENTI_YEARS = dataset_years("bdap_pagamenti_stato", since=2014, until="last_complete")
 
 if not SPESE_YEARS or not PAGAMENTI_YEARS:
     json.dump([], sys.stdout)

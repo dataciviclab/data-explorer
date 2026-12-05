@@ -3,19 +3,16 @@
 
 Singolo file parquet multi-anno (2008-2025)."""
 import sys; sys.path.insert(0, "src/data")
-from _util import get_location, _parquet_exists, _parquet_refs
+from _util import get_location, _parquet_refs
 from lab_connectors.duckdb import safe_connect
 import json
 
 slug = "bdap_spese_stato"
-year = 2025
 loc = get_location(slug)
-
-if not _parquet_exists(slug, year, loc):
+refs = _parquet_refs(slug, [], loc)
+if not refs:
     json.dump([], sys.stdout)
     sys.exit(0)
-
-refs = _parquet_refs(slug, [year], loc)
 url = refs[0]
 
 with safe_connect() as con:

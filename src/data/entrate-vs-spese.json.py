@@ -12,10 +12,11 @@ import sys
 
 sys.path.insert(0, "src/data")
 from _util import _parquet_refs, get_location
+from _views import latest_year
 from lab_connectors.duckdb import safe_connect
 
-ENTRATE_YEARS = [2025]
-SPESE_YEARS = [2025]
+ENTRATE_YEARS = [latest_year("bdap_entrate_stato")]
+SPESE_YEARS = [latest_year("bdap_spese_stato")]
 
 # Carica definizione SQL
 sql_path = pathlib.Path(__file__).resolve().parents[2] / "cross-views" / "defs" / "entrate-vs-spese.sql"

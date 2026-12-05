@@ -7,22 +7,36 @@ Legge camera_interventi + camera_relatori e produce JSON con:
 - top_relatori: deputati che relazionano di più
 """
 import sys; sys.path.insert(0, "src/data")
-from _util import get_location, _parquet_exists, _parquet_refs
+from _util import get_location, _parquet_refs
+from _views import dataset_years, latest_year
 from lab_connectors.duckdb import safe_connect
 import json
 
-anni = [2022, 2023, 2024, 2025, 2026]
+LEGISLATURA_MIN = 2022
+anni = dataset_years("camera_interventi", since=LEGISLATURA_MIN)
+anno_top = max(anni) - 1 if anni else LEGISLATURA_MIN
 
-def _refs_for(slug, years):
-    """Refs HTTPS per anni validi di un dataset."""
+def _refs_for(slug, years=None):
+    """Ref HTTPS del dataset.
+
+    ``years=None`` legge tutti i file: ``camera_relatori`` è partizionato per
+    legislatura (16-19), non per anno, quindi il filtro temporale sta nella SQL.
+    """
     loc = get_location(slug)
-    valid = [y for y in years if _parquet_exists(slug, y, loc)]
-    return _parquet_refs(slug, valid, loc)
+    return _parquet_refs(slug, years or [], loc)
 
+def _source(refs):
+    """Sorgente DuckDB unica per più parquet, con schema allineato per nome."""
+    quoted = ", ".join("'" + ref.replace("'", "''") + "'" for ref in refs)
+    return f"read_parquet([{quoted}], union_by_name = true)"
+
+
+# camera_relatori è partizionato per legislatura (16-19): leggere solo
+# l'ultima evita di contare due volte il 2022 a cavallo di XVIII/XIX.
+rel_refs = _refs_for("camera_relatori", [latest_year("camera_relatori")])
 inter_refs = _refs_for("camera_interventi", anni)
-rel_refs = _refs_for("camera_relatori", anni)
 dep_loc = get_location("camera_deputati_legislature")
-dep_url = _parquet_refs("camera_deputati_legislature", [2026], dep_loc)[0] if _parquet_exists("camera_deputati_legislature", 2026, dep_loc) else None
+dep_url = _parquet_refs("camera_deputati_legislature", [], dep_loc)[0] if dep_loc else None
 
 with safe_connect() as con:
     con.sql("SET preserve_insertion_order = false")
@@ -30,13 +44,13 @@ with safe_connect() as con:
 
     # --- Interventi ---
     if inter_refs:
-        inter_union = " UNION ALL ".join(f"SELECT * FROM read_parquet('{r}')" for r in inter_refs)
+        inter_source = _source(inter_refs)
         trend_inter = con.sql(f"""
             SELECT EXTRACT(YEAR FROM data) AS anno,
                    COUNT(*) AS n_interventi,
                    COUNT(DISTINCT deputato_id) AS n_parlanti
-            FROM ({inter_union})
-            WHERE data IS NOT NULL AND EXTRACT(YEAR FROM data) >= 2022
+            FROM {inter_source}
+            WHERE data IS NOT NULL AND EXTRACT(YEAR FROM data) >= {LEGISLATURA_MIN}
             GROUP BY 1 ORDER BY 1
         """).fetchall()
     else:
@@ -44,13 +58,13 @@ with safe_connect() as con:
 
     # --- Relatori ---
     if rel_refs:
-        rel_union = " UNION ALL ".join(f"SELECT * FROM read_parquet('{r}')" for r in rel_refs)
+        rel_source = _source(rel_refs)
         trend_rel = con.sql(f"""
             SELECT EXTRACT(YEAR FROM data) AS anno,
                    COUNT(*) AS n_relat,
                    COUNT(DISTINCT deputato_id) AS n_relatori
-            FROM ({rel_union})
-            WHERE data IS NOT NULL AND EXTRACT(YEAR FROM data) >= 2022
+            FROM {rel_source}
+            WHERE data IS NOT NULL AND EXTRACT(YEAR FROM data) >= {LEGISLATURA_MIN}
             GROUP BY 1 ORDER BY 1
         """).fetchall()
     else:
@@ -70,15 +84,15 @@ with safe_connect() as con:
             trend_map[a] = {"anno": a, "n_interventi": 0, "n_parlanti": 0, "n_relat": int(r[1]), "n_relatori": int(r[2])}
     trend = sorted(trend_map.values(), key=lambda x: x["anno"])
 
-    # --- Top parlanti (2024-2026) ---
+    # --- Top parlanti (ultimi due anni) ---
     if inter_refs and dep_url:
         top_parl = con.sql(f"""
             SELECT i.deputato_id, COUNT(*) AS n_interventi,
                    d.nome, d.cognome
-            FROM ({inter_union}) i
+            FROM {inter_source} i
             LEFT JOIN read_parquet('{dep_url}') d
               ON i.deputato_id = d.persona_id AND d.legislatura = 'repubblica_19'
-            WHERE EXTRACT(YEAR FROM i.data) >= 2024
+            WHERE EXTRACT(YEAR FROM i.data) >= {anno_top}
             GROUP BY 1, 3, 4
             ORDER BY 2 DESC
             LIMIT 15
@@ -91,15 +105,15 @@ with safe_connect() as con:
         for r in top_parl
     ]
 
-    # --- Top relatori (2024-2026) ---
+    # --- Top relatori (ultimi due anni) ---
     if rel_refs and dep_url:
         top_rel = con.sql(f"""
             SELECT r.deputato_id, COUNT(*) AS n_relat,
                    d.nome, d.cognome
-            FROM ({rel_union}) r
+            FROM {rel_source} r
             LEFT JOIN read_parquet('{dep_url}') d
               ON r.deputato_id = d.persona_id AND d.legislatura = 'repubblica_19'
-            WHERE EXTRACT(YEAR FROM r.data) >= 2024
+            WHERE EXTRACT(YEAR FROM r.data) >= {anno_top}
             GROUP BY 1, 3, 4
             ORDER BY 2 DESC
             LIMIT 15
@@ -112,15 +126,20 @@ with safe_connect() as con:
         for r in top_rel
     ]
 
-    tot_inter = sum(t["n_interventi"] for t in trend if t["anno"] in [2024, 2025])
-    tot_rel = sum(t["n_relat"] for t in trend if t["anno"] in [2024, 2025])
-    parlanti_2025 = next((t["n_parlanti"] for t in trend if t["anno"] == 2025), 0)
+    anni_kpi = [t["anno"] for t in trend[-2:]]
+    tot_inter = sum(t["n_interventi"] for t in trend if t["anno"] in anni_kpi)
+    tot_rel = sum(t["n_relat"] for t in trend if t["anno"] in anni_kpi)
+    ultimo = trend[-1] if trend else {"anno": None, "n_parlanti": 0}
+    parlanti_ultimo = ultimo["n_parlanti"]
 
 json.dump({
     "kpi": {
         "tot_interventi": tot_inter,
         "tot_relazioni": tot_rel,
-        "parlanti_2025": parlanti_2025,
+        "parlanti_2025": parlanti_ultimo,  # alias deprecato: usare parlanti_ultimo
+        "parlanti_ultimo": parlanti_ultimo,
+        "anno_parlanti": ultimo["anno"],
+        "anni_kpi": anni_kpi,
     },
     "trend": trend,
     "top_parlanti": top_parlanti,

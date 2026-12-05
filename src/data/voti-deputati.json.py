@@ -10,12 +10,15 @@ Legge camera_voti (7.7M righe) e produce JSON con:
 import sys; sys.path.insert(0, "src/data")
 import json
 
-from _util import _parquet_exists, _parquet_refs, get_location
+from _util import _parquet_refs, get_location
+from _views import dataset_years, latest_year
 from lab_connectors.duckdb import safe_connect
 from lab_connectors.gcs import object_exists
 from lab_connectors.gcs.paths import MART_BUCKET, https_url, resolve
 
-anni = [2022, 2023, 2024, 2025, 2026]
+anni = dataset_years("camera_voti", since=2022)
+anno_max = max(anni) if anni else latest_year("camera_voti")
+anno_top = anno_max - 1
 
 def _mart_url(slug, year, table):
     """URL del mart pubblicato, derivando il prefix dalla location clean."""
@@ -37,9 +40,9 @@ def _mart_url(slug, year, table):
 # Trova parquet
 voti_loc = get_location("camera_voti")
 dep_loc = get_location("camera_deputati_legislature")
-voti_url = _parquet_refs("camera_voti", [2026], voti_loc)[0] if _parquet_exists("camera_voti", 2026, voti_loc) else None
-dep_url = _parquet_refs("camera_deputati_legislature", [2026], dep_loc)[0] if _parquet_exists("camera_deputati_legislature", 2026, dep_loc) else None
-mart_url = _mart_url("camera_voti", 2026, "mart_sintesi")
+voti_url = _parquet_refs("camera_voti", [], voti_loc)[0] if voti_loc else None
+dep_url = _parquet_refs("camera_deputati_legislature", [], dep_loc)[0] if dep_loc else None
+mart_url = _mart_url("camera_voti", anno_max, "mart_sintesi")
 
 if not voti_url:
     json.dump({"error": "camera_voti parquet not found on GCS"}, sys.stdout)
@@ -74,7 +77,7 @@ with safe_connect() as con:
         FROM read_parquet('{voti_url}') v
         WHERE v.data IS NOT NULL
           AND v.sigla_gruppo IS NOT NULL
-          AND EXTRACT(YEAR FROM v.data) >= 2024
+          AND EXTRACT(YEAR FROM v.data) >= {anno_top}
         GROUP BY 1, 2
         ORDER BY 1, 3 DESC
     """).fetchall()
