@@ -184,7 +184,6 @@
 }
 
 .dcl-tooltip {
-  pointer-events: none;
   position: absolute;
   top: 29px;
   right: 0;
@@ -199,7 +198,10 @@
   line-height: 1;
   white-space: nowrap;
   opacity: 0;
-  transition: opacity 150ms;
+  visibility: hidden;
+  /* R-06, WCAG 1.4.13: il tooltip resta un attimo dopo l'uscita dal controllo, così
+     il puntatore può raggiungerlo e restarci sopra (è figlio del controllo). */
+  transition: opacity 150ms, visibility 0s linear 150ms;
 }
 .dcl-tooltip.is-top {
   top: auto;
@@ -217,6 +219,13 @@
 }
 :is(button, a):is(:hover, :focus-visible) > .dcl-tooltip {
   opacity: 1;
+  visibility: visible;
+  transition: opacity 150ms, visibility 0s;
+}
+/* Chiuso con Escape (data-tip-off, impostato dallo script della shell). */
+:is(button, a)[data-tip-off] > .dcl-tooltip {
+  opacity: 0;
+  visibility: hidden;
 }
 .dcl-theme-compact .dcl-tooltip {
   top: 23px;
@@ -4240,4 +4249,144 @@
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--dcl-ink-muted, var(--theme-foreground-muted));
+}
+
+/* ── R-06: target ≥ 44×44 px sotto i 1024 px (menu mobile, telefono e tablet).
+ * Si allarga l'area interattiva, non icone né testo. Dove la barra o la riga
+ * devono restare come nel prototipo, l'area cresce con uno pseudo-elemento
+ * centrato sul controllo; nelle liste verticali con un'altezza minima reale,
+ * per non sovrapporre le aree di voci vicine. ─────────────────────────────── */
+
+.dcl-shell a.dcl-skip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.dcl-shell .dcl-theme-touch .dcl-theme-btn {
+  width: 2.75rem;
+  height: 2.75rem;
+}
+@media (max-width: 1023.98px) {
+  .dcl-page .dcl-section-head a.dcl-link::after,
+  .observablehq-pre-copy::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 100%;
+    height: 100%;
+    min-width: 44px;
+    min-height: 44px;
+    transform: translate(-50%, -50%);
+  }
+  .dcl-page .dcl-section-head a.dcl-link {
+    position: relative;
+  }
+  /* Il pulsante di copia del codice sta sul bordo destro: l'area cresce verso sinistra. */
+  .observablehq-pre-copy::after {
+    left: auto;
+    right: 0;
+    transform: translateY(-50%);
+  }
+  .dcl-search-input {
+    height: 2.75rem;
+  }
+  :is(.dcl-shell, .dcl-page) .dcl-search-clear {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .dcl-shell .dcl-search-close {
+    min-height: 44px;
+  }
+  .dcl-page .dcl-section-links a.dcl-link {
+    min-height: 44px;
+  }
+  .dcl-page .dcl-toc a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0;
+  }
+  /* Scheda dataset: il link del titolo ha un'area reale di almeno 44×44 px;
+   * descrizione e badge della licenza restano fuori dal link (selezione del
+   * testo e nota della licenza raggiungibili). */
+  .dcl-page .dcl-dataset .dcl-card-title a {
+    display: inline-flex;
+    align-items: center;
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+@media (max-width: 1023.98px) {
+  /* Barra di servizio a 44 px sotto i 1024 px: ricerca e GitHub a 44 px. */
+  .dcl-utility-inner {
+    height: 2.75rem;
+  }
+  .dcl-shell .dcl-util-search {
+    min-height: 44px;
+  }
+  .dcl-shell .dcl-gh.dcl-gh-utility {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .dcl-utility .dcl-tooltip:not(.is-top) {
+    top: calc(100% + 1px);
+  }
+  /* Breadcrumb: riga a 44 px, voci larghe almeno 44 px (nessuna area sovrapposta). */
+  .dcl-breadcrumbs a.dcl-bc-link,
+  .dcl-bc-current {
+    min-height: 44px;
+  }
+  .dcl-breadcrumbs a.dcl-bc-link {
+    min-width: 44px;
+    justify-content: center;
+  }
+}
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  /* Selettore tema compatto sul tablet: ogni pulsante occupa 44×44 px e non si
+   * sovrappone ai vicini; la pillola, il riquadro attivo (28 px) e le icone
+   * restano disegnati come nel prototipo. */
+  .dcl-theme-compact {
+    position: relative;
+    gap: 0;
+    padding: 0;
+    border-color: transparent;
+    background: none;
+  }
+  .dcl-theme-compact::before {
+    content: "";
+    position: absolute;
+    inset: 5px;
+    border-radius: 6px;
+    border: 1px solid var(--dcl-border, var(--theme-foreground-faintest));
+    background: var(--dcl-surface, var(--theme-background));
+    pointer-events: none;
+  }
+  .dcl-shell .dcl-theme-compact .dcl-theme-btn {
+    width: 44px;
+    height: 44px;
+  }
+  .dcl-shell .dcl-theme-compact .dcl-theme-btn[aria-pressed="true"] {
+    background: none;
+  }
+  .dcl-shell .dcl-theme-compact .dcl-theme-btn::before {
+    content: "";
+    position: absolute;
+    inset: 8px;
+    border-radius: 4px;
+  }
+  .dcl-shell .dcl-theme-compact .dcl-theme-btn[aria-pressed="true"]::before {
+    background: var(--dcl-accent, var(--theme-foreground-focus));
+  }
+  .dcl-theme-compact .dcl-theme-btn .dcl-icon {
+    position: relative;
+  }
+  .dcl-theme-compact .dcl-tooltip {
+    top: calc(100% + 1px);
+  }
+}
+/* Tooltip del link GitHub nel menu mobile: allineato a destra, dentro la pagina. */
+.dcl-gh-touch .dcl-tooltip.is-top {
+  left: auto;
+  right: 0;
 }

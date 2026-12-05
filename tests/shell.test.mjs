@@ -99,7 +99,32 @@ describe("header (PublicShell del prototipo)", () => {
     assert.equal((mark.match(/<rect [^>]*fill="currentColor"/g) || []).length, 7);
     assert.doesNotMatch(mark, /--dcl-accent/);
   });
-  it("D-C: simbolo e wordmark in nero o bianco puro, bianco sul footer scuro", () => {
+  it("R-06: tooltip chiudibili con Escape e raggiungibili dal puntatore (WCAG 1.4.13)", async () => {
+    const { SHELL_SCRIPT } = await import("../scripts/shell.mjs");
+    assert.match(SHELL_SCRIPT, /e\.key!=="Escape"\)return;var t=qa\(":is\(button,a\):is\(:hover,:focus-visible\):not\(\[data-tip-off\]\) > \.dcl-tooltip"\);if\(!t\.length\)return;[^\n]*e\.stopImmediatePropagation\(\);\},true\)/);
+    assert.match(SHELL_SCRIPT, /closest\("\.dcl-tooltip"\)\)\{e\.preventDefault\(\);e\.stopPropagation\(\);\}\},true\)/);
+    const css = readFileSync(new URL("../src/shell.css", import.meta.url), "utf-8");
+    const tip = css.match(/\n\.dcl-tooltip \{[^}]*\}/)[0];
+    assert.doesNotMatch(tip, /pointer-events: none/);
+    assert.match(tip, /visibility 0s linear 150ms/);
+    assert.match(css, /:is\(button, a\)\[data-tip-off\] > \.dcl-tooltip \{[^}]*visibility: hidden/);
+  });
+  it("R-06: target di almeno 44 px sotto i 1024 px", () => {
+    const css = readFileSync(new URL("../src/shell.css", import.meta.url), "utf-8");
+    const block = css.slice(css.indexOf("R-06: target ≥ 44×44 px"));
+    assert.match(block, /\.dcl-theme-touch \.dcl-theme-btn \{\s*width: 2\.75rem;\s*height: 2\.75rem;/);
+    assert.match(block, /min-width: 44px;\s*min-height: 44px;\s*transform: translate\(-50%, -50%\);/);
+    for (const sel of [".dcl-utility-inner {", ".dcl-theme-compact::before", ".dcl-theme-compact .dcl-theme-btn {", ".dcl-bc-link {", ".dcl-section-links a.dcl-link", ".dcl-toc a", ".dcl-search-close"]) {
+      assert.ok(block.includes(sel), sel);
+    }
+  });
+  it("R-06: schede dataset, target del titolo di 44 px senza coprire descrizione e badge licenza", () => {
+    const css = readFileSync(new URL("../src/shell.css", import.meta.url), "utf-8");
+    // Regressione (review su 21583c4): nessuna area estesa del link sull'intera scheda.
+    assert.doesNotMatch(css, /\.dcl-card-title a::(after|before)/);
+    assert.doesNotMatch(css, /\.dcl-dataset \{\s*position: relative;/);
+    assert.match(css, /\.dcl-page \.dcl-dataset \.dcl-card-title a \{\s*display: inline-flex;\s*align-items: center;\s*min-width: 44px;\s*min-height: 44px;\s*\}/);
+  });  it("D-C: simbolo e wordmark in nero o bianco puro, bianco sul footer scuro", () => {
     const css = readFileSync(new URL("../src/shell.css", import.meta.url), "utf-8");
     assert.match(css, /\.dcl-lockup \.dcl-mark \{[^}]*color: var\(--dcl-logo-color/);
     assert.match(css, /\.dcl-lockup \.dcl-wordmark \{\s*color: var\(--dcl-logo-color/);
