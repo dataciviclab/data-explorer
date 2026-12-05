@@ -72,7 +72,7 @@ test("periodStale segnala un period fermo a un anno completo già pubblicato", (
 
 test("periodOverclaim segnala un period più avanti dei dati", () => {
   assert.deepEqual(periodOverclaim("2004–2025", [2004, 2024]), [2025]);
-  assert.deepEqual(periodOverclaim("2004–2024", [2004, 2024], 2025), []);
+  assert.deepEqual(periodOverclaim("2004–2024", [2004, 2024]), []);
 });
 
 test("parseFrontmatter gestisce stringhe e liste", () => {
