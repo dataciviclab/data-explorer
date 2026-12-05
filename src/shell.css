@@ -4300,14 +4300,14 @@
     min-height: 44px;
     padding: 0;
   }
-  /* Scheda dataset: tutta la scheda è l'area del link del titolo. */
-  .dcl-page .dcl-dataset {
-    position: relative;
-  }
-  .dcl-page .dcl-dataset .dcl-card-title a::after {
-    content: "";
-    position: absolute;
-    inset: 0;
+  /* Scheda dataset: il link del titolo ha un'area reale di almeno 44×44 px;
+   * descrizione e badge della licenza restano fuori dal link (selezione del
+   * testo e nota della licenza raggiungibili). */
+  .dcl-page .dcl-dataset .dcl-card-title a {
+    display: inline-flex;
+    align-items: center;
+    min-width: 44px;
+    min-height: 44px;
   }
 }
 @media (max-width: 1023.98px) {

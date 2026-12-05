@@ -113,11 +113,17 @@ describe("header (PublicShell del prototipo)", () => {
     const block = css.slice(css.indexOf("R-06: target ≥ 44×44 px"));
     assert.match(block, /\.dcl-theme-touch \.dcl-theme-btn \{\s*width: 2\.75rem;\s*height: 2\.75rem;/);
     assert.match(block, /min-width: 44px;\s*min-height: 44px;\s*transform: translate\(-50%, -50%\);/);
-    for (const sel of [".dcl-utility-inner {", ".dcl-theme-compact::before", ".dcl-theme-compact .dcl-theme-btn {", ".dcl-bc-link {", ".dcl-section-links a.dcl-link", ".dcl-toc a", ".dcl-card-title a::after", ".dcl-search-close"]) {
+    for (const sel of [".dcl-utility-inner {", ".dcl-theme-compact::before", ".dcl-theme-compact .dcl-theme-btn {", ".dcl-bc-link {", ".dcl-section-links a.dcl-link", ".dcl-toc a", ".dcl-search-close"]) {
       assert.ok(block.includes(sel), sel);
     }
   });
-  it("D-C: simbolo e wordmark in nero o bianco puro, bianco sul footer scuro", () => {
+  it("R-06: schede dataset, target del titolo di 44 px senza coprire descrizione e badge licenza", () => {
+    const css = readFileSync(new URL("../src/shell.css", import.meta.url), "utf-8");
+    // Regressione (review su 21583c4): nessuna area estesa del link sull'intera scheda.
+    assert.doesNotMatch(css, /\.dcl-card-title a::(after|before)/);
+    assert.doesNotMatch(css, /\.dcl-dataset \{\s*position: relative;/);
+    assert.match(css, /\.dcl-page \.dcl-dataset \.dcl-card-title a \{\s*display: inline-flex;\s*align-items: center;\s*min-width: 44px;\s*min-height: 44px;\s*\}/);
+  });  it("D-C: simbolo e wordmark in nero o bianco puro, bianco sul footer scuro", () => {
     const css = readFileSync(new URL("../src/shell.css", import.meta.url), "utf-8");
     assert.match(css, /\.dcl-lockup \.dcl-mark \{[^}]*color: var\(--dcl-logo-color/);
     assert.match(css, /\.dcl-lockup \.dcl-wordmark \{\s*color: var\(--dcl-logo-color/);
