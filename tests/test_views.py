@@ -182,3 +182,92 @@ class TestRegistryV2:
             lambda slug: {"partitions": {"2024": 10, "2025": 12}},
         )
         assert _views.available_years("x") == [2024, 2025]
+
+
+class TestAvailableYears:
+    """Contratto: multi-file → partitions, single-file → period."""
+
+    def test_multi_file_usa_partitions(self, monkeypatch):
+        from src.data import _views
+
+        monkeypatch.setattr(
+            _views,
+            "_dataset_meta",
+            lambda slug: {
+                "location": {"multi_file": True},
+                "partitions": {"2023": 1, "2024": 2},
+                "period": {"start": 2000, "end": 2024},
+            },
+        )
+        assert _views.available_years("x") == [2023, 2024]
+
+    def test_single_file_usa_period(self, monkeypatch):
+        from src.data import _views
+
+        monkeypatch.setattr(
+            _views,
+            "_dataset_meta",
+            lambda slug: {
+                "location": {"multi_file": False},
+                "partitions": {"2024": 1},
+                "period": {"start": 2004, "end": 2006},
+            },
+        )
+        assert _views.available_years("x") == [2004, 2005, 2006]
+
+    def test_location_assente_resta_su_partitions(self, monkeypatch):
+        from src.data import _views
+
+        monkeypatch.setattr(
+            _views,
+            "_dataset_meta",
+            lambda slug: {
+                "partitions": {"2024": 1, "2025": 2},
+                "period": {"start": 2000, "end": 2025},
+            },
+        )
+        assert _views.available_years("x") == [2024, 2025]
+
+    def test_dataset_years_filtra_perimetro(self, monkeypatch):
+        from src.data import _views
+
+        monkeypatch.setattr(
+            _views,
+            "_dataset_meta",
+            lambda slug: {
+                "location": {"multi_file": True},
+                "partitions": {str(y): 1 for y in range(2019, 2025)},
+                "period": {"start": 2019, "end": 2024},
+            },
+        )
+        assert _views.dataset_years("x", since=2021, until=2023) == [2021, 2022, 2023]
+
+    def test_dataset_years_single_file_usa_period(self, monkeypatch):
+        from src.data import _views
+
+        monkeypatch.setattr(
+            _views,
+            "_dataset_meta",
+            lambda slug: {
+                "location": {"multi_file": False},
+                "partitions": {"2026": 1},
+                "period": {"start": 2017, "end": 2025},
+            },
+        )
+        assert _views.dataset_years(
+            "x", since=2020, until="last_complete", today=date(2026, 11, 24)
+        ) == [2020, 2021, 2022, 2023, 2024, 2025]
+
+    def test_latest_year(self, monkeypatch):
+        from src.data import _views
+
+        monkeypatch.setattr(
+            _views,
+            "_dataset_meta",
+            lambda slug: {
+                "location": {"multi_file": True},
+                "partitions": {"2024": 1, "2025": 2},
+                "period": {"start": 2024, "end": 2025},
+            },
+        )
+        assert _views.latest_year("x") == 2025

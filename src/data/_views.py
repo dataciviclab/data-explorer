@@ -360,19 +360,28 @@ def group_rows(
 
 
 def available_years(slug: str, *, published: bool = False) -> list[int]:
-    """Anni del dataset dal registry del repo che lo possiede.
+    """Anni disponibili del dataset.
 
-    ``published=False`` (default) usa l'intervallo dichiarato (nessuna rete).
-    ``published=True`` verifica le partizioni presenti su GCS (HEAD per anno).
-    Con registry v2 (topic_index v8) gli anni arrivano da ``partitions`` e non
-    c'è nessuna chiamata di rete. Sostituisce i ``range(YYYY, YYYY)``.
+    - ``multi_file=True`` → chiavi di ``partitions`` (i file pubblicati).
+    - ``multi_file=False`` → intervallo dichiarato in ``period``: la serie sta
+      in un'unica tabella, quindi le partizioni non sono la copertura.
+    - location assente o legacy → fallback al registry del repo.
+
+    ``published=True`` resta per il fallback: verifica le partizioni su GCS.
     """
     meta = _dataset_meta(slug)
-    partitions = meta.get("partitions")
-    if isinstance(partitions, dict) and partitions:
-        years = sorted(int(key) for key in partitions if str(key).isdigit())
-        if years:
-            return years
+    location = meta.get("location") or {}
+    if location.get("multi_file") is not False:
+        partitions = meta.get("partitions")
+        if isinstance(partitions, dict) and partitions:
+            years = sorted(int(key) for key in partitions if str(key).isdigit())
+            if years:
+                return years
+    else:
+        period = meta.get("period") or {}
+        start, end = period.get("start"), period.get("end")
+        if isinstance(start, int) and isinstance(end, int) and start <= end:
+            return list(range(start, end + 1))
 
     from lab_connectors.registry.availability import published_years, year_range
 
@@ -389,6 +398,30 @@ def available_years(slug: str, *, published: bool = False) -> list[int]:
             f"_views: nessun anno dichiarato per {slug!r} nel registry di {repo!r}"
         )
     return years
+
+
+def dataset_years(
+    slug: str,
+    *,
+    since: int | None = None,
+    until: int | str | None = None,
+    today: date | None = None,
+) -> list[int]:
+    """Anni disponibili filtrati dal perimetro editoriale.
+
+    ``since``/``until`` sono override espliciti: il default è tutta la
+    disponibilità. ``until="last_complete"`` esclude l'anno in corso, che è
+    una partizione parziale.
+    """
+    return select_years(available_years(slug), since=since, until=until, today=today)
+
+
+def latest_year(slug: str) -> int:
+    """Ultimo anno disponibile (snapshot o serie)."""
+    years = available_years(slug)
+    if not years:
+        raise RuntimeError(f"_views: nessun anno disponibile per {slug!r}")
+    return years[-1]
 
 
 # ── Provenienza / ultima esecuzione ─────────────────────────────────────────
