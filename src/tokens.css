@@ -1,0 +1,213 @@
+/* DataCivicLab Explorer — token del Lab (U-01)
+ *
+ * Sorgente unica dei token che la shell consuma: il prototipo Atlante Civico
+ * (`platform-prototype/src/styles/tokens.css`), con i valori già allineati alle
+ * decisioni D-A (accento Cobalto), D-B (IBM Plex) e D-C (inchiostro).
+ *
+ * Perché servono: `src/shell.css` riferisce 45 token `--dcl-*` con un
+ * fallback sulle variabili `--theme-*` di Framework. Senza definizioni, i
+ * fallback si applicano — e per la fascia «Indicatori» il fallback è invertente
+ * per costruzione (`background: var(--dcl-band-ink-bg, var(--theme-foreground))`):
+ * in tema scuro diventava chiara. Qui i token esistono, quindi i fallback non
+ * entrano mai in gioco.
+ *
+ * La mappatura `--theme-*` sotto i selettori di tema serve al selettore
+ * Sistema/Chiaro/Scuro della shell: Framework cambia tema via
+ * `prefers-color-scheme`, la shell via `data-theme`. Con questa mappatura le due
+ * strade dicono la stessa cosa; senza, il selettore non cambiava i colori.
+ *
+ * Verifica: `node scripts/check-tokens.mjs` (ogni `--dcl-*` usato dalla shell è
+ * definito qui, per entrambi i temi).
+ */
+
+/* Chiaro: è anche il default senza JavaScript (nessun `data-theme`). */
+:root,
+[data-theme="light"] {
+  /* I widget nativi (input, select) seguono `color-scheme`, non `data-theme`:
+   * senza, in tema manuale opposto al sistema restano illeggibili. */
+  color-scheme: light;
+/* --- Token del prototipo, tema light --- */
+  --dcl-accent: #1E4FD0;
+  --dcl-accent-border: #C4D4F9;
+  --dcl-accent-on: #FFFFFF;
+  --dcl-accent-tint: #EDF2FE;
+  --dcl-band-ink-bg: #0B1629;
+  --dcl-band-ink-border: #1E2E4A;
+  --dcl-band-ink-fg: #FFFFFF;
+  --dcl-band-ink-muted: #94A3B8;
+  --dcl-band-ink-secondary: #CBD5E1;
+  --dcl-border: #D9E0EA;
+  --dcl-border-strong: #B4C1D4;
+  --dcl-canvas: #F7F8FA;
+  --dcl-code-bg: #0B1629;
+  --dcl-code-border: #1E2E4A;
+  --dcl-code-fg: #E2E8F0;
+  --dcl-collab-bg: #EEF2F9;
+  --dcl-collab-border: #C4D2E8;
+  --dcl-collab-ink: #0B1629;
+  --dcl-collab-muted: #334155;
+  --dcl-divider: #E5EBF2;
+  --dcl-font-display: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --dcl-font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --dcl-font-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --dcl-ink: #0B1629;
+  --dcl-ink-muted: #52627A;
+  --dcl-ink-secondary: #334155;
+  --dcl-logo-color: #000000;
+  --dcl-map-land: #E7EEF7;
+  --dcl-map-stroke: #2E496E;
+  --dcl-map-tick: #94A3B8;
+  --dcl-measure-prose: 68ch;
+  --dcl-motif-color: #0B1629;
+  --dcl-motif-opacity: 0.045;
+  --dcl-status-alert: #BE123C;
+  --dcl-status-verified: #0F766E;
+  --dcl-status-verified-bg: #F0FDFA;
+  --dcl-status-verified-border: #99F6E4;
+  --dcl-status-warning: #A16207;
+  --dcl-status-warning-bg: #FEFCE8;
+  --dcl-status-warning-border: #FDE047;
+  --dcl-surface: #FFFFFF;
+  --dcl-surface-muted: #E9EEF5;
+  --dcl-surface-subtle: #F3F6FA;
+  --dcl-tracking-heading: -0.02em;
+  --dcl-tracking-tight: -0.03em;
+
+/* --- Mappatura sui token di Framework, tema light --- */
+  --theme-background: #FFFFFF;
+  --theme-background-a: #FFFFFF;
+  --theme-background-b: #FFFFFF;
+  --theme-background-alt: #F3F6FA;
+  --theme-foreground: #0F172A;
+  --theme-foreground-muted: #52627A;
+  --theme-foreground-faint: #B4C1D4;
+  --theme-foreground-faintest: #D9E0EA;
+  --theme-blue: #1E4FD0;
+  --theme-foreground-focus: #1E4FD0;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+/* --- Token del prototipo, tema dark --- */
+  --dcl-accent: #60A5FA;
+  --dcl-accent-border: #244070;
+  --dcl-accent-on: #081120;
+  --dcl-accent-tint: #13223D;
+  --dcl-band-ink-bg: #070C16;
+  --dcl-band-ink-border: #1E2E4A;
+  --dcl-band-ink-fg: #F8FAFC;
+  --dcl-band-ink-muted: #94A3B8;
+  --dcl-band-ink-secondary: #CBD5E1;
+  --dcl-border: #253248;
+  --dcl-border-strong: #374A6A;
+  --dcl-canvas: #0A0F1A;
+  --dcl-code-bg: #070C16;
+  --dcl-code-border: #24324A;
+  --dcl-code-fg: #E2E8F0;
+  --dcl-collab-bg: #111D33;
+  --dcl-collab-border: #253A5E;
+  --dcl-collab-ink: #F1F5F9;
+  --dcl-collab-muted: #CBD5E1;
+  --dcl-divider: #1D293E;
+  --dcl-font-display: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --dcl-font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --dcl-font-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --dcl-ink: #F1F5F9;
+  --dcl-ink-muted: #94A3B8;
+  --dcl-ink-secondary: #CBD5E1;
+  --dcl-logo-color: #FFFFFF;
+  --dcl-map-land: #1A2840;
+  --dcl-map-stroke: #5A7BA8;
+  --dcl-map-tick: #516684;
+  --dcl-measure-prose: 68ch;
+  --dcl-motif-color: #FFFFFF;
+  --dcl-motif-opacity: 0.055;
+  --dcl-status-alert: #FB7185;
+  --dcl-status-verified: #34D399;
+  --dcl-status-verified-bg: #0D2922;
+  --dcl-status-verified-border: #145343;
+  --dcl-status-warning: #FBBF24;
+  --dcl-status-warning-bg: #2B200B;
+  --dcl-status-warning-border: #713F12;
+  --dcl-surface: #111827;
+  --dcl-surface-muted: #172135;
+  --dcl-surface-subtle: #0D1524;
+  --dcl-tracking-heading: -0.02em;
+  --dcl-tracking-tight: -0.03em;
+
+/* --- Mappatura sui token di Framework, tema dark --- */
+  --theme-background: #0E1117;
+  --theme-background-a: #0E1117;
+  --theme-background-b: #0E1117;
+  --theme-background-alt: #111827;
+  --theme-foreground: #DCDCEE;
+  --theme-foreground-muted: #94A3B8;
+  --theme-foreground-faint: #334155;
+  --theme-foreground-faintest: #1E2E4A;
+  --theme-blue: #60A5FA;
+  --theme-foreground-focus: #60A5FA;
+}
+
+/* Senza JavaScript nessun `data-theme` è impostato: in quel caso si segue il
+ * sistema, come i temi di Framework. Con l'attributo presente, vince il
+ * selettore della shell. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+  --dcl-accent: #60A5FA;
+  --dcl-accent-border: #244070;
+  --dcl-accent-on: #081120;
+  --dcl-accent-tint: #13223D;
+  --dcl-band-ink-bg: #070C16;
+  --dcl-band-ink-border: #1E2E4A;
+  --dcl-band-ink-fg: #F8FAFC;
+  --dcl-band-ink-muted: #94A3B8;
+  --dcl-band-ink-secondary: #CBD5E1;
+  --dcl-border: #253248;
+  --dcl-border-strong: #374A6A;
+  --dcl-canvas: #0A0F1A;
+  --dcl-code-bg: #070C16;
+  --dcl-code-border: #24324A;
+  --dcl-code-fg: #E2E8F0;
+  --dcl-collab-bg: #111D33;
+  --dcl-collab-border: #253A5E;
+  --dcl-collab-ink: #F1F5F9;
+  --dcl-collab-muted: #CBD5E1;
+  --dcl-divider: #1D293E;
+  --dcl-font-display: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --dcl-font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --dcl-font-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --dcl-ink: #F1F5F9;
+  --dcl-ink-muted: #94A3B8;
+  --dcl-ink-secondary: #CBD5E1;
+  --dcl-logo-color: #FFFFFF;
+  --dcl-map-land: #1A2840;
+  --dcl-map-stroke: #5A7BA8;
+  --dcl-map-tick: #516684;
+  --dcl-measure-prose: 68ch;
+  --dcl-motif-color: #FFFFFF;
+  --dcl-motif-opacity: 0.055;
+  --dcl-status-alert: #FB7185;
+  --dcl-status-verified: #34D399;
+  --dcl-status-verified-bg: #0D2922;
+  --dcl-status-verified-border: #145343;
+  --dcl-status-warning: #FBBF24;
+  --dcl-status-warning-bg: #2B200B;
+  --dcl-status-warning-border: #713F12;
+  --dcl-surface: #111827;
+  --dcl-surface-muted: #172135;
+  --dcl-surface-subtle: #0D1524;
+  --dcl-tracking-heading: -0.02em;
+  --dcl-tracking-tight: -0.03em;
+    --theme-background: #0E1117;
+    --theme-background-a: #0E1117;
+    --theme-background-b: #0E1117;
+    --theme-background-alt: #111827;
+    --theme-foreground: #DCDCEE;
+    --theme-foreground-muted: #94A3B8;
+    --theme-foreground-faint: #334155;
+    --theme-foreground-faintest: #1E2E4A;
+    --theme-blue: #60A5FA;
+    --theme-foreground-focus: #60A5FA;
+  }
+}

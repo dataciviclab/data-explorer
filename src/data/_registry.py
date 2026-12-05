@@ -225,6 +225,42 @@ def local_card_slugs() -> set[str]:
     return set(local_cards())
 
 
+YEAR_MIN = 1900
+YEAR_MAX = 2100
+
+
+def partition_years(partitions: dict | None) -> list[int]:
+    """Chiavi di partizione che sono anni plausibili.
+
+    Alcuni dataset sono partizionati per legislatura (``camera_relatori``:
+    16-19), non per anno. Una chiave fuori da ``YEAR_MIN..YEAR_MAX`` non è un
+    anno e non va esposta come tale.
+    """
+    return sorted(
+        int(key)
+        for key in (partitions or {})
+        if str(key).isdigit() and YEAR_MIN <= int(key) <= YEAR_MAX
+    )
+
+
+def _published_years(ds: dict) -> list[int]:
+    """Anni effettivamente pubblicati di un dataset.
+
+    - multi-file con partizioni-anno: chiavi di ``partitions``.
+    - single-file o partizioni non-anno: ``period`` (copertura dichiarata).
+    """
+    location = ds.get("location") or {}
+    if location.get("multi_file") is not False:
+        years = partition_years(ds.get("partitions"))
+        if years:
+            return years
+    period = ds.get("period") or {}
+    start, end = period.get("start"), period.get("end")
+    if isinstance(start, int) and isinstance(end, int) and start <= end:
+        return list(range(start, end + 1))
+    return []
+
+
 def build_catalog(registry: dict | None = None) -> dict:
     """Costruisce il catalogo explorer (output di catalog.json.py).
 
@@ -296,6 +332,9 @@ def build_catalog(registry: dict | None = None) -> dict:
             "clean_rows": clean_rows,
             "mart_refs": ds.get("mart_refs", []),
             "location": ds.get("location", {}),
+            # Additivo: gli anni realmente pubblicati, distinti dal `period`
+            # dichiarato. L'audit li usa per accorgersi di un period fermo.
+            "published_years": _published_years(ds),
             "columns": [
                 {
                     "name": c.get("name"),

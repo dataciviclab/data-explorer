@@ -5,12 +5,13 @@ import sys
 
 sys.path.insert(0, "src/data")
 from _util import get_location, _parquet_refs
+from _views import dataset_years
 
 from lab_connectors.duckdb import safe_connect
 
 
 SLUG = "fts_eu_grants"
-YEARS = [2020, 2021, 2022, 2023, 2024]
+YEARS = dataset_years(SLUG, since=2020, until="last_complete")
 
 
 location = get_location(SLUG)
@@ -140,8 +141,10 @@ with safe_connect() as con:
             ROUND(SUM(COALESCE(importo_contrattato, 0)), 0) AS importo_totale
         FROM {base}
         GROUP BY anno, citta
-        QUALIFY ROW_NUMBER() OVER (PARTITION BY anno ORDER BY importo_totale DESC) <= 30
-        ORDER BY anno, importo_totale DESC
+        QUALIFY ROW_NUMBER() OVER (
+            PARTITION BY anno ORDER BY importo_totale DESC, citta
+        ) <= 30
+        ORDER BY anno, importo_totale DESC, citta
         """,
     )
 
@@ -161,8 +164,13 @@ with safe_connect() as con:
             ROUND(SUM(COALESCE(importo_contrattato, 0)), 0) AS importo_totale
         FROM {base}
         GROUP BY anno, beneficiario_nome, beneficiario_citta, categoria_programma, tipo_ente
-        QUALIFY ROW_NUMBER() OVER (PARTITION BY anno ORDER BY importo_totale DESC) <= 100
-        ORDER BY anno, importo_totale DESC
+        QUALIFY ROW_NUMBER() OVER (
+            PARTITION BY anno
+            ORDER BY importo_totale DESC, beneficiario_nome, beneficiario_citta,
+                     categoria_programma, tipo_ente
+        ) <= 100
+        ORDER BY anno, importo_totale DESC, beneficiario_nome, beneficiario_citta,
+                 categoria_programma, tipo_ente
         """,
     )
 

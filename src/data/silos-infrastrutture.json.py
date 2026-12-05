@@ -7,14 +7,17 @@ gerarchico: la pagina deve distinguere i livelli invece di sommarli insieme.
 import json
 import sys
 sys.path.insert(0, "src/data")
-from _util import get_location, _parquet_refs
+from _util import get_location, single_file_ref
+from _views import latest_year
 from lab_connectors.duckdb import safe_connect
 
 
 SLUG = "silos_infrastrutture"
-YEAR = 2024
+YEAR = latest_year(SLUG)
 location = get_location(SLUG)
-URL = _parquet_refs(SLUG, [YEAR], location)[0]
+URL = single_file_ref(SLUG, location)
+if not URL:
+    raise RuntimeError(f"silos-infrastrutture: parquet non trovato per {SLUG}")
 
 
 def rows(con, query: str) -> list[dict]:

@@ -12,26 +12,20 @@ import pathlib
 import sys
 
 sys.path.insert(0, "src/data")
-from _util import _parquet_exists, _parquet_refs, get_location
+from _util import _parquet_refs, get_location
+from _views import dataset_years
 from lab_connectors.duckdb import safe_connect
 
 # Anni di PUBBLICAZIONE: selezionano le cartelle dei parquet (il file 2024
 # contiene l'anno d'imposta 2023). La colonna `anno` esposta dai dataset è
 # l'anno d'imposta: i filtri sui valori sono nel template SQL, non qui.
-IRES_YEARS = list(range(2015, 2025))
-IRPEF_YEARS = list(range(2015, 2025))
-# iva_sez_attivita: cartelle 2015-2024 → anno d'imposta 2014-2023
-IVA_YEARS = list(range(2015, 2025))
-
 ires_loc = get_location("ires_redditi_regione")
 irpef_loc = get_location("irpef_comunale")
 iva_loc = get_location("iva_sez_attivita")
 
-ires_years = [
-    y for y in IRES_YEARS if _parquet_exists("ires_redditi_regione", y, ires_loc)
-]
-irpef_years = [y for y in IRPEF_YEARS if _parquet_exists("irpef_comunale", y, irpef_loc)]
-iva_years = [y for y in IVA_YEARS if _parquet_exists("iva_sez_attivita", y, iva_loc)]
+ires_years = dataset_years("ires_redditi_regione", since=2015, until="last_complete")
+irpef_years = dataset_years("irpef_comunale", since=2015, until="last_complete")
+iva_years = dataset_years("iva_sez_attivita", since=2015, until="last_complete")
 
 if not ires_years or not irpef_years:
     json.dump([], sys.stdout)

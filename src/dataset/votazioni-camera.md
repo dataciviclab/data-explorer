@@ -1,9 +1,8 @@
 ---
 title: Votazioni Camera dei Deputati
-description: Esito, conteggi e indicatori delle votazioni della Camera — 2018-2025
+description: Esito, conteggi e indicatori delle votazioni della Camera — dal 2018
 source: Camera dei Deputati — Dati aperti
 source_url: https://dati.camera.it/
-period: "2018–2025"
 last_modified: 2026-05-30
 dataset_slug: camera_votazioni_sparql
 data_driven: true
@@ -181,7 +180,7 @@ Inputs.table(filtered2, {
 
 ## Limiti
 
-- **Copertura**: la serie copre le legislature XVIII e XIX (2018-2025). Votazioni precedenti al 2018 non sono disponibili in questo dataset.
+- **Copertura**: la serie copre le legislature XVIII e XIX (dal 2018). Votazioni precedenti al 2018 non sono disponibili in questo dataset.
 - **Titolo**: l'oggetto della votazione è il testo disponibile nell'ontologia della Camera. Alcuni titoli possono essere abbreviati o tecnici.
 - **Fiducia**: la colonna `richiesta_fiducia` indica le votazioni in cui il governo ha posto la questione di fiducia. Non include mozioni di sfiducia o altri istituti.
 - **Dettaglio**: il dataset non include i voti dei singoli deputati, solo i conteggi aggregati per votazione.

@@ -1,9 +1,8 @@
 ---
 title: Elezioni Comunali
-description: "Sindaci e liste comunali 2016-2024: affluenza, candidati e risultati"
+description: "Sindaci e liste comunali dal 2016: affluenza, candidati e risultati"
 source: open-politica / Ministero dell'Interno
 source_url: https://dait.interno.gov.it/
-period: "2016-2024"
 last_modified: 2026-08-21
 dataset_slug: elezioni_comunali
 data_driven: true

@@ -1,9 +1,8 @@
 ---
 title: Fondo di Solidarietà Comunale
-description: FSC 2017-2025 — capacità fiscale, fondo perequativo e dotazione finale per comune — OpenCivitas
+description: FSC dal 2017 — capacità fiscale, fondo perequativo e dotazione finale per comune — OpenCivitas
 source: OpenCivitas / Sogei
 source_url: https://www.opencivitas.it/
-period: "2017–2025"
 # Regioni a statuto speciale: fuori dal perimetro FSC (solo RSO), dichiarato in pagina.
 mappe_escluse: [Friuli-Venezia Giulia, Sardegna, Sicilia, Trentino-Alto Adige/Südtirol, Valle d'Aosta/Vallée d'Aoste]
 last_modified: 2026-09-20
@@ -75,7 +74,7 @@ const trendFsc = Array.from(
 
 Fondo di Solidarietà Comunale (FSC) per comune: capacità fiscale, fondo perequativo, dotazione finale e risorse storiche. I dati mostrano come si distribuiscono le risorse tra i comuni italiani e quali territori contribuiscono o ricevono dalla perequazione. Ogni numero di questa pagina è calcolato dal dato a build-time.
 
-**Fonte**: [OpenCivitas](https://www.opencivitas.it/) · **Periodo**: 2017–2025
+**Fonte**: [OpenCivitas](https://www.opencivitas.it/) · **Periodo**: dal 2017
 
 <div class="grid grid-cols-3">
   <div class="card">
@@ -221,7 +220,7 @@ Inputs.table(perRegione, {
 
 ## Limiti
 
-- **Copertura**: il dataset copre il periodo 2017-2025.
+- **Copertura**: la serie parte dal 2017; l'ultimo anno disponibile è selezionabile in pagina.
 - **Comuni RSO**: i dati si riferiscono ai comuni delle Regioni a Statuto Ordinario. Non include comuni delle Regioni a Statuto Speciale.
 - **Perequativo**: il fondo perequativo con segno negativo indica un comune contribuente netto (la sua capacità fiscale supera il fabbisogno standard).
 

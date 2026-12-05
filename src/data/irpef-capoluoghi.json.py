@@ -4,10 +4,11 @@ import json
 import sys
 sys.path.insert(0, "src/data")
 from _util import get_location, _parquet_refs
+from _views import dataset_years
 from lab_connectors.duckdb import safe_connect
 
 slug = "irpef_comunale"
-years = list(range(2019, 2024))
+years = dataset_years(slug, since=2019, until="last_complete")
 CAPOLUOGHI = ["ROMA", "MILANO", "TORINO", "GENOVA", "NAPOLI", "BOLOGNA", "PALERMO",
               "FIRENZE", "BARI", "VENEZIA", "TRIESTE", "L'AQUILA", "ANCONA", "PERUGIA",
               "CAMPOBASSO", "POTENZA", "CAGLIARI", "TRENTO"]

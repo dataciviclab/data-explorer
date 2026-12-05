@@ -1,9 +1,8 @@
 ---
 title: Consumi in convenzione Consip
-description: Dati Consip sugli acquisti della PA attraverso convenzioni, per regione e tipologia di amministrazione, 2023-2025
+description: Dati Consip sugli acquisti della PA attraverso convenzioni, per regione e tipologia di amministrazione, dal 2024
 source: Consip S.p.A. / MEF
 source_url: https://dati.consip.it/
-period: "2023–2025"
 last_modified: 2025-12-31
 dataset_slug: consip_consumi_convenzione
 data_driven: true
@@ -44,7 +43,7 @@ const totOrdini = regioni
 
 La spesa della Pubblica Amministrazione per beni e servizi acquistati attraverso le convenzioni Consip. I dati sono disaggregati per regione della PA, tipologia di amministrazione e fornitore. Ogni numero di questa pagina è calcolato dal dato a build-time.
 
-**Fonte**: [Consip](https://dati.consip.it/) · **Periodo**: 2023–2025
+**Fonte**: [Consip](https://dati.consip.it/) · **Periodo**: dal 2024
 
 <div class="grid grid-cols-2">
   <div class="card">

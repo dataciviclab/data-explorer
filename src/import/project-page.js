@@ -19,11 +19,14 @@ const compact = (value) => {
 
 const period = (p) => (p && p.start && p.end ? `${p.start}\u2013${p.end}` : "\u2014");
 
-export function projectPage({ html, project, catalog, cards = {} }) {
-  if (!project) throw new Error("Progetto non trovato in projects.json");
-
+/**
+ * Righe dei dataset di un progetto, con stato e pagina secondo il catalogo
+ * Explorer. Esportata per la scheda progetto della shell (U-03), così la logica
+ * resta una sola.
+ */
+export function projectRows({ project, catalog, cards = {} }) {
   const byUrl = new Map((catalog.datasets || []).map((d) => [d.url_slug, d]));
-  const rows = project.datasets
+  return project.datasets
     .map((d) => {
       const entry = byUrl.get(d.url_slug);
       return {
@@ -38,6 +41,13 @@ export function projectPage({ html, project, catalog, cards = {} }) {
       };
     })
     .sort((a, b) => Number(b.published) - Number(a.published) || a.name.localeCompare(b.name, "it"));
+}
+
+export function projectPage({ html, project, catalog, cards = {} }) {
+  if (!project) throw new Error("Progetto non trovato in projects.json");
+
+  const byUrl = new Map((catalog.datasets || []).map((d) => [d.url_slug, d]));
+  const rows = projectRows({ project, catalog, cards });
   const nPublished = rows.filter((d) => d.published).length;
 
   const analyses = (project.analyses || [])
