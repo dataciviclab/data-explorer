@@ -196,6 +196,7 @@ describe("contenitori scorrevoli e codice evidenziato (scrollable-region-focusab
   const make = (tagName, scrollWidth, clientWidth, attrs = {}) => {
     const el = { tagName, scrollWidth, clientWidth, attrs: { ...attrs } };
     el.hasAttribute = (k) => k in el.attrs;
+    el.getAttribute = (k) => (k in el.attrs ? el.attrs[k] : null);
     el.setAttribute = (k, v) => { el.attrs[k] = String(v); };
     el.removeAttribute = (k) => { delete el.attrs[k]; };
     Object.defineProperty(el, "tabIndex", { set: (v) => { el.attrs.tabindex = String(v); } });
@@ -210,8 +211,8 @@ describe("contenitori scorrevoli e codice evidenziato (scrollable-region-focusab
     const pre = make("PRE", 600, 340);
     const table = make("DIV", 520, 343);
     runWith([pre, table])(null);
-    assert.deepEqual(pre.attrs, { "data-dcl-scroll": "", tabindex: "0", role: "region", "aria-label": UI.scrollCode });
-    assert.deepEqual(table.attrs, { "data-dcl-scroll": "", tabindex: "0", role: "region", "aria-label": UI.scrollTable });
+    assert.deepEqual(pre.attrs, { "data-dcl-scroll": "trl", tabindex: "0", role: "region", "aria-label": UI.scrollCode });
+    assert.deepEqual(table.attrs, { "data-dcl-scroll": "trl", tabindex: "0", role: "region", "aria-label": UI.scrollTable });
   });
 
   it("nessuna fermata di tabulazione se il contenuto entra (desktop) e ritorno allo stato iniziale", () => {
@@ -231,6 +232,16 @@ describe("contenitori scorrevoli e codice evidenziato (scrollable-region-focusab
     const pre = make("PRE", 600, 340, { tabindex: "-1" });
     runWith([pre])(null);
     assert.deepEqual(pre.attrs, { tabindex: "-1" });
+  });
+
+  it("conserva ruolo e nome dichiarati dalla pagina, anche quando toglie la fermata", () => {
+    const table = make("DIV", 520, 343, { role: "group", "aria-labelledby": "t1" });
+    const run = runWith([table]);
+    run(null);
+    assert.deepEqual(table.attrs, { role: "group", "aria-labelledby": "t1", tabindex: "0", "data-dcl-scroll": "t" });
+    table.clientWidth = 600;
+    run(null);
+    assert.deepEqual(table.attrs, { role: "group", "aria-labelledby": "t1" });
   });
 
   it("la shell lo applica al caricamento, ai contenuti resi dopo, ai font e al ridimensionamento", () => {
