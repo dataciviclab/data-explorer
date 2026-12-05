@@ -1,9 +1,8 @@
 ---
 title: Spesa farmaceutica convenzionata
-description: Dati AIFA su spesa e consumo farmaceutico convenzionato SSN per regione e classe terapeutica ATC, 2018-2024
+description: Dati AIFA su spesa e consumo farmaceutico convenzionato SSN per regione e classe terapeutica ATC, dal 2018
 source: AIFA — Agenzia Italiana del Farmaco
 source_url: https://www.aifa.gov.it/open-data
-period: "2018–2024"
 last_modified: 2026-05-26
 dataset_slug: aifa_spesa_consumo
 data_driven: true
@@ -13,7 +12,7 @@ data_driven: true
 
 Spesa e consumo della farmaceutica convenzionata SSN, disaggregati per regione, mese e classe terapeutica ATC. I dati mostrano quali categorie terapeutiche assorbono più risorse e come varia la spesa tra territori.
 
-**Fonte**: AIFA · **Periodo**: 2018–2024
+**Fonte**: AIFA · **Periodo**: dal 2018
 
 ```js
 import { num, numFix, euro, euroCompact, tableFormat } from "../import/format-utils.js";
@@ -172,7 +171,7 @@ Inputs.table(perRegione, {
 
 ## Limiti
 
-- **Copertura**: la serie storica copre 2018-2024. Dati precedenti non sono disponibili in questo dataset.
+- **Copertura**: la serie parte dal 2018; l'ultimo anno disponibile è selezionabile in pagina.
 - **Convenzionata**: i dati si riferiscono alla sola farmaceutica convenzionata SSN (farmaci rimborsati dal Servizio Sanitario Nazionale). Non include la spesa farmaceutica privata o ospedaliera.
 - **Classificazione ATC**: la disaggregazione per classe terapeutica segue la classificazione Anatomico Terapeutica Chimica (ATC) livello 1. Classificazioni più granulari (ATC2, ATC3) sono disponibili nel dato originale ma non in questa pagina.
 

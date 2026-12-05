@@ -3,7 +3,6 @@ title: FTS EU Grants — Finanziamenti UE in Italia
 description: Finanziamenti UE a beneficiari italiani dal Financial Transparency System, per anno, programma, territorio e beneficiario
 source: Commissione europea — Financial Transparency System
 source_url: https://commission.europa.eu/funding-tenders/financial-transparency-system_en
-period: "2020–2024"
 last_modified: 2026-07-01
 dataset_slug: fts_eu_grants
 data_driven: true
@@ -13,9 +12,9 @@ data_driven: true
 
 **Nel ${annoSel} i finanziamenti UE tracciati al FTS in Italia valgono ${euroCompact(annoData?.importo_totale)}, distribuiti in ${num(annoData?.numero_grant)} operazioni a ${num(annoData?.beneficiari)} beneficiari. La domanda che apre i dati: questi flussi arrivano davvero dove sono dichiarati, o la sede del beneficiario nasconde la destinazione finale dei fondi?**
 
-Il Financial Transparency System della Commissione europea elenca i finanziamenti UE assegnati a beneficiari italiani. Il dataset copre il periodo 2020-2024 e permette di leggere importi, programmi, beneficiari e localizzazione dichiarata.
+Il Financial Transparency System della Commissione europea elenca i finanziamenti UE assegnati a beneficiari italiani. Il dataset copre gli anni pubblicati dal 2020 e permette di leggere importi, programmi, beneficiari e localizzazione dichiarata.
 
-**Fonte**: [Commissione europea — Financial Transparency System](https://commission.europa.eu/funding-tenders/financial-transparency-system_en) · **Periodo**: 2020–2024
+**Fonte**: [Commissione europea — Financial Transparency System](https://commission.europa.eu/funding-tenders/financial-transparency-system_en) · **Periodo**: dal 2020
 
 ```js
 import { num, euroCompact, tableFormat } from "../import/format-utils.js";

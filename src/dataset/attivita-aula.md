@@ -23,7 +23,7 @@ const topRel = data.top_relatori.filter(r => r.nome && r.cognome);
 
 # Attività in Aula — chi parla e chi relaziona?
 
-**${num(data.kpi.tot_interventi)} interventi e ${num(data.kpi.tot_relazioni)} relazioni nei due anni più recenti (2024-2025).** Ogni deputato può intervenire in aula o relazionare su un provvedimento. Questi dati mostrano chi è più attivo e come si distribuisce il lavoro legislativo.
+**${num(data.kpi.tot_interventi)} interventi e ${num(data.kpi.tot_relazioni)} relazioni nei due anni più recenti (${data.kpi.anni_kpi.join("-")}).** Ogni deputato può intervenire in aula o relazionare su un provvedimento. Questi dati mostrano chi è più attivo e come si distribuisce il lavoro legislativo.
 
 ---
 
@@ -31,16 +31,16 @@ const topRel = data.top_relatori.filter(r => r.nome && r.cognome);
 
 <div class="grid grid-cols-3">
   <div class="card">
-    <h3>Interventi (2024-25)</h3>
+    <h3>Interventi (${data.kpi.anni_kpi.join("-")})</h3>
     <span class="big">${num(data.kpi.tot_interventi)}</span>
   </div>
   <div class="card">
-    <h3>Relazioni (2024-25)</h3>
+    <h3>Relazioni (${data.kpi.anni_kpi.join("-")})</h3>
     <span class="big">${num(data.kpi.tot_relazioni)}</span>
   </div>
   <div class="card">
-    <h3>Parlanti (2025)</h3>
-    <span class="big">${data.kpi.parlanti_2025}</span>
+    <h3>Parlanti (${data.kpi.anno_parlanti})</h3>
+    <span class="big">${data.kpi.parlanti_ultimo}</span>
   </div>
 </div>
 
@@ -73,7 +73,7 @@ display(plot.plot({
 
 ## 3. Chi parla di più in aula
 
-I deputati con più interventi nei due anni più recenti (2024-2026).
+I deputati con più interventi nei due anni più recenti.
 
 ```js
 Inputs.table(topParl, {
