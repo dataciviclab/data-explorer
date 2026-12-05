@@ -4260,7 +4260,6 @@
   height: 2.75rem;
 }
 @media (max-width: 1023.98px) {
-  .dcl-breadcrumbs a.dcl-bc-link::after,
   .dcl-page .dcl-section-head a.dcl-link::after,
   .observablehq-pre-copy::after {
     content: "";
@@ -4273,7 +4272,6 @@
     min-height: 44px;
     transform: translate(-50%, -50%);
   }
-  .dcl-breadcrumbs a.dcl-bc-link,
   .dcl-page .dcl-section-head a.dcl-link {
     position: relative;
   }
@@ -4312,13 +4310,72 @@
     inset: 0;
   }
 }
-@media (max-width: 767.98px) {
-  /* Barra di servizio a 44 px sul telefono, per il pulsante di ricerca. */
+@media (max-width: 1023.98px) {
+  /* Barra di servizio a 44 px sotto i 1024 px: ricerca e GitHub a 44 px. */
   .dcl-utility-inner {
     height: 2.75rem;
   }
   .dcl-shell .dcl-util-search {
     min-height: 44px;
+  }
+  .dcl-shell .dcl-gh.dcl-gh-utility {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .dcl-utility .dcl-tooltip:not(.is-top) {
+    top: calc(100% + 1px);
+  }
+  /* Breadcrumb: riga a 44 px, voci larghe almeno 44 px (nessuna area sovrapposta). */
+  .dcl-breadcrumbs a.dcl-bc-link,
+  .dcl-bc-current {
+    min-height: 44px;
+  }
+  .dcl-breadcrumbs a.dcl-bc-link {
+    min-width: 44px;
+    justify-content: center;
+  }
+}
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  /* Selettore tema compatto sul tablet: ogni pulsante occupa 44×44 px e non si
+   * sovrappone ai vicini; la pillola, il riquadro attivo (28 px) e le icone
+   * restano disegnati come nel prototipo. */
+  .dcl-theme-compact {
+    position: relative;
+    gap: 0;
+    padding: 0;
+    border-color: transparent;
+    background: none;
+  }
+  .dcl-theme-compact::before {
+    content: "";
+    position: absolute;
+    inset: 5px;
+    border-radius: 6px;
+    border: 1px solid var(--dcl-border, var(--theme-foreground-faintest));
+    background: var(--dcl-surface, var(--theme-background));
+    pointer-events: none;
+  }
+  .dcl-shell .dcl-theme-compact .dcl-theme-btn {
+    width: 44px;
+    height: 44px;
+  }
+  .dcl-shell .dcl-theme-compact .dcl-theme-btn[aria-pressed="true"] {
+    background: none;
+  }
+  .dcl-shell .dcl-theme-compact .dcl-theme-btn::before {
+    content: "";
+    position: absolute;
+    inset: 8px;
+    border-radius: 4px;
+  }
+  .dcl-shell .dcl-theme-compact .dcl-theme-btn[aria-pressed="true"]::before {
+    background: var(--dcl-accent, var(--theme-foreground-focus));
+  }
+  .dcl-theme-compact .dcl-theme-btn .dcl-icon {
+    position: relative;
+  }
+  .dcl-theme-compact .dcl-tooltip {
+    top: calc(100% + 1px);
   }
 }
 /* Tooltip del link GitHub nel menu mobile: allineato a destra, dentro la pagina. */

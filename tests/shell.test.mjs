@@ -113,7 +113,7 @@ describe("header (PublicShell del prototipo)", () => {
     const block = css.slice(css.indexOf("R-06: target ≥ 44×44 px"));
     assert.match(block, /\.dcl-theme-touch \.dcl-theme-btn \{\s*width: 2\.75rem;\s*height: 2\.75rem;/);
     assert.match(block, /min-width: 44px;\s*min-height: 44px;\s*transform: translate\(-50%, -50%\);/);
-    for (const sel of [".dcl-utility-inner {", ".dcl-bc-link::after", ".dcl-section-links a.dcl-link", ".dcl-toc a", ".dcl-card-title a::after", ".dcl-search-close"]) {
+    for (const sel of [".dcl-utility-inner {", ".dcl-theme-compact::before", ".dcl-theme-compact .dcl-theme-btn {", ".dcl-bc-link {", ".dcl-section-links a.dcl-link", ".dcl-toc a", ".dcl-card-title a::after", ".dcl-search-close"]) {
       assert.ok(block.includes(sel), sel);
     }
   });
