@@ -304,6 +304,12 @@ const SEARCH_UI = {
   anchor: MAIN_ANCHOR,
 };
 
+/**
+ * Comportamento della shell. Tooltip (R-06, WCAG 1.4.13): il primo Escape chiude
+ * solo il tooltip, senza spostare focus o puntatore (un menu aperto si chiude al
+ * successivo Escape); torna al nuovo hover o focus. Il clic sul
+ * tooltip non attiva il controllo che lo contiene.
+ */
 export const SHELL_SCRIPT = `<script>(function(){
 var UI=${JSON.stringify(SEARCH_UI)};
 var d=document.documentElement;
@@ -326,6 +332,10 @@ if(menuBtn)menuBtn.addEventListener("click",function(){var o=menu.hidden;setOpen
 if(searchBtn)searchBtn.addEventListener("click",function(){var o=search.hidden;setOpen(menuBtn,menu,false);setOpen(searchBtn,search,o);if(o){var i=q("input",search);if(i)i.focus();}});
 document.addEventListener("click",function(e){if(lab&&labMenu&&!lab.contains(e.target))setOpen(labBtn,labMenu,false);var c=e.target.closest&&e.target.closest("[data-dcl-search-close]");if(c){setOpen(searchBtn,search,false);if(searchBtn)searchBtn.focus();}});
 document.addEventListener("keydown",function(e){if(e.key!=="Escape")return;var trigger=(search&&!search.hidden&&searchBtn)||(menu&&!menu.hidden&&menuBtn)||(labMenu&&!labMenu.hidden&&labBtn);setOpen(labBtn,labMenu,false);setOpen(menuBtn,menu,false);setOpen(searchBtn,search,false);if(trigger){e.preventDefault();trigger.focus();}});
+document.addEventListener("keydown",function(e){if(e.key!=="Escape")return;var t=qa(":is(button,a):is(:hover,:focus-visible):not([data-tip-off]) > .dcl-tooltip");if(!t.length)return;t.forEach(function(n){n.parentElement.setAttribute("data-tip-off","")});e.stopImmediatePropagation();},true);
+function tipReset(e){qa("[data-tip-off]").forEach(function(n){if(e.type==="focusout"?n===e.target:!n.contains(e.target))n.removeAttribute("data-tip-off")});}
+document.addEventListener("pointerover",tipReset);document.addEventListener("focusout",tipReset);
+document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest(".dcl-tooltip")){e.preventDefault();e.stopPropagation();}},true);
 function labelTables(root){qa("table input[type=checkbox]",root).forEach(function(c){if(c.hasAttribute("aria-label")||c.labels&&c.labels.length&&c.labels[0].textContent.trim())return;var head=c.closest("thead");if(head){c.setAttribute("aria-label",UI.rowsAll);return}var tr=c.closest("tr"),cell=tr&&tr.querySelector("td:not(:first-child)");c.setAttribute("aria-label",UI.rowOne+(cell?": "+cell.textContent.trim().slice(0,60):" "+(Number(c.value)+1)));});}
 function plotGroups(root){qa("svg g[aria-label]:not([role])",root).forEach(function(g){g.setAttribute("role","group")});}
 function headingLevels(root){qa("[data-dcl-level]",root).forEach(function(h){h.removeAttribute("aria-level");h.removeAttribute("data-dcl-level")});var prevOwn=1,prev=1;qa("h1,h2,h3,h4,h5,h6",root).forEach(function(h){var own=Number(h.tagName.slice(1)),lvl=own===prevOwn?prev:Math.min(own,prev+1);if(lvl!==own){h.setAttribute("aria-level",String(lvl));h.setAttribute("data-dcl-level","")}prevOwn=own;prev=lvl});}
