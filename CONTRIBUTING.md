@@ -24,8 +24,12 @@ Qui **non** stanno:
 ```bash
 npm install --legacy-peer-deps
 pip install -r requirements.txt
-npm run dev
+npm run dev:loaders   # loader Python e generatori, come il deploy attuale
 ```
+
+`npm run dev` e `npm run build` compilano il sito **da uno snapshot dei dati**
+installato in `src/data/` (U-02): non eseguono Python né loader e falliscono
+se lo snapshot manca. Procedura in [`docs/snapshots.md`](docs/snapshots.md).
 
 Apri http://localhost:3000
 
@@ -52,7 +56,7 @@ Apri http://localhost:3000
    Per assegnare/creare un tema modifica `catalog/themes.json` (mappa
    `categories` → tema). La sidebar e le pagine tema si auto-generano —
    **non modificare** `observablehq.config.js` a mano.
-4. **Verifica**: `npm run lint && npm test && npm run build`
+4. **Verifica**: `npm run lint && npm test && npm run build:loaders`
 5. **Checklist pre-pub** nel template PR: verificare slug, parquet, frontmatter,
    moduli condivisi, `tableFormat` in cella separata.
 
@@ -67,7 +71,7 @@ npm run card:new <slug>   # crea lo stub (solo `dataset:`)
 # compila title, description, source, license e i blocchi (kpi/series/composition/map/ranking)
 npm run cards:dry         # controlla la tabella slug → blocchi/mart/punti
 npm run cards             # scrive src/data/cards.json
-npm run build             # nessuna query GCS nel build
+npm run build:loaders     # le schede: nessuna query GCS nel build
 ```
 
 Il file **non duplica** il catalogo: `period`, `rows`, `columns`, `stage`,

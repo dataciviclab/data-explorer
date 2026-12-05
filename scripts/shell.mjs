@@ -103,6 +103,7 @@ export const TEXT = {
   footerSub: "Laboratorio di competenze sui dati pubblici italiani. Conoscenza come bene comune, trasparenza, indipendenza della ricerca e collaborazione aperta.",
   footerMeta: "Catalogo aggiornato al",
   footerOpenNote: "Codice, metodi e standard aperti",
+  footerSnapshot: "Snapshot dei dati",
   footerStatement: "DataCivicLab è un progetto civico open source.",
 };
 
@@ -468,7 +469,20 @@ export function renderShellHeader({ path = "/", title = "", frame = null } = {})
 }
 
 /** Footer istituzionale (fascia scura a tutta larghezza), come nel prototipo. */
-export function renderShellFooter({ path = "/", updatedAt = "", searchItems = null, assistantPreview = false, frame = null } = {}) {
+/**
+ * Riga dello snapshot dei dati nel footer (U-02, SNAPSHOTS.md §6.5): SHA breve
+ * del commit di `snapshots` pubblicato, con il link al commit. Solo nel build
+ * da snapshot; il percorso con i loader non la mostra.
+ */
+export function snapshotFooterLine(snapshot) {
+  const sha = String(snapshot?.sha ?? "");
+  if (!/^[0-9a-f]{40}$/.test(sha)) return "";
+  const href = `${OFFICIAL.githubOrg}/data-explorer/tree/${sha}`;
+  return `<br><span class="dcl-foot-snapshot">${TEXT.footerSnapshot} `
+    + `<a href="${href}" target="_blank" rel="noopener noreferrer" title="${sha}" aria-label="${TEXT.footerSnapshot} ${sha.slice(0, 7)} (si apre in una nuova scheda)">${sha.slice(0, 7)}</a></span>`;
+}
+
+export function renderShellFooter({ path = "/", updatedAt = "", searchItems = null, assistantPreview = false, frame = null, snapshot = null } = {}) {
   const columns = FOOTER_COLUMNS.map(({ title, items, mono }) => {
     const links = items
       .map((id) => `<li>${routeLink(id, path, `dcl-foot-link${id === "labOps" ? " is-strong" : ""}`)}</li>`)
@@ -485,7 +499,7 @@ export function renderShellFooter({ path = "/", updatedAt = "", searchItems = nu
     `<a class="dcl-foot-lockup" href="/">${brandLockup("sm")}</a>`,
     `<p class="dcl-foot-tagline">${TEXT.taglineShort}</p>`,
     `<p class="dcl-foot-sub">${TEXT.footerSub}</p>`,
-    `<p class="dcl-foot-meta">${meta}</p>`,
+    `<p class="dcl-foot-meta">${meta}${snapshotFooterLine(snapshot)}</p>`,
     `</div>`,
     `<nav class="dcl-foot-cols" aria-label="Collegamenti del sito">${columns}</nav>`,
     `</div>`,

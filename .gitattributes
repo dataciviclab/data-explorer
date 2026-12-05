@@ -1,0 +1,3 @@
+# Copia byte per byte dello schema canonico di lab-ops (blob verificato dai test):
+# fine riga LF anche nei checkout Windows con core.autocrlf=true.
+schemas/*.json text eol=lf

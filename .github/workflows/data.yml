@@ -1,0 +1,209 @@
+name: Data snapshot (U-02)
+
+# Job dati (U-02, R-01): produce, valida e pubblica lo snapshot dei dati sul
+# branch orfano `snapshots`. Il sito lo consuma come file statici senza
+# eseguire loader (vedi site-from-snapshot.yml). Specifica: lab-ops,
+# proposals/platform-redesign/docs/SNAPSHOTS.md.
+#
+# FASE OMBRA: solo avvio manuale. deploy.yml resta il deploy di produzione.
+# L'esecuzione giornaliera (04:00 UTC, con controllo di prontezza dei producer
+# a monte) e gli eventi `catalog_updated`/`data_updated` si attivano solo dopo
+# la chiusura di dataciviclab/data-explorer#325 (loader non deterministici) e
+# con l'approvazione di Matteo:
+#
+#   schedule:
+#     - cron: "0 4 * * *"
+#   repository_dispatch:
+#     types: [catalog_updated, data_updated]
+#
+# Bootstrap (prima esecuzione, docs/snapshots.md): finché il branch `snapshots`
+# non esiste, l'unica esecuzione ammessa è quella manuale con `full_refresh`.
+# Senza base le esecuzioni pianificate o su evento falliscono invece di avviare
+# un refresh completo (SNAPSHOTS.md §4.3).
+
+on:
+  workflow_dispatch:
+    inputs:
+      full_refresh:
+        description: "Riesegue tutti i loader e rigenera tutte le schede (egress GCS)."
+        type: boolean
+        default: false
+      datasets:
+        description: "Dataset da rinfrescare (slug o url_slug, separati da virgola)."
+        type: string
+        default: ""
+
+# Solo questo workflow scrive sul repository, e solo sul branch `snapshots`.
+permissions:
+  contents: write
+
+# In coda, mai interrotto a metà di un push. Il push non forzato è il controllo
+# finale: se il branch è avanzato nel frattempo, questa esecuzione non pubblica.
+concurrency:
+  group: snapshots
+  cancel-in-progress: false
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    env:
+      DCL_CLIENT_NAME: dcl-data-explorer-snapshot/${{ github.run_id }}
+      SNAPSHOT_BRANCH: snapshots
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # serve il diff dal commit dell'ultimo snapshot valido
+
+      - name: Python setup
+        uses: dataciviclab/.github/actions/python-setup@main
+
+      # Base = ultimo snapshot valido, fissato a uno SHA. Senza branch: bootstrap.
+      - name: Resolve base snapshot
+        id: base
+        run: |
+          sha="$(git ls-remote origin "refs/heads/${SNAPSHOT_BRANCH}" | cut -f1)"
+          if [ -n "$sha" ]; then
+            git fetch --depth 1 origin "$sha"
+            git worktree add --detach "$RUNNER_TEMP/base" "$sha"
+            echo "base snapshot: $sha"
+          else
+            echo "nessuno snapshot pubblicato: bootstrap (refresh completo)"
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - name: Build and validate snapshot
+        id: build
+        env:
+          BASE_SHA: ${{ steps.base.outputs.sha }}
+          FULL: ${{ inputs.full_refresh }}
+          DATASETS: ${{ inputs.datasets }}
+          TRIGGER: ${{ github.event_name }}
+        run: |
+          args=(--out "$RUNNER_TEMP/next" --trigger "$TRIGGER" --source-commit "$GITHUB_SHA")
+          if [ -n "$BASE_SHA" ]; then
+            args+=(--base "$RUNNER_TEMP/base" --base-sha "$BASE_SHA")
+          elif [ "$TRIGGER" = "workflow_dispatch" ] && [ "$FULL" = "true" ]; then
+            args+=(--trigger bootstrap)
+          else
+            echo "::error::nessuno snapshot di base: il bootstrap si avvia solo a mano con full_refresh (docs/snapshots.md)"
+            exit 1
+          fi
+          [ "$FULL" = "true" ] && args+=(--full)
+          datasets="$(printf '%s' "$DATASETS" | tr -d '[:space:]')"
+          [ -n "$datasets" ] && args+=(--datasets "$datasets")
+          python3 scripts/snapshot.py build "${args[@]}"
+
+      # Un solo commit con l'albero completo, figlio della base: fast-forward,
+      # nessuna riscrittura della storia degli snapshot.
+      - name: Publish snapshot (fast-forward)
+        id: publish
+        env:
+          BASE_SHA: ${{ steps.base.outputs.sha }}
+        run: |
+          dir="$RUNNER_TEMP/publish"
+          if [ -n "$BASE_SHA" ]; then
+            git worktree add --detach "$dir" "$BASE_SHA"
+          else
+            git worktree add --detach "$dir" HEAD
+            git -C "$dir" checkout --orphan snapshot-publish
+            git -C "$dir" rm -rfq .
+          fi
+          rsync -a --delete --exclude .git "$RUNNER_TEMP/next/" "$dir/"
+          git -C "$dir" add -A
+          read -r id changed < <(python3 -c 'import json,sys; i=json.load(open(sys.argv[1])); print(i["snapshot_id"], str(i["last_run"]["data_changed"]).lower())' "$dir/index.json")
+          # Ogni run riuscita pubblica l'indice (decisione del 05/12): a dati
+          # invariati cambia solo index.json (last_run, validated_at,
+          # source_commit), mentre generated_at resta quello dei dati. La
+          # freschezza operativa si ricostruisce dallo snapshot stesso. Una run
+          # fallita non arriva qui: last_run non avanza.
+          if [ "$changed" = "true" ]; then
+            title="snapshot: ${id} [skip ci]"
+          else
+            title="snapshot: ${id}, dati invariati, run ${GITHUB_RUN_ID} [skip ci]"
+          fi
+          git -C "$dir" -c user.name="github-actions[bot]" \
+            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "$title" -m "source_commit: ${GITHUB_SHA}" -m "run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          git -C "$dir" push origin "HEAD:refs/heads/${SNAPSHOT_BRANCH}"
+          echo "sha=$(git -C "$dir" rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
+
+      # Retention (SNAPSHOTS.md §10): cronologia conservata, nessun force push,
+      # allarme oltre 1 GB di repository. Superata la soglia si valuta il
+      # passaggio agli asset di Release (decisione, non automatica).
+      # Monitoraggio accessorio, dopo il push: non blocca mai l'esito della run
+      # (una pubblicazione riuscita deve far partire il job sito).
+      - name: Repository size (retention, non bloccante)
+        id: size
+        if: steps.publish.outcome == 'success'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! kb="$(gh api "repos/${GITHUB_REPOSITORY}" --jq .size 2>/dev/null)" || ! [ "$kb" -ge 0 ] 2>/dev/null; then
+            echo "::warning::monitoraggio della dimensione del repository non riuscito (non bloccante)"
+            echo "status=error" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "mb=$(( kb / 1024 ))" >> "$GITHUB_OUTPUT"
+          echo "dimensione del repository: $(( kb / 1024 )) MB"
+          if [ "$kb" -gt 1048576 ]; then
+            echo "::warning::repository oltre 1 GB ($(( kb / 1024 )) MB): valutare la retention degli snapshot (SNAPSHOTS.md §10)"
+            echo "status=over" >> "$GITHUB_OUTPUT"
+          else
+            echo "status=ok" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Riepilogo dallo SHA effettivamente pubblicato (non dall'esito del job):
+      # pubblicazione riuscita, non avvenuta (e perché) e monitoraggio sono
+      # righe distinte. Il riepilogo non fa mai fallire la run.
+      - name: Summary
+        if: always()
+        env:
+          BASE_SHA: ${{ steps.base.outputs.sha }}
+          BUILD_OUTCOME: ${{ steps.build.outcome }}
+          PUBLISH_OUTCOME: ${{ steps.publish.outcome }}
+          PUBLISHED: ${{ steps.publish.outputs.sha }}
+          CHANGED: ${{ steps.publish.outputs.changed }}
+          SIZE_OUTCOME: ${{ steps.size.outcome }}
+          SIZE_STATUS: ${{ steps.size.outputs.status }}
+          SIZE_MB: ${{ steps.size.outputs.mb }}
+        run: |
+          set +e
+          {
+            echo "### Snapshot dati"
+            echo
+            if [ "$PUBLISH_OUTCOME" = "success" ] && [ -n "$PUBLISHED" ]; then
+              if [ "$CHANGED" = "false" ]; then
+                echo "- pubblicato \`${PUBLISHED}\`: dati invariati, solo l'indice (generated_at invariato; last_run e validated_at di questa run)"
+              else
+                echo "- pubblicato \`${PUBLISHED}\`: dati nuovi"
+              fi
+              git show "${PUBLISHED}:index.json" > "$RUNNER_TEMP/published-index.json" 2>/dev/null \
+                && python3 - "$RUNNER_TEMP/published-index.json" <<'PY'
+          import json, sys
+          index = json.load(open(sys.argv[1], encoding="utf-8"))
+          files = index["files"]
+          reused = sum(1 for f in files if f["reused_from"])
+          print(f"- snapshot `{index['snapshot_id']}`: {len(files)} file, {reused} invariati, "
+                f"{sum(f['bytes'] for f in files) / 1e6:.1f} MB; ultima run riuscita {index['last_run']['at']}")
+          for source in index["inputs"]:
+              print(f"- fonte `{source['id']}`: aggiornata {source['source_updated_at']} ({source['freshness']})")
+          PY
+            else
+              if [ "$BUILD_OUTCOME" != "success" ]; then
+                reason="produzione o validazione dello snapshot non riuscita"
+              else
+                reason="push non riuscito o rifiutato"
+              fi
+              echo "- **nessuna pubblicazione** (${reason}): online resta \`${BASE_SHA:-nessuno snapshot}\`; last_run non avanza"
+              echo "::error::snapshot non pubblicato (${reason}); il sito resta su ${BASE_SHA:-nessuno snapshot}" >&2
+            fi
+            case "$SIZE_OUTCOME:$SIZE_STATUS" in
+              success:ok) echo "- monitoraggio: repository ${SIZE_MB} MB" ;;
+              success:over) echo "- monitoraggio: **repository oltre 1 GB** (${SIZE_MB} MB), valutare la retention" ;;
+              skipped:*|:*) ;;
+              *) echo "- monitoraggio della dimensione non riuscito (non bloccante): la pubblicazione non cambia" ;;
+            esac
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit 0

@@ -1,0 +1,97 @@
+{
+ "$comment": "Fixture condivise tra scripts/index_schema.py e scripts/index-schema.mjs: stessi errori, nello stesso ordine.",
+ "cases": [
+  {
+   "file": "valido-lotto-b.json",
+   "errors": []
+  },
+  {
+   "file": "valido-lotto-c.json",
+   "errors": []
+  },
+  {
+   "file": "last-run-run-id-zero.json",
+   "errors": [
+    "schema: index.last_run.run_id: minimo 1"
+   ]
+  },
+  {
+   "file": "last-run-run-id-testo.json",
+   "errors": [
+    "schema: index.last_run.run_id: tipo non valido (atteso integer)"
+   ]
+  },
+  {
+   "file": "last-run-trigger-sconosciuto.json",
+   "errors": [
+    "schema: index.last_run.trigger: valore non ammesso \"cron\""
+   ]
+  },
+  {
+   "file": "producer-trigger-sconosciuto.json",
+   "errors": [
+    "schema: index.producer.trigger: valore non ammesso \"manual\""
+   ]
+  },
+  {
+   "file": "proprieta-aggiuntiva-radice.json",
+   "errors": [
+    "schema: index: proprietà non ammessa 'last_run_at'"
+   ]
+  },
+  {
+   "file": "proprieta-aggiuntiva-last-run.json",
+   "errors": [
+    "schema: index.last_run: proprietà non ammessa 'outcome'"
+   ]
+  },
+  {
+   "file": "proprieta-aggiuntiva-file.json",
+   "errors": [
+    "schema: index.files[0]: proprietà non ammessa 'fetched_at'"
+   ]
+  },
+  {
+   "file": "last-complete-year-sotto-limite.json",
+   "errors": [
+    "schema: index.files[1].last_complete_year: minimo 2000"
+   ]
+  },
+  {
+   "file": "last-complete-year-testo.json",
+   "errors": [
+    "schema: index.files[1].last_complete_year: tipo non valido (atteso integer)"
+   ]
+  },
+  {
+   "file": "percorsi-duplicati.json",
+   "errors": [
+    "schema: index.files: percorso duplicato data/serie.json"
+   ]
+  },
+  {
+   "file": "validated-at-formato.json",
+   "errors": [
+    "schema: index.validation.validated_at: formato non valido"
+   ]
+  },
+  {
+   "file": "last-run-incompleto.json",
+   "errors": [
+    "schema: index.last_run: manca 'data_changed'"
+   ]
+  },
+  {
+   "file": "schema-version-2.json",
+   "errors": [
+    "schema: index.schema_version: deve valere 1"
+   ]
+  },
+  {
+   "file": "reused-from-non-sha.json",
+   "errors": [
+    "schema: index.files[0].reused_from: valore non ammesso \"main\""
+   ]
+  }
+ ]
+}

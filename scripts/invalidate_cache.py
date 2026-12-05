@@ -16,9 +16,17 @@ più dataset (`bdap_entrate_stato` compare in `bdap-entrate` e
 `entrate-vs-spese`), e il nome del file non è sempre lo `url_slug`. Così non
 esiste una tabella di mapping da tenere aggiornata.
 
-`--report PATH` scrive i loader invalidati: il workflow verifica dopo il build
-che i loro output siano stati riscritti (cioè che i loader siano girati
-davvero, senza fallback silenzioso allo stale).
+`--report PATH` scrive i loader invalidati: il job dati verifica che i loro
+output siano stati riscritti (cioè che i loader siano girati davvero, senza
+fallback silenzioso allo stale).
+
+`--cache-dir DIR` punta a una cache diversa da `src/.observablehq/cache` (U-02:
+la cartella di lavoro dello snapshot, con gli output in `DIR/data`).
+
+Anche `catalog/` e le pagine `src/dataset/*.md` alimentano dei loader (R-10):
+`catalog`/`themes` leggono `catalog/themes.json`, `catalog/cards/*.yml` e il
+frontmatter delle pagine dataset (`_registry.py`). Se cambiano, si invalidano
+quei loader (`catalog_dependents`).
 """
 
 from __future__ import annotations
@@ -40,6 +48,14 @@ SHARED = (
     "src/data/_registry.py",
     "src/data/_views.py",
     "requirements.txt",
+)
+
+# File editoriali letti dai loader (R-10): prefisso → loader da rieseguire.
+# Fonte: `_registry.py` (THEMES_CONFIG_PATH, CARDS_DIR, PAGES_DIR).
+CATALOG_DEPENDENTS = (
+    ("catalog/themes.json", ("catalog", "themes")),
+    ("catalog/cards/", ("catalog", "themes")),
+    ("src/dataset/", ("catalog", "themes")),
 )
 
 # Un ref è "menzionato" se non è preceduto da caratteri di parola e, dopo, o
@@ -100,6 +116,16 @@ def changed_loaders(files: list[str]) -> list[str]:
     ]
 
 
+def catalog_dependents(files: list[str]) -> list[str]:
+    """Loader che leggono i file editoriali cambiati (`catalog/`, pagine dataset)."""
+    names: set[str] = set()
+    for path in files:
+        for prefix, dependents in CATALOG_DEPENDENTS:
+            if path == prefix or (prefix.endswith("/") and path.startswith(prefix)):
+                names.update(dependents)
+    return sorted(names)
+
+
 def invalidate(names: list[str], cache_dir: Path | None = None) -> list[str]:
     """Rimuove gli output in cache dei loader indicati; ritorna quelli rimossi."""
     data_dir = (cache_dir or CACHE_DIR) / "data"
@@ -135,13 +161,19 @@ def main(argv: list[str] | None = None) -> int:
         help="contratto condiviso cambiato: full (deploy) o reuse (PR check)",
     )
     parser.add_argument("--report", default="", help="file con i loader invalidati")
+    parser.add_argument(
+        "--cache-dir",
+        default="",
+        help="cache da invalidare (default src/.observablehq/cache; output in DIR/data)",
+    )
     args = parser.parse_args(argv)
+    cache_dir = Path(args.cache_dir) if args.cache_dir else None
 
     names: set[str] = set()
     purged = False
 
     if args.full:
-        purge_cache()
+        purge_cache(cache_dir)
         names = set(_all_loader_names())
         purged = True
         print(f"full: cache svuotata ({len(names)} loader da rieseguire)")
@@ -153,7 +185,7 @@ def main(argv: list[str] | None = None) -> int:
             files = changed_files(base)
             shared = sorted(set(files) & set(SHARED))
             if shared and args.on_shared == "full":
-                purge_cache()
+                purge_cache(cache_dir)
                 names = set(_all_loader_names())
                 purged = True
                 print(f"contratto condiviso cambiato ({', '.join(shared)}): cache svuotata")
@@ -167,6 +199,10 @@ def main(argv: list[str] | None = None) -> int:
                 if loaders_changed:
                     names.update(loaders_changed)
                     print(f"loader cambiati: {', '.join(sorted(loaders_changed))}")
+                editorial = catalog_dependents(files)
+                if editorial:
+                    names.update(editorial)
+                    print(f"catalog/ o pagine dataset cambiati: {', '.join(editorial)}")
         elif not args.datasets.strip():
             print("nessun base né dataset: solo metadati (nessuna invalidazione)")
 
@@ -183,7 +219,7 @@ def main(argv: list[str] | None = None) -> int:
                     )
 
     if names and not purged:
-        removed = invalidate(sorted(names))
+        removed = invalidate(sorted(names), cache_dir)
         print(f"{len(removed)}/{len(names)} output rimossi dalla cache")
 
     if args.report:

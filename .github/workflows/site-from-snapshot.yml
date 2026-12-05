@@ -1,0 +1,138 @@
+name: Site from snapshot (U-02, verifica)
+
+# Job sito in verifica (U-02, fase 2 del cutover): compila il sito da uno
+# snapshot dati, senza loader, senza Python e senza cache Observable Framework,
+# e NON pubblica. deploy.yml resta il deploy di produzione finché il cutover non
+# è approvato. Specifica: lab-ops, proposals/platform-redesign/docs/SNAPSHOTS.md.
+#
+# Bootstrap: finché il branch `snapshots` non esiste questo workflow fallisce
+# («nessuno snapshot pubblicato»). Il primo snapshot si produce a mano
+# (docs/snapshots.md, «Bootstrap»).
+
+on:
+  workflow_run:
+    workflows: ["Data snapshot (U-02)"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: "SHA del commit di snapshots da compilare (vuoto: l'ultimo)."
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  site:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.snapshot.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Install Node dependencies
+        run: npm ci --legacy-peer-deps
+
+      # Uno SHA immutabile, risolto una sola volta: tutto il build usa quello.
+      # La freschezza (fonti e ultima run riuscita del job dati) si legge
+      # dall'indice dello snapshot, non da questo workflow. Avviso, non errore
+      # (lo snapshot è già stato validato dal job dati con --stale error,
+      # SNAPSHOTS.md §6.6).
+      - name: Resolve and install snapshot
+        id: snapshot
+        env:
+          INPUT_SHA: ${{ inputs.sha }}
+        run: |
+          sha="${INPUT_SHA:-$(git ls-remote origin refs/heads/snapshots | cut -f1)}"
+          if [ -z "$sha" ]; then
+            echo "::error::nessuno snapshot pubblicato (bootstrap: docs/snapshots.md)"
+            exit 1
+          fi
+          git fetch --depth 1 origin "$sha"
+          git worktree add --detach "$RUNNER_TEMP/snapshot" "$sha"
+          node scripts/snapshot-site.mjs install "$RUNNER_TEMP/snapshot" --sha "$sha" --stale warn
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      # PYTHON3=false: se il build provasse a eseguire un loader o un
+      # generatore Python, fallirebbe (prova che il sito non li esegue, R-01).
+      # `npm run build`: prebuild = snapshot-site.mjs check (nessun ensure-*),
+      # config dai file dello snapshot, interpreters ".py": null, import npm:
+      # alle versioni bloccate (R-11).
+      - name: Build site from snapshot (no loaders)
+        env:
+          PYTHON3: "false"
+        run: |
+          test ! -e src/.observablehq || { echo "::error::cache Observable presente nel checkout"; exit 1; }
+          start=$(date +%s)
+          npm run build
+          node scripts/snapshot-site.mjs stamp dist/observable
+          echo "build: $(( $(date +%s) - start )) s, dist $(du -sh dist/observable | cut -f1)"
+
+      - name: Smoke — pagine standard
+        run: |
+          test -f dist/observable/_snapshot.json
+          test -f dist/observable/dataset/entrate-stato.html
+          test -f dist/observable/schede/index.html
+          test -f dist/observable/progetti/index.html
+          grep -q '<meta name="dcl:snapshot" content="${{ steps.snapshot.outputs.sha }}">' dist/observable/index.html
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: site-from-snapshot
+          path: dist/observable
+          retention-days: 7
+
+  # R-01: con un loader rotto il build del sito resta identico e verde. Il
+  # build di riferimento è l'artifact del job `site` (stesso commit, stesso
+  # SHA dello snapshot, stesse versioni npm bloccate): qui si costruisce solo
+  # la variante con il loader rotto.
+  broken-loader:
+    needs: site
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "20"
+          cache: npm
+
+      - run: npm ci --legacy-peer-deps
+
+      - uses: actions/download-artifact@v5
+        with:
+          name: site-from-snapshot
+          path: ${{ runner.temp }}/reference
+
+      - name: Build with a broken loader and compare with the reference
+        env:
+          PYTHON3: "false"
+          SHA: ${{ needs.site.outputs.sha }}
+        run: |
+          git fetch --depth 1 origin "$SHA"
+          git worktree add --detach "$RUNNER_TEMP/snapshot" "$SHA"
+          node scripts/snapshot-site.mjs install "$RUNNER_TEMP/snapshot" --sha "$SHA" --stale warn
+          printf 'raise SystemExit("loader rotto (prova R-01)")\n' > src/data/farmacie.json.py
+          npm run build > /dev/null
+          node scripts/snapshot-site.mjs stamp dist/observable
+          # Unica differenza ammessa: l'ora del build nel footer di Observable,
+          # se presente.
+          fingerprint() {
+            (cd "$1" && find . -type f | sort | while read -r f; do
+              case "$f" in
+                *.html) printf '%s  %s\n' "$(sed -E 's#<a title="[0-9T:.-]+">[^<]*</a>##' "$f" | sha256sum | cut -c1-64)" "$f" ;;
+                *) printf '%s  %s\n' "$(sha256sum "$f" | cut -c1-64)" "$f" ;;
+              esac
+            done)
+          }
+          fingerprint "$RUNNER_TEMP/reference" > "$RUNNER_TEMP/a.txt"
+          fingerprint dist/observable > "$RUNNER_TEMP/b.txt"
+          diff "$RUNNER_TEMP/a.txt" "$RUNNER_TEMP/b.txt"
+          echo "✓ R-01: build identico con un loader rotto ($(wc -l < "$RUNNER_TEMP/a.txt") file)"

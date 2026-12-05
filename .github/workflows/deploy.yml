@@ -150,8 +150,11 @@ jobs:
             npm run cards
           fi
 
+      # Percorso con i loader (produzione fino al cutover U-02, SNAPSHOTS.md §9):
+      # ensure-cards/ensure-projects, config dalla cache OF, loader Python.
+      # `npm run build` è il build da snapshot (lotto C) e qui non si usa ancora.
       - name: Build Observable Framework
-        run: npm run build
+        run: npm run build:loaders
 
       # Se un loader invalidi non ha riscritto il suo output, il build ha
       # servito lo stale (o è fallito): meglio rompere qui che pubblicare

@@ -69,13 +69,18 @@ descrizione = quella di GitHub.
 ```bash
 npm run projects        # rigenera projects.json + src/progetti/*.md
 npm run projects:dry    # mostra il piano senza scrivere
-npm run dev             # ensure-projects rigenera se gli artefatti mancano o sono stantii
+npm run dev:loaders     # ensure-projects rigenera se gli artefatti mancano o sono stantii
 ```
 
 `ensure-projects` rigenera anche quando cambia l'impronta sha256 degli input
 versionati (`catalog/projects/*.yml`, `src/data/_projects.py`,
 `src/data/_registry.py`, `scripts/build_projects.py`), registrata in
 `src/data/projects.inputs.json`, o se manca una pagina progetto.
+
+Il build da snapshot (`npm run build`/`dev`, U-02) **non** usa `ensure-projects`
+né l'impronta: progetti e pagine arrivano dallo snapshot e
+`scripts/snapshot-site.mjs check` verifica solo che ci siano, senza
+rigenerarli ([`docs/snapshots.md`](snapshots.md)).
 
 ## Limiti noti
 

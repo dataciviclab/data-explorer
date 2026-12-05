@@ -129,7 +129,7 @@ npm run cards            # aggiorna solo ciò che è cambiato
 npm run cards -- --only anac-bandi-gara   # forza quel dataset, riusa gli altri
 npm run cards -- --force                  # ignora la cache (tutte le schede)
 npm run card:new <slug>  # crea lo stub editoriale
-npm run build            # legge cards.json, nessuna query GCS
+npm run build:loaders    # legge cards.json, nessuna query GCS per le schede
 ```
 
 In CI `npm run cards` è uno step prima del build (`deploy.yml`).

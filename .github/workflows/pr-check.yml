@@ -106,8 +106,9 @@ jobs:
       - name: Generate dataset cards
         run: npm run cards
 
+      # Percorso con i loader, come il deploy attuale (fino al cutover U-02).
       - name: Build
-        run: npm run build
+        run: npm run build:loaders
 
       # La cache si riusa: se un loader toccato non ha riscritto il suo output,
       # il build ha servito lo stale. Il PR deve accorgersene.
