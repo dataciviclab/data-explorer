@@ -99,7 +99,12 @@ export function verifySnapshot(dir, { root = ROOT, sha } = {}) {
   const errors = [];
   const indexPath = join(dir, "index.json");
   if (!existsSync(indexPath)) return [`index.json assente in ${dir}`];
-  const index = JSON.parse(readFileSync(indexPath, "utf-8"));
+  let index;
+  try {
+    index = JSON.parse(readFileSync(indexPath, "utf-8"));
+  } catch (error) {
+    return [`index.json non valido: ${error.message}`];
+  }
   if (index.schema_version !== 1) errors.push(`schema_version ${index.schema_version} non supportata`);
   if (index.validation?.status !== "passed") errors.push("lo snapshot non risulta validato dal job dati");
   if (!SHA.test(index.source_commit ?? "")) errors.push("provenienza: source_commit non valido");

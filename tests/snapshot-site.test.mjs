@@ -174,12 +174,7 @@ test("snapshot incompleto, corrotto o non valido: install fallisce senza install
   ]) {
     const { base, root, snap, index } = fixture();
     damage(snap, index);
-    let result;
-    try {
-      result = install(snap, { root, sha: SHA, now: NOW });
-    } catch (error) {
-      result = { errors: [error.message] };
-    }
+    const result = install(snap, { root, sha: SHA, now: NOW });
     assert.ok(result.errors.length > 0);
     assert.ok(!existsSync(join(root, "src/data/farmacie.json")), "nessuna installazione parziale");
     rmSync(base, { recursive: true, force: true });
