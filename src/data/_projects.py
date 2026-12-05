@@ -272,22 +272,34 @@ def build_page(project: dict[str, Any], site: str) -> str:
     }
     yaml_lines = "\n".join(f"{key}: {json.dumps(value, ensure_ascii=False)}" for key, value in frontmatter.items())
 
+    # Template della scheda progetto: ProjectDetailPage di platform-prototype
+    # (U-03, riferimento vincolante D-FED-01). Cambia solo la presentazione:
+    # dati, metadati, collegamenti e logica di generazione restano gli stessi.
+    # I blocchi (indicatori, visualizzazioni, dataset, schede correlate) li
+    # riempie src/import/project-detail.js dai dati reali.
+    name = html.escape(project["name"])
     description = html.escape(project["description"])
     hook = (
-        f'\n<p class="project-hook"><strong>{html.escape(project["hook"])}</strong></p>\n'
+        f'<p class="dcl-lead project-hook"><strong>{html.escape(project["hook"])}</strong></p>\n'
         if project["hook"]
         else ""
     )
-    domain = html.escape(project["domain"] or "—")
+    domain = html.escape(project["domain"] or "\u2014")
+    slug = html.escape(project["slug"])
     repo_url = html.escape(project["url"], quote=True)
-    site_link = (
-        f' · <a href="{html.escape(project["site"], quote=True)}">sito</a>'
-        if project["site"]
-        else ""
+    repo_label = html.escape(project["url"].replace("https://github.com/", ""))
+    is_reference = project.get("status") == "reference"
+    pill = (
+        '<span class="dcl-pill is-warning"><svg width="8" height="8" viewBox="0 0 10 10" aria-hidden="true">'
+        '<polygon points="5,1 9,9 1,9" fill="currentColor"/></svg><span>Riferimento storico</span></span>'
+        if is_reference
+        else '<span class="dcl-pill is-verified"><svg width="7" height="7" viewBox="0 0 10 10" aria-hidden="true">'
+        '<circle cx="5" cy="5" r="4" fill="currentColor"/></svg><span>Attivo</span></span>'
     )
+    featured = '<span class="dcl-chip is-featured">in evidenza</span>' if project.get("featured") else ""
 
     status_note = ""
-    if project.get("status") == "reference":
+    if is_reference:
         successor = project.get("successor") or ""
         successor_link = (
             f' Il progetto che ne continua il lavoro \u00e8 <a href="/progetti/{html.escape(successor, quote=True)}">{html.escape(successor)}</a>.'
@@ -295,27 +307,56 @@ def build_page(project: dict[str, Any], site: str) -> str:
             else ""
         )
         status_note = (
-            '\n<p class="project-status"><strong>Progetto storico di riferimento</strong>: '
-            f"non \u00e8 pi\u00f9 in sviluppo attivo.{successor_link}</p>\n"
+            '<div class="dcl-frame-notice project-status" role="note"><div><div class="dcl-frame-notice-title">'
+            "Progetto storico di riferimento</div>"
+            f"<p>Non \u00e8 pi\u00f9 in sviluppo attivo.{successor_link}</p></div></div>\n"
         )
+
+    site_card = (
+        '<div class="dcl-aside-card"><div class="dcl-aside-title">Sito o dashboard esterni</div>'
+        f'<div class="dcl-aside-links"><a class="dcl-aside-link" href="{html.escape(project["site"], quote=True)}" target="_blank" rel="noopener noreferrer"><span>Apri il sito del progetto</span></a></div></div>'
+        if project["site"]
+        else ""
+    )
+    sources = "".join(f'<span class="dcl-topic-chip is-static">{html.escape(s)}</span>' for s in project.get("sources") or [])
+    sources_block = (
+        f'<div class="dcl-aside-sub">Fonti originali</div><div class="dcl-proj-topics">{sources}</div>' if sources else ""
+    )
+    status = "reference" if is_reference else "active"
 
     return f"""---
 {yaml_lines}
 ---
 {GENERATED_MARKER}
 
-# {html.escape(project["name"])}
-
-<p class="project-description">{description}</p>
-{hook}{status_note}
-<p class="project-meta"><strong>Repo</strong>: <a href="{repo_url}">{html.escape(project["slug"])}</a>{site_link} · <strong>Dominio</strong>: {domain}</p>
+<div id="dcl-main-content" class="dcl-page dcl-project">
+<section class="dcl-pagehead">
+<div class="dcl-container dcl-pagehead-inner is-roomy">
+<div class="dcl-proj-top is-start"><span class="dcl-chip">Scheda progetto</span>{pill}{featured}</div>
+<h1 class="dcl-h1 is-wide">{name}</h1>
+<p class="dcl-lead project-description">{description}</p>
+{hook}{status_note}</div>
+</section>
+<section class="dcl-container dcl-inst-layout">
+<div class="dcl-inst-main is-8">
+<div class="dcl-sec is-tight"><h2 class="dcl-h3-lg">Indicatori dal registro del progetto</h2><div id="dcl-proj-indicators"></div></div>
+<div class="dcl-sec is-tight"><h2 class="dcl-h3-lg">Visualizzazioni e serie dati</h2><div id="dcl-proj-viz"></div></div>
+<div class="dcl-sec is-tight"><div class="dcl-sec-row"><h2 class="dcl-h3-lg">Dataset associati nel catalogo</h2><span class="dcl-mono-11" id="dcl-proj-datasets-count"></span></div><div id="dcl-proj-datasets"></div></div>
+<div class="dcl-sec is-tight"><h2 class="dcl-h3-lg">Altre schede sugli stessi temi</h2><div id="dcl-proj-related" class="dcl-grid-2 is-gap-3"></div></div>
+</div>
+<div class="dcl-inst-aside">
+<div class="dcl-aside-card"><div class="dcl-aside-title">Metadati tecnici scheda</div><dl class="dcl-meta-list"><div><dt>slug</dt><dd class="is-mono">{slug}</dd></div><div><dt>dominio</dt><dd class="is-mono">{domain}</dd></div><div><dt>status</dt><dd class="is-mono">{status}</dd></div><div><dt>fonte</dt><dd class="is-mono">src/data/projects.json</dd></div></dl></div>
+<div class="dcl-aside-card project-meta"><div class="dcl-aside-title">Repository GitHub</div><div class="dcl-aside-links"><a class="dcl-aside-link" href="{repo_url}" target="_blank" rel="noopener noreferrer"><span class="dcl-mono">{repo_label}</span></a></div>{sources_block}</div>
+{site_card}</div>
+</section>
+</div>
 
 ```js
-import {{ projectPage }} from "../import/project-page.js";
+import {{ mountProjectDetail }} from "../import/project-detail.js";
 const projects = await FileAttachment("../data/projects.json").json();
 const catalog = await FileAttachment("../data/catalog.json").json();
 const cards = await FileAttachment("../data/cards.json").json();
 const project = projects.projects.find((p) => p.slug === {json.dumps(project["slug"])});
-display(projectPage({{ html, project, catalog, cards }}));
+mountProjectDetail({{ project, projects, catalog, cards }});
 ```
 """

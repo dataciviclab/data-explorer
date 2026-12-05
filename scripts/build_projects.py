@@ -103,7 +103,7 @@ def main() -> None:
         with open(path, "w", encoding="utf-8") as handle:
             handle.write(build_page(project, site))
 
-    print(f"✓ projects.json + {len(projects)} pagine in {PROJECTS_DIR}/")
+    print(f"OK: projects.json + {len(projects)} pagine in {PROJECTS_DIR}/")
 
 
 if __name__ == "__main__":

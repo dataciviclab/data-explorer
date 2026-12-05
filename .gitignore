@@ -25,6 +25,7 @@ src/data/cards.json
 # Progetti generati da scripts/build_projects.py (artefatto, non sorgente).
 # L'indice resta sorgente: è l'unico file scritto a mano.
 src/data/projects.json
+src/data/projects.inputs.json
 src/progetti/*.md
 !src/progetti/index.md
 !src/progetti/ecosistema.md
@@ -32,3 +33,6 @@ src/progetti/*.md
 # Config generato da scripts/generate-config.mjs (artefatto, non sorgente).
 # `npm run build`/`dev` lo riscrivono prima di usarlo.
 observablehq.config.js
+
+# Bundle locale dell’assistente, generato solo con DCL_ASSISTANT_PREVIEW=1.
+src/import/assistant-preview.js
