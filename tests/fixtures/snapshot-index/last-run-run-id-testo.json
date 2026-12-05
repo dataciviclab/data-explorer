@@ -1,0 +1,103 @@
+{
+ "schema_version": 1,
+ "snapshot_id": "2026-12-04T04:00:00Z-11",
+ "generated_at": "2026-12-04T04:00:00Z",
+ "producer": {
+  "repository": "dataciviclab/data-explorer",
+  "workflow": "Data snapshot (U-02)",
+  "run_id": 11,
+  "run_attempt": 1,
+  "trigger": "workflow_dispatch",
+  "full_refresh": false,
+  "datasets": []
+ },
+ "source_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+ "parent_snapshot": null,
+ "inputs": [
+  {
+   "id": "acb_topic_index",
+   "url": "https://raw.githubusercontent.com/dataciviclab/acb/context/topic_index.json",
+   "source_updated_at": "2026-12-04T00:10:00",
+   "source_updated_at_note": "senza fuso orario nella fonte: letto come UTC",
+   "fetched_at": "2026-12-04T04:00:00Z",
+   "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+   "freshness": "fresh",
+   "dataset_last_runs": {
+    "open-inps": "2026-12-03T00:00:00+00:00"
+   }
+  }
+ ],
+ "files": [
+  {
+   "path": "data/catalog.json",
+   "kind": "loader",
+   "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+   "bytes": 10,
+   "rows": 1,
+   "producer": "src/data/catalog.json.py",
+   "produced_at": "2026-12-04T04:00:00Z",
+   "reused_from": null,
+   "source_updated_at": null
+  },
+  {
+   "path": "data/serie.json",
+   "kind": "loader",
+   "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+   "bytes": 10,
+   "rows": 1,
+   "producer": "src/data/serie.json.py",
+   "produced_at": "2026-12-04T04:00:00Z",
+   "reused_from": null,
+   "source_updated_at": null,
+   "last_complete_year": 2025
+  },
+  {
+   "path": "cards/cards.json",
+   "kind": "cards",
+   "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+   "bytes": 10,
+   "rows": null,
+   "producer": "scripts/build_cards.py",
+   "produced_at": "2026-12-04T04:00:00Z",
+   "reused_from": null,
+   "source_updated_at": null
+  },
+  {
+   "path": "projects/projects.json",
+   "kind": "projects",
+   "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+   "bytes": 10,
+   "rows": null,
+   "producer": "scripts/build_projects.py",
+   "produced_at": "2026-12-04T04:00:00Z",
+   "reused_from": null,
+   "source_updated_at": null
+  },
+  {
+   "path": "projects/pages/open-inps.md",
+   "kind": "project_page",
+   "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+   "bytes": 10,
+   "rows": null,
+   "producer": "scripts/build_projects.py",
+   "produced_at": "2026-12-04T04:00:00Z",
+   "reused_from": null,
+   "source_updated_at": null
+  }
+ ],
+ "validation": {
+  "status": "passed",
+  "checks": [
+   "schema",
+   "completezza"
+  ],
+  "validated_at": "2026-12-05T04:01:00Z"
+ },
+ "last_run": {
+  "at": "2026-12-05T04:01:00Z",
+  "run_id": "12",
+  "run_attempt": 1,
+  "trigger": "schedule",
+  "data_changed": false
+ }
+}

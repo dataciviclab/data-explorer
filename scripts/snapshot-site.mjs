@@ -36,10 +36,13 @@
  */
 
 import { createHash } from "node:crypto";
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, utimesSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync,
+} from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { validateIndex } from "./index-schema.mjs";
 import { headBounds } from "./inject-head.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -107,6 +110,10 @@ export function verifySnapshot(dir, { root = ROOT, sha } = {}) {
   } catch (error) {
     return [`index.json non valido: ${error.message}`];
   }
+  // Schema canonico (copia versionata di lab-ops), prima di ogni mappa: tipi,
+  // valori ammessi, proprietà non ammesse, percorsi duplicati.
+  const schemaErrors = validateIndex(index);
+  if (schemaErrors.length) return schemaErrors;
   if (index.schema_version !== 1) errors.push(`schema_version ${index.schema_version} non supportata`);
   if (index.validation?.status !== "passed") errors.push("lo snapshot non risulta validato dal job dati");
   if (!SHA.test(index.source_commit ?? "")) errors.push("provenienza: source_commit non valido");
@@ -173,37 +180,128 @@ export function staleSources(index, { now = Date.now(), maxAgeHours = MAX_AGE_HO
   return messages;
 }
 
-export function install(dir, { root = ROOT, sha, stale = "warn", now = Date.now(), maxAgeHours = MAX_AGE_HOURS } = {}) {
+/** Installazione registrata (o null). */
+function readInstalled(root) {
+  const file = join(root, INSTALLED);
+  if (!existsSync(file)) return null;
+  try {
+    return JSON.parse(readFileSync(file, "utf-8"));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Installa uno snapshot in modo atomico rispetto al checkout del sito.
+ *
+ * 1. verifica dell'indice e dei file (schema canonico, completezza, sha256);
+ * 2. **staging**: copia di tutti i file in `.snapshot/staging-*` (stesso volume
+ *    del checkout), nuova verifica dello sha256 delle copie, data di modifica =
+ *    `produced_at`;
+ * 3. gli artefatti attuali da sostituire o da togliere (file dello snapshot
+ *    precedente non più previsti) vengono **spostati** in un backup, poi i file
+ *    in staging vengono spostati al loro posto;
+ * 4. solo alla fine si scrive `.snapshot/installed.json` (file temporaneo +
+ *    rinomina), con lo sha256 di ogni artefatto installato.
+ *
+ * Qualunque errore nei passi 2–4 (es. EPERM su un file bloccato) annulla tutto:
+ * i file nuovi già spostati vengono tolti, il backup torna al suo posto e
+ * `installed.json` resta quello dello snapshot precedente. Nessun insieme misto.
+ * `ops` permette ai test di simulare un errore di copia o di rinomina.
+ */
+export function install(dir, { root = ROOT, sha, stale = "warn", now = Date.now(), maxAgeHours = MAX_AGE_HOURS, ops = {} } = {}) {
+  const copy = ops.copy ?? copyFileSync;
+  const move = ops.rename ?? renameSync;
   if (!["warn", "error"].includes(stale)) return { errors: [`--stale ${stale} non ammesso (warn|error)`] };
   const errors = verifySnapshot(dir, { root, sha });
   if (errors.length) return { errors };
   const index = JSON.parse(readFileSync(join(dir, "index.json"), "utf-8"));
   const stalled = staleSources(index, { now, maxAgeHours });
   if (stale === "error" && stalled.length) return { errors: stalled };
-  for (const entry of index.files) {
-    const target = join(root, destination(entry.path));
-    mkdirSync(dirname(target), { recursive: true });
-    copyFileSync(join(dir, entry.path), target);
-    // Data di modifica = quando il dato è stato calcolato (`produced_at`), non
-    // l'ora dell'installazione: Framework la scrive nelle pagine
-    // (`registerFile(..., lastModified)`), quindi lo stesso snapshot deve dare
-    // lo stesso sito in ogni job (R-01, R-11).
-    const moment = parseTime(entry.produced_at ?? index.generated_at);
-    if (moment !== null) utimesSync(target, moment / 1000, moment / 1000);
-  }
-  const installed = {
-    sha,
-    snapshot_id: index.snapshot_id,
-    generated_at: index.generated_at,
-    source_commit: index.source_commit,
-    last_run: index.last_run ?? null,
-    validated_at: index.validation?.validated_at ?? null,
-    inputs: index.inputs.map(({ id, source_updated_at, freshness }) => ({ id, source_updated_at, freshness })),
-    files: index.files.length,
-  };
+
+  const plan = index.files.map((entry) => ({ entry, rel: destination(entry.path) }));
+  const targets = new Set(plan.map(({ rel }) => rel));
+  const previous = readInstalled(root);
+  const obsolete = (previous?.artifacts ?? []).map((a) => a.path).filter((rel) => !targets.has(rel) && isArtifactPath(rel));
+
   mkdirSync(join(root, ".snapshot"), { recursive: true });
-  writeFileSync(join(root, INSTALLED), `${JSON.stringify(installed, null, 1)}\n`, "utf-8");
-  return { errors: [], warnings: stalled, installed };
+  const work = mkdtempSync(join(root, ".snapshot", "staging-"));
+  const staged = join(work, "new");
+  const backup = join(work, "old");
+  const placed = [];
+  const saved = [];
+  try {
+    // 2. staging e verifica delle copie
+    for (const { entry, rel } of plan) {
+      const tmp = join(staged, rel);
+      mkdirSync(dirname(tmp), { recursive: true });
+      copy(join(dir, entry.path), tmp);
+      if (statSync(tmp).size !== entry.bytes || sha256(tmp) !== entry.sha256) throw new Error(`copia alterata di ${entry.path}`);
+      // Data di modifica = quando il dato è stato calcolato (`produced_at`):
+      // Framework la scrive nelle pagine (`lastModified`), quindi lo stesso
+      // snapshot deve dare lo stesso sito in ogni job (R-01, R-11).
+      const moment = parseTime(entry.produced_at ?? index.generated_at);
+      if (moment !== null) utimesSync(tmp, moment / 1000, moment / 1000);
+    }
+    // 3. backup degli artefatti attuali, poi sostituzione
+    for (const rel of [...targets, ...obsolete]) {
+      const current = join(root, rel);
+      if (!existsSync(current)) continue;
+      const keep = join(backup, rel);
+      mkdirSync(dirname(keep), { recursive: true });
+      move(current, keep);
+      saved.push(rel);
+    }
+    for (const { rel } of plan) {
+      const target = join(root, rel);
+      mkdirSync(dirname(target), { recursive: true });
+      move(join(staged, rel), target);
+      placed.push(rel);
+    }
+    // 4. registrazione, per ultima
+    const installed = {
+      sha,
+      snapshot_id: index.snapshot_id,
+      generated_at: index.generated_at,
+      source_commit: index.source_commit,
+      last_run: index.last_run ?? null,
+      validated_at: index.validation?.validated_at ?? null,
+      inputs: index.inputs.map(({ id, source_updated_at, freshness }) => ({ id, source_updated_at, freshness })),
+      files: index.files.length,
+      artifacts: plan.map(({ entry, rel }) => ({ path: rel, sha256: entry.sha256, bytes: entry.bytes })),
+    };
+    const tmpInstalled = join(work, "installed.json");
+    writeFileSync(tmpInstalled, `${JSON.stringify(installed, null, 1)}\n`, "utf-8");
+    move(tmpInstalled, join(root, INSTALLED));
+    rmSync(work, { recursive: true, force: true });
+    return { errors: [], warnings: stalled, installed };
+  } catch (error) {
+    const problems = [];
+    for (const rel of placed) {
+      try {
+        rmSync(join(root, rel), { force: true });
+      } catch (undo) {
+        problems.push(`${rel}: ${undo.message}`);
+      }
+    }
+    for (const rel of saved) {
+      try {
+        renameSync(join(backup, rel), join(root, rel));
+      } catch (undo) {
+        problems.push(`${rel}: ${undo.message}`);
+      }
+    }
+    if (!problems.length) rmSync(work, { recursive: true, force: true });
+    const restored = problems.length
+      ? `ripristino incompleto (${problems.join("; ")}); backup in ${work}`
+      : previous ? `ripristinato lo snapshot precedente ${String(previous.sha).slice(0, 7)}` : "nessuno snapshot installato";
+    return { errors: [`installazione annullata: ${error.code ?? ""} ${error.message}`.replace("  ", " "), restored] };
+  }
+}
+
+/** Solo destinazioni di artefatti dello snapshot (mai sorgenti del sito). */
+function isArtifactPath(rel) {
+  return /^src\/data\/[a-z0-9-]+\.json$/.test(rel) || /^src\/progetti\/[a-z0-9-]+\.md$/.test(rel);
 }
 
 /** Data della fonte più recente dello snapshot (per il <meta>). */
@@ -248,7 +346,8 @@ export function stamp(dist, { root = ROOT } = {}) {
   if (!existsSync(source)) throw new Error(`${INSTALLED} assente: nessuno snapshot installato`);
   if (!existsSync(dist)) throw new Error(`${dist} assente: build mancante`);
   const installed = JSON.parse(readFileSync(source, "utf-8"));
-  const stamped = { ...installed, source_updated_at: sourceUpdatedAt(installed) };
+  const { artifacts, ...published } = installed;
+  const stamped = { ...published, source_updated_at: sourceUpdatedAt(installed) };
   const errors = [];
   for (const file of htmlPages(dist)) {
     const result = withSnapshotMeta(readFileSync(file, "utf-8"), installed);
@@ -278,6 +377,19 @@ export function check({ root = ROOT } = {}) {
   // Lo SHA dello snapshot entra nel footer e nei <meta>: senza installazione
   // registrata il sito non saprebbe dire quali dati pubblica.
   if (!existsSync(join(root, INSTALLED))) errors.push(`${INSTALLED} assente: ${hint}`);
+  else {
+    // Gli artefatti installati devono essere ancora quelli dello snapshot:
+    // un file modificato dopo install ferma il build.
+    const installed = readInstalled(root);
+    if (!Array.isArray(installed?.artifacts)) errors.push(`${INSTALLED} senza l'elenco degli artefatti: reinstallare lo snapshot`);
+    else {
+      for (const { path: rel, sha256: digest, bytes } of installed.artifacts) {
+        const file = join(root, rel);
+        if (!existsSync(file)) errors.push(`checksum: ${rel} installato e poi rimosso`);
+        else if (statSync(file).size !== bytes || sha256(file) !== digest) errors.push(`checksum: ${rel} modificato dopo l'installazione dello snapshot ${String(installed.sha).slice(0, 7)}`);
+      }
+    }
+  }
   if (existsSync(join(root, "src/data/projects.json"))) {
     let projectsDoc;
     try {

@@ -72,6 +72,7 @@ jobs:
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
 
       - name: Build and validate snapshot
+        id: build
         env:
           BASE_SHA: ${{ steps.base.outputs.sha }}
           FULL: ${{ inputs.full_refresh }}
@@ -130,46 +131,79 @@ jobs:
       # Retention (SNAPSHOTS.md §10): cronologia conservata, nessun force push,
       # allarme oltre 1 GB di repository. Superata la soglia si valuta il
       # passaggio agli asset di Release (decisione, non automatica).
-      - name: Repository size (retention)
+      # Monitoraggio accessorio, dopo il push: non blocca mai l'esito della run
+      # (una pubblicazione riuscita deve far partire il job sito).
+      - name: Repository size (retention, non bloccante)
+        id: size
+        if: steps.publish.outcome == 'success'
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          kb="$(gh api "repos/${GITHUB_REPOSITORY}" --jq .size)"
+          if ! kb="$(gh api "repos/${GITHUB_REPOSITORY}" --jq .size 2>/dev/null)" || ! [ "$kb" -ge 0 ] 2>/dev/null; then
+            echo "::warning::monitoraggio della dimensione del repository non riuscito (non bloccante)"
+            echo "status=error" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "mb=$(( kb / 1024 ))" >> "$GITHUB_OUTPUT"
           echo "dimensione del repository: $(( kb / 1024 )) MB"
           if [ "$kb" -gt 1048576 ]; then
             echo "::warning::repository oltre 1 GB ($(( kb / 1024 )) MB): valutare la retention degli snapshot (SNAPSHOTS.md §10)"
+            echo "status=over" >> "$GITHUB_OUTPUT"
+          else
+            echo "status=ok" >> "$GITHUB_OUTPUT"
           fi
 
+      # Riepilogo dallo SHA effettivamente pubblicato (non dall'esito del job):
+      # pubblicazione riuscita, non avvenuta (e perché) e monitoraggio sono
+      # righe distinte. Il riepilogo non fa mai fallire la run.
       - name: Summary
         if: always()
         env:
           BASE_SHA: ${{ steps.base.outputs.sha }}
+          BUILD_OUTCOME: ${{ steps.build.outcome }}
+          PUBLISH_OUTCOME: ${{ steps.publish.outcome }}
           PUBLISHED: ${{ steps.publish.outputs.sha }}
           CHANGED: ${{ steps.publish.outputs.changed }}
-          OUTCOME: ${{ job.status }}
+          SIZE_OUTCOME: ${{ steps.size.outcome }}
+          SIZE_STATUS: ${{ steps.size.outputs.status }}
+          SIZE_MB: ${{ steps.size.outputs.mb }}
         run: |
+          set +e
           {
             echo "### Snapshot dati"
             echo
-            if [ "$OUTCOME" = "success" ] && [ "$CHANGED" = "false" ]; then
-              echo "- dati invariati: pubblicato solo l'indice \`${PUBLISHED}\` (generated_at invariato; last_run e validated_at di questa run)"
-            elif [ "$OUTCOME" = "success" ]; then
-              echo "- pubblicato: \`${PUBLISHED}\`"
-            else
-              echo "- **nessuna pubblicazione**: online resta \`${BASE_SHA:-nessuno}\`"
-              echo "::error::snapshot non pubblicato; il sito resta su ${BASE_SHA:-nessuno snapshot}"
-            fi
-            index="$RUNNER_TEMP/next/index.json"
-            if [ -f "$index" ]; then
-              python3 - "$index" <<'PY'
+            if [ "$PUBLISH_OUTCOME" = "success" ] && [ -n "$PUBLISHED" ]; then
+              if [ "$CHANGED" = "false" ]; then
+                echo "- pubblicato \`${PUBLISHED}\`: dati invariati, solo l'indice (generated_at invariato; last_run e validated_at di questa run)"
+              else
+                echo "- pubblicato \`${PUBLISHED}\`: dati nuovi"
+              fi
+              git show "${PUBLISHED}:index.json" > "$RUNNER_TEMP/published-index.json" 2>/dev/null \
+                && python3 - "$RUNNER_TEMP/published-index.json" <<'PY'
           import json, sys
           index = json.load(open(sys.argv[1], encoding="utf-8"))
           files = index["files"]
           reused = sum(1 for f in files if f["reused_from"])
           print(f"- snapshot `{index['snapshot_id']}`: {len(files)} file, {reused} invariati, "
-                f"{sum(f['bytes'] for f in files) / 1e6:.1f} MB")
+                f"{sum(f['bytes'] for f in files) / 1e6:.1f} MB; ultima run riuscita {index['last_run']['at']}")
           for source in index["inputs"]:
               print(f"- fonte `{source['id']}`: aggiornata {source['source_updated_at']} ({source['freshness']})")
           PY
+            else
+              if [ "$BUILD_OUTCOME" != "success" ]; then
+                reason="produzione o validazione dello snapshot non riuscita"
+              else
+                reason="push non riuscito o rifiutato"
+              fi
+              echo "- **nessuna pubblicazione** (${reason}): online resta \`${BASE_SHA:-nessuno snapshot}\`; last_run non avanza"
+              echo "::error::snapshot non pubblicato (${reason}); il sito resta su ${BASE_SHA:-nessuno snapshot}" >&2
             fi
+            case "$SIZE_OUTCOME:$SIZE_STATUS" in
+              success:ok) echo "- monitoraggio: repository ${SIZE_MB} MB" ;;
+              success:over) echo "- monitoraggio: **repository oltre 1 GB** (${SIZE_MB} MB), valutare la retention" ;;
+              skipped:*|:*) ;;
+              *) echo "- monitoraggio della dimensione non riuscito (non bloccante): la pubblicazione non cambia" ;;
+            esac
           } >> "$GITHUB_STEP_SUMMARY"
+          exit 0

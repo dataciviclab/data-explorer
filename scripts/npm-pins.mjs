@@ -23,15 +23,25 @@
  *       librerie che Framework risolve per il bundle del client anche se le
  *       pagine non le usano (react, leaflet, echarts, …): finiscono come
  *       stringhe di versione in `_observablehq/client.js`.
- *   node scripts/npm-pins.mjs update
- *       manutenzione esplicita: riscrive `npm-pins.json` dalle versioni risolte
- *       da un build **non bloccato** (cartella `src/.observablehq/cache/_npm`
- *       rimossa, poi `npm run build:loaders`). Si committa e si rivede come
- *       qualunque aggiornamento di dipendenze.
+ *   node scripts/npm-pins.mjs record
+ *       manutenzione esplicita (`npm run npm-pins:record`): svuota la cartella
+ *       delle versioni npm, esegue un build **non bloccato** con
+ *       `scripts/npm-guard.mjs` in modalità `record` e riscrive `npm-pins.json`
+ *       con le versioni risolte e lo sha256 dei byte scaricati da jsDelivr
+ *       (`integrity`). Si committa e si rivede come qualunque aggiornamento di
+ *       dipendenze.
+ *
+ * Il controllo delle versioni risultanti (`verify`) non basta da solo: una
+ * risoluzione dal registro che restituisce per caso la versione bloccata
+ * passerebbe. La guardia `scripts/npm-guard.mjs`, caricata prima di Framework
+ * nel build, vieta ogni richiesta al registro npm e ogni download diverso dalla
+ * versione bloccata, e verifica lo sha256 dei byte scaricati.
  *
  * Il file dei pin è versionato: non è una cache e non dipende dal runner.
  */
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -112,8 +122,13 @@ export function verify(dist, root = ROOT) {
   ];
 }
 
-/** Pin dalle versioni risolte da un build non bloccato. */
-export function update(root = ROOT) {
+/** sha256 dei byte scaricati da jsDelivr, per specificatore (`nome@versione/percorso`). */
+export function readIntegrity(root = ROOT) {
+  return JSON.parse(readFileSync(join(root, PINS_FILE), "utf-8")).integrity ?? {};
+}
+
+/** Pin dalle versioni risolte da un build non bloccato, con l'integrità registrata. */
+export function update(root = ROOT, integrity = null) {
   const packages = {};
   for (const entry of listVersions(cacheDir(root))) {
     const parsed = parseEntry(entry);
@@ -125,9 +140,19 @@ export function update(root = ROOT) {
   }
   if (!Object.keys(packages).length) throw new Error("nessuna versione risolta: eseguire prima un build");
   const doc = {
-    $comment: "Versioni bloccate degli import npm: del sito (R-11). Aggiornare con scripts/npm-pins.mjs update (docs/snapshots.md), mai a mano.",
+    $comment: "Versioni bloccate degli import npm: del sito e sha256 dei byte scaricati da jsDelivr (R-11). Aggiornare con npm run npm-pins:record (docs/snapshots.md), mai a mano.",
     packages: Object.fromEntries(Object.entries(packages).sort(([a], [b]) => a.localeCompare(b))),
   };
+  if (integrity) {
+    const unknown = Object.keys(integrity).filter((spec) => {
+      const at = spec.indexOf("@", 1);
+      const name = spec.slice(0, at);
+      const version = spec.slice(at + 1).split("/")[0];
+      return packages[name] !== version;
+    });
+    if (unknown.length) throw new Error(`integrità registrata per versioni non risolte: ${unknown.slice(0, 3).join(", ")}`);
+    doc.integrity = Object.fromEntries(Object.entries(integrity).sort(([a], [b]) => a.localeCompare(b)));
+  }
   writeFileSync(join(root, PINS_FILE), `${JSON.stringify(doc, null, 2)}\n`, "utf-8");
   return doc.packages;
 }
@@ -144,15 +169,27 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       if (errors.length) {
         const inActions = process.env.GITHUB_ACTIONS === "true";
         for (const message of errors) console.error(inActions ? `::error::${message}` : `✗ ${message}`);
-        console.error("Versioni npm non bloccate (R-11): verificare e aggiornare con npm run npm-pins:update.");
+        console.error("Versioni npm non bloccate (R-11): verificare e aggiornare con npm run npm-pins:record.");
         process.exit(1);
       }
       console.log("✓ npm-pins: tutti gli import npm: alla versione bloccata");
+    } else if (command === "record") {
+      // Build non bloccato da cartella delle versioni vuota, con registrazione dei download.
+      rmSync(cacheDir(ROOT), { recursive: true, force: true });
+      const log = join(mkdtempSync(join(tmpdir(), "npm-pins-")), "recorded.json");
+      const observable = join(ROOT, "node_modules", "@observablehq", "framework", "dist", "bin", "observable.js");
+      execFileSync(process.execPath, ["--import", "./scripts/npm-guard.mjs", observable, "build"], {
+        cwd: ROOT,
+        stdio: "inherit",
+        env: { ...process.env, DCL_NPM_GUARD: "record", DCL_NPM_GUARD_LOG: log },
+      });
+      const packages = update(ROOT, JSON.parse(readFileSync(log, "utf-8")));
+      console.log(`✓ ${PINS_FILE}: ${Object.keys(packages).length} pacchetti, integrità registrata`);
     } else if (command === "update") {
       const packages = update();
       console.log(`✓ ${PINS_FILE}: ${Object.keys(packages).length} pacchetti`);
     } else {
-      throw new Error("comandi: seed · verify <dist> · update");
+      throw new Error("comandi: seed · verify <dist> · record · update");
     }
   } catch (error) {
     console.error(`✗ ${error.message}`);

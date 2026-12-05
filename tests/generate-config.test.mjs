@@ -137,7 +137,7 @@ describe("sorgente dei dati (U-02, lotto C)", () => {
     for (const name of ["build", "dev", "preview"]) {
       assert.ok(!/ensure-|--loaders|python/i.test(scripts[name]), `${name} non deve eseguire Python o loader`);
     }
-    assert.match(scripts.build, /npm-pins\.mjs seed .*observable build.*npm-pins\.mjs verify/);
+    assert.match(scripts.build, /npm-pins\.mjs seed && node --import \.\/scripts\/npm-guard\.mjs \S+observable\.js build && node scripts\/npm-pins\.mjs verify/);
   });
 
   it("generate-config senza snapshot installato esce con errore e PYTHON3=false non viene chiamato", () => {

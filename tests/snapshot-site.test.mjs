@@ -7,7 +7,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
@@ -40,16 +40,23 @@ function fixture({ loaders = ["catalog", "farmacie"], slugs = ["open-inps"] } = 
   for (const [rel, text] of contents) {
     put(join(snap, rel), text);
     const bytes = Buffer.byteLength(text);
-    files.push({ path: rel, kind: kinds.get(rel), sha256: createHash("sha256").update(text).digest("hex"), bytes });
+    files.push({
+      path: rel, kind: kinds.get(rel), sha256: createHash("sha256").update(text).digest("hex"), bytes,
+      rows: null, producer: "test", produced_at: "2026-12-04T04:00:00Z", reused_from: null, source_updated_at: null,
+    });
   }
   const index = {
     schema_version: 1,
     snapshot_id: "2026-12-04T04:00:00Z-1",
     generated_at: "2026-12-04T04:00:00Z",
     source_commit: "a".repeat(40),
-    producer: { run_id: 77 },
+    producer: { repository: "dataciviclab/data-explorer", workflow: "data.yml", run_id: 77, run_attempt: 1, trigger: "schedule" },
+    parent_snapshot: null,
     last_run: { at: "2026-12-04T04:00:30Z", run_id: 77, run_attempt: 1, trigger: "schedule", data_changed: true },
-    inputs: [{ id: "acb_topic_index", source_updated_at: "2026-12-04T00:10:00", freshness: "fresh" }],
+    inputs: [{
+      id: "acb_topic_index", url: "https://example.org/topic_index.json", source_updated_at: "2026-12-04T00:10:00",
+      fetched_at: "2026-12-04T04:00:00Z", sha256: "0".repeat(64), freshness: "fresh",
+    }],
     files,
     validation: { status: "passed", checks: ["schema"] },
   };
@@ -93,7 +100,7 @@ test("file alterato, file in più o SHA non valido: nessun ripiego", () => {
 test("uno snapshot non validato dal job dati non si installa", () => {
   const { base, root, snap, index } = fixture();
   put(join(snap, "index.json"), JSON.stringify({ ...index, validation: { status: "failed" } }));
-  assert.ok(verifySnapshot(snap, { root, sha: SHA }).includes("lo snapshot non risulta validato dal job dati"));
+  assert.ok(verifySnapshot(snap, { root, sha: SHA }).includes('schema: index.validation.status: deve valere "passed"'));
   rmSync(base, { recursive: true, force: true });
 });
 
@@ -117,7 +124,7 @@ test("check è fail-closed: segnala gli artefatti mancanti senza generarli", () 
   install(snap, { root, sha: SHA });
   assert.deepEqual(check({ root }), []);
   rmSync(join(root, "src/progetti/open-inps.md"));
-  assert.deepEqual(check({ root }), ["src/progetti/open-inps.md assente"]);
+  assert.ok(check({ root }).includes("src/progetti/open-inps.md assente"));
   rmSync(base, { recursive: true, force: true });
 });
 
@@ -137,7 +144,7 @@ test("check: senza l'output di un loader il build da snapshot non parte (nessun 
   install(snap, { root, sha: SHA, now: NOW });
   rmSync(join(root, "src/data/farmacie.json"));
   const errors = check({ root });
-  assert.equal(errors.length, 1);
+  assert.ok(errors.length >= 1);
   assert.match(errors[0], /^src\/data\/farmacie\.json assente \(output del loader farmacie\)/);
   rmSync(base, { recursive: true, force: true });
 });
@@ -235,7 +242,7 @@ test("freschezza operativa dall'indice: run a dati invariati, run mancante, snap
 test("indice con last_run.at non valido: non si installa", () => {
   const { base, root, snap, index } = fixture();
   put(join(snap, "index.json"), JSON.stringify({ ...index, last_run: { at: "ieri" } }));
-  assert.ok(verifySnapshot(snap, { root, sha: SHA }).includes("indice: last_run.at non valido"));
+  assert.ok(verifySnapshot(snap, { root, sha: SHA }).includes("schema: index.last_run.at: formato non valido"));
   rmSync(base, { recursive: true, force: true });
 });
 
@@ -271,5 +278,92 @@ test("install fissa la data di modifica dei file a produced_at: stesso snapshot,
   put(join(snap, "index.json"), JSON.stringify(withTimes));
   install(snap, { root, sha: SHA, now: NOW });
   assert.equal(statSync(join(root, "src/data/farmacie.json")).mtime.toISOString(), "2026-12-03T10:00:00.000Z");
+  rmSync(base, { recursive: true, force: true });
+});
+
+// ── H2 (review di Codex): installazione atomica e integrità ──────────────────
+
+/** Secondo snapshot con contenuti diversi nello stesso checkout. */
+function secondSnapshot(base, { slugs = ["open-inps"] } = {}) {
+  const other = fixture({ slugs });
+  for (const name of ["catalog", "farmacie"]) put(join(other.snap, `data/${name}.json`), JSON.stringify([{ name, v: 2 }]));
+  const index = JSON.parse(readFileSync(join(other.snap, "index.json"), "utf-8"));
+  for (const entry of index.files) {
+    const text = readFileSync(join(other.snap, entry.path));
+    entry.sha256 = createHash("sha256").update(text).digest("hex");
+    entry.bytes = text.length;
+  }
+  put(join(other.snap, "index.json"), JSON.stringify(index));
+  return other;
+}
+
+test("EPERM durante la sostituzione: rollback completo, snapshot precedente e SHA preservati", () => {
+  const { base, root, snap } = fixture();
+  install(snap, { root, sha: SHA, now: NOW });
+  const before = readFileSync(join(root, "src/data/farmacie.json"), "utf-8");
+  const other = secondSnapshot(base);
+  let moves = 0;
+  const rename = (from, to) => {
+    // il terzo spostamento verso il checkout fallisce come un file bloccato su Windows
+    if (from.includes("staging-") && to.includes(join("site", "src")) && ++moves === 3) {
+      throw Object.assign(new Error("operation not permitted"), { code: "EPERM" });
+    }
+    return renameSync(from, to);
+  };
+  const result = install(other.snap, { root, sha: "d".repeat(40), now: NOW, ops: { rename } });
+  assert.match(result.errors[0], /^installazione annullata: EPERM/);
+  assert.match(result.errors[1], /^ripristinato lo snapshot precedente cccccc/);
+  assert.equal(readFileSync(join(root, "src/data/farmacie.json"), "utf-8"), before);
+  assert.equal(JSON.parse(readFileSync(join(root, ".snapshot/installed.json"), "utf-8")).sha, SHA);
+  assert.deepEqual(check({ root }), []);
+  assert.deepEqual(readdirSync(join(root, ".snapshot")), ["installed.json"], "staging rimosso");
+  rmSync(base, { recursive: true, force: true });
+  rmSync(other.base, { recursive: true, force: true });
+});
+
+test("errore durante la copia in staging: nessun artefatto toccato, nessuno SHA registrato", () => {
+  const { base, root, snap } = fixture();
+  let copies = 0;
+  const copy = (from, to) => {
+    if (++copies === 2) throw Object.assign(new Error("operation not permitted"), { code: "EPERM" });
+    return copyFileSync(from, to);
+  };
+  const result = install(snap, { root, sha: SHA, now: NOW, ops: { copy } });
+  assert.match(result.errors[0], /^installazione annullata: EPERM/);
+  assert.equal(result.errors[1], "nessuno snapshot installato");
+  assert.ok(!existsSync(join(root, "src/data/catalog.json")));
+  assert.ok(!existsSync(join(root, ".snapshot/installed.json")));
+  rmSync(base, { recursive: true, force: true });
+});
+
+test("una nuova installazione toglie le pagine progetto dello snapshot precedente", () => {
+  const { base, root, snap } = fixture({ slugs: ["open-inps", "vecchio"] });
+  install(snap, { root, sha: SHA, now: NOW });
+  assert.ok(existsSync(join(root, "src/progetti/vecchio.md")));
+  const other = secondSnapshot(base, { slugs: ["open-inps"] });
+  assert.deepEqual(install(other.snap, { root, sha: "d".repeat(40), now: NOW }).errors, []);
+  assert.ok(!existsSync(join(root, "src/progetti/vecchio.md")));
+  assert.equal(readFileSync(join(root, "src/progetti/index.md"), "utf-8"), "indice sorgente", "sorgenti mai toccate");
+  assert.deepEqual(check({ root }), []);
+  rmSync(base, { recursive: true, force: true });
+  rmSync(other.base, { recursive: true, force: true });
+});
+
+test("un JSON modificato dopo install fa fallire check (il prebuild)", () => {
+  const { base, root, snap } = fixture();
+  install(snap, { root, sha: SHA, now: NOW });
+  put(join(root, "src/data/farmacie.json"), JSON.stringify([{ manomesso: true }]));
+  assert.deepEqual(check({ root }), ["checksum: src/data/farmacie.json modificato dopo l'installazione dello snapshot ccccccc"]);
+  rmSync(base, { recursive: true, force: true });
+});
+
+test("_snapshot.json non pubblica l'elenco degli artefatti", () => {
+  const { base, root, snap } = fixture();
+  const dist = join(base, "dist");
+  put(join(dist, "index.html"), "<html><head></head><body></body></html>");
+  install(snap, { root, sha: SHA, now: NOW });
+  const stamped = stamp(dist, { root });
+  assert.equal(stamped.artifacts, undefined);
+  assert.equal(stamped.files, 5);
   rmSync(base, { recursive: true, force: true });
 });

@@ -139,19 +139,20 @@ class TestValidazione:
         make_snapshot(tmp_path)
         rewrite_index(tmp_path, lambda i: i.update(source_commit="abc", producer={"repository": "x"}))
         errors = errors_of(tmp_path)
-        assert "provenienza: source_commit non è uno SHA di 40 caratteri" in errors
-        assert "provenienza: producer.run_id mancante" in errors
+        assert "schema: index.source_commit: formato non valido" in errors
+        assert "schema: index.producer: manca 'run_id'" in errors
+        assert 'schema: index.producer.repository: deve valere "dataciviclab/data-explorer"' in errors
 
     def test_indice_assente_o_incompleto(self, tmp_path):
         assert errors_of(tmp_path) == [f"index.json assente in {tmp_path}"]
         make_snapshot(tmp_path)
         rewrite_index(tmp_path, lambda i: i.pop("inputs"))
-        assert errors_of(tmp_path) == ["indice: manca 'inputs'"]
+        assert errors_of(tmp_path) == ["schema: index: manca 'inputs'"]
 
     def test_non_validato_dal_job_dati(self, tmp_path):
         make_snapshot(tmp_path)
         rewrite_index(tmp_path, lambda i: i.update(validation={"status": "failed", "checks": []}))
-        assert "indice: validation.status diverso da 'passed'" in errors_of(tmp_path)
+        assert 'schema: index.validation.status: deve valere "passed"' in errors_of(tmp_path)
 
     def test_fonte_stantia_errore_nel_job_dati_avviso_nel_sito(self, tmp_path):
         make_snapshot(tmp_path, source_at="2026-12-02T00:00:00Z")
@@ -316,7 +317,7 @@ class TestCambioAnno:
     def test_anno_non_intero_non_valido(self, tmp_path):
         make_snapshot(tmp_path)
         rewrite_index(tmp_path, lambda i: i["files"][0].update(last_complete_year="2026"))
-        assert any("last_complete_year non valido" in e for e in errors_of(tmp_path))
+        assert "schema: index.files[0].last_complete_year: tipo non valido (atteso integer)" in errors_of(tmp_path)
 
     def test_loader_reali_dipendenti_dalla_data(self):
         """Sul repository: i loader con `until="last_complete"` o
@@ -369,7 +370,8 @@ class TestFreschezzaOperativa:
         assert out["producer"] == base["producer"]
         assert out["last_run"] == {"at": sn.iso(self.LATER), "run_id": 9, "run_attempt": 1,
                                    "trigger": "schedule", "data_changed": False}
-        assert out["validation"]["validated_at"] == sn.iso(self.LATER)
+        # validated_at si registra solo a validazione riuscita (mark_validated), non qui
+        assert "validated_at" not in out["validation"]
 
     def test_dati_cambiati_nuovo_generated_at(self, tmp_path):
         base, _ = self._index(tmp_path, "base")
@@ -398,10 +400,14 @@ class TestFreschezzaOperativa:
         rewrite_index(tmp_path, lambda i: sn.apply_run(i, index, NOW, self.RUN))
         assert errors_of(tmp_path) == []
 
+    FULL = {"run_id": 9, "run_attempt": 1, "trigger": "schedule"}
+
     @pytest.mark.parametrize("last_run,message", [
-        ({"at": "ieri", "data_changed": True}, "last_run.at"),
-        ({"at": "2026-12-04T05:00:00Z", "data_changed": "no"}, "data_changed"),
-        ({"at": "2026-12-03T05:00:00Z", "data_changed": False}, "generated_at successivo"),
+        ({**FULL, "at": "ieri", "data_changed": True}, "schema: index.last_run.at: formato non valido"),
+        ({**FULL, "at": "2026-12-04T05:00:00Z", "data_changed": "no"},
+         "schema: index.last_run.data_changed: tipo non valido (atteso boolean)"),
+        ({**FULL, "at": "2026-12-03T05:00:00Z", "data_changed": False}, "generated_at successivo"),
+        ({**FULL, "run_id": 0, "at": "2026-12-04T05:00:00Z", "data_changed": True}, "schema: index.last_run.run_id: minimo 1"),
     ])
     def test_last_run_non_valido(self, tmp_path, last_run, message):
         make_snapshot(tmp_path)
@@ -426,3 +432,32 @@ class TestWorkflowDati:
         assert "nessuna pubblicazione" not in publish["run"]
         assert 'git -C "$dir" push origin "HEAD:refs/heads/${SNAPSHOT_BRANCH}"' in publish["run"]
         assert "--force" not in publish["run"]
+
+
+class TestTempiEProvenienza:
+    """M2 (review di Codex): validated_at al termine della validazione riuscita;
+    fetched_at = acquisizione effettiva del registry, non l'ora della run."""
+
+    def test_validated_at_e_last_run_al_completamento(self, tmp_path):
+        index = make_snapshot(tmp_path)
+        sn.apply_run(index, None, NOW, {"run_id": 9, "run_attempt": 1, "trigger": "schedule"})
+        done = NOW + timedelta(minutes=7, seconds=3)
+        sn.mark_validated(index, done)
+        assert index["validation"]["validated_at"] == "2026-12-04T04:07:03Z"
+        assert index["last_run"]["at"] == "2026-12-04T04:07:03Z"
+        assert index["generated_at"] == sn.iso(NOW)  # i dati restano dell'inizio della run
+
+    def test_registry_dalla_cache_conserva_la_data_di_acquisizione(self, tmp_path):
+        import os  # noqa: PLC0415
+
+        cache = tmp_path / "topic_index.json"
+        cache.write_text("{}", encoding="utf-8")
+        acquired = (NOW - timedelta(minutes=40)).timestamp()
+        os.utime(cache, (acquired, acquired))
+        assert sn.registry_acquired_at(cache, NOW) == NOW - timedelta(minutes=40)
+        entry = sn.acb_input({"updated_at": "2026-12-04T00:10:00Z"}, NOW, cache, 26)
+        assert entry["fetched_at"] == "2026-12-04T03:20:00Z"
+
+    def test_registry_senza_cache_acquisito_adesso(self, tmp_path):
+        assert sn.registry_acquired_at(tmp_path / "assente.json", NOW) == NOW
+        assert sn.registry_acquired_at(None, NOW) == NOW

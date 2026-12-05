@@ -55,11 +55,28 @@ node scripts/snapshot-site.mjs stamp dist/observable
 2. `generate-config.mjs` legge `catalog.json` e `themes.json` da `src/data/`
    (file dello snapshot), mai da `src/.observablehq/cache` né dai loader, e
    scrive `interpreters: { ".py": null }`.
-3. `npm-pins.mjs seed` / `verify`: import `npm:` alle versioni di
-   `npm-pins.json` (R-11).
+3. `npm-pins.mjs seed`, guardia di rete `npm-guard.mjs` e `npm-pins.mjs
+   verify`: import `npm:` alle versioni e ai byte di `npm-pins.json` (R-11).
 
 Qualunque artefatto mancante, incompleto, alterato o non validato ferma il
 build con codice 1. Il job di verifica gira con `PYTHON3=false`.
+
+**Indice e schema.** `install` (e `snapshot.py validate` nel job dati)
+valida l'indice contro lo schema canonico di lab-ops, di cui
+`schemas/snapshot-index.schema.json` è la copia versionata byte per byte
+(commit e blob git in `scripts/index_schema.py`; nessun fetch remoto nel
+build). I due validatori, Python e JS, usano le stesse fixture
+(`tests/fixtures/snapshot-index/`). Se lo schema cambia in lab-ops, si
+aggiornano insieme la copia, `CANONICAL_SCHEMA` e le fixture.
+
+**Installazione atomica.** `install` copia tutto in `.snapshot/staging-*`,
+verifica di nuovo gli sha256, sposta gli artefatti attuali in un backup e solo
+allora mette i nuovi al loro posto; `.snapshot/installed.json` (con lo sha256
+di ogni artefatto) si scrive per ultimo. Un errore in qualunque passo (per
+esempio EPERM su un file bloccato) ripristina lo snapshot precedente, senza
+insiemi misti. Le pagine progetto dello snapshot precedente che non esistono
+più vengono tolte. `check` (il `prebuild`) ricalcola lo sha256 di ogni
+artefatto installato: un file modificato dopo `install` ferma il build.
 
 Il file installato porta come data di modifica il `produced_at` della sua
 voce nell'indice, cioè quando il dato è stato calcolato (per un file riusato,
@@ -79,7 +96,11 @@ diversi. Non è una data di freschezza: quella viene da `source_updated_at` e
 Ogni run riuscita pubblica l'indice (decisione del 05/12/2026): a dati
 invariati il commit su `snapshots` contiene solo `index.json` (circa 7 KB
 compressi, ≈ 2,5 MB/anno). Una run fallita, o un push rifiutato, non pubblica
-e non fa avanzare `last_run`. La freschezza operativa si ricostruisce dallo
+e non fa avanzare `last_run`. `last_run.at` e `validation.validated_at` sono
+il momento in cui la validazione si è conclusa con successo; `inputs[].fetched_at`
+è l'acquisizione effettiva del registry (data della sua cache), non l'ora della
+run. Il determinismo si verifica sugli sha256 dei file a parità di input, non
+sull'indice, che cambia a ogni run riuscita. La freschezza operativa si ricostruisce dallo
 snapshot stesso, qualunque workflow costruisca il sito: il job sito avvisa
 (`::warning::`) se una fonte o `last_run.at` supera 26 h.
 
@@ -124,28 +145,51 @@ cambio di un contratto condiviso o al bootstrap (SNAPSHOTS.md §4.3).
 ## Retention
 
 Cronologia conservata, pubblicazione solo fast-forward, nessun force push.
-`data.yml` misura la dimensione del repository a ogni run e avvisa oltre
-1 GB: superata la soglia si valuta il passaggio agli asset di Release
-(decisione, non automatica). Rollback: revert del commit dei workflow; il
+Dopo un push riuscito `data.yml` misura la dimensione del repository e avvisa
+oltre 1 GB: superata la soglia si valuta il passaggio agli asset di Release
+(decisione, non automatica). Il monitoraggio non è bloccante: un suo errore
+compare nel riepilogo ma non cambia l'esito di una pubblicazione riuscita,
+quindi non ferma il job sito. Il riepilogo legge lo SHA effettivamente
+pubblicato e distingue pubblicazione riuscita, non avvenuta (con il motivo) e
+monitoraggio. Rollback: revert del commit dei workflow; il
 branch `snapshots` resta intatto.
 
 ## Versioni npm bloccate (R-11)
 
-`npm-pins.json` elenca le versioni esatte di tutti i pacchetti che Framework
-risolve al build (import espliciti e impliciti, dipendenze, librerie del
-bundle del client). È la cache delle **dipendenze npm** di Framework
-(`src/.observablehq/cache/_npm`), concettualmente separata dalla cache dei
-**dati** (`src/.observablehq/cache/data`, che il build da snapshot non usa):
-`seed` vi dichiara solo le versioni bloccate prima del build, `verify` fa
-fallire il build se Framework ha risolto qualunque altra versione (pin
-mancante, intervallo non soddisfatto, pacchetto nuovo), senza ripieghi. Per aggiornarle (come un aggiornamento di dipendenze, con
-review):
+`npm-pins.json` contiene:
+
+- `packages`: la versione esatta di ogni pacchetto che Framework risolve al
+  build (import espliciti e impliciti, dipendenze dirette e indirette,
+  librerie del bundle del client);
+- `integrity`: lo sha256 dei byte scaricati da jsDelivr per ogni file.
+
+Tre controlli, nessun ripiego:
+
+1. `npm-pins.mjs seed` dichiara solo le versioni bloccate nella cartella delle
+   versioni di Framework (`src/.observablehq/cache/_npm`: cache delle
+   **dipendenze npm**, separata dalla cache dei **dati**, che il build da
+   snapshot non usa);
+2. `scripts/npm-guard.mjs`, caricata con `node --import` prima di Framework,
+   vieta ogni richiesta al registro npm (anche quando restituirebbe la
+   versione bloccata: è comunque una risoluzione flottante, come
+   `npm:d3-array@latest`), ogni download da jsDelivr diverso dalla versione
+   bloccata e ogni altro host (la telemetria del CLI è spenta), e verifica lo
+   sha256 dei byte scaricati; una violazione fa uscire il build con codice 1
+   anche se Framework intercetta l'errore;
+3. `npm-pins.mjs verify` controlla dopo il build le versioni risolte e quelle
+   copiate in `dist/_npm`.
+
+Limiti effettivi: la guardia vale per `npm run build` (non per `dev` e
+`preview`, che risolvono al caricamento delle pagine); i file già presenti in
+una cartella `_npm` locale non vengono riscaricati e quindi non riverificati
+(in CI la cartella parte vuota); un import con specificatore costruito a
+runtime non passa dal resolver del build e non viene servito.
+
+Aggiornamento (come una dipendenza, con review), con uno snapshot installato:
 
 ```bash
-rm -rf src/.observablehq/cache/_npm
-npm run build:loaders        # risoluzione non bloccata
-npm run npm-pins:update      # riscrive npm-pins.json
-npm run build                # verifica con le nuove versioni
+npm run npm-pins:record    # build non bloccato da cartella vuota, riscrive packages e integrity
+npm run build              # verifica con la guardia
 ```
 
 ## Comandi
@@ -156,5 +200,5 @@ python scripts/snapshot.py validate DIR [--stale warn]
 node scripts/snapshot-site.mjs install DIR --sha SHA [--stale warn|error]
 node scripts/snapshot-site.mjs check
 node scripts/snapshot-site.mjs stamp dist/observable
-node scripts/npm-pins.mjs seed | verify dist/observable | update
+node scripts/npm-pins.mjs seed | verify dist/observable | record
 ```

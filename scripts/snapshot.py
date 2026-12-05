@@ -267,8 +267,28 @@ def loader_sources(texts: dict[str, str], last_runs: dict[str, str]) -> dict[str
     return result
 
 
-def acb_input(registry: dict, now: datetime, cache_file: Path | None, max_age_hours: float) -> dict:
-    """Ingresso ACB nell'indice: data dichiarata dalla fonte, hash, freschezza."""
+def registry_acquired_at(cache_file: Path | None, now: datetime) -> datetime:
+    """Quando il registry è stato davvero scaricato.
+
+    `_registry.fetch_json` scrive la cache al download e la riusa per un'ora
+    senza riscriverla: la data di modifica della cache è l'acquisizione
+    effettiva, anche quando il registry arriva dalla cache. Senza cache (non
+    scritta) l'acquisizione è adesso.
+    """
+    if cache_file and cache_file.exists():
+        return datetime.fromtimestamp(cache_file.stat().st_mtime, timezone.utc)
+    return now
+
+
+def acb_input(
+    registry: dict, now: datetime, cache_file: Path | None, max_age_hours: float,
+    fetched_at: datetime | None = None,
+) -> dict:
+    """Ingresso ACB nell'indice: data dichiarata dalla fonte, hash, freschezza.
+
+    `fetched_at` è l'acquisizione effettiva del registry (`registry_acquired_at`),
+    non l'ora della run: un registry riusato dalla cache non riceve una data nuova.
+    """
     declared = registry.get("updated_at") or None
     moment = parse_time(declared)
     freshness = "unknown"
@@ -279,7 +299,7 @@ def acb_input(registry: dict, now: datetime, cache_file: Path | None, max_age_ho
         "id": "acb_topic_index",
         "url": ACB_TOPIC_INDEX_URL,
         "source_updated_at": declared,
-        "fetched_at": iso(now),
+        "fetched_at": iso(fetched_at or registry_acquired_at(cache_file, now)),
         "sha256": digest,
         "freshness": freshness,
         "dataset_last_runs": dataset_last_runs(registry),
@@ -318,7 +338,15 @@ def apply_run(index: dict, base: dict | None, now: datetime, run: dict) -> dict:
         "trigger": run["trigger"],
         "data_changed": changed,
     }
-    index["validation"]["validated_at"] = iso(now)
+    return index
+
+
+def mark_validated(index: dict, moment: datetime) -> dict:
+    """`validation.validated_at` e `last_run.at`: il momento in cui la validazione
+    si è conclusa con successo (non l'inizio della run)."""
+    index["validation"]["validated_at"] = iso(moment)
+    if index.get("last_run"):
+        index["last_run"]["at"] = iso(moment)
     return index
 
 
@@ -370,11 +398,22 @@ def validate(
     errors: list[str] = []
     warnings: list[str] = []
     now = now or utc_now()
-    index = read_index(directory)
+    try:
+        index = read_index(directory)
+    except ValueError as exc:
+        return [f"{INDEX} non valido: {exc}"], warnings
     if index is None:
         return [f"{INDEX} assente in {directory}"], warnings
 
-    # Schema e provenienza
+    # Schema canonico (copia versionata di lab-ops): struttura, tipi, valori
+    # ammessi, proprietà non ammesse, percorsi duplicati. Prima di ogni mappa.
+    from scripts.index_schema import validate_index  # noqa: PLC0415
+
+    errors = validate_index(index)
+    if errors:
+        return errors, warnings
+
+    # Schema e provenienza (controlli semantici oltre lo schema)
     for key in REQUIRED:
         if key not in index:
             errors.append(f"indice: manca '{key}'")
@@ -523,8 +562,14 @@ def build(args: argparse.Namespace) -> int:
     sys.path.insert(0, str(LOADERS_DIR))
     from _registry import _CACHE_PATH, load_registry  # noqa: PLC0415
 
+    cache_file = Path(_CACHE_PATH)
+    cached_before = cache_file.stat().st_mtime if cache_file.exists() else None
     registry = load_registry()
-    acb = acb_input(registry, now, Path(_CACHE_PATH), args.max_age_hours)
+    acquired = registry_acquired_at(cache_file, now)
+    origin = "riusato dalla cache" if cached_before is not None and cache_file.exists() \
+        and cache_file.stat().st_mtime == cached_before else "scaricato"
+    print(f"registry ACB {origin}, acquisito {iso(acquired)}", file=sys.stderr)
+    acb = acb_input(registry, now, cache_file, args.max_age_hours, fetched_at=acquired)
     requested = [d.strip() for d in args.datasets.split(",") if d.strip()]
     datasets, note = datasets_to_refresh(base, requested, acb["dataset_last_runs"])
     if note:
@@ -633,6 +678,11 @@ def build(args: argparse.Namespace) -> int:
     report.unlink(missing_ok=True)
 
     errors, warnings = validate(out, loaders=loaders, now=now, max_age_hours=args.max_age_hours)
+    if not errors:
+        # Validazione riuscita: si registra adesso, poi si rivalida l'indice finale.
+        mark_validated(index, utc_now())
+        (out / INDEX).write_text(json.dumps(index, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        errors, warnings = validate(out, loaders=loaders, now=now, max_age_hours=args.max_age_hours)
     report_result(errors, warnings)
     reused = sum(1 for f in files if f["reused_from"])
     if not index["last_run"]["data_changed"]:
