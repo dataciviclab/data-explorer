@@ -33,7 +33,7 @@ Se la PR aggiunge o modifica una scheda:
 
 - [ ] `npm run cards:dry` — nessun errore di validazione, tabella sensata
 - [ ] `npm run cards` — `src/data/cards.json` generato
-- [ ] `npm run build` — le pagine `/schede/*` esistono, nessuna query GCS nel build
+- [ ] `npm run build:loaders` — le pagine `/schede/*` esistono, nessuna query GCS nel build
 - [ ] il file **non duplica** campi del catalogo (`period`, `rows`, `columns`, `stage`, …)
 - [ ] ogni `mart` usato è tra i `mart_refs` del dataset
 
@@ -54,12 +54,12 @@ Prima della review, verificare:
 ```bash
 npm run lint
 npm test
-npm run build
+npm run build:loaders
 ```
 
 - [ ] `npm run lint` — nessun errore
 - [ ] `npm test` — test passano
-- [ ] `npm run build` — build completato, 0 errori
+- [ ] `npm run build:loaders` — build completato, 0 errori
 
 ## Checklist PR
 

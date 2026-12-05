@@ -28,5 +28,6 @@ def test_catalog_dispatch_refreshes_metadata_before_the_build():
         if 'scripts/prefetch.py --report "$REPORT"' in command
     )
     cards = next(index for index, command in enumerate(commands) if "npm run cards" in command)
-    build = commands.index("npm run build")
+    # Fino al cutover U-02 il deploy usa il percorso con i loader (docs/snapshots.md).
+    build = commands.index("npm run build:loaders")
     assert refresh < prefetch < cards < build

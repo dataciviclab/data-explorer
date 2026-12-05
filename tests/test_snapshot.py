@@ -239,3 +239,110 @@ class TestRecuperoLastRun:
         datasets, note = sn.datasets_to_refresh(base, ["x"], self.CURRENT)
         assert datasets == ["b", "x"]
         assert note.startswith("last_run cambiato")
+
+
+class TestCambioAnno:
+    """M3 di #330: al cambio dell'ultimo anno completo si rigenerano solo i
+    loader che ne dipendono, anche con sorgenti e `last_run` invariati.
+    Date iniettate: nessuna dipendenza dalla data reale di esecuzione."""
+
+    DIC_2026 = datetime(2026, 12, 31, 23, 0, tzinfo=timezone.utc)
+    GEN_2027 = datetime(2027, 1, 1, 4, 0, tzinfo=timezone.utc)
+    TEXTS = {
+        "serie": 'anni = dataset_years("x", until="last_complete")\n',
+        "kpi": "from _views import last_complete_year\nanno = last_complete_year()\n",
+        "fisso": 'anni = dataset_years("y", since=2015)\n',
+        "nuovo": 'anni = dataset_years("z", until="last_complete")\n',
+    }
+
+    def _base_files(self, produced, year=None):
+        files = {}
+        for name in ("serie", "kpi", "fisso"):
+            entry = {"path": f"data/{name}.json", "produced_at": sn.iso(produced)}
+            if year is not None and name != "fisso":
+                entry["last_complete_year"] = year
+            files[entry["path"]] = entry
+        return files
+
+    def test_stessa_regola_di_views(self):
+        sys_path = str(sn.LOADERS_DIR)
+        import sys  # noqa: PLC0415
+        if sys_path not in sys.path:
+            sys.path.insert(0, sys_path)
+        from _views import last_complete_year  # noqa: PLC0415
+
+        for moment in (self.DIC_2026, self.GEN_2027):
+            assert sn.last_complete_year(moment.date()) == last_complete_year(moment.date())
+
+    def test_dipendenza_dalla_data_riconosciuta(self):
+        assert sn.year_dependent(self.TEXTS["serie"])
+        assert sn.year_dependent(self.TEXTS["kpi"])
+        assert not sn.year_dependent(self.TEXTS["fisso"])
+        assert not sn.year_dependent("# last_completed non è il marcatore\nx = 1\n")
+
+    def test_passaggio_2026_2027_invalida_solo_i_loader_dipendenti(self):
+        base = self._base_files(self.DIC_2026, year=2025)
+        current = sn.last_complete_year(self.GEN_2027.date())
+        assert current == 2026
+        # "nuovo" non ha file nella base: lo rigenera già il diff dei loader
+        assert sn.year_invalidations(self.TEXTS, base, current) == ["kpi", "serie"]
+
+    def test_stesso_anno_nessuna_invalidazione(self):
+        base = self._base_files(self.DIC_2026, year=2025)
+        current = sn.last_complete_year(self.DIC_2026.date())
+        assert sn.year_invalidations(self.TEXTS, base, current) == []
+
+    def test_base_precedente_a_m3_usa_produced_at(self):
+        assert sn.year_invalidations(self.TEXTS, self._base_files(self.DIC_2026), 2025) == []
+        assert sn.year_invalidations(self.TEXTS, self._base_files(self.DIC_2026), 2026) == ["kpi", "serie"]
+
+    def test_rigenerato_con_contenuto_identico_registra_il_nuovo_anno(self, tmp_path):
+        """Se il loader rigira nel 2027 e l'output non cambia, l'origine resta
+        quella della base ma l'anno registrato è il nuovo: il giorno dopo non si
+        rigenera di nuovo (nessuna rigenerazione a ogni esecuzione)."""
+        _write(tmp_path / "data" / "serie.json", "[1]")
+        old = sn.describe(tmp_path, "data/serie.json", "loader", "p", self.DIC_2026, None, None, year=2025)
+        new = sn.describe(tmp_path, "data/serie.json", "loader", "p", self.GEN_2027, old, SHA_B, year=2026)
+        assert new["produced_at"] == old["produced_at"] and new["reused_from"] == SHA_B
+        assert new["last_complete_year"] == 2026
+        files = {"data/serie.json": new}
+        assert sn.year_invalidations({"serie": self.TEXTS["serie"]}, files, 2026) == []
+
+    def test_loader_senza_dipendenza_non_registra_l_anno(self, tmp_path):
+        _write(tmp_path / "data" / "fisso.json", "[1]")
+        entry = sn.describe(tmp_path, "data/fisso.json", "loader", "p", self.GEN_2027, None, None)
+        assert "last_complete_year" not in entry
+
+    def test_anno_non_intero_non_valido(self, tmp_path):
+        make_snapshot(tmp_path)
+        rewrite_index(tmp_path, lambda i: i["files"][0].update(last_complete_year="2026"))
+        assert any("last_complete_year non valido" in e for e in errors_of(tmp_path))
+
+    def test_loader_reali_dipendenti_dalla_data(self):
+        """Sul repository: i loader con `until="last_complete"` o
+        `last_complete_year()` sono dipendenti, gli altri no."""
+        names = sn.loader_names()
+        texts = {n: (sn.LOADERS_DIR / f"{n}.json.py").read_text(encoding="utf-8") for n in names}
+        dependent = {n for n, t in texts.items() if sn.year_dependent(t)}
+        assert {"attivita-aula", "produzione-elettrica-fonti", "irpef-regioni"} <= dependent
+        assert "catalog" not in dependent and "themes" not in dependent
+        assert len(dependent) < len(names)
+        base = {f"data/{n}.json": {"produced_at": sn.iso(self.DIC_2026), "last_complete_year": 2025} for n in names}
+        assert set(sn.year_invalidations(texts, base, 2026)) == dependent
+
+
+class TestBootstrap:
+    def test_senza_base_serve_full(self, tmp_path, capsys):
+        code = sn.main(["build", "--out", str(tmp_path / "out"), "--trigger", "schedule"])
+        assert code == 2
+        assert "--full" in capsys.readouterr().err
+        assert not (tmp_path / "out").exists()
+
+
+class TestImprontaFuoriDalloSnapshot:
+    def test_projects_inputs_json_non_e_un_file_atteso(self, tmp_path):
+        """L'impronta di ensure-projects (#326) non entra nello snapshot."""
+        make_snapshot(tmp_path)
+        _write(tmp_path / "projects" / "projects.inputs.json", "{}")
+        assert "completezza: file su disco non indicizzato projects/projects.inputs.json" in errors_of(tmp_path)
+        assert all("inputs.json" not in rel for rel in sn.expected_files(["a"], {"projects": []}))

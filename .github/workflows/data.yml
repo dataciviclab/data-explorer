@@ -15,6 +15,11 @@ name: Data snapshot (U-02)
 #     - cron: "0 4 * * *"
 #   repository_dispatch:
 #     types: [catalog_updated, data_updated]
+#
+# Bootstrap (prima esecuzione, docs/snapshots.md): finché il branch `snapshots`
+# non esiste, l'unica esecuzione ammessa è quella manuale con `full_refresh`.
+# Senza base le esecuzioni pianificate o su evento falliscono invece di avviare
+# un refresh completo (SNAPSHOTS.md §4.3).
 
 on:
   workflow_dispatch:
@@ -76,8 +81,11 @@ jobs:
           args=(--out "$RUNNER_TEMP/next" --trigger "$TRIGGER" --source-commit "$GITHUB_SHA")
           if [ -n "$BASE_SHA" ]; then
             args+=(--base "$RUNNER_TEMP/base" --base-sha "$BASE_SHA")
-          else
+          elif [ "$TRIGGER" = "workflow_dispatch" ] && [ "$FULL" = "true" ]; then
             args+=(--trigger bootstrap)
+          else
+            echo "::error::nessuno snapshot di base: il bootstrap si avvia solo a mano con full_refresh (docs/snapshots.md)"
+            exit 1
           fi
           [ "$FULL" = "true" ] && args+=(--full)
           datasets="$(printf '%s' "$DATASETS" | tr -d '[:space:]')"
@@ -102,9 +110,13 @@ jobs:
           rsync -a --delete --exclude .git "$RUNNER_TEMP/next/" "$dir/"
           git -C "$dir" add -A
           id="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["snapshot_id"])' "$dir/index.json")"
+          # Dati invariati: nessun commit (un indice che cambia da solo non è un
+          # dato nuovo). La run riuscita resta la freschezza operativa: il job
+          # sito la legge dall'esecuzione (workflow_run), non da generated_at.
           if [ -n "$BASE_SHA" ] && git -C "$dir" diff --cached --quiet -- . ':!index.json'; then
             echo "dati invariati rispetto a $BASE_SHA: nessuna pubblicazione"
             echo "sha=$BASE_SHA" >> "$GITHUB_OUTPUT"
+            echo "published=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           git -C "$dir" -c user.name="github-actions[bot]" \
@@ -112,18 +124,35 @@ jobs:
             commit -q -m "snapshot: ${id} [skip ci]" -m "source_commit: ${GITHUB_SHA}" -m "run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
           git -C "$dir" push origin "HEAD:refs/heads/${SNAPSHOT_BRANCH}"
           echo "sha=$(git -C "$dir" rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "published=true" >> "$GITHUB_OUTPUT"
+
+      # Retention (SNAPSHOTS.md §10): cronologia conservata, nessun force push,
+      # allarme oltre 1 GB di repository. Superata la soglia si valuta il
+      # passaggio agli asset di Release (decisione, non automatica).
+      - name: Repository size (retention)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          kb="$(gh api "repos/${GITHUB_REPOSITORY}" --jq .size)"
+          echo "dimensione del repository: $(( kb / 1024 )) MB"
+          if [ "$kb" -gt 1048576 ]; then
+            echo "::warning::repository oltre 1 GB ($(( kb / 1024 )) MB): valutare la retention degli snapshot (SNAPSHOTS.md §10)"
+          fi
 
       - name: Summary
         if: always()
         env:
           BASE_SHA: ${{ steps.base.outputs.sha }}
           PUBLISHED: ${{ steps.publish.outputs.sha }}
+          CHANGED: ${{ steps.publish.outputs.published }}
           OUTCOME: ${{ job.status }}
         run: |
           {
             echo "### Snapshot dati"
             echo
-            if [ "$OUTCOME" = "success" ]; then
+            if [ "$OUTCOME" = "success" ] && [ "$CHANGED" = "false" ]; then
+              echo "- dati invariati: online resta \`${PUBLISHED}\` (generated_at invariato; questa run aggiorna la freschezza operativa)"
+            elif [ "$OUTCOME" = "success" ]; then
               echo "- pubblicato: \`${PUBLISHED}\`"
             else
               echo "- **nessuna pubblicazione**: online resta \`${BASE_SHA:-nessuno}\`"

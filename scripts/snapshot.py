@@ -26,6 +26,17 @@ Uso:
 
 Il comando `build` riusa `invalidate_cache.py` e `prefetch.py` (motore
 incrementale, #308) e i generatori `build_cards.py` e `build_projects.py`.
+
+Bootstrap: senza snapshot di base il refresh è completo e va chiesto in modo
+esplicito con `--full` (avvio manuale di `data.yml` con `full_refresh`). Le
+esecuzioni pianificate e su evento senza base falliscono invece di ripartire
+da zero (SNAPSHOTS.md §4.3: egress di un run completo ≈ 9,1 GB).
+
+Cambio d'anno (M3 di #330): i loader che usano l'ultimo anno completo
+(`until="last_complete"`, `last_complete_year()`) dipendono dalla data, non
+solo da sorgenti e `last_run`. Ogni loro file nell'indice registra
+`last_complete_year`; quando cambia (es. 2026 → 2027) si rigenerano solo quei
+loader, anche se sorgenti e registry sono invariati.
 """
 
 from __future__ import annotations
@@ -38,7 +49,7 @@ import re
 import shutil
 import subprocess
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -96,6 +107,51 @@ def expected_files(loaders: list[str], projects_doc: dict) -> dict[str, str]:
 
 
 # ── Utilità ─────────────────────────────────────────────────────────────────
+
+# ── Cambio d'anno (M3 di #330) ──────────────────────────────────────────────
+
+_YEAR_DEPENDENT = re.compile(r"\blast_complete(?:_year)?\b")
+
+
+def year_dependent(text: str) -> bool:
+    """Il loader usa l'ultimo anno completo (`until="last_complete"` o `last_complete_year()`)."""
+    return bool(_YEAR_DEPENDENT.search(text))
+
+
+def last_complete_year(today: date) -> int:
+    """Stessa regola di `src/data/_views.py`: l'anno in corso è parziale."""
+    return today.year - 1
+
+
+def recorded_year(entry: dict | None) -> int | None:
+    """Ultimo anno completo con cui è stato calcolato un file della base.
+
+    Gli snapshot precedenti a M3 non lo registrano: si ricava da `produced_at`.
+    """
+    if not entry:
+        return None
+    value = entry.get("last_complete_year")
+    if isinstance(value, int) and not isinstance(value, bool):
+        return value
+    moment = parse_time(entry.get("produced_at"))
+    return last_complete_year(moment.date()) if moment else None
+
+
+def year_invalidations(texts: dict[str, str], base_files: dict[str, dict], current_year: int) -> list[str]:
+    """Loader da rigenerare perché è cambiato l'ultimo anno completo.
+
+    Solo i loader dipendenti dalla data e con un file nella base calcolato con
+    un altro anno: gli altri non si toccano (nessuna rigenerazione a tappeto).
+    """
+    names = []
+    for name, text in sorted(texts.items()):
+        if not year_dependent(text):
+            continue
+        entry = base_files.get(f"data/{name}.json")
+        if entry is not None and recorded_year(entry) != current_year:
+            names.append(name)
+    return names
+
 
 def utc_now() -> datetime:
     return datetime.now(timezone.utc).replace(microsecond=0)
@@ -238,8 +294,14 @@ def describe(
     base_entry: dict | None,
     base_sha: str | None,
     source_updated_at: str | None = None,
+    year: int | None = None,
 ) -> dict:
-    """Voce dell'indice. Se il contenuto è identico alla base, conserva l'origine."""
+    """Voce dell'indice. Se il contenuto è identico alla base, conserva l'origine.
+
+    `year`: ultimo anno completo usato dal loader, solo per i loader che
+    dipendono dalla data (M3). Aggiornato anche se il contenuto è identico,
+    perché il loader è stato rieseguito con il nuovo anno.
+    """
     path = out / rel
     digest = sha256_file(path)
     reused = bool(base_entry and base_entry.get("sha256") == digest)
@@ -253,6 +315,7 @@ def describe(
         "produced_at": base_entry["produced_at"] if reused else iso(now),
         "reused_from": (base_entry.get("reused_from") or base_sha) if reused else None,
         "source_updated_at": source_updated_at,
+        **({"last_complete_year": year} if year is not None else {}),
     }
 
 
@@ -330,6 +393,9 @@ def validate(
             errors.append(f"schema: sha256 non valido per {rel}")
         if not _UTC.match(str(entry.get("produced_at", ""))):
             errors.append(f"schema: produced_at non valido per {rel}")
+        year = entry.get("last_complete_year")
+        if "last_complete_year" in entry and (not isinstance(year, int) or isinstance(year, bool)):
+            errors.append(f"schema: last_complete_year non valido per {rel}")
         path = directory / rel
         if not path.is_file():
             errors.append(f"checksum: {rel} assente su disco")
@@ -391,6 +457,10 @@ def build(args: argparse.Namespace) -> int:
     if base and not (base_sha and _SHA.match(base_sha)):
         print("✗ --base-sha obbligatorio (SHA del commit di snapshots usato come base)", file=sys.stderr)
         return 2
+    if base is None and not args.full:
+        print("✗ nessuno snapshot di base: il bootstrap è un refresh completo e va chiesto "
+              "esplicitamente con --full (avvio manuale di data.yml con full_refresh)", file=sys.stderr)
+        return 2
     if out.exists() and any(out.iterdir()):
         print(f"✗ {out} non è vuota", file=sys.stderr)
         return 2
@@ -424,7 +494,16 @@ def build(args: argparse.Namespace) -> int:
         return 1
     names = set(report.read_text(encoding="utf-8").split())
     names |= {"catalog", "themes"}  # metadati: sempre freschi, come nel deploy attuale
-    for name in ("catalog", "themes"):
+    loaders = loader_names()
+    texts = {n: (LOADERS_DIR / f"{n}.json.py").read_text(encoding="utf-8") for n in loaders}
+    current_year = last_complete_year(now.date())
+    if not full:
+        by_year = year_invalidations(texts, base_files, current_year)
+        if by_year:
+            print(f"cambio d'anno (ultimo anno completo {current_year}): {len(by_year)} loader "
+                  f"da rigenerare: {', '.join(by_year)}", file=sys.stderr)
+        names |= set(by_year)
+    for name in ("catalog", "themes", *sorted(names)):
         (data_dir / f"{name}.json").unlink(missing_ok=True)
     report.write_text("\n".join(sorted(names)) + "\n", encoding="utf-8")
 
@@ -457,8 +536,6 @@ def build(args: argparse.Namespace) -> int:
         shutil.copy2(PAGES_DIR / f"{slug}.md", out / "projects" / "pages" / f"{slug}.md")
 
     # 6. Indice
-    loaders = loader_names()
-    texts = {n: (LOADERS_DIR / f"{n}.json.py").read_text(encoding="utf-8") for n in loaders}
     sources = loader_sources(texts, acb["dataset_last_runs"])
     expected = expected_files(loaders, projects_doc)
     producers = {"cards": "scripts/build_cards.py", "projects": "scripts/build_projects.py",
@@ -469,9 +546,13 @@ def build(args: argparse.Namespace) -> int:
         source_at = sources.get(name) if name else acb["source_updated_at"]
         if name in ("catalog", "themes") or kind != "loader":
             source_at = acb["source_updated_at"]
+        year = None
+        if name and year_dependent(texts.get(name, "")):
+            # rieseguito in questo run (o nuovo): anno corrente; riusato: quello della base
+            year = current_year if name in names or full else recorded_year(base_files.get(rel))
         files.append(describe(
             out, rel, kind, f"src/data/{name}.json.py" if name else producers[kind],
-            now, base_files.get(rel), base_sha, source_at,
+            now, base_files.get(rel), base_sha, source_at, year,
         ))
     run_id = int(os.environ.get("GITHUB_RUN_ID") or 0)
     index = {

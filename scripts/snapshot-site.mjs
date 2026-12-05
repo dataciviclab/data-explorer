@@ -6,29 +6,46 @@
  * serve un file statico al posto del loader omonimo (opzione S2, verificata
  * nello spike B0 su OF 1.13.4).
  *
- *   node scripts/snapshot-site.mjs install <dir> --sha <SHA>
+ *   node scripts/snapshot-site.mjs install <dir> --sha <SHA> [--stale warn|error] [--max-age-hours 26]
  *       verifica completezza, sha256 e dimensioni, poi copia:
  *       data/<n>.json → src/data/<n>.json · cards/cards.json → src/data/cards.json
  *       projects/projects.json → src/data/projects.json
  *       projects/pages/<slug>.md → src/progetti/<slug>.md
- *   node scripts/snapshot-site.mjs stamp <dist>
- *       scrive <dist>/_snapshot.json: quale snapshot è online, con la freschezza
+ *       La freschezza delle fonti nel job sito è un avviso (`--stale warn`,
+ *       predefinito): lo snapshot è già stato validato dal job dati con
+ *       `--stale error` (SNAPSHOTS.md §6.6).
+ *   node scripts/snapshot-site.mjs stamp <dist> [--run-id N --run-at ISO]
+ *       scrive <dist>/_snapshot.json (quale snapshot è online, freschezza delle
+ *       fonti, ultima esecuzione riuscita del job dati) e mette SHA e data
+ *       della fonte in un <meta> di ogni pagina
  *   node scripts/snapshot-site.mjs check
- *       verifica fail-closed degli artefatti nel checkout (lotto C: sostituisce
- *       ensure-cards/ensure-projects, che oggi eseguono Python se mancano)
+ *       verifica fail-closed degli artefatti nel checkout: è il `prebuild` e il
+ *       `predev` del build da snapshot (lotto C, al posto di ensure-cards ed
+ *       ensure-projects, che eseguono Python se un artefatto manca)
  *
  * Nessun ripiego: qualunque discrepanza esce con codice 1.
+ *
+ * Tre date distinte, mai confuse (review di #328):
+ *   - `generated_at`: quando il job dati ha pubblicato **questi dati** (cambia
+ *     solo se cambia un file dello snapshot);
+ *   - `inputs[].source_updated_at`: quando la fonte a monte è cambiata;
+ *   - `last_data_run`: ultima esecuzione **riuscita** del job dati, anche se
+ *     non ha pubblicato perché i dati erano invariati (freschezza operativa).
  */
 
 import { createHash } from "node:crypto";
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+
+import { headBounds } from "./inject-head.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SHA = /^[0-9a-f]{40}$/;
 const SOURCE_PAGES = new Set(["index", "ecosistema"]);
 const INSTALLED = ".snapshot/installed.json";
+const UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
+export const MAX_AGE_HOURS = 26;
 
 /** `src/data/<nome>.json.py` → `<nome>` (stessa regola di scripts/snapshot.py). */
 export function loaderNames(root = ROOT) {
@@ -114,48 +131,155 @@ export function verifySnapshot(dir, { root = ROOT, sha } = {}) {
   return errors;
 }
 
-export function install(dir, { root = ROOT, sha } = {}) {
+/** Data ISO; senza fuso orario si legge come UTC (come `snapshot.py`). */
+export function parseTime(value) {
+  if (typeof value !== "string" || !value) return null;
+  const text = /(Z|[+-]\d{2}:?\d{2})$/.test(value) ? value : `${value}Z`;
+  const moment = Date.parse(text);
+  return Number.isNaN(moment) ? null : moment;
+}
+
+/** Fonti oltre la soglia (stessa regola di `snapshot.py validate`). */
+export function staleSources(index, { now = Date.now(), maxAgeHours = MAX_AGE_HOURS } = {}) {
+  const messages = [];
+  for (const source of index.inputs ?? []) {
+    const moment = parseTime(source.source_updated_at);
+    if (moment === null) {
+      messages.push(`freschezza: ${source.id ?? "?"} senza data dichiarata`);
+      continue;
+    }
+    const age = (now - moment) / 36e5;
+    if (age > maxAgeHours) {
+      messages.push(`freschezza: ${source.id} aggiornata ${age.toFixed(1)} h fa (soglia ${maxAgeHours} h)`);
+    }
+  }
+  return messages;
+}
+
+export function install(dir, { root = ROOT, sha, stale = "warn", now = Date.now(), maxAgeHours = MAX_AGE_HOURS } = {}) {
+  if (!["warn", "error"].includes(stale)) return { errors: [`--stale ${stale} non ammesso (warn|error)`] };
   const errors = verifySnapshot(dir, { root, sha });
   if (errors.length) return { errors };
   const index = JSON.parse(readFileSync(join(dir, "index.json"), "utf-8"));
+  const stalled = staleSources(index, { now, maxAgeHours });
+  if (stale === "error" && stalled.length) return { errors: stalled };
   for (const entry of index.files) {
     const target = join(root, destination(entry.path));
     mkdirSync(dirname(target), { recursive: true });
     copyFileSync(join(dir, entry.path), target);
+    // Data di modifica = quando il dato è stato calcolato (`produced_at`), non
+    // l'ora dell'installazione: Framework la scrive nelle pagine
+    // (`registerFile(..., lastModified)`), quindi lo stesso snapshot deve dare
+    // lo stesso sito in ogni job (R-01, R-11).
+    const moment = parseTime(entry.produced_at ?? index.generated_at);
+    if (moment !== null) utimesSync(target, moment / 1000, moment / 1000);
   }
   const installed = {
     sha,
     snapshot_id: index.snapshot_id,
     generated_at: index.generated_at,
     source_commit: index.source_commit,
+    producer_run_id: index.producer?.run_id ?? null,
     inputs: index.inputs.map(({ id, source_updated_at, freshness }) => ({ id, source_updated_at, freshness })),
     files: index.files.length,
   };
   mkdirSync(join(root, ".snapshot"), { recursive: true });
   writeFileSync(join(root, INSTALLED), `${JSON.stringify(installed, null, 1)}\n`, "utf-8");
-  return { errors: [], installed };
+  return { errors: [], warnings: stalled, installed };
 }
 
-/** Scrive nell'output pubblicato quale snapshot è online. */
-export function stamp(dist, { root = ROOT } = {}) {
+/** Data della fonte più recente dello snapshot (per il <meta>). */
+export function sourceUpdatedAt(installed) {
+  const moments = (installed.inputs ?? [])
+    .map((source) => [parseTime(source.source_updated_at), source.source_updated_at])
+    .filter(([moment]) => moment !== null)
+    .sort((a, b) => b[0] - a[0]);
+  return moments.length ? new Date(moments[0][0]).toISOString().replace(/\.000Z$/, "Z") : null;
+}
+
+/** I <meta> che dichiarano lo snapshot nella pagina (SNAPSHOTS.md §6.5). */
+export function snapshotMeta(installed) {
+  const attr = (value) => String(value).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+  const tags = [`<meta name="dcl:snapshot" content="${attr(installed.sha)}">`];
+  const updated = sourceUpdatedAt(installed);
+  if (updated) tags.push(`<meta name="dcl:data-updated" content="${attr(updated)}">`);
+  return tags.join("");
+}
+
+/** Inserisce i <meta> nel head esplicito (fail-closed; idempotente). */
+export function withSnapshotMeta(html, installed) {
+  if (html.includes('<meta name="dcl:snapshot"')) return { html };
+  const bounds = headBounds(html);
+  if (bounds.errore) return { errore: bounds.errore };
+  return { html: html.slice(0, bounds.fine) + snapshotMeta(installed) + html.slice(bounds.fine) };
+}
+
+function htmlPages(dir, out = []) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (entry.name !== "_npm" && entry.name !== "_file") htmlPages(full, out);
+    } else if (entry.name.endsWith(".html")) out.push(full);
+  }
+  return out;
+}
+
+/** Ultima esecuzione riuscita del job dati (freschezza operativa). */
+export function lastDataRun({ runId, runAt } = {}, index = {}) {
+  if (!runId && !runAt) return null;
+  const id = Number(runId);
+  if (!Number.isInteger(id) || id <= 0) throw new Error(`--run-id non valido: ${runId}`);
+  if (!UTC.test(String(runAt ?? ""))) throw new Error(`--run-at non è UTC ISO (…Z): ${runAt}`);
+  return {
+    run_id: id,
+    completed_at: runAt,
+    // L'ultima esecuzione ha pubblicato questi dati, o li ha trovati invariati?
+    outcome: index.producer_run_id === id ? "published" : "unchanged",
+  };
+}
+
+/** Scrive nell'output pubblicato quale snapshot è online, con i <meta> nelle pagine. */
+export function stamp(dist, { root = ROOT, runId, runAt } = {}) {
   const source = join(root, INSTALLED);
   if (!existsSync(source)) throw new Error(`${INSTALLED} assente: nessuno snapshot installato`);
   if (!existsSync(dist)) throw new Error(`${dist} assente: build mancante`);
   const installed = JSON.parse(readFileSync(source, "utf-8"));
-  writeFileSync(join(dist, "_snapshot.json"), `${JSON.stringify(installed, null, 1)}\n`, "utf-8");
-  return installed;
+  const stamped = { ...installed, source_updated_at: sourceUpdatedAt(installed), last_data_run: lastDataRun({ runId, runAt }, installed) };
+  const errors = [];
+  for (const file of htmlPages(dist)) {
+    const result = withSnapshotMeta(readFileSync(file, "utf-8"), installed);
+    if (result.errore) errors.push(`${relative(dist, file)}: ${result.errore}`);
+    else writeFileSync(file, result.html, "utf-8");
+  }
+  if (errors.length) throw new Error(`<meta> dello snapshot non inseribile: ${errors.slice(0, 3).join("; ")}`);
+  writeFileSync(join(dist, "_snapshot.json"), `${JSON.stringify(stamped, null, 1)}\n`, "utf-8");
+  return stamped;
 }
 
-/** Verifica fail-closed degli artefatti nel checkout (nessuna generazione). */
+/**
+ * Verifica fail-closed degli artefatti nel checkout (nessuna generazione, nessun
+ * Python): l'output di ogni loader, le schede, i progetti e le pagine progetto
+ * attese. Non legge l'impronta `projects.inputs.json` di ensure-projects, che
+ * non fa parte dello snapshot.
+ */
 export function check({ root = ROOT } = {}) {
   const errors = [];
-  for (const rel of ["src/data/cards.json", "src/data/projects.json"]) {
-    if (!existsSync(join(root, rel))) errors.push(`${rel} assente: installare lo snapshot (o npm run cards/projects in locale)`);
+  const hint = "installare lo snapshot (node scripts/snapshot-site.mjs install <dir> --sha <SHA>) o usare npm run build:loaders";
+  for (const name of loaderNames(root)) {
+    if (!existsSync(join(root, `src/data/${name}.json`))) errors.push(`src/data/${name}.json assente (output del loader ${name}): ${hint}`);
   }
-  if (!errors.length) {
-    const projectsDoc = JSON.parse(readFileSync(join(root, "src/data/projects.json"), "utf-8"));
-    for (const slug of projectSlugs(projectsDoc)) {
-      if (!existsSync(join(root, `src/progetti/${slug}.md`))) errors.push(`src/progetti/${slug}.md assente`);
+  for (const rel of ["src/data/cards.json", "src/data/projects.json"]) {
+    if (!existsSync(join(root, rel))) errors.push(`${rel} assente: ${hint}`);
+  }
+  if (existsSync(join(root, "src/data/projects.json"))) {
+    let projectsDoc;
+    try {
+      projectsDoc = JSON.parse(readFileSync(join(root, "src/data/projects.json"), "utf-8"));
+      for (const slug of projectSlugs(projectsDoc)) {
+        if (!existsSync(join(root, `src/progetti/${slug}.md`))) errors.push(`src/progetti/${slug}.md assente`);
+      }
+    } catch (error) {
+      errors.push(`src/data/projects.json non valido: ${error.message}`);
     }
   }
   return errors;
@@ -169,18 +293,24 @@ function fail(errors) {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [command, target] = process.argv.slice(2);
-  const shaFlag = process.argv.indexOf("--sha");
-  const sha = shaFlag > 0 ? process.argv[shaFlag + 1] : undefined;
+  const flag = (name) => {
+    const at = process.argv.indexOf(name);
+    return at > 0 ? process.argv[at + 1] : undefined;
+  };
+  const sha = flag("--sha");
   if (command === "install") {
-    if (!target || sha === undefined) fail(["uso: install <dir> --sha <SHA>"]);
-    const { errors, installed } = install(resolve(target), { sha });
+    if (!target || sha === undefined) fail(["uso: install <dir> --sha <SHA> [--stale warn|error] [--max-age-hours 26]"]);
+    const maxAgeHours = flag("--max-age-hours") === undefined ? MAX_AGE_HOURS : Number(flag("--max-age-hours"));
+    const { errors, warnings = [], installed } = install(resolve(target), { sha, stale: flag("--stale") ?? "warn", maxAgeHours });
     if (errors.length) fail(errors);
+    const inActions = process.env.GITHUB_ACTIONS === "true";
+    for (const message of warnings) console.warn(inActions ? `::warning::${message}` : `! ${message}`);
     console.log(`✓ snapshot ${installed.snapshot_id} (${sha}) installato: ${installed.files} file`);
   } else if (command === "stamp") {
-    if (!target) fail(["uso: stamp <dist>"]);
+    if (!target) fail(["uso: stamp <dist> [--run-id N --run-at ISO]"]);
     try {
-      const installed = stamp(resolve(target));
-      console.log(`✓ _snapshot.json scritto (${installed.sha})`);
+      const stamped = stamp(resolve(target), { runId: flag("--run-id"), runAt: flag("--run-at") });
+      console.log(`✓ _snapshot.json e <meta> scritti (${stamped.sha})`);
     } catch (error) {
       fail([error.message]);
     }

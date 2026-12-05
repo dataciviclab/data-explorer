@@ -7,11 +7,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
-import { check, expectedFiles, install, stamp, verifySnapshot } from "../scripts/snapshot-site.mjs";
+import {
+  check, expectedFiles, install, lastDataRun, sourceUpdatedAt, staleSources, stamp, verifySnapshot, withSnapshotMeta,
+} from "../scripts/snapshot-site.mjs";
 
 const SHA = "c".repeat(40);
 
@@ -45,6 +47,7 @@ function fixture({ loaders = ["catalog", "farmacie"], slugs = ["open-inps"] } = 
     snapshot_id: "2026-12-04T04:00:00Z-1",
     generated_at: "2026-12-04T04:00:00Z",
     source_commit: "a".repeat(40),
+    producer: { run_id: 77 },
     inputs: [{ id: "acb_topic_index", source_updated_at: "2026-12-04T00:10:00", freshness: "fresh" }],
     files,
     validation: { status: "passed", checks: ["schema"] },
@@ -122,4 +125,138 @@ test("l'elenco atteso coincide con quello di scripts/snapshot.py", () => {
   assert.deepEqual([...expected.keys()].sort(), [
     "cards/cards.json", "data/a.json", "data/b.json", "projects/pages/open-inps.md", "projects/projects.json",
   ]);
+});
+
+// ── Lotto C ────────────────────────────────────────────────────────────────
+
+const NOW = Date.parse("2026-12-04T06:00:00Z");
+
+test("check: senza l'output di un loader il build da snapshot non parte (nessun Python)", () => {
+  const { base, root, snap } = fixture();
+  install(snap, { root, sha: SHA, now: NOW });
+  rmSync(join(root, "src/data/farmacie.json"));
+  const errors = check({ root });
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /^src\/data\/farmacie\.json assente \(output del loader farmacie\)/);
+  rmSync(base, { recursive: true, force: true });
+});
+
+test("check non dipende dall'impronta projects.inputs.json di ensure-projects (review #328)", () => {
+  const { base, root, snap } = fixture();
+  install(snap, { root, sha: SHA, now: NOW });
+  assert.ok(!existsSync(join(root, "src/data/projects.inputs.json")));
+  assert.deepEqual(check({ root }), []);
+  rmSync(base, { recursive: true, force: true });
+});
+
+test("check: projects.json corrotto è un errore, non un'eccezione", () => {
+  const { base, root, snap } = fixture();
+  install(snap, { root, sha: SHA, now: NOW });
+  put(join(root, "src/data/projects.json"), "{tronc");
+  assert.match(check({ root }).join("\n"), /projects\.json non valido/);
+  rmSync(base, { recursive: true, force: true });
+});
+
+test("un'impronta dei progetti nello snapshot è un file non indicizzato", () => {
+  const { base, root, snap } = fixture();
+  put(join(snap, "projects/projects.inputs.json"), "{}");
+  assert.ok(verifySnapshot(snap, { root, sha: SHA }).includes("completezza: file non indicizzato projects/projects.inputs.json"));
+  rmSync(base, { recursive: true, force: true });
+});
+
+test("snapshot incompleto, corrotto o non valido: install fallisce senza installare", () => {
+  for (const damage of [
+    (snap) => rmSync(join(snap, "data/catalog.json")),
+    (snap) => put(join(snap, "index.json"), "{non json"),
+    (snap) => rmSync(join(snap, "index.json")),
+    (snap, index) => put(join(snap, "index.json"), JSON.stringify({ ...index, schema_version: 2 })),
+    (snap, index) => put(join(snap, "index.json"), JSON.stringify({ ...index, source_commit: "x" })),
+  ]) {
+    const { base, root, snap, index } = fixture();
+    damage(snap, index);
+    let result;
+    try {
+      result = install(snap, { root, sha: SHA, now: NOW });
+    } catch (error) {
+      result = { errors: [error.message] };
+    }
+    assert.ok(result.errors.length > 0);
+    assert.ok(!existsSync(join(root, "src/data/farmacie.json")), "nessuna installazione parziale");
+    rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test("freschezza nel sito: avviso con --stale warn, errore con --stale error", () => {
+  const late = Date.parse("2026-12-06T06:00:00Z");
+  const { base, root, snap, index } = fixture();
+  assert.deepEqual(staleSources(index, { now: NOW }), []);
+  assert.match(staleSources(index, { now: late })[0], /acb_topic_index aggiornata 53\.8 h fa \(soglia 26 h\)/);
+  const warned = install(snap, { root, sha: SHA, now: late });
+  assert.deepEqual(warned.errors, []);
+  assert.equal(warned.warnings.length, 1);
+  rmSync(join(root, "src/data"), { recursive: true, force: true });
+  put(join(root, "src/data/catalog.json.py"), "");
+  put(join(root, "src/data/farmacie.json.py"), "");
+  const blocked = install(snap, { root, sha: SHA, now: late, stale: "error" });
+  assert.equal(blocked.errors.length, 1);
+  assert.ok(!existsSync(join(root, "src/data/farmacie.json")));
+  assert.deepEqual(install(snap, { root, sha: SHA, stale: "off" }).errors, ["--stale off non ammesso (warn|error)"]);
+  rmSync(base, { recursive: true, force: true });
+});
+
+test("stamp: <meta> con SHA e data della fonte in ogni pagina; tre date distinte", () => {
+  const { base, root, snap } = fixture();
+  const dist = join(base, "dist");
+  put(join(dist, "index.html"), "<!doctype html><html><head><title>x</title></head><body></body></html>");
+  put(join(dist, "dataset/a.html"), "<html><head></head><body></body></html>");
+  install(snap, { root, sha: SHA, now: NOW });
+  const stamped = stamp(dist, { root, runId: "77", runAt: "2026-12-04T04:20:00Z" });
+  for (const page of ["index.html", "dataset/a.html"]) {
+    const html = readFileSync(join(dist, page), "utf-8");
+    assert.ok(html.includes(`<meta name="dcl:snapshot" content="${SHA}"><meta name="dcl:data-updated" content="2026-12-04T00:10:00Z"></head>`));
+  }
+  assert.equal(stamped.generated_at, "2026-12-04T04:00:00Z");
+  assert.equal(stamped.source_updated_at, "2026-12-04T00:10:00Z");
+  assert.deepEqual(stamped.last_data_run, { run_id: 77, completed_at: "2026-12-04T04:20:00Z", outcome: "published" });
+  // idempotente: un secondo stamp non duplica i <meta>
+  stamp(dist, { root });
+  assert.equal(readFileSync(join(dist, "index.html"), "utf-8").split("dcl:snapshot").length, 2);
+  rmSync(base, { recursive: true, force: true });
+});
+
+test("freschezza operativa: una run riuscita a dati invariati non cambia generated_at", () => {
+  const index = { producer_run_id: 77 };
+  assert.equal(lastDataRun({ runId: "78", runAt: "2026-12-05T04:20:00Z" }, index).outcome, "unchanged");
+  assert.equal(lastDataRun({ runId: "77", runAt: "2026-12-04T04:20:00Z" }, index).outcome, "published");
+  assert.equal(lastDataRun({}, index), null);
+  assert.equal(lastDataRun({ runId: "", runAt: "" }, index), null);
+  assert.throws(() => lastDataRun({ runId: "x", runAt: "2026-12-05T04:20:00Z" }, index), /--run-id/);
+  assert.throws(() => lastDataRun({ runId: "78", runAt: "ieri" }, index), /--run-at/);
+});
+
+test("stamp fallisce su una pagina senza head esplicito", () => {
+  const { base, root, snap } = fixture();
+  const dist = join(base, "dist");
+  put(join(dist, "rotta.html"), "<p>senza head</p>");
+  install(snap, { root, sha: SHA, now: NOW });
+  assert.throws(() => stamp(dist, { root }), /<meta> dello snapshot non inseribile/);
+  assert.ok(!existsSync(join(dist, "_snapshot.json")));
+  rmSync(base, { recursive: true, force: true });
+});
+
+test("sourceUpdatedAt sceglie la fonte più recente, data senza fuso letta come UTC", () => {
+  assert.equal(sourceUpdatedAt({ inputs: [
+    { source_updated_at: "2026-12-03T10:00:00" }, { source_updated_at: "2026-12-04T01:00:00+01:00" }, { source_updated_at: null },
+  ] }), "2026-12-04T00:00:00Z");
+  assert.equal(sourceUpdatedAt({ inputs: [] }), null);
+  assert.equal(withSnapshotMeta("<p>", { sha: SHA, inputs: [] }).errore !== undefined, true);
+});
+
+test("install fissa la data di modifica dei file a produced_at: stesso snapshot, stesso sito", () => {
+  const { base, root, snap, index } = fixture();
+  const withTimes = { ...index, files: index.files.map((f) => ({ ...f, produced_at: "2026-12-03T10:00:00Z" })) };
+  put(join(snap, "index.json"), JSON.stringify(withTimes));
+  install(snap, { root, sha: SHA, now: NOW });
+  assert.equal(statSync(join(root, "src/data/farmacie.json")).mtime.toISOString(), "2026-12-03T10:00:00.000Z");
+  rmSync(base, { recursive: true, force: true });
 });

@@ -4,14 +4,18 @@
  * Sostituisce la manutenzione manuale della sidebar in observablehq.config.js
  * con una versione auto-generata dai data loader temi + catalogo.
  *
- * Flusso:
- *   1. Legge themes.json e catalog.json dalla cache OF (src/.observablehq/cache/data/)
- *   2. Se la cache non esiste (primo build), esegue i loader Python direttamente
- *   3. Costruisce la sidebar: ogni tema = sezione collassabile, ogni dataset = link
- *   4. Dataset non assegnati a nessun tema → sezione "Altri dataset"
- *   5. Scrive observablehq.config.js
+ * Due sorgenti dei dati, esplicite (U-02, lotto C):
+ *   - **snapshot** (predefinita, `npm run build`/`dev`): legge `catalog.json` e
+ *     `themes.json` come file statici in `src/data/`, installati dallo snapshot
+ *     (`scripts/snapshot-site.mjs install`). Nessun ripiego: se mancano esce con
+ *     errore, senza eseguire Python né leggere `src/.observablehq/cache`; il
+ *     config dichiara `interpreters: { ".py": null }`, quindi il build non
+ *     esegue loader (R-01).
+ *   - **loaders** (`--loaders`, `npm run build:loaders`): percorso attuale del
+ *     deploy di produzione fino al cutover (SNAPSHOTS.md §9): cache OF, poi il
+ *     loader Python. Si rimuove al cutover insieme a `ensure-cards`/`ensure-projects`.
  *
- * Integrazione: npm run prebuild (eseguito automaticamente prima di npm run build)
+ * Integrazione: primo passo di `npm run build` / `npm run build:loaders`.
  */
 
 import { execFileSync } from "node:child_process";
@@ -25,17 +29,36 @@ import { buildFrames, readFrontMatter } from "./frames.mjs";
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..");
 
-// ── Cache OF o fallback esecuzione diretta ──────────────────────────────────
+// ── Sorgente dei dati ───────────────────────────────────────────────────────
 
-function readData(slug) {
-  // Prova prima la cache OF (più veloce, evita Python + HTTP)
+/** `snapshot` (predefinita) o `loaders` (`--loaders`, deploy attuale). */
+export function dataSource(argv = process.argv.slice(2)) {
+  return argv.includes("--loaders") ? "loaders" : "snapshot";
+}
+
+/**
+ * Dati dallo snapshot installato: solo file statici in `src/data/`.
+ * Fail-closed: nessuna cache OF, nessun Python.
+ */
+export function readSnapshotData(slug, root = ROOT) {
+  const path = resolve(root, `src/data/${slug}`);
+  if (!existsSync(path)) {
+    throw new Error(
+      `src/data/${slug} assente: installare lo snapshot (node scripts/snapshot-site.mjs install <dir> --sha <SHA>) ` +
+      "oppure usare il percorso con i loader (npm run build:loaders / dev:loaders)"
+    );
+  }
+  return JSON.parse(readFileSync(path, "utf-8"));
+}
+
+/** Percorso con i loader (deploy attuale, fino al cutover): cache OF, poi Python. */
+function readLoaderData(slug) {
   const cachePath = resolve(ROOT, `src/.observablehq/cache/data/${slug}`);
   if (existsSync(cachePath)) {
     return JSON.parse(readFileSync(cachePath, "utf-8"));
   }
-
-  // Fallback: esegue il data loader Python. Buffer ampio: il catalogo supera
-  // 1 MB e il default di execSync (1 MB) lo tronca con ENOBUFS.
+  // Buffer ampio: il catalogo supera 1 MB e il default di execSync (1 MB) lo
+  // tronca con ENOBUFS.
   const loaderPath = resolve(ROOT, `src/data/${slug}.py`);
   if (!existsSync(loaderPath)) {
     throw new Error(`Data loader non trovato: ${loaderPath}`);
@@ -47,6 +70,11 @@ function readData(slug) {
     maxBuffer: 64 * 1024 * 1024,
   });
   return JSON.parse(raw);
+}
+
+/** Interpreti del config: con lo snapshot nessun loader `.py` viene eseguito. */
+export function interpreters(source, python = process.env.PYTHON3 || "python3") {
+  return { ".py": source === "snapshot" ? null : python.split(/\s+/) };
 }
 
 // ── Generazione sidebar ─────────────────────────────────────────────────────
@@ -270,6 +298,8 @@ function isMainModule() {
 
 if (isMainModule()) {
   try {
+    const source = dataSource();
+    const readData = source === "snapshot" ? readSnapshotData : readLoaderData;
     const catalog = readData("catalog.json");
     const themes = readData("themes.json");
 
@@ -334,9 +364,8 @@ export default {
   sidebar: false,
   toc: false,
   pager: false,
-  interpreters: {
-    ".py": ${JSON.stringify((process.env.PYTHON3 || "python3").split(/\s+/))}
-  },
+  // Snapshot: ".py" null, Framework serve i file statici e non esegue loader.
+  interpreters: ${JSON.stringify(interpreters(source))},
   // Temi e schede: route dinamiche. I path dei temi vengono da themes.json
   // (generato qui), quelli delle schede dal file statico di build_cards.py.
   dynamicPaths: async function* () {
@@ -357,7 +386,7 @@ export default {
 
     const configPath = resolve(ROOT, "observablehq.config.js");
     writeFileSync(configPath, config, "utf-8");
-    console.log(`✓ generate-config: ${pages.length} sezioni, ${pages.flatMap(p => p.pages || []).length} dataset`);
+    console.log(`✓ generate-config (${source}): ${pages.length} sezioni, ${pages.flatMap(p => p.pages || []).length} dataset`);
   } catch (err) {
     console.error("✗ generate-config fallito:", err.message);
     process.exit(1);
