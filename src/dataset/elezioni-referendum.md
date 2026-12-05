@@ -1,9 +1,8 @@
 ---
 title: Elezioni Referendum
-description: "Referendum italiani 1995-2022: affluenza, esiti SI/NO e differenze regionali"
+description: "Referendum italiani dal 1995: affluenza, esiti SI/NO e differenze regionali"
 source: open-politica / Ministero dell'Interno
 source_url: https://dait.interno.gov.it/
-period: "1995-2022"
 last_modified: 2026-08-21
 dataset_slug: elezioni_referendum
 data_driven: true

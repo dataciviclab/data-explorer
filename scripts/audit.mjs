@@ -12,7 +12,9 @@
  *
  * Avvisi (non bloccano):
  *   4. un loader contiene un path GCS hardcoded;
- *   5. una mappa non copre tutte le regioni del TopoJSON (esclusioni
+ *   5. il `period` di una pagina è fermo a un anno completo già pubblicato,
+ *      oppure dichiara un anno che i dati non hanno;
+ *   6. una mappa non copre tutte le regioni del TopoJSON (esclusioni
  *      dichiarate in `mappe_escluse`, unificazioni P.A. gestite in pagina
  *      vengono saltate: non sono verificabili staticamente).
  *
@@ -78,6 +80,26 @@ export function periodViolation(period, years) {
   const range = parsePeriod(period);
   if (!range || !years || years.size === 0) return [];
   return [...years].filter((year) => year < range[0] || year > range[1]).sort();
+}
+
+/**
+ * Anni pubblicati oltre il periodo dichiarato.
+ * «Stale» solo se l'anno extra è completo: la partizione dell'anno in corso
+ * è parziale e non va imposta alla pagina.
+ */
+export function periodStale(period, publishedYears, lastComplete) {
+  const range = parsePeriod(period);
+  if (!range || !Array.isArray(publishedYears) || publishedYears.length === 0) return [];
+  const maxPublished = Math.max(...publishedYears);
+  return maxPublished > range[1] && maxPublished <= lastComplete ? [maxPublished] : [];
+}
+
+/** Il periodo dichiarato arriva più avanti degli anni pubblicati. */
+export function periodOverclaim(period, publishedYears) {
+  const range = parsePeriod(period);
+  if (!range || !Array.isArray(publishedYears) || publishedYears.length === 0) return [];
+  const maxPublished = Math.max(...publishedYears);
+  return maxPublished < range[1] ? [range[1]] : [];
 }
 
 /** Frontmatter YAML minimale: stringhe, numeri e liste `[a, b]`. */
@@ -285,6 +307,22 @@ async function main() {
         warnings.push(
           `pagina ${page}: period "${fm.period}", dati presenti fino a ${outside.join(", ")} — verifica`,
         );
+      }
+      const entry = catalogBySlug.get(fm.dataset_slug);
+      const published = entry?.published_years;
+      if (Array.isArray(published) && published.length) {
+        const stale = periodStale(fm.period, published, new Date().getUTCFullYear() - 1);
+        if (stale.length) {
+          warnings.push(
+            `pagina ${page}: period "${fm.period}" ma i dati arrivano a ${stale.join(", ")} — aggiorna`,
+          );
+        }
+        const over = periodOverclaim(fm.period, published);
+        if (over.length) {
+          warnings.push(
+            `pagina ${page}: period "${fm.period}" dichiara ${over.join(", ")} ma i dati si fermano prima`,
+          );
+        }
       }
     }
 

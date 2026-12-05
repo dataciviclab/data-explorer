@@ -38,7 +38,7 @@ blocks:
     where: {livello: provincia}
     top: 10
     title: Top 10 province per PIL
-    note: "Le province sono disponibili fino al 2023."
+    note: "Le province hanno una copertura più corta di nazione e regioni."
 
   - type: series
     mart: istat_pil_territoriale__pil_territoriale
@@ -51,4 +51,4 @@ blocks:
 
 notes:
   - "Valori in milioni di euro, prezzi correnti."
-  - "Nazione e regioni arrivano al 2024; le province al 2023."
+  - "Nazione e regioni hanno la serie più lunga; le province si fermano prima."

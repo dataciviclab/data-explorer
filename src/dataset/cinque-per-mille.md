@@ -3,7 +3,6 @@ title: 5x1000 — beneficiari e importi per ente
 description: "Il 5x1000: come si distribuisce il fondo per territorio, categoria e singolo ente (Agenzia delle Entrate)"
 source: Agenzia delle Entrate
 source_url: https://www.agenziaentrate.gov.it/portale/area-tematica-5x1000
-period: "2024"
 last_modified: 2026-06-23
 dataset_slug: ade_cinque_per_mille
 data_driven: true
@@ -178,7 +177,7 @@ Inputs.table(tableData, {
 
 ## Limiti
 
-- **Copertura**: la pagina mostra i dati del solo ${anno}. Gli anni 2023 e 2025 non sono ancora presenti in questa pagina.
+- **Copertura**: la pagina mostra l'ultimo anno pubblicato (${anno}); per gli anni precedenti la fonte pubblica i dati separatamente.
 - **Dettaglio ente**: la denominazione può contenere refusi o caratteri anomali (es. "Bambin Ges?") ereditati dai CSV originali dell'Agenzia delle Entrate.
 - **Categorie non esclusive**: un ente può avere più attributi (es. ETS che fa anche ricerca) ed è assegnato a una categoria prevalente; l'importo è quello *erogabile* calcolato dall'Agenzia, non necessariamente l'erogato.
 

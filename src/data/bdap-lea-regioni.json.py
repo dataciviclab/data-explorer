@@ -2,10 +2,11 @@
 """Data loader: BDAP LEA — totale spesa per regione."""
 import sys; sys.path.insert(0, "src/data")
 from _util import load_dataset, get_location
+from _views import dataset_years
 
 load_dataset(
     slug="bdap_lea",
-    years=list(range(2019, 2025)),
+    years=dataset_years("bdap_lea", since=2019, until="last_complete"),
     group_cols=["anno_riferimento", "descrizione_regione"],
     metric_cols=[
         "importo_totale",

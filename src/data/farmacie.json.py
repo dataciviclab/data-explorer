@@ -2,15 +2,19 @@
 """Data loader: anagrafica farmacie italiane — conteggio per regione, provincia, tipologia."""
 import json, sys
 sys.path.insert(0, "src/data")
-from _util import get_location, _parquet_refs
+from _util import get_location, single_file_ref
+from _views import latest_year
 from lab_connectors.duckdb import safe_connect
 
 SLUG = "farmacie"
-YEARS = [2026]
+ANNO = latest_year(SLUG)
 
 location = get_location(SLUG)
-parquet_refs = " UNION ALL ".join(
-    f"SELECT * FROM read_parquet(\'{url}\')" for url in _parquet_refs(SLUG, YEARS, location))
+ref = single_file_ref(SLUG, location)
+if not ref:
+    json.dump({"error": "parquet not found"}, sys.stdout)
+    sys.exit(0)
+parquet_refs = f"SELECT * FROM read_parquet('{ref}')"
 
 def _query(sql):
     """Esegue SQL e restituisce lista di dict — senza pandas/numpy."""
@@ -41,7 +45,7 @@ with safe_connect() as con:
     """)
 
     # Anno
-    anno = YEARS[0]
+    anno = ANNO
 
 output = {
     "anno": anno,

@@ -5,20 +5,17 @@ Singolo file parquet (2022) con tutti i dati storici. Aggrega affluenza,
 top liste e tendenze per camera/senato.
 """
 import sys; sys.path.insert(0, "src/data")
-from _util import get_location, _parquet_exists, _parquet_refs
+from _util import get_location, single_file_ref
 from lab_connectors.duckdb import safe_connect
 from _views import mart_urls
 import json
 
 slug = "elezioni_politiche"
-year = 2022
-
 location = get_location(slug)
-if not _parquet_exists(slug, year, location):
+url = single_file_ref(slug, location)
+if not url:
     json.dump({"error": "parquet not found"}, sys.stdout)
     sys.exit(0)
-
-url = _parquet_refs(slug, [year], location)[0]
 
 # Mart delle liste: 1.300 righe, stessa semantica del clean (verificato).
 mart_liste = ", ".join(

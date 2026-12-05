@@ -116,6 +116,52 @@ def _parquet_refs(slug: str, years: list[int], location: dict | None = None) -> 
     return [https_url("clean", "clean_parquet", slug=slug, year=year) for year in years]
 
 
+def single_file_ref(slug: str, location: dict | None = None) -> str | None:
+    """Ref HTTPS di un dataset single-file, solo se il file esiste su GCS.
+
+    ``_parquet_refs`` restituisce il path del registry anche se il file non
+    c'è: per un loader single-file serve un HEAD esplicito, altrimenti un
+    registry stale produce un errore DuckDB invece di un messaggio leggibile.
+    """
+    refs = _parquet_refs(slug, [], location)
+    if not refs:
+        return None
+    ref = refs[0]
+    try:
+        if ref.startswith("https://storage.googleapis.com/"):
+            rest = ref[len("https://storage.googleapis.com/") :]
+            bucket, _, key = rest.partition("/")
+            return ref if object_exists(bucket, key) else None
+        if ref.startswith("gs://"):
+            return ref if object_exists(*parse_gs_url(ref)) else None
+    except Exception:
+        # Rete/permessi: meglio provare a leggere il file che fallire qui.
+        return ref
+    return ref
+
+
+def _warn_missing(
+    slug: str,
+    years: list[int],
+    valid_years: list[int],
+    location: dict | None = None,
+) -> None:
+    """Segnala gli anni richiesti che non hanno un parquet.
+
+    Un anno assente non deve sparire in silenzio: la serie si accorcia senza
+    errore e nessuno se ne accorge. Il warning rende visibile il disallineamento
+    tra il loader e il registry, senza rompere il build.
+    """
+    missing = [year for year in years if year not in valid_years]
+    if not missing:
+        return
+    path = _location_path(location) or "<path canonico>"
+    print(
+        f"_util: {slug!r}: anni richiesti senza parquet: {missing} (location: {path})",
+        file=sys.stderr,
+    )
+
+
 def _no_parquet(slug: str, years: list[int], location: dict | None = None) -> None:
     """Errore esplicito quando nessun anno richiesto ha un parquet.
 
@@ -142,7 +188,8 @@ def load_dataset(
     """
     Legge parquet GCS per un dataset, raggruppa per group_cols,
     somma metric_cols, output JSON su stdout.
-    Salta gli anni in cui il parquet non esiste.
+    Salta gli anni in cui il parquet non esiste, ma li segnala su stderr:
+    un anno assente non deve sparire in silenzio.
 
     ``years=None`` usa tutti i file dichiarati nella ``location``: è la forma
     corretta per un file multi-anno, dove un anno scritto a mano è una
@@ -171,6 +218,7 @@ def load_dataset(
         valid_years = [y for y in years if _parquet_exists(slug, y, location)]
         if not valid_years:
             _no_parquet(slug, years, location)
+        _warn_missing(slug, years, valid_years, location)
         refs = _parquet_refs(slug, valid_years, location)
     parquet_refs = " UNION ALL ".join(
         f"SELECT * FROM read_parquet('{ref}')" for ref in refs
@@ -227,6 +275,7 @@ def raw_sample(
     valid_years = [y for y in years if _parquet_exists(slug, y, location)]
     if not valid_years:
         _no_parquet(slug, years, location)
+    _warn_missing(slug, years, valid_years, location)
 
     refs = _parquet_refs(slug, valid_years, location)
     # Campiona casualmente distribuito tra i file per-anno: con LIMIT su un

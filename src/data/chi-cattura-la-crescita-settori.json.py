@@ -14,19 +14,16 @@ import pathlib
 import sys
 
 sys.path.insert(0, "src/data")
-from _util import _parquet_exists, _parquet_refs, get_location
-from _views import available_years, mart_urls
+from _util import get_location, single_file_ref
+from _views import mart_urls
 from lab_connectors.duckdb import safe_connect
 
 sbs_urls = mart_urls("istat_sbs_imprese__mart_sbs_settore")
 
+# eurostat_gva_nuts3 è single-file: l'anno nel path non è una finestra.
 gva_loc = get_location("eurostat_gva_nuts3")
-gva_years = [
-    year
-    for year in available_years("eurostat_gva_nuts3")
-    if _parquet_exists("eurostat_gva_nuts3", year, gva_loc)
-][-1:]
-if not gva_years:
+gva_ref = single_file_ref("eurostat_gva_nuts3", gva_loc)
+if not gva_ref:
     raise RuntimeError(
         "chi-cattura-la-crescita-settori: nessun parquet GVA pubblicato per eurostat_gva_nuts3"
     )
@@ -42,10 +39,7 @@ sql_template = sql_path.read_text()
 cte_sbs = " UNION ALL ".join(
     f"SELECT * FROM read_parquet('{url}')" for url in sbs_urls
 )
-cte_gva = " UNION ALL ".join(
-    f"SELECT * FROM read_parquet('{ref}')"
-    for ref in _parquet_refs("eurostat_gva_nuts3", gva_years, gva_loc)
-)
+cte_gva = f"SELECT * FROM read_parquet('{gva_ref}')"
 
 sql = sql_template.replace("{cte_sbs}", cte_sbs).replace("{cte_gva}", cte_gva)
 

@@ -4,10 +4,11 @@ Custom loader perché la colonna data (DATE) non è JSON-serializzabile."""
 import json, sys
 sys.path.insert(0, "src/data")
 from _util import get_location, _parquet_refs
+from _views import dataset_years
 from lab_connectors.duckdb import safe_connect
 
 slug = "camera_votazioni_sparql"
-years = list(range(2018, 2026))
+years = dataset_years(slug, since=2018, until="last_complete")
 
 location = get_location(slug)
 parquet_refs = " UNION ALL ".join(

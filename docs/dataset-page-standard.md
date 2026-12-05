@@ -11,7 +11,7 @@ Una pagina dataset deve sembrare una pagina civica leggibile con dati vivi, non 
 
 Ogni pagina dataset dovrebbe avere questi blocchi, nello stesso ordine:
 
-1. frontmatter con `title`, `description`, `source`, `source_url`, `period`, `last_modified`, `dataset_slug`, **`data_driven: true`**
+1. frontmatter con `title`, `description`, `source`, `source_url`, `last_modified`, `dataset_slug`, **`data_driven: true`**. `period` è opzionale: solo per un override editoriale o per un dataset single-file, dove è la copertura dichiarata.
 2. data loader + import moduli condivisi + filtro anno
 3. computazione variabili (KPI, aggregazioni)
 4. **intro narrativa** con template literal (usa variabili computate, mai numeri hardcoded)
@@ -110,7 +110,7 @@ Meglio una pagina con una sola lettura forte e pulita che una pagina con molte q
 
 ## Narrativa data-driven
 
-I numeri nelle pagine **non sono hardcoded**: ogni KPI o cifra nel testo cita una variabile calcolata dal data loader a build-time, così la pagina si aggiorna da sola quando si ripubblica il parquet.
+I numeri nelle pagine **non sono hardcoded**: ogni KPI o cifra nel testo cita una variabile calcolata dal data loader a build-time, così la pagina si aggiorna da sola quando si ripubblica il parquet. Vale anche per gli anni: la pagina calcola `first`/`last` dal loader e non scrive intervalli nel frontmatter o nella prosa.
 
 - **`data_driven: true`** nel frontmatter: attiva il lint che vieta cifre hardcoded nella prosa
 - **KPI card**: 3-4 metriche chiave dal parquet (totale anno più recente, quota, variazione)
@@ -173,9 +173,10 @@ loader. **Errori** (bloccano il deploy):
 
 **Avvisi** (non bloccano, vanno letti):
 
-- `period` del frontmatter e anni presenti nei dati non coincidono: la pagina
-  può filtrare (es. `attivita-aula` parte dal 2022), ma il frontmatter va
-  verificato;
+- `period` del frontmatter e anni presenti nei dati non coincidono (la pagina
+  può filtrare, es. `attivita-aula` parte dal 2022), oppure il `period` è
+  fermo a un anno completo già pubblicato, o dichiara un anno che i dati non
+  hanno;
 - una mappa non copre tutte le regioni del TopoJSON;
 - un loader contiene un path GCS hardcoded.
 

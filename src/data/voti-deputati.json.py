@@ -10,12 +10,16 @@ Legge camera_voti (7.7M righe) e produce JSON con:
 import sys; sys.path.insert(0, "src/data")
 import json
 
-from _util import _parquet_exists, _parquet_refs, get_location
+from _util import get_location, single_file_ref
+from _views import dataset_years, latest_partition
 from lab_connectors.duckdb import safe_connect
 from lab_connectors.gcs import object_exists
 from lab_connectors.gcs.paths import MART_BUCKET, https_url, resolve
 
-anni = [2022, 2023, 2024, 2025, 2026]
+anni = dataset_years("camera_voti", since=2022)
+# anno_max è l'anno della cartella fisica (partizione), non il period.end.
+anno_max = latest_partition("camera_voti")
+anno_top = anno_max - 1
 
 def _mart_url(slug, year, table):
     """URL del mart pubblicato, derivando il prefix dalla location clean."""
@@ -37,9 +41,9 @@ def _mart_url(slug, year, table):
 # Trova parquet
 voti_loc = get_location("camera_voti")
 dep_loc = get_location("camera_deputati_legislature")
-voti_url = _parquet_refs("camera_voti", [2026], voti_loc)[0] if _parquet_exists("camera_voti", 2026, voti_loc) else None
-dep_url = _parquet_refs("camera_deputati_legislature", [2026], dep_loc)[0] if _parquet_exists("camera_deputati_legislature", 2026, dep_loc) else None
-mart_url = _mart_url("camera_voti", 2026, "mart_sintesi")
+voti_url = single_file_ref("camera_voti", voti_loc)
+dep_url = single_file_ref("camera_deputati_legislature", dep_loc)
+mart_url = _mart_url("camera_voti", anno_max, "mart_sintesi")
 
 if not voti_url:
     json.dump({"error": "camera_voti parquet not found on GCS"}, sys.stdout)
@@ -48,6 +52,16 @@ if not voti_url:
 with safe_connect() as con:
     con.sql("SET preserve_insertion_order = false")
     con.sql("SET threads = 2")
+
+    leg_row = (
+        con.sql(
+            f"SELECT legislatura FROM read_parquet('{dep_url}') "
+            "WHERE legislatura IS NOT NULL ORDER BY 1 DESC LIMIT 1"
+        ).fetchone()
+        if dep_url
+        else None
+    )
+    legislatura = leg_row[0] if leg_row else "repubblica_19"
 
     # 1. Trend
     if mart_url:
@@ -74,7 +88,7 @@ with safe_connect() as con:
         FROM read_parquet('{voti_url}') v
         WHERE v.data IS NOT NULL
           AND v.sigla_gruppo IS NOT NULL
-          AND EXTRACT(YEAR FROM v.data) >= 2024
+          AND EXTRACT(YEAR FROM v.data) >= {anno_top}
         GROUP BY 1, 2
         ORDER BY 1, 3 DESC
     """).fetchall()
@@ -118,7 +132,7 @@ with safe_connect() as con:
             FROM fav_per_dep f
             JOIN fav_per_gruppo g ON f.sigla_gruppo = g.sigla_gruppo
             LEFT JOIN read_parquet('{dep_url}') d ON f.deputato_id = d.persona_id
-               AND d.legislatura = 'repubblica_19'
+               AND d.legislatura = '{legislatura}'
             ORDER BY f.pct_fav DESC, f.deputato_id
             LIMIT 20
         """).fetchall()
@@ -158,7 +172,7 @@ with safe_connect() as con:
             FROM fav_per_dep f
             JOIN fav_per_gruppo g ON f.sigla_gruppo = g.sigla_gruppo
             LEFT JOIN read_parquet('{dep_url}') d ON f.deputato_id = d.persona_id
-               AND d.legislatura = 'repubblica_19'
+               AND d.legislatura = '{legislatura}'
             ORDER BY f.pct_fav ASC, f.deputato_id
             LIMIT 20
         """).fetchall()

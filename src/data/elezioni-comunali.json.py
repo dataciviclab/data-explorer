@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
-"""Data loader: Elezioni Comunali — risultati 2016-2024.
+"""Data loader: Elezioni Comunali — risultati dal 2016.
 
 Parquet multi-anno. Aggrega affluenza, top sindaci e tendenze per regione.
 """
 import sys; sys.path.insert(0, "src/data")
 from _util import get_location, _parquet_exists, _parquet_refs
+from _views import dataset_years
 from lab_connectors.duckdb import safe_connect
 import json
 
 slug = "elezioni_comunali"
-years = [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024]
+years = dataset_years(slug, since=2016)
 
 location = get_location(slug)
 valid_years = [y for y in years if _parquet_exists(slug, y, location)]
