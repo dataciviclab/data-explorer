@@ -7,9 +7,12 @@
  *
  * Stantio = generato da input locali diversi da quelli attuali. Gli input sono
  * i file versionati da cui dipendono gli artefatti: gli override editoriali
- * `catalog/projects/*.yml`, il modello `src/data/_projects.py` e il generatore
- * `scripts/build_projects.py`. L'impronta (sha256 dei contenuti, fine riga
- * normalizzati) è scritta in `src/data/projects.inputs.json` dopo ogni
+ * `catalog/projects/*.yml`, il modello `src/data/_projects.py`, il generatore
+ * `scripts/build_projects.py` e `src/data/_registry.py`, che il generatore
+ * importa per `load_registry` (review di #326). `lab_connectors.registry` resta
+ * fuori: è una dipendenza esterna, non un file di questo repo. L'impronta
+ * (sha256 dei contenuti, fine riga normalizzati) è scritta in
+ * `src/data/projects.inputs.json` dopo ogni
  * generazione: niente date dei file, che dopo un checkout o un ripristino
  * della cache non dicono nulla. Si rigenera anche se manca una pagina per un
  * progetto di `projects.json` (caso della revisione di #326: un yml nuovo,
@@ -33,7 +36,7 @@ export function projectInputs(root = ROOT) {
   const yml = existsSync(dir)
     ? readdirSync(dir).filter((n) => n.endsWith(".yml") || n.endsWith(".yaml")).sort().map((n) => `catalog/projects/${n}`)
     : [];
-  return [...yml, "src/data/_projects.py", "scripts/build_projects.py"];
+  return [...yml, "src/data/_projects.py", "src/data/_registry.py", "scripts/build_projects.py"];
 }
 
 /** sha256 di percorsi e contenuti degli input, con fine riga LF (CRLF non cambia l'impronta). */

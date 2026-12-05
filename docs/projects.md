@@ -69,8 +69,13 @@ descrizione = quella di GitHub.
 ```bash
 npm run projects        # rigenera projects.json + src/progetti/*.md
 npm run projects:dry    # mostra il piano senza scrivere
-npm run dev             # ensure-projects lo fa partire se gli artefatti mancano
+npm run dev             # ensure-projects rigenera se gli artefatti mancano o sono stantii
 ```
+
+`ensure-projects` rigenera anche quando cambia l'impronta sha256 degli input
+versionati (`catalog/projects/*.yml`, `src/data/_projects.py`,
+`src/data/_registry.py`, `scripts/build_projects.py`), registrata in
+`src/data/projects.inputs.json`, o se manca una pagina progetto.
 
 ## Limiti noti
 

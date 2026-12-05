@@ -20,6 +20,7 @@ function fixture(slugs = ["rifiuti-urbani"]) {
   const root = mkdtempSync(join(tmpdir(), "dcl-projects-"));
   for (const slug of slugs) put(root, `catalog/projects/${slug}.yml`, `repo: ${slug}\n`);
   put(root, "src/data/_projects.py", "# modello\n");
+  put(root, "src/data/_registry.py", "# registry\n");
   put(root, "scripts/build_projects.py", "# generatore\n");
   put(root, "src/data/projects.json", JSON.stringify({ projects: slugs.map((slug) => ({ slug })) }));
   for (const slug of slugs) put(root, `src/progetti/${slug}.md`, `---\ntitle: ${slug}\n---\n`);
@@ -47,8 +48,8 @@ describe("ensure-projects: artefatti stantii", () => {
     }
   });
 
-  it("yml modificato, modello o generatore cambiati: rigenera", () => {
-    for (const rel of ["catalog/projects/rifiuti-urbani.yml", "src/data/_projects.py", "scripts/build_projects.py"]) {
+  it("yml modificato, modello, registry o generatore cambiati: rigenera", () => {
+    for (const rel of ["catalog/projects/rifiuti-urbani.yml", "src/data/_projects.py", "src/data/_registry.py", "scripts/build_projects.py"]) {
       const root = fixture();
       try {
         put(root, rel, "# cambiato\n");
@@ -104,13 +105,26 @@ describe("ensure-projects: artefatti stantii", () => {
     }
   });
 
-  it("gli input sono gli yml del catalogo, il modello e il generatore", () => {
+  it("gli input sono gli yml del catalogo, il modello, il registry e il generatore", () => {
     const root = fixture(["b", "a"]);
     try {
-      assert.deepEqual(projectInputs(root), ["catalog/projects/a.yml", "catalog/projects/b.yml", "src/data/_projects.py", "scripts/build_projects.py"]);
+      assert.deepEqual(projectInputs(root), [
+        "catalog/projects/a.yml",
+        "catalog/projects/b.yml",
+        "src/data/_projects.py",
+        "src/data/_registry.py",
+        "scripts/build_projects.py",
+      ]);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
+  });
+
+  it("ogni modulo locale importato da build_projects.py è nell'impronta", () => {
+    const src = readFileSync(new URL("../scripts/build_projects.py", import.meta.url), "utf-8");
+    const local = [...src.matchAll(/^from (_[a-z]\w*) import/gm)].map((m) => `src/data/${m[1]}.py`);
+    assert.ok(local.includes("src/data/_registry.py"));
+    for (const rel of local) assert.ok(projectInputs().includes(rel), rel);
   });
 
   it("l'impronta è ignorata da Git, come gli altri artefatti dei progetti", () => {
