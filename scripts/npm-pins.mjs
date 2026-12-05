@@ -12,9 +12,10 @@
  * e interroga il registro solo se nessuna soddisfa l'intervallo richiesto. Qui:
  *
  *   node scripts/npm-pins.mjs seed
- *       prima del build: dichiara solo le versioni di `npm-pins.json` (una
- *       cartella per versione) e toglie le altre dalla cartella delle versioni,
- *       così ogni import si risolve sulla versione bloccata.
+ *       prima del build: svuota la cartella npm di Framework e dichiara solo
+ *       le versioni di `npm-pins.json` (una cartella vuota per versione): ogni
+ *       import si risolve sulla versione bloccata e ogni byte si riscarica
+ *       sotto la guardia, che ne verifica lo sha256.
  *   node scripts/npm-pins.mjs verify <dist>
  *       dopo il build, fail-closed: ogni versione risolta dal build (cartella
  *       delle versioni) e ogni pacchetto copiato in `<dist>/_npm` deve essere
@@ -86,18 +87,18 @@ export function readPins(root = ROOT) {
 
 const cacheDir = (root) => join(root, "src", ".observablehq", "cache", "_npm");
 
-/** Dichiara solo le versioni bloccate nella cartella delle versioni di Framework. */
+/**
+ * Cartella npm pulita e isolata per il build: si svuota del tutto (nessun byte
+ * di build precedenti, anche alle versioni bloccate, può essere riusato senza
+ * verifica) e si dichiarano solo le versioni bloccate, come cartelle vuote.
+ * Ogni file npm del build viene quindi scaricato sotto la guardia
+ * (`npm-guard.mjs`), che ne verifica lo sha256.
+ */
 export function seed(root = ROOT) {
   const pins = readPins(root);
   const dir = cacheDir(root);
-  let removed = 0;
-  for (const entry of listVersions(dir)) {
-    const parsed = parseEntry(entry);
-    if (!parsed || pins[parsed.name] !== parsed.version) {
-      rmSync(join(dir, entry), { recursive: true, force: true });
-      removed += 1;
-    }
-  }
+  const removed = listVersions(dir).length;
+  rmSync(dir, { recursive: true, force: true });
   for (const [name, version] of Object.entries(pins)) mkdirSync(join(dir, `${name}@${version}`), { recursive: true });
   return { pinned: Object.keys(pins).length, removed };
 }

@@ -367,3 +367,44 @@ test("_snapshot.json non pubblica l'elenco degli artefatti", () => {
   assert.equal(stamped.files, 5);
   rmSync(base, { recursive: true, force: true });
 });
+
+// ── H2 (seconda verifica di Codex): pagine generate estranee ─────────────────
+
+test("prima installazione dopo il percorso loader: pagine generate estranee tolte, sorgenti intatte", () => {
+  const { base, root, snap } = fixture();
+  // build_projects.py del percorso con i loader: pagine generate, nessun installed.json
+  put(join(root, "src/progetti/solo-loader.md"), "---\ntitle: solo loader\n---\n");
+  put(join(root, "src/progetti/open-inps.md"), "---\ntitle: vecchia\n---\n");
+  put(join(root, "src/progetti/ecosistema.md"), "sorgente");
+  assert.ok(!existsSync(join(root, ".snapshot/installed.json")));
+  assert.ok(check({ root }).length > 0, "senza snapshot il build da snapshot non parte");
+  assert.deepEqual(install(snap, { root, sha: SHA, now: NOW }).errors, []);
+  assert.ok(!existsSync(join(root, "src/progetti/solo-loader.md")));
+  assert.equal(readFileSync(join(root, "src/progetti/index.md"), "utf-8"), "indice sorgente");
+  assert.equal(readFileSync(join(root, "src/progetti/ecosistema.md"), "utf-8"), "sorgente");
+  assert.deepEqual(check({ root }), []);
+  rmSync(base, { recursive: true, force: true });
+});
+
+test("rimozione delle pagine estranee dentro il rollback: un errore le rimette al loro posto", () => {
+  const { base, root, snap } = fixture();
+  put(join(root, "src/progetti/solo-loader.md"), "---\ntitle: solo loader\n---\n");
+  let moves = 0;
+  const rename = (from, to) => {
+    if (from.includes("staging-") && ++moves === 2) throw Object.assign(new Error("operation not permitted"), { code: "EPERM" });
+    return renameSync(from, to);
+  };
+  const result = install(snap, { root, sha: SHA, now: NOW, ops: { rename } });
+  assert.match(result.errors[0], /^installazione annullata: EPERM/);
+  assert.equal(readFileSync(join(root, "src/progetti/solo-loader.md"), "utf-8"), "---\ntitle: solo loader\n---\n");
+  assert.ok(!existsSync(join(root, ".snapshot/installed.json")));
+  rmSync(base, { recursive: true, force: true });
+});
+
+test("check: una pagina generata aggiunta dopo install ferma il build", () => {
+  const { base, root, snap } = fixture();
+  install(snap, { root, sha: SHA, now: NOW });
+  put(join(root, "src/progetti/intrusa.md"), "---\ntitle: intrusa\n---\n");
+  assert.deepEqual(check({ root }), ["src/progetti/intrusa.md: pagina progetto generata estranea allo snapshot (reinstallare lo snapshot)"]);
+  rmSync(base, { recursive: true, force: true });
+});

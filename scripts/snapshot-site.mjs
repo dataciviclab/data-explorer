@@ -68,6 +68,22 @@ export function projectSlugs(projectsDoc) {
   return [...new Set(slugs)].filter((s) => !SOURCE_PAGES.has(s)).sort();
 }
 
+/**
+ * Pagine progetto **generate** presenti nel checkout (`src/progetti/<slug>.md`),
+ * con o senza installazione registrata: tutte tranne le pagine sorgente
+ * (`index.md`, `ecosistema.md`, le sole versionate, come in `.gitignore`).
+ */
+export function generatedProjectPages(root = ROOT) {
+  const dir = join(root, "src", "progetti");
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir, { withFileTypes: true })
+    .filter((entry) => entry.isFile() && entry.name.endsWith(".md"))
+    .map((entry) => entry.name.slice(0, -".md".length))
+    .filter((slug) => !SOURCE_PAGES.has(slug))
+    .sort()
+    .map((slug) => `src/progetti/${slug}.md`);
+}
+
 /** Elenco atteso derivato: path nello snapshot → kind. */
 export function expectedFiles(loaders, projectsDoc) {
   const expected = new Map();
@@ -222,7 +238,13 @@ export function install(dir, { root = ROOT, sha, stale = "warn", now = Date.now(
   const plan = index.files.map((entry) => ({ entry, rel: destination(entry.path) }));
   const targets = new Set(plan.map(({ rel }) => rel));
   const previous = readInstalled(root);
-  const obsolete = (previous?.artifacts ?? []).map((a) => a.path).filter((rel) => !targets.has(rel) && isArtifactPath(rel));
+  // Artefatti estranei allo snapshot: quelli dell'installazione precedente e
+  // ogni pagina progetto generata presente nel checkout (anche dal percorso con
+  // i loader, senza installed.json). Le pagine sorgente non sono mai toccate.
+  const obsolete = [...new Set([
+    ...(previous?.artifacts ?? []).map((a) => a.path),
+    ...generatedProjectPages(root),
+  ])].filter((rel) => !targets.has(rel) && isArtifactPath(rel)).sort();
 
   mkdirSync(join(root, ".snapshot"), { recursive: true });
   const work = mkdtempSync(join(root, ".snapshot", "staging-"));
@@ -301,7 +323,9 @@ export function install(dir, { root = ROOT, sha, stale = "warn", now = Date.now(
 
 /** Solo destinazioni di artefatti dello snapshot (mai sorgenti del sito). */
 function isArtifactPath(rel) {
-  return /^src\/data\/[a-z0-9-]+\.json$/.test(rel) || /^src\/progetti\/[a-z0-9-]+\.md$/.test(rel);
+  if (/^src\/data\/[a-z0-9-]+\.json$/.test(rel)) return true;
+  const page = /^src\/progetti\/([a-z0-9-]+)\.md$/.exec(rel);
+  return Boolean(page) && !SOURCE_PAGES.has(page[1]);
 }
 
 /** Data della fonte più recente dello snapshot (per il <meta>). */
@@ -394,8 +418,15 @@ export function check({ root = ROOT } = {}) {
     let projectsDoc;
     try {
       projectsDoc = JSON.parse(readFileSync(join(root, "src/data/projects.json"), "utf-8"));
-      for (const slug of projectSlugs(projectsDoc)) {
+      const slugs = projectSlugs(projectsDoc);
+      for (const slug of slugs) {
         if (!existsSync(join(root, `src/progetti/${slug}.md`))) errors.push(`src/progetti/${slug}.md assente`);
+      }
+      // Una pagina generata che non è dello snapshot diventerebbe una pagina
+      // del sito (es. lasciata dal percorso con i loader): il build si ferma.
+      const expected = new Set(slugs.map((slug) => `src/progetti/${slug}.md`));
+      for (const rel of generatedProjectPages(root)) {
+        if (!expected.has(rel)) errors.push(`${rel}: pagina progetto generata estranea allo snapshot (reinstallare lo snapshot)`);
       }
     } catch (error) {
       errors.push(`src/data/projects.json non valido: ${error.message}`);

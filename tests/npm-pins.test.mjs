@@ -74,3 +74,14 @@ test("il repository blocca le versioni degli import npm: (R-11)", () => {
   }
   assert.ok(existsSync("npm-pins.json"));
 });
+
+test("seed: cartella npm pulita a ogni build, nessun byte riusato anche alla versione bloccata (R-11)", () => {
+  const root = fixture();
+  const file = join(cache(root), "d3@7.9.2", "_esm.js");
+  mkdirSync(join(cache(root), "d3@7.9.2"), { recursive: true });
+  writeFileSync(file, "/* ALTERATO */", "utf-8");
+  seed(root);
+  assert.ok(!existsSync(file), "il file in cache alla versione bloccata va riscaricato e verificato");
+  assert.deepEqual(listVersions(cache(root)), ["@observablehq/plot@0.6.19", "d3@7.9.2"]);
+  rmSync(root, { recursive: true, force: true });
+});

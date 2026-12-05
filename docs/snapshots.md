@@ -74,9 +74,13 @@ verifica di nuovo gli sha256, sposta gli artefatti attuali in un backup e solo
 allora mette i nuovi al loro posto; `.snapshot/installed.json` (con lo sha256
 di ogni artefatto) si scrive per ultimo. Un errore in qualunque passo (per
 esempio EPERM su un file bloccato) ripristina lo snapshot precedente, senza
-insiemi misti. Le pagine progetto dello snapshot precedente che non esistono
-più vengono tolte. `check` (il `prebuild`) ricalcola lo sha256 di ogni
-artefatto installato: un file modificato dopo `install` ferma il build.
+insiemi misti. Ogni pagina progetto generata presente nel checkout e non
+prevista dallo snapshot (dell'installazione precedente o lasciata dal percorso
+con i loader, anche senza `installed.json`) viene tolta dentro lo stesso
+meccanismo di backup e rollback; le pagine sorgente (`index.md`,
+`ecosistema.md`) non sono mai toccate. `check` (il `prebuild`) ricalcola lo
+sha256 di ogni artefatto installato e rifiuta le pagine generate estranee: un
+file modificato o aggiunto dopo `install` ferma il build.
 
 Il file installato porta come data di modifica il `produced_at` della sua
 voce nell'indice, cioè quando il dato è stato calcolato (per un file riusato,
@@ -165,10 +169,12 @@ branch `snapshots` resta intatto.
 
 Tre controlli, nessun ripiego:
 
-1. `npm-pins.mjs seed` dichiara solo le versioni bloccate nella cartella delle
-   versioni di Framework (`src/.observablehq/cache/_npm`: cache delle
-   **dipendenze npm**, separata dalla cache dei **dati**, che il build da
-   snapshot non usa);
+1. `npm-pins.mjs seed` **svuota** la cartella npm di Framework
+   (`src/.observablehq/cache/_npm`: cache delle **dipendenze npm**, separata
+   dalla cache dei **dati**, che il build da snapshot non usa) e vi dichiara
+   solo le versioni bloccate, come cartelle vuote: ogni build da snapshot
+   parte da una cache npm pulita e nessun byte di build precedenti viene
+   riusato senza verifica;
 2. `scripts/npm-guard.mjs`, caricata con `node --import` prima di Framework,
    vieta ogni richiesta al registro npm (anche quando restituirebbe la
    versione bloccata: è comunque una risoluzione flottante, come
@@ -180,10 +186,9 @@ Tre controlli, nessun ripiego:
    copiate in `dist/_npm`.
 
 Limiti effettivi: la guardia vale per `npm run build` (non per `dev` e
-`preview`, che risolvono al caricamento delle pagine); i file già presenti in
-una cartella `_npm` locale non vengono riscaricati e quindi non riverificati
-(in CI la cartella parte vuota); un import con specificatore costruito a
-runtime non passa dal resolver del build e non viene servito.
+`preview`, che risolvono al caricamento delle pagine); un import con
+specificatore costruito a runtime non passa dal resolver del build e non viene
+servito. Ogni build scarica di nuovo i file npm da jsDelivr (circa 600 KB).
 
 Aggiornamento (come una dipendenza, con review), con uno snapshot installato:
 
