@@ -72,6 +72,17 @@ function readLoaderData(slug) {
   return JSON.parse(raw);
 }
 
+/** Snapshot installato (`.snapshot/installed.json`): SHA nel footer. Fail-closed. */
+export function installedSnapshot(root = ROOT) {
+  const path = resolve(root, ".snapshot/installed.json");
+  if (!existsSync(path)) {
+    throw new Error(".snapshot/installed.json assente: installare lo snapshot (node scripts/snapshot-site.mjs install <dir> --sha <SHA>)");
+  }
+  const { sha } = JSON.parse(readFileSync(path, "utf-8"));
+  if (!/^[0-9a-f]{40}$/.test(String(sha))) throw new Error(`.snapshot/installed.json: SHA non valido (${sha})`);
+  return { sha };
+}
+
 /** Interpreti del config: con lo snapshot nessun loader `.py` viene eseguito. */
 export function interpreters(source, python = process.env.PYTHON3 || "python3") {
   return { ".py": source === "snapshot" ? null : python.split(/\s+/) };
@@ -302,6 +313,7 @@ if (isMainModule()) {
     const readData = source === "snapshot" ? readSnapshotData : readLoaderData;
     const catalog = readData("catalog.json");
     const themes = readData("themes.json");
+    const snapshot = source === "snapshot" ? installedSnapshot() : null;
 
     const pages = buildSidebar(themes, catalog);
 
@@ -345,6 +357,7 @@ if (isMainModule()) {
 import { renderShellFooter, renderShellHeader } from "./scripts/shell.mjs";
 
 const UPDATED_AT = ${JSON.stringify(updatedAt)};
+const SNAPSHOT = ${JSON.stringify(snapshot)};
 const SEARCH_ITEMS = ${JSON.stringify(searchItems)};
 const FRAMES = ${JSON.stringify(frames)};
 const framePath = (path = "/") => (String(path).endsWith("/index") ? String(path).slice(0, -5) : String(path));
@@ -360,7 +373,7 @@ export default {
   // temi, poi applica i colori di brand (lab-ops/standards/brand.md, sezione 3).
   style: "style.css",
   header: ({ path, title }) => renderShellHeader({ path, title, frame: FRAMES[framePath(path)] }),
-  footer: ({ path }) => renderShellFooter({ path, updatedAt: UPDATED_AT, searchItems: SEARCH_ITEMS, assistantPreview: ${JSON.stringify(assistantPreview)}, frame: FRAMES[framePath(path)] }),
+  footer: ({ path }) => renderShellFooter({ path, updatedAt: UPDATED_AT, searchItems: SEARCH_ITEMS, assistantPreview: ${JSON.stringify(assistantPreview)}, frame: FRAMES[framePath(path)], snapshot: SNAPSHOT }),
   sidebar: false,
   toc: false,
   pager: false,

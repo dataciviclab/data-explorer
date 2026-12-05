@@ -109,22 +109,23 @@ jobs:
           fi
           rsync -a --delete --exclude .git "$RUNNER_TEMP/next/" "$dir/"
           git -C "$dir" add -A
-          id="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["snapshot_id"])' "$dir/index.json")"
-          # Dati invariati: nessun commit (un indice che cambia da solo non è un
-          # dato nuovo). La run riuscita resta la freschezza operativa: il job
-          # sito la legge dall'esecuzione (workflow_run), non da generated_at.
-          if [ -n "$BASE_SHA" ] && git -C "$dir" diff --cached --quiet -- . ':!index.json'; then
-            echo "dati invariati rispetto a $BASE_SHA: nessuna pubblicazione"
-            echo "sha=$BASE_SHA" >> "$GITHUB_OUTPUT"
-            echo "published=false" >> "$GITHUB_OUTPUT"
-            exit 0
+          read -r id changed < <(python3 -c 'import json,sys; i=json.load(open(sys.argv[1])); print(i["snapshot_id"], str(i["last_run"]["data_changed"]).lower())' "$dir/index.json")
+          # Ogni run riuscita pubblica l'indice (decisione del 05/12): a dati
+          # invariati cambia solo index.json (last_run, validated_at,
+          # source_commit), mentre generated_at resta quello dei dati. La
+          # freschezza operativa si ricostruisce dallo snapshot stesso. Una run
+          # fallita non arriva qui: last_run non avanza.
+          if [ "$changed" = "true" ]; then
+            title="snapshot: ${id} [skip ci]"
+          else
+            title="snapshot: ${id}, dati invariati, run ${GITHUB_RUN_ID} [skip ci]"
           fi
           git -C "$dir" -c user.name="github-actions[bot]" \
             -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-            commit -q -m "snapshot: ${id} [skip ci]" -m "source_commit: ${GITHUB_SHA}" -m "run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+            commit -q -m "$title" -m "source_commit: ${GITHUB_SHA}" -m "run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
           git -C "$dir" push origin "HEAD:refs/heads/${SNAPSHOT_BRANCH}"
           echo "sha=$(git -C "$dir" rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-          echo "published=true" >> "$GITHUB_OUTPUT"
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
 
       # Retention (SNAPSHOTS.md §10): cronologia conservata, nessun force push,
       # allarme oltre 1 GB di repository. Superata la soglia si valuta il
@@ -144,14 +145,14 @@ jobs:
         env:
           BASE_SHA: ${{ steps.base.outputs.sha }}
           PUBLISHED: ${{ steps.publish.outputs.sha }}
-          CHANGED: ${{ steps.publish.outputs.published }}
+          CHANGED: ${{ steps.publish.outputs.changed }}
           OUTCOME: ${{ job.status }}
         run: |
           {
             echo "### Snapshot dati"
             echo
             if [ "$OUTCOME" = "success" ] && [ "$CHANGED" = "false" ]; then
-              echo "- dati invariati: online resta \`${PUBLISHED}\` (generated_at invariato; questa run aggiorna la freschezza operativa)"
+              echo "- dati invariati: pubblicato solo l'indice \`${PUBLISHED}\` (generated_at invariato; last_run e validated_at di questa run)"
             elif [ "$OUTCOME" = "success" ]; then
               echo "- pubblicato: \`${PUBLISHED}\`"
             else

@@ -346,3 +346,83 @@ class TestImprontaFuoriDalloSnapshot:
         _write(tmp_path / "projects" / "projects.inputs.json", "{}")
         assert "completezza: file su disco non indicizzato projects/projects.inputs.json" in errors_of(tmp_path)
         assert all("inputs.json" not in rel for rel in sn.expected_files(["a"], {"projects": []}))
+
+
+class TestFreschezzaOperativa:
+    """Decisione del 05/12: l'indice si pubblica a ogni run riuscita;
+    generated_at resta quello dei dati, last_run e validated_at avanzano."""
+
+    RUN = {"run_id": 9, "run_attempt": 1, "trigger": "schedule"}
+    LATER = NOW + timedelta(days=1)
+
+    def _index(self, tmp_path, name):
+        directory = tmp_path / name
+        return make_snapshot(directory), directory
+
+    def test_dati_invariati_conservano_generated_at(self, tmp_path):
+        base, _ = self._index(tmp_path, "base")
+        new, _ = self._index(tmp_path, "new")
+        new["generated_at"] = new["snapshot_id"] = "altro"
+        out = sn.apply_run(new, base, self.LATER, self.RUN)
+        assert out["generated_at"] == base["generated_at"]
+        assert out["snapshot_id"] == base["snapshot_id"]
+        assert out["producer"] == base["producer"]
+        assert out["last_run"] == {"at": sn.iso(self.LATER), "run_id": 9, "run_attempt": 1,
+                                   "trigger": "schedule", "data_changed": False}
+        assert out["validation"]["validated_at"] == sn.iso(self.LATER)
+
+    def test_dati_cambiati_nuovo_generated_at(self, tmp_path):
+        base, _ = self._index(tmp_path, "base")
+        new, directory = self._index(tmp_path, "new")
+        _write(directory / "data" / "farmacie.json", json.dumps([{"name": "nuovo"}]))
+        new["files"] = [sn.describe(directory, f["path"], f["kind"], "t", self.LATER, None, None)
+                        for f in new["files"]]
+        new["generated_at"] = sn.iso(self.LATER)
+        out = sn.apply_run(new, base, self.LATER, self.RUN)
+        assert out["generated_at"] == sn.iso(self.LATER)
+        assert out["last_run"]["data_changed"] is True
+
+    def test_solo_metadati_diversi_non_sono_dati_nuovi(self, tmp_path):
+        base, _ = self._index(tmp_path, "base")
+        new, _ = self._index(tmp_path, "new")
+        new["inputs"][0]["fetched_at"] = sn.iso(self.LATER)
+        new["files"][0]["produced_at"] = sn.iso(self.LATER)
+        assert sn.data_unchanged(new["files"], base)
+
+    def test_bootstrap_e_dati_cambiati(self, tmp_path):
+        new, _ = self._index(tmp_path, "new")
+        assert sn.apply_run(new, None, NOW, self.RUN)["last_run"]["data_changed"] is True
+
+    def test_indice_con_last_run_valido(self, tmp_path):
+        index = make_snapshot(tmp_path)
+        rewrite_index(tmp_path, lambda i: sn.apply_run(i, index, NOW, self.RUN))
+        assert errors_of(tmp_path) == []
+
+    @pytest.mark.parametrize("last_run,message", [
+        ({"at": "ieri", "data_changed": True}, "last_run.at"),
+        ({"at": "2026-12-04T05:00:00Z", "data_changed": "no"}, "data_changed"),
+        ({"at": "2026-12-03T05:00:00Z", "data_changed": False}, "generated_at successivo"),
+    ])
+    def test_last_run_non_valido(self, tmp_path, last_run, message):
+        make_snapshot(tmp_path)
+        rewrite_index(tmp_path, lambda i: i.update(last_run=last_run))
+        assert any(message in e for e in errors_of(tmp_path))
+
+    def test_run_fallita_non_fa_avanzare_last_run(self, tmp_path):
+        """Una run che fallisce (qui: bootstrap senza --full) esce prima di
+        scrivere l'indice: nessun last_run nuovo da pubblicare."""
+        out = tmp_path / "out"
+        assert sn.main(["build", "--out", str(out), "--trigger", "schedule"]) == 2
+        assert not (out / "index.json").exists()
+
+
+class TestWorkflowDati:
+    def test_pubblicazione_solo_dopo_build_riuscito_e_senza_salto_a_dati_invariati(self):
+        import yaml  # noqa: PLC0415
+        workflow = yaml.safe_load((sn.ROOT / ".github/workflows/data.yml").read_text(encoding="utf-8"))
+        steps = workflow["jobs"]["snapshot"]["steps"]
+        publish = next(s for s in steps if s.get("id") == "publish")
+        assert "if" not in publish  # gira solo se il build e la validazione sono riusciti
+        assert "nessuna pubblicazione" not in publish["run"]
+        assert 'git -C "$dir" push origin "HEAD:refs/heads/${SNAPSHOT_BRANCH}"' in publish["run"]
+        assert "--force" not in publish["run"]

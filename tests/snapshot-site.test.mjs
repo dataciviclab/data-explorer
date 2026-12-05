@@ -12,7 +12,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
 import {
-  check, expectedFiles, install, lastDataRun, sourceUpdatedAt, staleSources, stamp, verifySnapshot, withSnapshotMeta,
+  check, expectedFiles, install, sourceUpdatedAt, staleSources, stamp, verifySnapshot, withSnapshotMeta,
 } from "../scripts/snapshot-site.mjs";
 
 const SHA = "c".repeat(40);
@@ -48,6 +48,7 @@ function fixture({ loaders = ["catalog", "farmacie"], slugs = ["open-inps"] } = 
     generated_at: "2026-12-04T04:00:00Z",
     source_commit: "a".repeat(40),
     producer: { run_id: 77 },
+    last_run: { at: "2026-12-04T04:00:30Z", run_id: 77, run_attempt: 1, trigger: "schedule", data_changed: true },
     inputs: [{ id: "acb_topic_index", source_updated_at: "2026-12-04T00:10:00", freshness: "fresh" }],
     files,
     validation: { status: "passed", checks: ["schema"] },
@@ -185,15 +186,15 @@ test("freschezza nel sito: avviso con --stale warn, errore con --stale error", (
   const late = Date.parse("2026-12-06T06:00:00Z");
   const { base, root, snap, index } = fixture();
   assert.deepEqual(staleSources(index, { now: NOW }), []);
-  assert.match(staleSources(index, { now: late })[0], /acb_topic_index aggiornata 53\.8 h fa \(soglia 26 h\)/);
+  assert.ok(staleSources(index, { now: late }).some((m) => /acb_topic_index aggiornata 53\.8 h fa \(soglia 26 h\)/.test(m)));
   const warned = install(snap, { root, sha: SHA, now: late });
   assert.deepEqual(warned.errors, []);
-  assert.equal(warned.warnings.length, 1);
+  assert.deepEqual(warned.warnings.map((w) => w.split(":")[0]), ["freschezza operativa", "freschezza"]);
   rmSync(join(root, "src/data"), { recursive: true, force: true });
   put(join(root, "src/data/catalog.json.py"), "");
   put(join(root, "src/data/farmacie.json.py"), "");
   const blocked = install(snap, { root, sha: SHA, now: late, stale: "error" });
-  assert.equal(blocked.errors.length, 1);
+  assert.equal(blocked.errors.length, 2); // fonte e run del job dati oltre soglia
   assert.ok(!existsSync(join(root, "src/data/farmacie.json")));
   assert.deepEqual(install(snap, { root, sha: SHA, stale: "off" }).errors, ["--stale off non ammesso (warn|error)"]);
   rmSync(base, { recursive: true, force: true });
@@ -205,28 +206,45 @@ test("stamp: <meta> con SHA e data della fonte in ogni pagina; tre date distinte
   put(join(dist, "index.html"), "<!doctype html><html><head><title>x</title></head><body></body></html>");
   put(join(dist, "dataset/a.html"), "<html><head></head><body></body></html>");
   install(snap, { root, sha: SHA, now: NOW });
-  const stamped = stamp(dist, { root, runId: "77", runAt: "2026-12-04T04:20:00Z" });
+  const stamped = stamp(dist, { root });
   for (const page of ["index.html", "dataset/a.html"]) {
     const html = readFileSync(join(dist, page), "utf-8");
     assert.ok(html.includes(`<meta name="dcl:snapshot" content="${SHA}"><meta name="dcl:data-updated" content="2026-12-04T00:10:00Z"></head>`));
   }
   assert.equal(stamped.generated_at, "2026-12-04T04:00:00Z");
   assert.equal(stamped.source_updated_at, "2026-12-04T00:10:00Z");
-  assert.deepEqual(stamped.last_data_run, { run_id: 77, completed_at: "2026-12-04T04:20:00Z", outcome: "published" });
+  assert.equal(stamped.last_run.at, "2026-12-04T04:00:30Z");
   // idempotente: un secondo stamp non duplica i <meta>
   stamp(dist, { root });
   assert.equal(readFileSync(join(dist, "index.html"), "utf-8").split("dcl:snapshot").length, 2);
   rmSync(base, { recursive: true, force: true });
 });
 
-test("freschezza operativa: una run riuscita a dati invariati non cambia generated_at", () => {
-  const index = { producer_run_id: 77 };
-  assert.equal(lastDataRun({ runId: "78", runAt: "2026-12-05T04:20:00Z" }, index).outcome, "unchanged");
-  assert.equal(lastDataRun({ runId: "77", runAt: "2026-12-04T04:20:00Z" }, index).outcome, "published");
-  assert.equal(lastDataRun({}, index), null);
-  assert.equal(lastDataRun({ runId: "", runAt: "" }, index), null);
-  assert.throws(() => lastDataRun({ runId: "x", runAt: "2026-12-05T04:20:00Z" }, index), /--run-id/);
-  assert.throws(() => lastDataRun({ runId: "78", runAt: "ieri" }, index), /--run-at/);
+test("freschezza operativa dall'indice: run a dati invariati, run mancante, snapshot fermo", () => {
+  const base = { inputs: [{ id: "acb_topic_index", source_updated_at: "2026-12-04T00:10:00Z" }] };
+  // run riuscita a dati invariati: generated_at vecchio, last_run recente → nessun avviso
+  const unchanged = { ...base, generated_at: "2026-12-01T04:00:00Z", last_run: { at: "2026-12-04T04:05:00Z", data_changed: false } };
+  assert.deepEqual(staleSources(unchanged, { now: NOW }), []);
+  // indice senza last_run (precedente alla decisione): avviso esplicito
+  assert.match(staleSources(base, { now: NOW })[0], /^freschezza operativa: ultima run del job dati non registrata/);
+  // snapshot non aggiornato (le run falliscono e non pubblicano): last_run fermo → avviso
+  const stuck = { ...base, last_run: { at: "2026-12-02T04:05:00Z", data_changed: true } };
+  assert.match(staleSources(stuck, { now: NOW })[0], /^freschezza operativa: ultima run riuscita del job dati 49\.9 h fa/);
+});
+
+test("indice con last_run.at non valido: non si installa", () => {
+  const { base, root, snap, index } = fixture();
+  put(join(snap, "index.json"), JSON.stringify({ ...index, last_run: { at: "ieri" } }));
+  assert.ok(verifySnapshot(snap, { root, sha: SHA }).includes("indice: last_run.at non valido"));
+  rmSync(base, { recursive: true, force: true });
+});
+
+test("check: senza installazione registrata (.snapshot/installed.json) il build non parte", () => {
+  const { base, root, snap } = fixture();
+  install(snap, { root, sha: SHA, now: NOW });
+  rmSync(join(root, ".snapshot"), { recursive: true });
+  assert.match(check({ root }).join("\n"), /\.snapshot\/installed\.json assente/);
+  rmSync(base, { recursive: true, force: true });
 });
 
 test("stamp fallisce su una pagina senza head esplicito", () => {

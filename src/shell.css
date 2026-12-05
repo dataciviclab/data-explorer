@@ -952,6 +952,13 @@
   font-size: 11px;
   color: var(--dcl-band-ink-muted, var(--theme-background-alt));
 }
+/* Snapshot dei dati (U-02): stessa riga discreta del meta, link sottolineato
+ * (distinguibile senza colore, WCAG 1.4.1) */
+.dcl-footer .dcl-foot-snapshot a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 /* Framework stila `#observablehq-footer nav` come pager (griglia a due
  * colonne, link a scheda): annullato per le colonne del footer */
 #observablehq-footer nav.dcl-foot-cols {

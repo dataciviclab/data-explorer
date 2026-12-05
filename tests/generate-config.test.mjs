@@ -9,6 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   dataSource,
+  installedSnapshot,
   interpreters,
   readSnapshotData,
   resolveThemePages,
@@ -152,6 +153,19 @@ describe("sorgente dei dati (U-02, lotto C)", () => {
       assert.match(String(error.stderr), /themes\.json assente/);
     }
     assert.ok(failed);
+    rmSync(root, { recursive: true, force: true });
+  });
+});
+
+describe("snapshot installato nel config (footer)", () => {
+  it("legge lo SHA da .snapshot/installed.json e fallisce se manca o non è valido", () => {
+    const root = mkdtempSync(join(tmpdir(), "cfg-"));
+    assert.throws(() => installedSnapshot(root), /installed\.json assente/);
+    mkdirSync(join(root, ".snapshot"));
+    writeFileSync(join(root, ".snapshot/installed.json"), JSON.stringify({ sha: "main" }));
+    assert.throws(() => installedSnapshot(root), /SHA non valido/);
+    writeFileSync(join(root, ".snapshot/installed.json"), JSON.stringify({ sha: "a".repeat(40), files: 3 }));
+    assert.deepEqual(installedSnapshot(root), { sha: "a".repeat(40) });
     rmSync(root, { recursive: true, force: true });
   });
 });

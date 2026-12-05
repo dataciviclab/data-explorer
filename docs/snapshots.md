@@ -18,8 +18,20 @@ solo come si usa e come si gestisce la pipeline in questo repository.
 | Permessi | `contents: write` | `contents: read`, `actions: read` |
 
 Il sito consuma **uno SHA** di `snapshots`, risolto una volta all'inizio del
-job, e lo dichiara in `_snapshot.json` e nel `<meta name="dcl:snapshot">` di
-ogni pagina.
+job, e lo dichiara in `_snapshot.json`, nel `<meta name="dcl:snapshot">` di
+ogni pagina e nel footer («Snapshot dei dati» con lo SHA breve e il link al
+commit di `snapshots`).
+
+## Comandi locali
+
+| Comando | Dati | Prerequisiti |
+|---|---|---|
+| `npm run build`, `npm run dev`, `npm run preview` (predefiniti) | snapshot installato in `src/data/` | snapshot installato (sotto); nessun Python, nessun loader |
+| `npm run build:loaders`, `npm run dev:loaders` (transizione) | loader Python e generatori, come il deploy attuale | `pip install -r requirements.txt`, accesso ai parquet; `PYTHON3` se `python3` non esiste (Windows: `PYTHON3=python`) |
+
+Le varianti `:loaders` restano finché `deploy.yml` non passa allo snapshot
+(cutover, SNAPSHOTS.md §9); poi si tolgono insieme a `ensure-cards` ed
+`ensure-projects`.
 
 ## Build del sito da snapshot
 
@@ -34,7 +46,9 @@ node scripts/snapshot-site.mjs stamp dist/observable
 `npm run build` (e `dev`, `preview`):
 
 1. `prebuild` = `node scripts/snapshot-site.mjs check`: verifica che ci siano
-   l'output di ogni loader, `cards.json`, `projects.json` e le pagine progetto.
+   l'output di ogni loader, `cards.json`, `projects.json`, le pagine progetto e
+   l'installazione registrata (`.snapshot/installed.json`, da cui vengono lo
+   SHA del footer e dei `<meta>`).
    Non genera nulla e non esegue Python. Sostituisce **entrambi** gli hook
    `ensure-cards` ed `ensure-projects`; l'impronta `projects.inputs.json` non
    serve e non è nello snapshot.
@@ -47,23 +61,27 @@ node scripts/snapshot-site.mjs stamp dist/observable
 Qualunque artefatto mancante, incompleto, alterato o non validato ferma il
 build con codice 1. Il job di verifica gira con `PYTHON3=false`.
 
-Il file installato porta come data di modifica il `produced_at` dell'indice:
-lo stesso snapshot produce lo stesso sito in job diversi.
-
-Sviluppo locale senza snapshot: `npm run dev:loaders` / `npm run build:loaders`
-(percorso attuale, con `ensure-cards`/`ensure-projects` e i loader).
+Il file installato porta come data di modifica il `produced_at` della sua
+voce nell'indice, cioè quando il dato è stato calcolato (per un file riusato,
+la run che lo ha calcolato davvero): Framework la scrive nelle pagine
+(`lastModified`), quindi lo stesso snapshot produce lo stesso sito in job
+diversi. Non è una data di freschezza: quella viene da `source_updated_at` e
+`last_run`.
 
 ## Tre date, mai confuse
 
 | Campo | Dove | Significato |
 |---|---|---|
-| `generated_at` | `index.json`, `_snapshot.json` | quando il job dati ha pubblicato **questi dati**. Non cambia se una run trova i dati invariati |
-| `source_updated_at` | `inputs[]`, `<meta name="dcl:data-updated">` | quando la fonte a monte (ACB) è cambiata: è la freschezza mostrata |
-| `last_data_run` | `_snapshot.json` | ultima esecuzione **riuscita** del job dati (`run_id`, `completed_at`, `outcome`: `published` o `unchanged`) |
+| `generated_at` | `index.json`, `_snapshot.json` | quando il job dati ha prodotto **questi dati**. Non cambia se una run trova i dati invariati (con `snapshot_id` e `producer`) |
+| `source_updated_at` | `inputs[]`, `<meta name="dcl:data-updated">`, footer («Catalogo aggiornato al») | quando la fonte a monte (ACB) è cambiata: è la freschezza mostrata |
+| `last_run.at`, `validation.validated_at` | `index.json`, `_snapshot.json` | ultima esecuzione **riuscita** e validata del job dati; `last_run.data_changed` dice se ha cambiato i dati |
 
-Una run riuscita a dati invariati non crea commit su `snapshots` (un indice
-che cambia da solo non è un dato nuovo): aggiorna la freschezza operativa
-perché il job sito parte comunque (`workflow_run`) e la registra.
+Ogni run riuscita pubblica l'indice (decisione del 05/12/2026): a dati
+invariati il commit su `snapshots` contiene solo `index.json` (circa 7 KB
+compressi, ≈ 2,5 MB/anno). Una run fallita, o un push rifiutato, non pubblica
+e non fa avanzare `last_run`. La freschezza operativa si ricostruisce dallo
+snapshot stesso, qualunque workflow costruisca il sito: il job sito avvisa
+(`::warning::`) se una fonte o `last_run.at` supera 26 h.
 
 ## Bootstrap (prima esecuzione)
 
@@ -71,7 +89,9 @@ Finché `snapshots` non esiste:
 
 - `site-from-snapshot.yml` fallisce con «nessuno snapshot pubblicato»;
 - `data.yml` rifiuta ogni esecuzione tranne quella **manuale con
-  `full_refresh`** (`snapshot.py build` senza base esige `--full`). Le
+  `full_refresh`** (`snapshot.py build` senza base esige `--full`);
+- prima del bootstrap va mergiato l'emendamento dello schema dell'indice in
+  lab-ops (`last_run`, `validation.validated_at`, `files[].last_complete_year`). Le
   esecuzioni pianificate o su evento non avviano mai un refresh completo.
 
 Procedura (solo con autorizzazione di Matteo, egress fino a ~9,1 GB):
@@ -113,7 +133,12 @@ branch `snapshots` resta intatto.
 
 `npm-pins.json` elenca le versioni esatte di tutti i pacchetti che Framework
 risolve al build (import espliciti e impliciti, dipendenze, librerie del
-bundle del client). Per aggiornarle (come un aggiornamento di dipendenze, con
+bundle del client). È la cache delle **dipendenze npm** di Framework
+(`src/.observablehq/cache/_npm`), concettualmente separata dalla cache dei
+**dati** (`src/.observablehq/cache/data`, che il build da snapshot non usa):
+`seed` vi dichiara solo le versioni bloccate prima del build, `verify` fa
+fallire il build se Framework ha risolto qualunque altra versione (pin
+mancante, intervallo non soddisfatto, pacchetto nuovo), senza ripieghi. Per aggiornarle (come un aggiornamento di dipendenze, con
 review):
 
 ```bash
@@ -130,5 +155,6 @@ python scripts/snapshot.py build --out DIR [--base DIR --base-sha SHA] [--full] 
 python scripts/snapshot.py validate DIR [--stale warn]
 node scripts/snapshot-site.mjs install DIR --sha SHA [--stale warn|error]
 node scripts/snapshot-site.mjs check
-node scripts/snapshot-site.mjs stamp dist/observable [--run-id N --run-at ISO]
+node scripts/snapshot-site.mjs stamp dist/observable
+node scripts/npm-pins.mjs seed | verify dist/observable | update
 ```

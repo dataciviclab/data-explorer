@@ -37,6 +37,12 @@ Cambio d'anno (M3 di #330): i loader che usano l'ultimo anno completo
 solo da sorgenti e `last_run`. Ogni loro file nell'indice registra
 `last_complete_year`; quando cambia (es. 2026 → 2027) si rigenerano solo quei
 loader, anche se sorgenti e registry sono invariati.
+
+Freschezza (decisione di Matteo del 05/12, review di #328): ogni run riuscita
+pubblica l'indice, anche se i dati non cambiano. `generated_at` (con
+`snapshot_id` e `producer`) resta quello della run che ha prodotto i dati;
+`last_run` e `validation.validated_at` dicono quando il job dati è riuscito
+l'ultima volta. Una run fallita non pubblica nulla, quindi non li fa avanzare.
 """
 
 from __future__ import annotations
@@ -285,6 +291,37 @@ def acb_input(registry: dict, now: datetime, cache_file: Path | None, max_age_ho
 
 # ── Indice ──────────────────────────────────────────────────────────────────
 
+def data_unchanged(files: list[dict], base: dict | None) -> bool:
+    """Stessi file con lo stesso contenuto della base (i metadati non contano)."""
+    if not base:
+        return False
+    previous = {entry.get("path"): entry.get("sha256") for entry in base.get("files", [])}
+    return previous == {entry["path"]: entry["sha256"] for entry in files}
+
+
+def apply_run(index: dict, base: dict | None, now: datetime, run: dict) -> dict:
+    """Metadati della run riuscita, separati dalla data dei dati.
+
+    Se il contenuto dei dati è identico alla base, `snapshot_id`,
+    `generated_at` e `producer` restano quelli della base: è cambiato solo
+    quando il job dati è stato eseguito e validato (`last_run`,
+    `validation.validated_at`), non il dato.
+    """
+    changed = not data_unchanged(index["files"], base)
+    if not changed:
+        for key in ("snapshot_id", "generated_at", "producer"):
+            index[key] = base[key]
+    index["last_run"] = {
+        "at": iso(now),
+        "run_id": run["run_id"],
+        "run_attempt": run["run_attempt"],
+        "trigger": run["trigger"],
+        "data_changed": changed,
+    }
+    index["validation"]["validated_at"] = iso(now)
+    return index
+
+
 def describe(
     out: Path,
     rel: str,
@@ -358,6 +395,17 @@ def validate(
             errors.append(f"provenienza: producer.{key} mancante")
     if (index.get("validation") or {}).get("status") != "passed":
         errors.append("indice: validation.status diverso da 'passed'")
+    validated_at = (index.get("validation") or {}).get("validated_at")
+    if validated_at is not None and not _UTC.match(str(validated_at)):
+        errors.append("indice: validation.validated_at non è UTC ISO (…Z)")
+    last_run = index.get("last_run")
+    if last_run is not None:
+        if not isinstance(last_run, dict) or not _UTC.match(str(last_run.get("at", ""))):
+            errors.append("indice: last_run.at non è UTC ISO (…Z)")
+        elif not isinstance(last_run.get("data_changed"), bool):
+            errors.append("indice: last_run.data_changed non è booleano")
+        elif str(index["generated_at"]) > str(last_run["at"]):
+            errors.append("indice: generated_at successivo a last_run.at")
 
     # Completezza rispetto all'elenco derivato
     listed = {entry.get("path"): entry for entry in index["files"] if isinstance(entry, dict)}
@@ -576,12 +624,20 @@ def build(args: argparse.Namespace) -> int:
             "schema", "completezza", "checksum", "contenuto", "provenienza", "freschezza", "report",
         ]},
     }
+    apply_run(index, base, now, {
+        "run_id": run_id,
+        "run_attempt": int(os.environ.get("GITHUB_RUN_ATTEMPT") or 1),
+        "trigger": args.trigger,
+    })
     (out / INDEX).write_text(json.dumps(index, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     report.unlink(missing_ok=True)
 
     errors, warnings = validate(out, loaders=loaders, now=now, max_age_hours=args.max_age_hours)
     report_result(errors, warnings)
     reused = sum(1 for f in files if f["reused_from"])
+    if not index["last_run"]["data_changed"]:
+        print(f"dati invariati rispetto a {base_sha}: generated_at resta {index['generated_at']}, "
+              f"si aggiornano last_run e validazione", file=sys.stderr)
     print(f"snapshot {index['snapshot_id']}: {len(files)} file, {reused} invariati, "
           f"{sum(f['bytes'] for f in files) / 1e6:.1f} MB")
     return 1 if errors else 0

@@ -14,7 +14,7 @@
  *       La freschezza delle fonti nel job sito è un avviso (`--stale warn`,
  *       predefinito): lo snapshot è già stato validato dal job dati con
  *       `--stale error` (SNAPSHOTS.md §6.6).
- *   node scripts/snapshot-site.mjs stamp <dist> [--run-id N --run-at ISO]
+ *   node scripts/snapshot-site.mjs stamp <dist>
  *       scrive <dist>/_snapshot.json (quale snapshot è online, freschezza delle
  *       fonti, ultima esecuzione riuscita del job dati) e mette SHA e data
  *       della fonte in un <meta> di ogni pagina
@@ -29,8 +29,10 @@
  *   - `generated_at`: quando il job dati ha pubblicato **questi dati** (cambia
  *     solo se cambia un file dello snapshot);
  *   - `inputs[].source_updated_at`: quando la fonte a monte è cambiata;
- *   - `last_data_run`: ultima esecuzione **riuscita** del job dati, anche se
- *     non ha pubblicato perché i dati erano invariati (freschezza operativa).
+ *   - `last_run.at` (con `validation.validated_at`): ultima esecuzione
+ *     **riuscita** del job dati, anche a dati invariati (freschezza operativa).
+ * Tutte e tre stanno nell'indice dello snapshot: la freschezza si ricostruisce
+ * dallo snapshot installato, qualunque workflow costruisca il sito.
  */
 
 import { createHash } from "node:crypto";
@@ -108,6 +110,7 @@ export function verifySnapshot(dir, { root = ROOT, sha } = {}) {
   if (index.schema_version !== 1) errors.push(`schema_version ${index.schema_version} non supportata`);
   if (index.validation?.status !== "passed") errors.push("lo snapshot non risulta validato dal job dati");
   if (!SHA.test(index.source_commit ?? "")) errors.push("provenienza: source_commit non valido");
+  if (index.last_run !== undefined && !UTC.test(String(index.last_run?.at ?? ""))) errors.push("indice: last_run.at non valido");
   if (sha !== undefined && !SHA.test(sha ?? "")) errors.push(`SHA dello snapshot non valido: ${sha}`);
   if (!Array.isArray(index.files)) return [...errors, "index.files assente"];
 
@@ -144,9 +147,18 @@ export function parseTime(value) {
   return Number.isNaN(moment) ? null : moment;
 }
 
-/** Fonti oltre la soglia (stessa regola di `snapshot.py validate`). */
+/**
+ * Fonti oltre la soglia (stessa regola di `snapshot.py validate`) e freschezza
+ * operativa: l'ultima run riuscita del job dati registrata nell'indice.
+ */
 export function staleSources(index, { now = Date.now(), maxAgeHours = MAX_AGE_HOURS } = {}) {
   const messages = [];
+  const lastRun = parseTime(index.last_run?.at);
+  if (lastRun === null) {
+    messages.push("freschezza operativa: ultima run del job dati non registrata nell'indice");
+  } else if ((now - lastRun) / 36e5 > maxAgeHours) {
+    messages.push(`freschezza operativa: ultima run riuscita del job dati ${((now - lastRun) / 36e5).toFixed(1)} h fa (soglia ${maxAgeHours} h)`);
+  }
   for (const source of index.inputs ?? []) {
     const moment = parseTime(source.source_updated_at);
     if (moment === null) {
@@ -184,7 +196,8 @@ export function install(dir, { root = ROOT, sha, stale = "warn", now = Date.now(
     snapshot_id: index.snapshot_id,
     generated_at: index.generated_at,
     source_commit: index.source_commit,
-    producer_run_id: index.producer?.run_id ?? null,
+    last_run: index.last_run ?? null,
+    validated_at: index.validation?.validated_at ?? null,
     inputs: index.inputs.map(({ id, source_updated_at, freshness }) => ({ id, source_updated_at, freshness })),
     files: index.files.length,
   };
@@ -229,27 +242,13 @@ function htmlPages(dir, out = []) {
   return out;
 }
 
-/** Ultima esecuzione riuscita del job dati (freschezza operativa). */
-export function lastDataRun({ runId, runAt } = {}, index = {}) {
-  if (!runId && !runAt) return null;
-  const id = Number(runId);
-  if (!Number.isInteger(id) || id <= 0) throw new Error(`--run-id non valido: ${runId}`);
-  if (!UTC.test(String(runAt ?? ""))) throw new Error(`--run-at non è UTC ISO (…Z): ${runAt}`);
-  return {
-    run_id: id,
-    completed_at: runAt,
-    // L'ultima esecuzione ha pubblicato questi dati, o li ha trovati invariati?
-    outcome: index.producer_run_id === id ? "published" : "unchanged",
-  };
-}
-
 /** Scrive nell'output pubblicato quale snapshot è online, con i <meta> nelle pagine. */
-export function stamp(dist, { root = ROOT, runId, runAt } = {}) {
+export function stamp(dist, { root = ROOT } = {}) {
   const source = join(root, INSTALLED);
   if (!existsSync(source)) throw new Error(`${INSTALLED} assente: nessuno snapshot installato`);
   if (!existsSync(dist)) throw new Error(`${dist} assente: build mancante`);
   const installed = JSON.parse(readFileSync(source, "utf-8"));
-  const stamped = { ...installed, source_updated_at: sourceUpdatedAt(installed), last_data_run: lastDataRun({ runId, runAt }, installed) };
+  const stamped = { ...installed, source_updated_at: sourceUpdatedAt(installed) };
   const errors = [];
   for (const file of htmlPages(dist)) {
     const result = withSnapshotMeta(readFileSync(file, "utf-8"), installed);
@@ -276,6 +275,9 @@ export function check({ root = ROOT } = {}) {
   for (const rel of ["src/data/cards.json", "src/data/projects.json"]) {
     if (!existsSync(join(root, rel))) errors.push(`${rel} assente: ${hint}`);
   }
+  // Lo SHA dello snapshot entra nel footer e nei <meta>: senza installazione
+  // registrata il sito non saprebbe dire quali dati pubblica.
+  if (!existsSync(join(root, INSTALLED))) errors.push(`${INSTALLED} assente: ${hint}`);
   if (existsSync(join(root, "src/data/projects.json"))) {
     let projectsDoc;
     try {
@@ -312,9 +314,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     for (const message of warnings) console.warn(inActions ? `::warning::${message}` : `! ${message}`);
     console.log(`✓ snapshot ${installed.snapshot_id} (${sha}) installato: ${installed.files} file`);
   } else if (command === "stamp") {
-    if (!target) fail(["uso: stamp <dist> [--run-id N --run-at ISO]"]);
+    if (!target) fail(["uso: stamp <dist>"]);
     try {
-      const stamped = stamp(resolve(target), { runId: flag("--run-id"), runAt: flag("--run-at") });
+      const stamped = stamp(resolve(target));
       console.log(`✓ _snapshot.json e <meta> scritti (${stamped.sha})`);
     } catch (error) {
       fail([error.message]);

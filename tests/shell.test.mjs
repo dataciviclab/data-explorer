@@ -16,6 +16,7 @@ import {
   renderShellFooter,
   renderShellHeader,
   routeLink,
+  snapshotFooterLine,
 } from "../scripts/shell.mjs";
 import { homeDatasets, homeKpis, projectItaly, selectHomeProjects } from "../src/import/home.js";
 import { buildSearchIndex, flattenPages, searchIndex } from "../scripts/search-index.mjs";
@@ -323,5 +324,19 @@ describe("helper e stili", () => {
     const fm = read("../src/index.md").split("---")[1];
     assert.match(fm, /sidebar: false/);
     assert.match(fm, /toc: false/);
+  });
+});
+
+// U-02 lotto C: SHA dello snapshot nel footer (SNAPSHOTS.md §6.5).
+describe("snapshot dei dati nel footer", () => {
+  const SHA = "0123456789abcdef0123456789abcdef01234567";
+  it("mostra lo SHA breve con il link al commit di snapshots, sottolineato e con nome accessibile", () => {
+    const html = renderShellFooter({ path: "/", updatedAt: "2026-12-01", snapshot: { sha: SHA } });
+    assert.ok(html.includes(`Codice, metodi e standard aperti<br><span class="dcl-foot-snapshot">Snapshot dei dati <a href="https://github.com/dataciviclab/data-explorer/tree/${SHA}" target="_blank" rel="noopener noreferrer" title="${SHA}" aria-label="Snapshot dei dati 0123456 (si apre in una nuova scheda)">0123456</a></span></p>`));
+  });
+  it("assente nel percorso con i loader o con uno SHA non valido", () => {
+    assert.ok(!renderShellFooter({ path: "/" }).includes("dcl-foot-snapshot"));
+    assert.equal(snapshotFooterLine({ sha: "main" }), "");
+    assert.equal(snapshotFooterLine(null), "");
   });
 });
