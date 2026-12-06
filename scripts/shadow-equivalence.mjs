@@ -13,27 +13,38 @@
  *      ammessi solo `_snapshot.json` in A e `CNAME` in B — bloccante;
  *   2. struttura di ogni pagina: titoli h1–h4, landmark e sezioni con id, link
  *      interni, file registrati — bloccante;
- *   3. testo renderizzato, con le sole regole puntuali R-T1/R-T2/R-T3, ognuna
- *      verificata sul valore atteso — bloccante;
+ *   3. testo renderizzato, con le sole regole puntuali R-T1/R-T2/R-T3 e
+ *      l'eccezione del footer di Observable Framework, ognuna limitata
+ *      all'elemento HTML previsto e verificata sul valore atteso — bloccante;
  *   4. integrità: ogni file dati di A uguale (sha256) all'indice dello
  *      snapshot, o al file versionato del commit — bloccante;
- *   5. dati di A contro B: D0 identico, D1 solo ordine, D2 sola precisione
- *      numerica, D3 valori diversi; D3 ammesso solo se spiegato, forma JSON
- *      diversa = FAIL; D1/D2 segnalati come non determinismo — diagnostico.
+ *   5. dati di A contro B (D0 identico, D1 solo ordine, D2 sola precisione,
+ *      D3 valori diversi), con l'attribuzione della differenza:
+ *      - stesse sorgenti e stesso codice, deploy rigenerato: D1/D2 sono una
+ *        **regressione di determinismo** (FAIL);
+ *      - run diverse (sorgenti diverse, o deploy servito dalla sua cache):
+ *        D1/D2 sono variazione legittima, segnalata;
+ *      - D3 ammesso solo se **spiegato** dalle regole concordate (metadato
+ *        diverso solo nei tempi; `last_run` diverso nel registry del deploy,
+ *        con registry verificato);
+ *      - D3 con **provenienza dalla cache verificata**: è una categoria a sé,
+ *        NON accettata finché non c'è un accordo scritto con Gabri
+ *        (`--accept-cache-provenance`);
+ *      - tutto il resto è **non attribuibile** (FAIL).
  *
- * Esiti: PASS (livelli 1–4 verdi, nessun D3 non spiegato), FAIL,
- * INCONCLUSIVO-esterno o INCONCLUSIVO-interno (confronto non eseguibile).
- * Solo PASS conta come esecuzione tecnicamente verde.
+ * Esiti: PASS, FAIL, INCONCLUSIVO-esterno o INCONCLUSIVO-interno. Solo PASS è
+ * tecnicamente verde.
  *
  *   node scripts/shadow-equivalence.mjs compare --snapshot-dist A --deploy-dist B
  *        --index INDEX.json --repo DIR [--registry-deploy TOPIC_INDEX.json]
- *        [--deploy-loaders STATI.json]   (stato di ogni loader nel log del deploy)
- *        [--deploy-status ok|scaduto|deploy-fallito|commit-diverso|errore-job]
- *        [--report OUT.json] [--summary OUT.md]
- *   node scripts/shadow-equivalence.mjs series REGISTRO.json
- *        conteggio della serie dell'ombra: «X verdi, N sospese, K pendenti»
+ *        [--deploy-loaders STATI.json] [--deploy-status STATO]
+ *        [--accept-cache-provenance] [--report OUT.json] [--summary OUT.md]
+ *   node scripts/shadow-equivalence.mjs deploy-run RUNS.json        → {status, run_id, created_at}
+ *   node scripts/shadow-equivalence.mjs artifact-state ARTIFACTS.json → ok | scaduto | assente
+ *   node scripts/shadow-equivalence.mjs deploy-loaders LOG            → {loader: fresh|stale|missing}
+ *   node scripts/shadow-equivalence.mjs series REGISTRO.json          → «X verdi, N sospese, K pendenti»
  *
- * Nessuna rete: legge solo cartelle e file locali.
+ * Nessuna rete: legge solo file locali (il workflow scarica artifact e log).
  */
 
 import { createHash } from "node:crypto";
@@ -46,22 +57,25 @@ export const OUTCOMES = Object.freeze({
 });
 
 /** Cause di un confronto non eseguibile: esterne (sospendono) o nostre (azzerano). */
-const DEPLOY_STATUS = {
+export const DEPLOY_STATUS = Object.freeze({
   ok: null,
   scaduto: OUTCOMES.EXTERNAL,
+  "artifact-assente": OUTCOMES.EXTERNAL,
   "deploy-fallito": OUTCOMES.EXTERNAL,
   "guasto-github": OUTCOMES.EXTERNAL,
   "commit-diverso": OUTCOMES.INTERNAL,
   "errore-job": OUTCOMES.INTERNAL,
-};
+});
 
 const HASHED = /\.([0-9a-f]{8})(\.[A-Za-z0-9]+)$/;
 const ONLY_A = new Set(["_snapshot.json"]);
 const ONLY_B = new Set(["CNAME"]);
 const META_FILES = new Set(["catalog", "themes", "cards", "projects"]);
 const TIME_KEYS = new Set(["generated_at", "updated_at"]);
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 const sha256 = (buffer) => createHash("sha256").update(buffer).digest("hex");
+const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
 
 /** Path logico: senza l'hash di contenuto (`farmacie.2721c7a1.json` → `farmacie.json`). */
 export function logical(rel) {
@@ -141,42 +155,39 @@ export function outline(html) {
 // ── 3. Testo, con le regole R-T1/R-T2/R-T3 ──────────────────────────────────
 
 /**
- * Normalizza le sole differenze ammesse, verificando il valore atteso:
- *  - footer di Observable Framework `<a title="…">` (eccezione di §9, come il
- *    confronto del `broken-loader`);
- *  - R-T2 (`scripts/shell.mjs:106`): blocco «Snapshot dei dati» con lo SHA
- *    installato, ammesso solo in A e solo se lo SHA è quello dello snapshot;
- *  - R-T1 (`scripts/shell.mjs:104`): «Catalogo aggiornato al AAAA-MM-GG»,
- *    con la data del catalogo dello stesso build;
- *  - R-T3 (`scripts/frames.mjs:71`): metadato «Aggiornamento» seguito dalla
- *    data del catalogo dello stesso build.
- * Una data diversa da quella attesa resta nel testo e fa fallire il confronto.
+ * Normalizza solo le differenze ammesse, sull'HTML e solo nell'elemento
+ * previsto, verificando il valore atteso. Testo simile altrove resta com'è.
+ *  - footer di Observable Framework (eccezione di §9): `<a title="…">` solo
+ *    dentro `<footer id="observablehq-footer">`;
+ *  - R-T2 (`scripts/shell.mjs:491`): `<span class="dcl-foot-snapshot">` con
+ *    lo SHA installato, ammesso solo in A;
+ *  - R-T1 (`scripts/shell.mjs:502`): `<p class="dcl-foot-meta">Catalogo
+ *    aggiornato al DATA · …`, con la data del catalogo dello stesso build;
+ *  - R-T3 (`scripts/frames.mjs:71`): `<dt>Aggiornamento</dt><dd
+ *    class="is-mono">DATA</dd>`, con la data del catalogo dello stesso build.
  */
-export function pageText(html, { catalogDate, snapshotSha = null }) {
-  let source = html.replace(/<a title="[0-9T:.-]+">[^<]*<\/a>/g, "");
+export function normalizeHtml(html, { catalogDate, snapshotSha = null }) {
+  let out = html.replace(/<footer id="observablehq-footer">[\s\S]*?<\/footer>/g,
+    (footer) => footer.replace(/<a title="[0-9T:.-]+">[^<]*<\/a>/g, ""));
   if (snapshotSha) {
     const short = snapshotSha.slice(0, 7);
-    const block = new RegExp(`<br><span class="dcl-foot-snapshot">Snapshot dei dati <a [^>]*title="${snapshotSha}"[^>]*>${short}</a></span>`, "g");
-    source = source.replace(block, "");
+    out = out.replace(new RegExp(
+      `<br><span class="dcl-foot-snapshot">Snapshot dei dati <a href="[^"]*" target="_blank" rel="noopener noreferrer" `
+      + `title="${snapshotSha}" aria-label="Snapshot dei dati ${short} \\(si apre in una nuova scheda\\)">${short}</a></span>`, "g"), "");
   }
-  const lines = decode(stripScripts(source).replace(/<[^>]+>/g, "\n"))
-    .split("\n").map((line) => line.replace(/\s+/g, " ").trim()).filter(Boolean);
-  const out = [];
-  for (let i = 0; i < lines.length; i += 1) {
-    const line = lines[i];
-    const footer = /^Catalogo aggiornato al (\d{4}-\d{2}-\d{2}) · (.*)$/.exec(line);
-    if (footer && footer[1] === catalogDate) {
-      out.push(`Catalogo aggiornato al «R-T1» · ${footer[2]}`);
-      continue;
-    }
-    if (line === "Aggiornamento" && lines[i + 1] === catalogDate) {
-      out.push("Aggiornamento", "«R-T3»");
-      i += 1;
-      continue;
-    }
-    out.push(line);
+  if (catalogDate && DATE.test(catalogDate)) {
+    out = out.replace(new RegExp(`<p class="dcl-foot-meta">Catalogo aggiornato al ${catalogDate} · `, "g"),
+      '<p class="dcl-foot-meta">Catalogo aggiornato al «R-T1» · ');
+    out = out.replace(new RegExp(`<dt>Aggiornamento</dt><dd class="is-mono">${catalogDate}</dd>`, "g"),
+      '<dt>Aggiornamento</dt><dd class="is-mono">«R-T3»</dd>');
   }
   return out;
+}
+
+/** Testo della pagina, riga per riga, dopo la normalizzazione ammessa. */
+export function pageText(html, options) {
+  return decode(stripScripts(normalizeHtml(html, options)).replace(/<[^>]+>/g, "\n"))
+    .split("\n").map((line) => line.replace(/\s+/g, " ").trim()).filter(Boolean);
 }
 
 function firstDifference(a, b) {
@@ -185,11 +196,12 @@ function firstDifference(a, b) {
   return null;
 }
 
-// ── 5. Dati: classi D0–D3 ───────────────────────────────────────────────────
+// ── 5. Dati: classi e attribuzione ──────────────────────────────────────────
 
 function canonical(value, digits = null) {
   if (Array.isArray(value)) {
-    return value.map((v) => canonical(v, digits)).map((v) => [JSON.stringify(v), v]).sort((x, y) => (x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0)).map((x) => x[1]);
+    return value.map((v) => canonical(v, digits)).map((v) => [JSON.stringify(v), v])
+      .sort((x, y) => (x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0)).map((x) => x[1]);
   }
   if (value && typeof value === "object") {
     return Object.fromEntries(Object.keys(value).sort().map((k) => [k, canonical(value[k], digits)]));
@@ -216,8 +228,6 @@ function withoutTimes(value) {
   return value;
 }
 
-const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
-
 /** Classe della differenza tra due file dati con lo stesso nome logico. */
 export function classify(a, b) {
   if (same(a, b)) return "D0";
@@ -227,6 +237,10 @@ export function classify(a, b) {
 }
 
 const REF = (ref) => new RegExp(`(?<![A-Za-z0-9_-])${ref.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![A-Za-z0-9_-])`);
+const time = (value) => {
+  if (typeof value !== "string" || !value) return NaN;
+  return Date.parse(/Z|[+-]\d\d:?\d\d$/.test(value) ? value : `${value}Z`);
+};
 
 function flatDatasets(registry) {
   const ds = registry?.datasets ?? [];
@@ -234,37 +248,62 @@ function flatDatasets(registry) {
 }
 
 /**
-
- * Spiegazione di un D3. Metadati rigenerati a ogni build: ammessi se diversi
- * solo in `generated_at`/`updated_at`. File di loader, ammesso se:
- *   (a) l'ultima esecuzione (`last_run.at`) dei dataset che il loader nomina
- *       nel registry del deploy è diversa da `source_updated_at` del file
- *       nello snapshot (dati aggiornati tra i due build), oppure
- *   (b) il deploy ha servito quel loader dalla cache di Observable
- *       (`[using stale]` nel suo log): il dato viene da un'altra run, il caso
- *       che l'accordo esclude dal confronto di identità. Segnalato a parte.
+ * Il registry recuperato a posteriori è quello del deploy? Lo è se il suo
+ * `generated_at` coincide con `updated_at` del `catalog.json` pubblicato dal
+ * deploy (il catalogo porta la data del registry da cui è stato costruito).
+ * Altrimenti l'attribuzione via registry non è verificata e non si usa.
  */
-export function explain(name, a, b, { indexEntry, loaderText, registryDeploy, deployLoaderState = null }) {
-  if (META_FILES.has(name)) {
-    return same(withoutTimes(a), withoutTimes(b))
-      ? { ok: true, why: "metadato rigenerato: diverso solo in generated_at/updated_at" }
-      : { ok: false, why: "metadato diverso oltre generated_at/updated_at" };
-  }
-  if (deployLoaderState === "stale") {
-    return { ok: true, cache: true, why: "il deploy ha servito il loader dalla cache: dato di un'altra run" };
-  }
-  if (!registryDeploy) return { ok: false, why: "registry del deploy non disponibile: D3 non spiegabile" };
-  if (!loaderText) return { ok: false, why: "loader non trovato nel commit" };
+export function registryAttribution(registryDeploy, catalogDeploy) {
+  if (!registryDeploy) return { verified: false, why: "registry del deploy non disponibile" };
+  const r = time(registryDeploy.generated_at);
+  const c = time(catalogDeploy?.updated_at);
+  if (Number.isNaN(r) || Number.isNaN(c)) return { verified: false, why: "date del registry o del catalogo del deploy illeggibili" };
+  return r === c
+    ? { verified: true, why: "registry uguale a quello del catalogo del deploy" }
+    : { verified: false, why: `registry recuperato (${registryDeploy.generated_at}) diverso da quello del deploy (${catalogDeploy.updated_at})` };
+}
+
+/** Le sorgenti del file sono le stesse nei due build? true, false o null (non attribuibile). */
+export function sameSources(name, { indexEntry, loaderText, registryDeploy, attribution }) {
+  if (!attribution?.verified) return null;
+  const snapshotAt = time(indexEntry?.source_updated_at);
+  if (Number.isNaN(snapshotAt)) return null;
+  if (META_FILES.has(name)) return time(registryDeploy.generated_at) === snapshotAt;
+  if (!loaderText) return null;
   const runs = flatDatasets(registryDeploy)
     .filter((d) => [d.slug, d.url_slug].filter(Boolean).some((ref) => REF(ref).test(loaderText)))
-    .map((d) => d.last_run?.at).filter(Boolean).map((t) => Date.parse(/Z|[+-]\d\d:?\d\d$/.test(t) ? t : `${t}Z`));
-  if (!runs.length) return { ok: false, why: "nessun dataset del registry nominato dal loader" };
-  const deployRun = Math.max(...runs);
-  const snapshotRun = indexEntry?.source_updated_at ? Date.parse(/Z|[+-]\d\d:?\d\d$/.test(indexEntry.source_updated_at) ? indexEntry.source_updated_at : `${indexEntry.source_updated_at}Z`) : NaN;
-  if (Number.isNaN(snapshotRun)) return { ok: false, why: "source_updated_at assente nell'indice" };
-  return deployRun !== snapshotRun
-    ? { ok: true, why: `dati aggiornati tra i due build (snapshot ${new Date(snapshotRun).toISOString()}, deploy ${new Date(deployRun).toISOString()})` }
-    : { ok: false, why: "stessa ultima esecuzione dei dataset letti: differenza non spiegata" };
+    .map((d) => time(d.last_run?.at)).filter((t) => !Number.isNaN(t));
+  if (!runs.length) return null;
+  return Math.max(...runs) === snapshotAt;
+}
+
+/**
+ * Attribuzione di una differenza D1/D2/D3.
+ * Esiti: `ok` (ammessa), `regressione` (FAIL), `cache` (provenienza dalla cache
+ * verificata, da decidere con Gabri), `non-attribuibile` (FAIL).
+ */
+export function attribute(kind, name, a, b, context) {
+  const state = context.deployLoaderState ?? null;
+  const sources = sameSources(name, context);
+  if (kind === "D1" || kind === "D2") {
+    if (state === "stale") return { verdict: "ok", why: "run diverse: il deploy ha servito il file dalla sua cache" };
+    if (sources === false) return { verdict: "ok", why: "run diverse: sorgenti aggiornate tra i due build" };
+    if (sources === true && (state === "fresh" || state === "missing" || META_FILES.has(name))) {
+      return { verdict: "regressione", why: "stesse sorgenti e stesso commit, rigenerato in entrambi: regressione di determinismo" };
+    }
+    return { verdict: "non-attribuibile", why: "non è possibile stabilire se le due run avessero le stesse sorgenti" };
+  }
+  // D3
+  if (META_FILES.has(name) && same(withoutTimes(a), withoutTimes(b))) {
+    return { verdict: "ok", why: "metadato rigenerato: diverso solo in generated_at/updated_at" };
+  }
+  if (!META_FILES.has(name) && sources === false && state !== "stale") {
+    return { verdict: "ok", why: "dati aggiornati tra i due build (registry del deploy verificato)" };
+  }
+  if (state === "stale") {
+    return { verdict: "cache", why: "provenienza dalla cache del deploy verificata nel suo log: dato di un'altra run" };
+  }
+  return { verdict: "non-attribuibile", why: META_FILES.has(name) ? "metadato diverso oltre generated_at/updated_at" : "differenza non spiegata dalle regole concordate" };
 }
 
 // ── Confronto completo ──────────────────────────────────────────────────────
@@ -273,10 +312,9 @@ function readJson(path) {
   return JSON.parse(readFileSync(path, "utf-8"));
 }
 
-function catalogDate(dir, inv) {
+function catalogOf(dir, inv) {
   const rel = inv.map.get("_file/data/catalog.json");
-  if (!rel) return null;
-  return String(readJson(join(dir, rel)).updated_at || "").slice(0, 10) || null;
+  return rel ? readJson(join(dir, rel)) : null;
 }
 
 /** Nome dell'artefatto dello snapshot per un file `_file/data/<nome>.json`. */
@@ -286,10 +324,11 @@ function indexPath(name) {
   return `data/${name}.json`;
 }
 
-export function compare({ snapshotDist, deployDist, index, repo, registryDeploy = null, deployStatus = "ok", deployLoaders = null }) {
+export function compare({ snapshotDist, deployDist, index, repo, registryDeploy = null, deployStatus = "ok",
+  deployLoaders = null, acceptCacheProvenance = false }) {
   const report = {
-    outcome: null, levels: {}, differences: [], nondeterminism: [], explained: [],
-    inputs: { snapshot: index?.snapshot_id ?? null, deploy_status: deployStatus },
+    outcome: null, levels: {}, differences: [], variations: [], explained: [], cache: [],
+    inputs: { snapshot: index?.snapshot_id ?? null, deploy_status: deployStatus, accept_cache_provenance: acceptCacheProvenance },
   };
   if (!(deployStatus in DEPLOY_STATUS)) {
     report.outcome = OUTCOMES.INTERNAL;
@@ -308,6 +347,11 @@ export function compare({ snapshotDist, deployDist, index, repo, registryDeploy 
       return report;
     }
   }
+  if (!index) {
+    report.outcome = OUTCOMES.INTERNAL;
+    report.differences.push("indice dello snapshot assente");
+    return report;
+  }
   const a = inventory(snapshotDist);
   const b = inventory(deployDist);
   const fail = (level, message) => {
@@ -320,8 +364,10 @@ export function compare({ snapshotDist, deployDist, index, repo, registryDeploy 
   for (const message of compareInventory(a, b)) fail("inventario", message);
 
   // 2–3. struttura e testo
-  const dateA = catalogDate(snapshotDist, a);
-  const dateB = catalogDate(deployDist, b);
+  const catalogA = catalogOf(snapshotDist, a);
+  const catalogB = catalogOf(deployDist, b);
+  const dateA = String(catalogA?.updated_at || "").slice(0, 10) || null;
+  const dateB = String(catalogB?.updated_at || "").slice(0, 10) || null;
   const snapshotSha = (() => {
     const rel = a.map.get("_snapshot.json");
     return rel ? readJson(join(snapshotDist, rel)).sha : null;
@@ -349,7 +395,7 @@ export function compare({ snapshotDist, deployDist, index, repo, registryDeploy 
 
   // 4. integrità rispetto allo snapshot e ai file versionati
   report.levels.integrita = "PASS";
-  const entries = new Map((index?.files ?? []).map((f) => [f.path, f]));
+  const entries = new Map((index.files ?? []).map((f) => [f.path, f]));
   const dataFiles = [...a.map.keys()].filter((k) => k.startsWith("_file/data/") && k.endsWith(".json"));
   for (const key of dataFiles) {
     const name = key.slice("_file/data/".length, -".json".length);
@@ -364,8 +410,10 @@ export function compare({ snapshotDist, deployDist, index, repo, registryDeploy 
     else if (sha256(readFileSync(versioned)) !== sha256(bytes)) fail("integrita", `integrità: ${key} diverso dal file versionato`);
   }
 
-  // 5. dati contro il deploy
+  // 5. dati contro il deploy, con attribuzione
   report.levels.dati = "PASS";
+  const attribution = registryAttribution(registryDeploy, catalogB);
+  report.registry_attribution = attribution;
   const classes = { D0: 0, D1: 0, D2: 0, D3: 0 };
   for (const key of dataFiles) {
     if (!b.map.has(key)) continue;
@@ -379,43 +427,101 @@ export function compare({ snapshotDist, deployDist, index, repo, registryDeploy 
       fail("dati", `dati: ${key}: forma JSON diversa (chiavi o tipi)`);
       continue;
     }
-    if (kind === "D1" || kind === "D2") {
-      report.nondeterminism.push({ file: key, class: kind });
-      continue;
-    }
     const loader = join(repo, "src", "data", `${name}.json.py`);
-    const why = explain(name, va, vb, {
+    const verdict = attribute(kind, name, va, vb, {
       indexEntry: entries.get(indexPath(name)),
       loaderText: existsSync(loader) ? readFileSync(loader, "utf-8") : null,
       registryDeploy,
+      attribution,
       deployLoaderState: deployLoaders?.[name] ?? null,
     });
-    if (why.ok) report.explained.push({ file: key, why: why.why, cache: Boolean(why.cache) });
-    else fail("dati", `dati: ${key}: D3 non spiegato (${why.why})`);
+    const item = { file: key, class: kind, why: verdict.why };
+    if (verdict.verdict === "ok") (kind === "D3" ? report.explained : report.variations).push(item);
+    else if (verdict.verdict === "cache") {
+      report.cache.push(item);
+      if (!acceptCacheProvenance) fail("dati", `dati: ${key}: ${kind} con provenienza dalla cache del deploy (non ammessa senza accordo)`);
+    } else fail("dati", `dati: ${key}: ${kind} ${verdict.verdict === "regressione" ? "regressione di determinismo" : "non attribuibile"} (${verdict.why})`);
   }
   report.classes = classes;
   report.outcome = Object.values(report.levels).every((v) => v === "PASS") ? OUTCOMES.PASS : OUTCOMES.FAIL;
   return report;
 }
 
+// ── Ingressi del workflow (tutti testabili offline) ─────────────────────────
+
+/** Deploy riuscito dello stesso commit, dall'elenco `actions/workflows/deploy.yml/runs?head_sha=`. */
+export function deployRun(runsDoc) {
+  const runs = Array.isArray(runsDoc?.workflow_runs) ? runsDoc.workflow_runs : null;
+  if (!runs) return { status: "errore-job", run_id: null, created_at: null };
+  const ok = runs.filter((r) => r.conclusion === "success").sort((x, y) => time(y.created_at) - time(x.created_at))[0];
+  if (ok) return { status: "ok", run_id: ok.id, created_at: ok.created_at };
+  return { status: runs.length ? "deploy-fallito" : "commit-diverso", run_id: null, created_at: null };
+}
+
+/** Stato dell'artifact `github-pages` di un run: ok, scaduto o assente. */
+export function artifactState(artifactsDoc) {
+  const list = Array.isArray(artifactsDoc?.artifacts) ? artifactsDoc.artifacts : [];
+  const pages = list.find((item) => item.name === "github-pages");
+  if (!pages) return "assente";
+  return pages.expired === true ? "scaduto" : pages.expired === false ? "ok" : "assente";
+}
+
+/** Stato di ogni loader nel log del deploy (codici colore ANSI tolti). */
+export function deployLoaders(log) {
+  const clean = log.replace(/\x1B\[[0-9;]*m/g, "");
+  const out = {};
+  for (const match of clean.matchAll(/load \/data\/([a-z0-9-]+)\.json → \[(using stale|fresh|missing)\]/g)) {
+    out[match[1]] = match[2] === "using stale" ? "stale" : match[2];
+  }
+  return out;
+}
+
 // ── Serie dell'ombra ────────────────────────────────────────────────────────
 
+const REQUIRED = ["id", "date", "technical", "p5", "data_changed", "regenerated"];
+const SUSPENSIONS = new Set([OUTCOMES.EXTERNAL, "SOSPESA-fonte"]);
+const TECHNICAL = new Set([OUTCOMES.PASS, OUTCOMES.FAIL, OUTCOMES.INTERNAL, ...SUSPENSIONS]);
+const P5 = new Set(["verde", "pendente", "oltre-soglia", "oltre-tetto"]);
+
 /**
- * Conteggio della serie (accordo P3/P5): ogni record è una run con
- * `technical` (PASS | FAIL | INCONCLUSIVO-esterno | INCONCLUSIVO-interno |
- * SOSPESA-fonte) e `p5` (verde | pendente | oltre-soglia | oltre-tetto) e `date`
- * (ISO). Regole:
- *   - FAIL, INCONCLUSIVO-interno, P5 oltre soglia o oltre tetto: azzerano;
- *   - INCONCLUSIVO-esterno e fail-closed di una fonte (SOSPESA-fonte):
- *     sospendono, non contano e non azzerano; due di fila fermano la serie;
- *   - PASS con P5 pendente: pendente, non conta finché il consuntivo non c'è;
- *   - PASS con P5 verde: verde.
- * La serie deve stare in 10 giorni di calendario dalla prima verde.
+ * Conteggio della serie dell'ombra (accordi P3/P5 su platform-prototype#4).
+ * Ogni record: `id` (run_id), `date` (ISO), `technical` (PASS | FAIL |
+ * INCONCLUSIVO-esterno | INCONCLUSIVO-interno | SOSPESA-fonte), `p5` (verde |
+ * pendente | oltre-soglia | oltre-tetto), `data_changed` (bool),
+ * `regenerated` (loader rigenerati, intero), e per le sospensioni `cause` e
+ * `source` (es. «deploy-scaduto», «acb_topic_index»).
+ *
+ * Il registro non valido (campi mancanti, valori sconosciuti, ordine non
+ * cronologico, `id` duplicati) non produce conteggi: `valid` falso.
+ * La serie è completa solo con 7 verdi in 10 giorni, nessuna pendente, non
+ * ferma, e tra le verdi almeno una a dati invariati e una con loader rigenerati.
  */
 export function series(records, { target = 7, windowDays = 10 } = {}) {
+  const errors = [];
+  const ids = new Set();
+  let previous = -Infinity;
+  for (const [i, run] of (Array.isArray(records) ? records : []).entries()) {
+    for (const field of REQUIRED) if (!(field in (run ?? {}))) errors.push(`record ${i + 1}: manca ${field}`);
+    if (run?.id !== undefined) {
+      if (ids.has(run.id)) errors.push(`record ${i + 1}: run_id duplicato ${run.id}`);
+      ids.add(run.id);
+    }
+    const at = time(run?.date);
+    if (Number.isNaN(at)) errors.push(`record ${i + 1}: data illeggibile`);
+    else if (at <= previous) errors.push(`record ${i + 1}: ordine non cronologico`);
+    else previous = at;
+    if (run?.technical !== undefined && !TECHNICAL.has(run.technical)) errors.push(`record ${i + 1}: esito tecnico sconosciuto ${run.technical}`);
+    if (run?.p5 !== undefined && !P5.has(run.p5)) errors.push(`record ${i + 1}: esito P5 sconosciuto ${run.p5}`);
+    if (SUSPENSIONS.has(run?.technical) && !(run.cause && run.source)) errors.push(`record ${i + 1}: sospensione senza causa o sorgente`);
+  }
+  if (!Array.isArray(records) || !records.length) errors.push("registro vuoto");
+  if (errors.length) {
+    return { valid: false, errors, complete: false, label: "registro non valido", green: 0, suspended: 0, pending: 0 };
+  }
+
   let green = [];
-  let suspended = 0;
-  let pending = 0;
+  let suspensions = [];
+  let pending = [];
   let consecutiveSuspended = 0;
   let stopped = false;
   const events = [];
@@ -425,38 +531,44 @@ export function series(records, { target = 7, windowDays = 10 } = {}) {
     if (reset) {
       events.push(`${run.id}: azzera`);
       green = [];
-      suspended = 0;
-      pending = 0;
+      suspensions = [];
+      pending = [];
       consecutiveSuspended = 0;
       stopped = false;
       continue;
     }
-    if (run.technical === OUTCOMES.EXTERNAL || run.technical === "SOSPESA-fonte") {
-      suspended += 1;
+    if (SUSPENSIONS.has(run.technical)) {
+      suspensions.push({ id: run.id, cause: run.cause, source: run.source });
       consecutiveSuspended += 1;
       if (consecutiveSuspended >= 2) stopped = true;
-      events.push(`${run.id}: sospesa`);
+      events.push(`${run.id}: sospesa (${run.cause}, ${run.source})`);
       continue;
     }
     consecutiveSuspended = 0;
-    if (run.technical === OUTCOMES.PASS && run.p5 === "verde") {
+    if (run.p5 === "verde") {
       green.push(run);
       events.push(`${run.id}: verde`);
-    } else if (run.technical === OUTCOMES.PASS) {
-      pending += 1;
-      events.push(`${run.id}: pendente`);
     } else {
-      events.push(`${run.id}: esito non riconosciuto`);
-      stopped = true;
+      pending.push(run.id);
+      events.push(`${run.id}: pendente`);
     }
   }
-  const first = green[0] ? Date.parse(green[0].date) : null;
-  const last = green.at(-1) ? Date.parse(green.at(-1).date) : null;
+  const byCause = {};
+  for (const s of suspensions) {
+    byCause[s.cause] ??= {};
+    byCause[s.cause][s.source] = (byCause[s.cause][s.source] ?? 0) + 1;
+  }
+  const first = green[0] ? time(green[0].date) : null;
+  const last = green.at(-1) ? time(green.at(-1).date) : null;
   const withinWindow = first === null || (last - first) / 864e5 <= windowDays - 1;
+  const missing = [];
+  if (!green.some((run) => run.data_changed === false)) missing.push("nessuna verde a dati invariati (data_changed=false)");
+  if (!green.some((run) => Number(run.regenerated) > 0)) missing.push("nessuna verde con loader rigenerati");
+  const complete = green.length >= target && !pending.length && withinWindow && !stopped && !missing.length;
   return {
-    green: green.length, suspended, pending, stopped, withinWindow,
-    complete: green.length >= target && pending === 0 && withinWindow && !stopped,
-    label: `${green.length} verdi, ${suspended} sospese, ${pending} pendenti`,
+    valid: true, errors: [], green: green.length, suspended: suspensions.length, pending: pending.length,
+    suspensions_by_cause: byCause, stopped, withinWindow, missing_evidence: missing, complete,
+    label: `${green.length} verdi, ${suspensions.length} sospese, ${pending.length} pendenti`,
     events,
   };
 }
@@ -471,9 +583,11 @@ export function summaryMarkdown(report) {
   ];
   if (report.pages !== undefined) lines.push(`- Pagine confrontate: ${report.pages}`);
   for (const [level, state] of Object.entries(report.levels)) lines.push(`- Livello ${level}: ${state}`);
+  if (report.registry_attribution) lines.push(`- Registry del deploy: ${report.registry_attribution.verified ? "verificato" : "NON verificato"} (${report.registry_attribution.why})`);
   if (report.classes) lines.push(`- Dati contro il deploy: D0 ${report.classes.D0}, D1 ${report.classes.D1}, D2 ${report.classes.D2}, D3 ${report.classes.D3}`);
-  for (const item of report.nondeterminism) lines.push(`- Non determinismo (${item.class}): ${item.file}`);
-  for (const item of report.explained) lines.push(`- D3 spiegato${item.cache ? " (cache del deploy)" : ""}: ${item.file} — ${item.why}`);
+  for (const item of report.variations) lines.push(`- Variazione ${item.class} tra run diverse: ${item.file} — ${item.why}`);
+  for (const item of report.explained) lines.push(`- D3 spiegato: ${item.file} — ${item.why}`);
+  for (const item of report.cache) lines.push(`- ${item.class} da cache del deploy (decisione aperta con Gabri): ${item.file}`);
   for (const message of report.differences.slice(0, 50)) lines.push(`- ✗ ${message}`);
   if (report.differences.length > 50) lines.push(`- … altre ${report.differences.length - 50} differenze nel report`);
   return `${lines.join("\n")}\n`;
@@ -485,24 +599,38 @@ function main(argv) {
     const at = rest.indexOf(name);
     return at >= 0 ? rest[at + 1] : undefined;
   };
-  if (command === "series") {
-    const result = series(readJson(rest[0]));
-    console.log(result.label + (result.stopped ? " — serie ferma" : "") + (result.complete ? " — completa" : ""));
+  if (command === "deploy-run") {
+    process.stdout.write(`${JSON.stringify(deployRun(readJson(rest[0])))}\n`);
     return 0;
   }
+  if (command === "artifact-state") {
+    process.stdout.write(`${artifactState(readJson(rest[0]))}\n`);
+    return 0;
+  }
+  if (command === "deploy-loaders") {
+    process.stdout.write(`${JSON.stringify(deployLoaders(readFileSync(rest[0], "utf-8")))}\n`);
+    return 0;
+  }
+  if (command === "series") {
+    const result = series(readJson(rest[0]));
+    console.log(result.valid ? result.label + (result.stopped ? " — serie ferma" : "") + (result.complete ? " — completa" : "")
+      : `registro non valido: ${result.errors.join("; ")}`);
+    return result.valid ? 0 : 1;
+  }
   if (command !== "compare") {
-    console.error("comandi: compare … · series REGISTRO.json");
+    console.error("comandi: compare · deploy-run · artifact-state · deploy-loaders · series");
     return 2;
   }
-  const registryPath = flag("--registry-deploy");
+  const optional = (name) => (flag(name) && existsSync(flag(name)) ? readJson(flag(name)) : null);
   const report = compare({
     snapshotDist: flag("--snapshot-dist") && resolve(flag("--snapshot-dist")),
     deployDist: flag("--deploy-dist") && resolve(flag("--deploy-dist")),
-    index: flag("--index") && existsSync(flag("--index")) ? readJson(flag("--index")) : null,
+    index: optional("--index"),
     repo: resolve(flag("--repo") ?? "."),
-    registryDeploy: registryPath && existsSync(registryPath) ? readJson(registryPath) : null,
+    registryDeploy: optional("--registry-deploy"),
     deployStatus: flag("--deploy-status") ?? "ok",
-    deployLoaders: flag("--deploy-loaders") && existsSync(flag("--deploy-loaders")) ? readJson(flag("--deploy-loaders")) : null,
+    deployLoaders: optional("--deploy-loaders"),
+    acceptCacheProvenance: rest.includes("--accept-cache-provenance"),
   });
   if (flag("--report")) writeFileSync(flag("--report"), `${JSON.stringify(report, null, 1)}\n`, "utf-8");
   const summary = summaryMarkdown(report);

@@ -1,8 +1,10 @@
 /**
  * Test per scripts/shadow-equivalence.mjs — equivalenza in ombra (U-02, P3).
  *
- * Fixture minime e sintetiche: un build da snapshot (A) e un deploy (B) dello
- * stesso commit, costruiti in una cartella temporanea. Nessuna rete.
+ * Fixture minime e sintetiche, con il markup reale della shell (footer
+ * `dcl-foot-meta`, blocco `dcl-foot-snapshot`, riquadro dei metadati): un build
+ * da snapshot (A) e un deploy (B) dello stesso commit in una cartella
+ * temporanea. Nessuna rete.
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -11,9 +13,14 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
-import { OUTCOMES, classify, compare, logical, outline, pageText, series, shape } from "../scripts/shadow-equivalence.mjs";
+import {
+  OUTCOMES, artifactState, classify, compare, deployLoaders, deployRun, logical, normalizeHtml, outline, pageText,
+  registryAttribution, series, shape,
+} from "../scripts/shadow-equivalence.mjs";
 
 const SHA = "5fc41da613a758b06a0ad7cd4081b2b59f6b439e";
+const CATALOG_A = "2026-12-05T19:57:10.835487";
+const CATALOG_B = "2026-12-06T06:06:11.290842";
 const sha256 = (text) => createHash("sha256").update(text).digest("hex");
 
 function put(file, text) {
@@ -21,33 +28,34 @@ function put(file, text) {
   writeFileSync(file, text, "utf-8");
 }
 
-function page({ title = "Farmacie", date, snapshot = false, extra = "", aggiornamento = date, ofFooter = "" }) {
-  const block = snapshot
-    ? `<br><span class="dcl-foot-snapshot">Snapshot dei dati <a href="https://github.com/x/tree/${SHA}" target="_blank" rel="noopener noreferrer" title="${SHA}" aria-label="Snapshot dei dati ${SHA.slice(0, 7)} (si apre in una nuova scheda)">${SHA.slice(0, 7)}</a></span>`
-    : "";
+const snapshotBlock = (sha = SHA) => `<br><span class="dcl-foot-snapshot">Snapshot dei dati <a href="https://github.com/dataciviclab/data-explorer/tree/${sha}" target="_blank" rel="noopener noreferrer" title="${sha}" aria-label="Snapshot dei dati ${sha.slice(0, 7)} (si apre in una nuova scheda)">${sha.slice(0, 7)}</a></span>`;
+
+/** Pagina con il markup reale di shell.mjs e frames.mjs. */
+function page({ title = "Farmacie", date, snapshot = false, aggiornamento = date, extra = "", ofFooter = "" }) {
   return `<!DOCTYPE html><html><head><meta charset="utf-8">${snapshot ? `<meta name="dcl:snapshot" content="${SHA}">` : ""}</head><body>
 <script type="module">registerFile("../data/farmacie.json", {"name":"../data/farmacie.json","path":"../_file/data/farmacie.aaaaaaaa.json","lastModified":1,"size":1});</script>
-<nav><a href="/catalogo">Catalogo</a></nav><main><h1>${title}</h1><section id="metadati"><dl><dt>Aggiornamento</dt><dd>${aggiornamento}</dd></dl></section>
+<nav><a href="/catalogo">Catalogo</a></nav><main><h1>${title}</h1><section id="metadati"><dl><div><dt>Stato</dt><dd>Pubblicato in Explorer</dd></div><div><dt>Aggiornamento</dt><dd class="is-mono">${aggiornamento}</dd></div></dl></section>
 <p>Testo editoriale.</p>${extra}</main>
-<footer><div>Catalogo aggiornato al ${date} · Codice, metodi e standard aperti${block}</div>${ofFooter}</footer></body></html>`;
+<div class="dcl-footer"><p class="dcl-foot-meta">Catalogo aggiornato al ${date} · Codice, metodi e standard aperti${snapshot === true ? snapshotBlock() : snapshot || ""}</p></div>
+<footer id="observablehq-footer">${ofFooter}</footer></body></html>`;
 }
 
 /** A e B con un loader, il catalogo e un file versionato; B ha un catalogo più recente. */
-function fixture({ dataA = [{ regione: "Lazio", n: 3 }], dataB = dataA, catalogB = "2026-12-06T06:06:11" } = {}) {
+function fixture({ dataA = [{ regione: "Lazio", n: 3 }], dataB = dataA } = {}) {
   const base = mkdtempSync(join(tmpdir(), "p3-"));
   const a = join(base, "a");
   const b = join(base, "b");
   const repo = join(base, "repo");
-  const catalogA = { updated_at: "2026-12-05T19:57:10", datasets: [{ slug: "farmacie", n: 1 }] };
+  const catalogA = { updated_at: CATALOG_A, datasets: [{ slug: "farmacie", n: 1 }] };
   const farmaciaA = JSON.stringify(dataA);
   const catalogTextA = JSON.stringify(catalogA);
   const team = JSON.stringify([{ nome: "Lab" }]);
-  put(join(a, "dataset/farmacie.html"), page({ date: "2026-12-05", snapshot: true }));
-  put(join(b, "dataset/farmacie.html"), page({ date: catalogB.slice(0, 10) }));
+  put(join(a, "dataset/farmacie.html"), page({ date: CATALOG_A.slice(0, 10), snapshot: true }));
+  put(join(b, "dataset/farmacie.html"), page({ date: CATALOG_B.slice(0, 10) }));
   put(join(a, "_file/data/farmacie.aaaaaaaa.json"), farmaciaA);
   put(join(b, "_file/data/farmacie.bbbbbbbb.json"), JSON.stringify(dataB));
   put(join(a, "_file/data/catalog.11111111.json"), catalogTextA);
-  put(join(b, "_file/data/catalog.22222222.json"), JSON.stringify({ ...catalogA, updated_at: catalogB }));
+  put(join(b, "_file/data/catalog.22222222.json"), JSON.stringify({ ...catalogA, updated_at: CATALOG_B }));
   put(join(a, "_file/data/team.33333333.json"), team);
   put(join(b, "_file/data/team.33333333.json"), team);
   put(join(a, "_snapshot.json"), JSON.stringify({ sha: SHA }));
@@ -58,10 +66,11 @@ function fixture({ dataA = [{ regione: "Lazio", n: 3 }], dataB = dataA, catalogB
     snapshot_id: "2026-12-05T20:16:52Z-1",
     files: [
       { path: "data/farmacie.json", sha256: sha256(farmaciaA), source_updated_at: "2026-11-26T10:09:46Z" },
-      { path: "data/catalog.json", sha256: sha256(catalogTextA), source_updated_at: "2026-12-05T19:57:10" },
+      { path: "data/catalog.json", sha256: sha256(catalogTextA), source_updated_at: CATALOG_A },
     ],
   };
-  const registry = { datasets: { sanita: [{ slug: "farmacie", url_slug: "farmacie", last_run: { at: "2026-11-26T10:09:46Z" } }] } };
+  // Registry del deploy: stesso generated_at del catalogo B (attribuzione verificata).
+  const registry = { generated_at: CATALOG_B, datasets: { sanita: [{ slug: "farmacie", url_slug: "farmacie", last_run: { at: "2026-11-26T10:09:46Z" } }] } };
   return { base, a, b, repo, index, registry };
 }
 
@@ -69,75 +78,40 @@ function run(fx, extra = {}) {
   return compare({ snapshotDist: fx.a, deployDist: fx.b, index: fx.index, repo: fx.repo, registryDeploy: fx.registry, ...extra });
 }
 
-test("PASS: stesse pagine, solo le differenze ammesse R-T1/R-T2/R-T3, dati integri", () => {
-  const fx = fixture();
+function withFixture(options, body) {
+  const fx = fixture(options);
+  try {
+    body(fx);
+  } finally {
+    rmSync(fx.base, { recursive: true, force: true });
+  }
+}
+
+// ── Livelli 1–4 ─────────────────────────────────────────────────────────────
+
+test("PASS: stesse pagine, solo le differenze ammesse, dati integri", () => withFixture({}, (fx) => {
   const report = run(fx);
   assert.equal(report.outcome, OUTCOMES.PASS, report.differences.join("\n"));
   assert.deepEqual(report.classes, { D0: 2, D1: 0, D2: 0, D3: 1 });
   assert.deepEqual(report.explained.map((e) => e.file), ["_file/data/catalog.json"]);
-  rmSync(fx.base, { recursive: true, force: true });
-});
+  assert.equal(report.registry_attribution.verified, true);
+}));
 
-test("inventario: una pagina in più è FAIL; _snapshot.json e CNAME sono le sole eccezioni", () => {
-  const fx = fixture();
+test("inventario: una pagina in più è FAIL; _snapshot.json e CNAME sono le sole eccezioni", () => withFixture({}, (fx) => {
   put(join(fx.a, "dataset/nuova.html"), page({ date: "2026-12-05", snapshot: true }));
   const report = run(fx);
   assert.equal(report.outcome, OUTCOMES.FAIL);
   assert.deepEqual(report.differences, ["inventario: solo in A: dataset/nuova.html"]);
-  rmSync(fx.base, { recursive: true, force: true });
-});
+}));
 
-test("struttura: un titolo diverso è FAIL", () => {
-  const fx = fixture();
+test("struttura: un titolo diverso è FAIL", () => withFixture({}, (fx) => {
   put(join(fx.b, "dataset/farmacie.html"), page({ title: "Farmacie italiane", date: "2026-12-06" }));
   const report = run(fx);
   assert.equal(report.levels.struttura, "FAIL");
   assert.match(report.differences.join("\n"), /struttura: dataset\/farmacie\.html: h1:Farmacie ≠ h1:Farmacie italiane/);
-  rmSync(fx.base, { recursive: true, force: true });
-});
+}));
 
-test("R-T1: la data del footer deve essere quella del catalogo dello stesso build", () => {
-  const fx = fixture();
-  put(join(fx.b, "dataset/farmacie.html"), page({ date: "2026-12-04" }).replace("<dd>2026-12-04</dd>", "<dd>2026-12-06</dd>"));
-  const report = run(fx);
-  assert.equal(report.levels.testo, "FAIL");
-  assert.match(report.differences.join("\n"), /Catalogo aggiornato al 2026-12-04/);
-  rmSync(fx.base, { recursive: true, force: true });
-});
-
-test("R-T2: il blocco dello snapshot è ammesso solo in A e solo con lo SHA installato", () => {
-  const other = fixture();
-  put(join(other.a, "_snapshot.json"), JSON.stringify({ sha: "f".repeat(40) }));
-  assert.equal(run(other).levels.testo, "FAIL", "SHA del blocco diverso da quello installato");
-  rmSync(other.base, { recursive: true, force: true });
-
-  const inB = fixture();
-  put(join(inB.b, "dataset/farmacie.html"), page({ date: "2026-12-06", snapshot: true }));
-  assert.equal(run(inB).levels.testo, "FAIL", "blocco presente anche nel deploy");
-  rmSync(inB.base, { recursive: true, force: true });
-});
-
-test("R-T3: il metadato Aggiornamento deve valere la data del catalogo; il testo editoriale no", () => {
-  const fx = fixture();
-  put(join(fx.b, "dataset/farmacie.html"), page({ date: "2026-12-06", aggiornamento: "2026-11-30" }));
-  assert.equal(run(fx).levels.testo, "FAIL");
-  rmSync(fx.base, { recursive: true, force: true });
-
-  const editorial = fixture();
-  put(join(editorial.b, "dataset/farmacie.html"), page({ date: "2026-12-06", extra: "<p><strong>Aggiornamento</strong>: dati parziali</p>" }));
-  assert.equal(run(editorial).levels.testo, "FAIL", "«Aggiornamento» editoriale non rientra nella regola");
-  rmSync(editorial.base, { recursive: true, force: true });
-});
-
-test("il footer di Observable Framework (ora del build) è l'eccezione di §9", () => {
-  const fx = fixture();
-  put(join(fx.b, "dataset/farmacie.html"), page({ date: "2026-12-06", ofFooter: '<a title="2026-12-06T09:05:34.000">6 dic 2026</a>' }));
-  assert.equal(run(fx).outcome, OUTCOMES.PASS);
-  rmSync(fx.base, { recursive: true, force: true });
-});
-
-test("integrità: un file dati diverso dall'indice o dal file versionato è FAIL", () => {
-  const fx = fixture();
+test("integrità: un file dati diverso dall'indice o dal file versionato è FAIL", () => withFixture({}, (fx) => {
   fx.index.files[0].sha256 = "0".repeat(64);
   put(join(fx.repo, "src/data/team.json"), "[]");
   const report = run(fx);
@@ -146,113 +120,263 @@ test("integrità: un file dati diverso dall'indice o dal file versionato è FAIL
     "integrità: _file/data/farmacie.json diverso dall'indice dello snapshot",
     "integrità: _file/data/team.json diverso dal file versionato",
   ]);
-  rmSync(fx.base, { recursive: true, force: true });
-});
+}));
 
-test("dati: ordine (D1) e precisione (D2) sono non determinismo segnalato, non FAIL", () => {
-  const order = fixture({ dataA: [{ r: "A", n: 1 }, { r: "B", n: 1 }], dataB: [{ r: "B", n: 1 }, { r: "A", n: 1 }] });
-  const r1 = run(order);
-  assert.equal(r1.outcome, OUTCOMES.PASS);
-  assert.deepEqual(r1.nondeterminism, [{ file: "_file/data/farmacie.json", class: "D1" }]);
-  rmSync(order.base, { recursive: true, force: true });
+// ── Livello 3: regole puntuali, solo negli elementi previsti ────────────────
 
-  const precision = fixture({ dataA: [{ q: 0.008535500000000001 }], dataB: [{ q: 0.0085355 }] });
-  assert.deepEqual(run(precision).nondeterminism, [{ file: "_file/data/farmacie.json", class: "D2" }]);
-  rmSync(precision.base, { recursive: true, force: true });
-});
-
-test("dati: D3 di un loader è ammesso solo se i dataset letti hanno un'altra ultima esecuzione", () => {
-  const same = fixture({ dataA: [{ n: 3 }], dataB: [{ n: 4 }] });
-  const r1 = run(same);
-  assert.equal(r1.outcome, OUTCOMES.FAIL);
-  assert.match(r1.differences.join("\n"), /D3 non spiegato \(stessa ultima esecuzione/);
-  rmSync(same.base, { recursive: true, force: true });
-
-  const updated = fixture({ dataA: [{ n: 3 }], dataB: [{ n: 4 }] });
-  updated.registry.datasets.sanita[0].last_run.at = "2026-12-06T02:00:00Z";
-  const r2 = run(updated);
-  assert.equal(r2.outcome, OUTCOMES.PASS);
-  assert.match(r2.explained.find((e) => e.file === "_file/data/farmacie.json").why, /dati aggiornati tra i due build/);
-  rmSync(updated.base, { recursive: true, force: true });
-
-  const cached = fixture({ dataA: [{ n: 3 }], dataB: [{ n: 4 }] });
-  const r3 = run(cached, { deployLoaders: { farmacie: "stale" } });
-  assert.equal(r3.outcome, OUTCOMES.PASS);
-  assert.deepEqual(r3.explained.find((e) => e.file === "_file/data/farmacie.json").cache, true);
-  assert.equal(run(cached, { deployLoaders: { farmacie: "fresh" } }).outcome, OUTCOMES.FAIL, "rigenerato nel deploy: va spiegato col registry");
-  rmSync(cached.base, { recursive: true, force: true });
-
-  const noRegistry = fixture({ dataA: [{ n: 3 }], dataB: [{ n: 4 }] });
-  assert.equal(run(noRegistry, { registryDeploy: null }).outcome, OUTCOMES.FAIL);
-  rmSync(noRegistry.base, { recursive: true, force: true });
-});
-
-test("dati: una forma JSON diversa è FAIL anche se spiegabile", () => {
-  const fx = fixture({ dataA: [{ n: 3 }], dataB: [{ n: "3" }] });
-  fx.registry.datasets.sanita[0].last_run.at = "2026-12-06T02:00:00Z";
+test("R-T1: la data del footer deve essere quella del catalogo dello stesso build", () => withFixture({}, (fx) => {
+  put(join(fx.b, "dataset/farmacie.html"), page({ date: "2026-12-04", aggiornamento: "2026-12-06" }));
   const report = run(fx);
+  assert.equal(report.levels.testo, "FAIL");
+  assert.match(report.differences.join("\n"), /Catalogo aggiornato al 2026-12-04/);
+}));
+
+test("R-T1 negativo: la stessa frase fuori dal footer dcl-foot-meta non viene normalizzata", () => withFixture({}, (fx) => {
+  put(join(fx.a, "dataset/farmacie.html"), page({ date: "2026-12-05", snapshot: true, extra: "<p>Catalogo aggiornato al 2026-12-05 · Codice, metodi e standard aperti</p>" }));
+  put(join(fx.b, "dataset/farmacie.html"), page({ date: "2026-12-06", extra: "<p>Catalogo aggiornato al 2026-12-06 · Codice, metodi e standard aperti</p>" }));
+  assert.equal(run(fx).levels.testo, "FAIL");
+}));
+
+test("R-T2: il blocco dello snapshot è ammesso solo in A, solo con lo SHA installato e nella forma esatta", () => {
+  withFixture({}, (fx) => {
+    put(join(fx.a, "_snapshot.json"), JSON.stringify({ sha: "f".repeat(40) }));
+    assert.equal(run(fx).levels.testo, "FAIL", "SHA del blocco diverso da quello installato");
+  });
+  withFixture({}, (fx) => {
+    put(join(fx.b, "dataset/farmacie.html"), page({ date: "2026-12-06", snapshot: true }));
+    assert.equal(run(fx).levels.testo, "FAIL", "blocco presente anche nel deploy");
+  });
+  withFixture({}, (fx) => {
+    const altered = snapshotBlock().replace("(si apre in una nuova scheda)", "(nuova scheda)");
+    put(join(fx.a, "dataset/farmacie.html"), page({ date: "2026-12-05", snapshot: altered }));
+    assert.equal(run(fx).levels.testo, "FAIL", "blocco con markup diverso da shell.mjs");
+  });
+});
+
+test("R-T3: il metadato Aggiornamento deve valere la data del catalogo", () => withFixture({}, (fx) => {
+  put(join(fx.b, "dataset/farmacie.html"), page({ date: "2026-12-06", aggiornamento: "2026-11-30" }));
+  assert.equal(run(fx).levels.testo, "FAIL");
+}));
+
+test("R-T3 negativo: «Aggiornamento» editoriale o fuori dal riquadro dei metadati non viene normalizzato", () => {
+  withFixture({}, (fx) => {
+    put(join(fx.b, "dataset/farmacie.html"), page({ date: "2026-12-06", extra: "<p><strong>Aggiornamento</strong>: dati parziali</p>" }));
+    assert.equal(run(fx).levels.testo, "FAIL", "testo editoriale");
+  });
+  withFixture({}, (fx) => {
+    put(join(fx.a, "dataset/farmacie.html"), page({ date: "2026-12-05", snapshot: true, extra: "<dl><dt>Aggiornamento</dt><dd>2026-12-05</dd></dl>" }));
+    put(join(fx.b, "dataset/farmacie.html"), page({ date: "2026-12-06", extra: "<dl><dt>Aggiornamento</dt><dd>2026-12-06</dd></dl>" }));
+    assert.equal(run(fx).levels.testo, "FAIL", "dd senza la classe del riquadro dei metadati");
+  });
+});
+
+test("footer di Observable Framework: l'eccezione vale solo dentro observablehq-footer", () => {
+  withFixture({}, (fx) => {
+    put(join(fx.b, "dataset/farmacie.html"), page({ date: "2026-12-06", ofFooter: '<a title="2026-12-06T09:05:34.000">6 dic 2026</a>' }));
+    assert.equal(run(fx).outcome, OUTCOMES.PASS);
+  });
+  withFixture({}, (fx) => {
+    put(join(fx.b, "dataset/farmacie.html"), page({ date: "2026-12-06", extra: '<p><a title="2026-12-06T09:05:34.000">6 dic 2026</a></p>' }));
+    assert.equal(run(fx).levels.testo, "FAIL", "stesso markup nel contenuto: non è il footer");
+  });
+});
+
+// ── Livello 5: determinismo e attribuzione ──────────────────────────────────
+
+test("D1/D2 tra run diverse (deploy dalla cache o sorgenti aggiornate): variazione segnalata", () => {
+  withFixture({ dataA: [{ r: "A", n: 1 }, { r: "B", n: 1 }], dataB: [{ r: "B", n: 1 }, { r: "A", n: 1 }] }, (fx) => {
+    const report = run(fx, { deployLoaders: { farmacie: "stale" } });
+    assert.equal(report.outcome, OUTCOMES.PASS);
+    assert.deepEqual(report.variations.map((v) => [v.file, v.class]), [["_file/data/farmacie.json", "D1"]]);
+  });
+  withFixture({ dataA: [{ q: 0.008535500000000001 }], dataB: [{ q: 0.0085355 }] }, (fx) => {
+    fx.registry.datasets.sanita[0].last_run.at = "2026-12-06T02:00:00Z";
+    const report = run(fx, { deployLoaders: { farmacie: "fresh" } });
+    assert.equal(report.outcome, OUTCOMES.PASS);
+    assert.match(report.variations[0].why, /sorgenti aggiornate/);
+  });
+});
+
+test("D1/D2 con stesse sorgenti e deploy rigenerato: regressione di determinismo", () => {
+  withFixture({ dataA: [{ r: "A", n: 1 }, { r: "B", n: 1 }], dataB: [{ r: "B", n: 1 }, { r: "A", n: 1 }] }, (fx) => {
+    const report = run(fx, { deployLoaders: { farmacie: "fresh" } });
+    assert.equal(report.outcome, OUTCOMES.FAIL);
+    assert.match(report.differences.join("\n"), /D1 regressione di determinismo/);
+  });
+});
+
+test("D1/D2 non attribuibili (stato del deploy ignoto o registry non verificato): FAIL", () => {
+  withFixture({ dataA: [{ r: "A" }, { r: "B" }], dataB: [{ r: "B" }, { r: "A" }] }, (fx) => {
+    assert.match(run(fx).differences.join("\n"), /D1 non attribuibile/, "senza stato dei loader del deploy");
+  });
+  withFixture({ dataA: [{ r: "A" }, { r: "B" }], dataB: [{ r: "B" }, { r: "A" }] }, (fx) => {
+    fx.registry.generated_at = "2026-12-06T07:00:00";
+    const report = run(fx, { deployLoaders: { farmacie: "fresh" } });
+    assert.equal(report.registry_attribution.verified, false);
+    assert.match(report.differences.join("\n"), /D1 non attribuibile/);
+  });
+});
+
+test("D3: spiegato solo con il registry verificato e last_run diverso", () => {
+  withFixture({ dataA: [{ n: 3 }], dataB: [{ n: 4 }] }, (fx) => {
+    fx.registry.datasets.sanita[0].last_run.at = "2026-12-06T02:00:00Z";
+    const report = run(fx, { deployLoaders: { farmacie: "fresh" } });
+    assert.equal(report.outcome, OUTCOMES.PASS);
+    assert.match(report.explained.find((e) => e.file === "_file/data/farmacie.json").why, /registry del deploy verificato/);
+  });
+  withFixture({ dataA: [{ n: 3 }], dataB: [{ n: 4 }] }, (fx) => {
+    assert.match(run(fx, { deployLoaders: { farmacie: "fresh" } }).differences.join("\n"), /D3 non attribuibile/, "stesso last_run");
+  });
+  withFixture({ dataA: [{ n: 3 }], dataB: [{ n: 4 }] }, (fx) => {
+    fx.registry.datasets.sanita[0].last_run.at = "2026-12-06T02:00:00Z";
+    fx.registry.generated_at = "2026-12-06T07:00:00";
+    assert.match(run(fx, { deployLoaders: { farmacie: "fresh" } }).differences.join("\n"), /D3 non attribuibile/, "registry non verificato");
+  });
+});
+
+test("D3 da cache del deploy: categoria a sé, non ammessa senza accordo", () => withFixture({ dataA: [{ n: 3 }], dataB: [{ n: 4 }] }, (fx) => {
+  const strict = run(fx, { deployLoaders: { farmacie: "stale" } });
+  assert.equal(strict.outcome, OUTCOMES.FAIL);
+  assert.deepEqual(strict.cache.map((c) => c.file), ["_file/data/farmacie.json"]);
+  assert.match(strict.differences.join("\n"), /provenienza dalla cache del deploy \(non ammessa senza accordo\)/);
+  const agreed = run(fx, { deployLoaders: { farmacie: "stale" }, acceptCacheProvenance: true });
+  assert.equal(agreed.outcome, OUTCOMES.PASS);
+  assert.deepEqual(agreed.cache.map((c) => c.file), ["_file/data/farmacie.json"]);
+}));
+
+test("dati: una forma JSON diversa è FAIL anche se spiegabile", () => withFixture({ dataA: [{ n: 3 }], dataB: [{ n: "3" }] }, (fx) => {
+  fx.registry.datasets.sanita[0].last_run.at = "2026-12-06T02:00:00Z";
+  const report = run(fx, { deployLoaders: { farmacie: "fresh" } });
   assert.equal(report.outcome, OUTCOMES.FAIL);
   assert.match(report.differences.join("\n"), /forma JSON diversa/);
-  rmSync(fx.base, { recursive: true, force: true });
-});
+}));
 
-test("metadati: diversi oltre generated_at/updated_at sono FAIL", () => {
-  const fx = fixture();
-  put(join(fx.b, "_file/data/catalog.22222222.json"), JSON.stringify({ updated_at: "2026-12-06T06:06:11", datasets: [{ slug: "farmacie", n: 2 }] }));
+test("metadati: diversi oltre generated_at/updated_at sono FAIL", () => withFixture({}, (fx) => {
+  put(join(fx.b, "_file/data/catalog.22222222.json"), JSON.stringify({ updated_at: CATALOG_B, datasets: [{ slug: "farmacie", n: 2 }] }));
   const report = run(fx);
   assert.equal(report.outcome, OUTCOMES.FAIL);
-  assert.match(report.differences.join("\n"), /catalog\.json: D3 non spiegato \(metadato diverso/);
-  rmSync(fx.base, { recursive: true, force: true });
+  assert.match(report.differences.join("\n"), /catalog\.json: D3 non attribuibile \(metadato diverso/);
+}));
+
+test("attribuzione del registry: verificata solo se coincide con il catalogo del deploy", () => {
+  assert.equal(registryAttribution({ generated_at: CATALOG_B }, { updated_at: CATALOG_B }).verified, true);
+  assert.equal(registryAttribution({ generated_at: "2026-12-06T07:00:00" }, { updated_at: CATALOG_B }).verified, false);
+  assert.equal(registryAttribution(null, { updated_at: CATALOG_B }).verified, false);
+  assert.equal(registryAttribution({ generated_at: "x" }, { updated_at: CATALOG_B }).verified, false);
 });
 
-test("INCONCLUSIVO: causa esterna sospende, causa nostra azzera, mai verde", () => {
-  const fx = fixture();
-  assert.equal(run(fx, { deployStatus: "scaduto" }).outcome, OUTCOMES.EXTERNAL);
-  assert.equal(run(fx, { deployStatus: "deploy-fallito" }).outcome, OUTCOMES.EXTERNAL);
-  assert.equal(run(fx, { deployStatus: "commit-diverso" }).outcome, OUTCOMES.INTERNAL);
-  assert.equal(run(fx, { deployStatus: "errore-job" }).outcome, OUTCOMES.INTERNAL);
-  assert.equal(run(fx, { deployStatus: "boh" }).outcome, OUTCOMES.INTERNAL);
+// ── Esiti non eseguibili e ingressi del workflow ────────────────────────────
+
+test("INCONCLUSIVO: causa esterna sospende, causa nostra azzera, mai verde", () => withFixture({}, (fx) => {
+  for (const status of ["scaduto", "artifact-assente", "deploy-fallito", "guasto-github"]) {
+    assert.equal(run(fx, { deployStatus: status }).outcome, OUTCOMES.EXTERNAL, status);
+  }
+  for (const status of ["commit-diverso", "errore-job", "sconosciuto"]) {
+    assert.equal(run(fx, { deployStatus: status }).outcome, OUTCOMES.INTERNAL, status);
+  }
   assert.equal(run(fx, { deployDist: join(fx.base, "assente") }).outcome, OUTCOMES.INTERNAL);
-  rmSync(fx.base, { recursive: true, force: true });
+  assert.equal(run(fx, { index: null }).outcome, OUTCOMES.INTERNAL);
+}));
+
+test("artifact del deploy: disponibile, scaduto, assente", () => {
+  assert.equal(artifactState({ artifacts: [{ name: "github-pages", expired: false }] }), "ok");
+  assert.equal(artifactState({ artifacts: [{ name: "github-pages", expired: true }] }), "scaduto");
+  assert.equal(artifactState({ artifacts: [{ name: "altro", expired: false }] }), "assente");
+  assert.equal(artifactState({ artifacts: [] }), "assente");
+  assert.equal(artifactState({ artifacts: [{ name: "github-pages" }] }), "assente", "stato di scadenza non dichiarato");
+  assert.equal(artifactState(null), "assente");
 });
 
-test("serie: «X verdi, N sospese, K pendenti» e regole di azzeramento", () => {
-  const day = (d) => `2026-12-${String(d).padStart(2, "0")}T05:00:00Z`;
-  const green = (id, d) => ({ id, date: day(d), technical: OUTCOMES.PASS, p5: "verde" });
-  const runs = [
-    green("r1", 8), green("r2", 9),
-    { id: "r3", date: day(10), technical: OUTCOMES.EXTERNAL, p5: "verde" },
-    green("r4", 11), green("r5", 12), green("r6", 13), green("r7", 14),
-    { id: "r8", date: day(15), technical: OUTCOMES.PASS, p5: "pendente" },
-  ];
-  const partial = series(runs);
-  assert.equal(partial.label, "6 verdi, 1 sospese, 1 pendenti");
-  assert.equal(partial.complete, false);
-  const done = series([...runs.slice(0, 7), green("r8", 15)]);
-  assert.equal(done.label, "7 verdi, 1 sospese, 0 pendenti");
-  assert.equal(done.complete, true);
+test("run del deploy dello stesso commit: riuscito più recente, fallito o assente", () => {
+  const runs = { workflow_runs: [
+    { id: 1, conclusion: "success", created_at: "2026-12-06T09:00:00Z" },
+    { id: 2, conclusion: "success", created_at: "2026-12-06T10:00:00Z" },
+    { id: 3, conclusion: "failure", created_at: "2026-12-06T11:00:00Z" },
+  ] };
+  assert.deepEqual(deployRun(runs), { status: "ok", run_id: 2, created_at: "2026-12-06T10:00:00Z" });
+  assert.equal(deployRun({ workflow_runs: [{ id: 3, conclusion: "cancelled" }] }).status, "deploy-fallito");
+  assert.equal(deployRun({ workflow_runs: [] }).status, "commit-diverso");
+  assert.equal(deployRun({}).status, "errore-job");
+});
 
-  assert.equal(series([...runs.slice(0, 2), { id: "x", date: day(10), technical: OUTCOMES.FAIL, p5: "verde" }]).label,
-    "0 verdi, 0 sospese, 0 pendenti", "un FAIL azzera");
-  assert.equal(series([green("a", 8), { id: "b", date: day(9), technical: OUTCOMES.PASS, p5: "oltre-soglia" }]).green, 0,
-    "P5 oltre soglia azzera");
-  const stopped = series([green("a", 8), { id: "b", date: day(9), technical: OUTCOMES.EXTERNAL },
-    { id: "c", date: day(10), technical: "SOSPESA-fonte" }]);
-  assert.equal(stopped.stopped, true, "due sospese di fila fermano la serie");
-  const late = series(Array.from({ length: 7 }, (_, i) => green(`g${i}`, 1 + i * 2)));
-  assert.equal(late.withinWindow, false, "sette verdi oltre 10 giorni");
+test("stato dei loader dal log del deploy, anche con i codici colore", () => {
+  const log = [
+    "build\tBuild\t2026-12-06T09:06:05Z copy src/data/farmacie.json → load /data/farmacie.json → \x1B[90m[using stale]\x1B[39m success",
+    "build\tBuild\t2026-12-06T09:06:05Z copy src/data/catalog.json → \x1B[32mload /data/catalog.json\x1B[39m → [fresh] success",
+    "build\tBuild\t2026-12-06T09:06:05Z copy src/data/themes.json → load /data/themes.json → [missing] success",
+  ].join("\n");
+  assert.deepEqual(deployLoaders(log), { farmacie: "stale", catalog: "fresh", themes: "missing" });
+});
+
+// ── Serie dell'ombra ────────────────────────────────────────────────────────
+
+const day = (d) => `2026-12-${String(d).padStart(2, "0")}T05:00:00Z`;
+const green = (id, d, extra = {}) => ({ id, date: day(d), technical: OUTCOMES.PASS, p5: "verde", data_changed: true, regenerated: 2, ...extra });
+const suspended = (id, d, cause, source) => ({ id, date: day(d), technical: OUTCOMES.EXTERNAL, p5: "verde", data_changed: true, regenerated: 0, cause, source });
+
+test("serie completa: 7 verdi in 10 giorni, con una a dati invariati e una con loader rigenerati", () => {
+  const runs = [
+    green(1, 8, { data_changed: false, regenerated: 0 }), green(2, 9),
+    suspended(3, 10, "esterna", "deploy-scaduto"),
+    green(4, 11), green(5, 12), green(6, 13), green(7, 14), green(8, 15),
+  ];
+  const result = series(runs);
+  assert.equal(result.valid, true);
+  assert.equal(result.label, "7 verdi, 1 sospese, 0 pendenti");
+  assert.deepEqual(result.suspensions_by_cause, { esterna: { "deploy-scaduto": 1 } });
+  assert.equal(result.complete, true);
+});
+
+test("serie: senza evidenze obbligatorie non si completa", () => {
+  const allChanged = Array.from({ length: 7 }, (_, i) => green(i + 1, 8 + i));
+  const noUnchanged = series(allChanged);
+  assert.equal(noUnchanged.complete, false);
+  assert.deepEqual(noUnchanged.missing_evidence, ["nessuna verde a dati invariati (data_changed=false)"]);
+  const noRegenerated = series(allChanged.map((r) => ({ ...r, regenerated: 0, data_changed: r.id !== 1 })));
+  assert.deepEqual(noRegenerated.missing_evidence, ["nessuna verde con loader rigenerati"]);
+  assert.equal(noRegenerated.complete, false);
+});
+
+test("serie: pendenti, azzeramenti, sospensioni consecutive e finestra", () => {
+  const base = [green(1, 8, { data_changed: false }), green(2, 9)];
+  assert.equal(series([...base, { ...green(3, 10), p5: "pendente" }]).label, "2 verdi, 0 sospese, 1 pendenti");
+  assert.equal(series([...base, { ...green(3, 10), technical: OUTCOMES.FAIL }]).label, "0 verdi, 0 sospese, 0 pendenti");
+  assert.equal(series([...base, { ...green(3, 10), p5: "oltre-soglia" }]).green, 0);
+  assert.equal(series([...base, { ...green(3, 10), technical: OUTCOMES.INTERNAL }]).green, 0);
+  const stopped = series([...base, suspended(3, 10, "esterna", "guasto-github"),
+    { ...suspended(4, 11, "fonte", "acb_topic_index"), technical: "SOSPESA-fonte" }]);
+  assert.equal(stopped.stopped, true);
+  assert.deepEqual(stopped.suspensions_by_cause, { esterna: { "guasto-github": 1 }, fonte: { acb_topic_index: 1 } });
+  const late = series(Array.from({ length: 7 }, (_, i) => green(i + 1, 1 + i * 2, { data_changed: i !== 0 })));
+  assert.equal(late.withinWindow, false);
   assert.equal(late.complete, false);
 });
 
-test("primitive: nomi logici, schema della pagina, testo e classi", () => {
+test("serie: registro non valido (campi, ordine, duplicati, esiti, sospensioni senza causa)", () => {
+  assert.match(series([{ id: 1, date: day(8), technical: OUTCOMES.PASS, p5: "verde" }]).errors.join(";"), /manca data_changed.*manca regenerated/);
+  assert.match(series([green(1, 9), green(2, 8)]).errors.join(";"), /ordine non cronologico/);
+  assert.match(series([green(1, 8), green(1, 9)]).errors.join(";"), /run_id duplicato 1/);
+  assert.match(series([{ ...green(1, 8), technical: "OK" }]).errors.join(";"), /esito tecnico sconosciuto/);
+  assert.match(series([{ ...suspended(1, 8, "esterna", "x"), cause: undefined }]).errors.join(";"), /sospensione senza causa o sorgente/);
+  const invalid = series([green(1, 9), green(2, 8)]);
+  assert.equal(invalid.valid, false);
+  assert.equal(invalid.complete, false);
+  assert.equal(series([]).valid, false);
+});
+
+// ── Primitive ───────────────────────────────────────────────────────────────
+
+test("primitive: nomi logici, schema della pagina, normalizzazione e classi", () => {
   assert.equal(logical("_file/data/farmacie.2721c7a1.json"), "_file/data/farmacie.json");
   assert.equal(logical("_import/style.d9087b24.css"), "_import/style.css");
   assert.equal(logical("dataset/farmacie.html"), "dataset/farmacie.html");
   const o = outline(page({ date: "2026-12-05" }));
   assert.deepEqual(o.files, ["../data/farmacie.json"]);
   assert.ok(o.items.includes("h1:Farmacie") && o.items.includes("section#metadati") && o.items.includes("a:/catalogo"));
+  const normalized = normalizeHtml(page({ date: "2026-12-05", snapshot: true }), { catalogDate: "2026-12-05", snapshotSha: SHA });
+  assert.ok(normalized.includes("Catalogo aggiornato al «R-T1»") && normalized.includes('<dd class="is-mono">«R-T3»</dd>'));
+  assert.ok(!normalized.includes("dcl-foot-snapshot"));
   const text = pageText(page({ date: "2026-12-05", snapshot: true }), { catalogDate: "2026-12-05", snapshotSha: SHA });
-  assert.ok(text.includes("Catalogo aggiornato al «R-T1» · Codice, metodi e standard aperti"));
   assert.ok(!text.some((line) => line.includes("Snapshot dei dati")));
   assert.equal(classify([1, 2], [2, 1]), "D1");
   assert.equal(classify([{ a: 0.1 + 0.2 }], [{ a: 0.3 }]), "D2");
