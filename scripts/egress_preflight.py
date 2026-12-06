@@ -32,7 +32,10 @@ group necessari.
   scaricare: guardia fail-closed.
 - **Tetto del full:** la stessa somma su tutti i loader e tutte le schede del
   perimetro corrente, ricalcolata a ogni run: cresce con i dataset, quindi non
-  è una soglia fissa e non produce falsi NO-GO.
+  è una soglia fissa e non produce falsi NO-GO. Non è mai sottostimato in
+  silenzio: se un loader non invalidato non ha copertura dimostrata, o una
+  dimensione non è verificabile, il tetto è "non determinabile" e si riporta
+  solo il limite inferiore con l'elenco di ciò che manca.
 
 Fail-closed: una dimensione non verificabile (errore di rete, risposta senza
 `Content-Length`) su un file della run incrementale ferma la run. Un file
@@ -506,38 +509,119 @@ def mentioned(text: str, datasets: list[dict]) -> tuple[list[dict], list[str]]:
 
 
 def dataset_files(entry: dict) -> list[str]:
-    """Tutti i parquet clean del dataset: ogni partizione dichiarata."""
+    """Tutti i parquet clean del dataset.
+
+    Path puntuale: quel file. Glob: ogni partizione dichiarata **e** il glob
+    stesso, che la fase operativa espande listando il bucket. Così la stima
+    copre qualunque anno il loader chieda (anche fuori dalle partizioni
+    dichiarate): un file letto deve esistere, e se esiste la listing lo trova.
+    """
     path = (entry.get("location") or {}).get("path") or ""
     if not path.startswith("gs://"):
         return []
     if "*" in path:
         years = sorted(str(y) for y in (entry.get("partitions") or {}) if str(y).isdigit())
-        return [to_https(path.replace("*", year)) for year in years]
+        return sorted({to_https(path)} | {to_https(path.replace("*", year)) for year in years})
     return [to_https(path)]
 
 
-# Funzioni che scelgono i file letti da un loader: il primo argomento è lo slug
-# di un dataset del registry o il nome di un mart.
-_DATA_HELPERS = {
-    "get_location", "single_file_ref", "_parquet_refs", "_parquet_exists", "load_dataset", "raw_sample",
-    "dataset_years", "latest_year", "latest_partition", "available_partitions", "mart_rows", "mart_urls",
+# ── Copertura statica: riconoscitore conservativo dell'idioma dei loader ─────
+#
+# NON è una garanzia universale: Python permette di costruire percorsi in modi
+# che nessuna analisi statica segue. È un riconoscitore *per allowlist*: il
+# loader è dimostrabile solo se usa esclusivamente le forme elencate qui sotto;
+# qualunque altra forma (import non elencato, alias riassegnato, funzione
+# passata come valore, costante riassegnata, location non presa dal registry,
+# URL scritto a mano, builtin dinamico) rende la copertura non dimostrabile e,
+# per un loader invalidato, ferma il pre-flight. Le premesse residue, coperte
+# dai test e dalla review, sono la semantica di `_util`/`_views` (ogni helper
+# legge solo i file della location del registry dello slug ricevuto) e che i
+# loader siano codice rivisto, non avversario.
+
+# Moduli importabili senza effetti sui percorsi (solo libreria standard pura).
+_SAFE_MODULES = frozenset({
+    "__future__", "json", "sys", "math", "re", "collections", "datetime", "statistics",
+    "itertools", "functools", "typing", "decimal", "operator",
+})
+# Moduli dati: solo questi nomi, e solo con `from modulo import nome`.
+_DATA_IMPORTS: dict[str, frozenset[str]] = {
+    "_util": frozenset({"get_location", "single_file_ref", "_parquet_refs", "_parquet_exists",
+                        "load_dataset", "raw_sample"}),
+    "_views": frozenset({"dataset_years", "latest_year", "latest_partition", "available_partitions",
+                         "available_years", "mart_rows", "mart_urls",
+                         "write", "group_rows", "last_complete_year", "years_in", "jsonable"}),
+    "lab_connectors.duckdb": frozenset({"safe_connect"}),
 }
+# Funzioni che scelgono i file: primo argomento = slug di un dataset del registry.
+_DATASET_HELPERS = frozenset({
+    "get_location", "single_file_ref", "_parquet_refs", "_parquet_exists", "load_dataset", "raw_sample",
+    "dataset_years", "latest_year", "latest_partition", "available_partitions", "available_years",
+})
+# Funzioni che scelgono i file: primo argomento = nome di un mart del registry.
+_MART_HELPERS = frozenset({"mart_rows", "mart_urls"})
+_DATA_HELPERS = _DATASET_HELPERS | _MART_HELPERS
+# Helper `_util` che leggono la `location`: senza location ricadono sul percorso
+# canonico, che la stima non copre; posizione dell'argomento `location`.
+_LOCATION_ARG = {"_parquet_exists": 2, "_parquet_refs": 2, "single_file_ref": 1, "load_dataset": 5, "raw_sample": 4}
 # Costruzioni di percorsi fuori dal registry: con queste la stima non è dimostrabile.
-_FORBIDDEN_CALLS = {"https_url", "resolve", "location_urls", "expand_glob", "object_exists", "list_objects"}
+_FORBIDDEN_CALLS = frozenset({"https_url", "resolve", "location_urls", "expand_glob", "object_exists",
+                              "list_objects", "public_url", "mart_location"})
+# Builtin e attributi dinamici: rendono i percorsi letti non seguibili.
+_FORBIDDEN_NAMES = frozenset({"exec", "eval", "compile", "__import__", "getattr", "setattr", "delattr",
+                              "globals", "locals", "vars", "open", "chr", "bytes", "bytearray"})
+_FORBIDDEN_ATTRS = frozenset({"modules", "__dict__", "__globals__", "read_text", "read_bytes", "urlopen",
+                              "import_module"})
+# Frammenti di URL o percorsi remoti nei letterali.
+_URL_MARKERS = ("gs:", "googleapis", "://")
+
+
+def _bindings(tree: ast.AST) -> dict[str, int]:
+    """Quante volte ogni nome viene (ri)legato in tutto il sorgente."""
+    count: dict[str, int] = {}
+
+    def bump(name: str) -> None:
+        count[name] = count.get(name, 0) + 1
+
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Name) and isinstance(node.ctx, (ast.Store, ast.Del)):
+            bump(node.id)
+        elif isinstance(node, ast.AugAssign) and isinstance(node.target, ast.Name):
+            bump(node.target.id)  # oltre allo Store del target: una riassegnazione
+        elif isinstance(node, ast.arg):
+            bump(node.arg)
+        elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            bump(node.name)
+        elif isinstance(node, (ast.Import, ast.ImportFrom)):
+            for alias in node.names:
+                bump((alias.asname or alias.name).split(".")[0])
+        elif isinstance(node, ast.ExceptHandler) and node.name:
+            bump(node.name)
+        elif isinstance(node, (ast.Global, ast.Nonlocal)):
+            for name in node.names:
+                bump(name)
+                bump(name)  # una dichiarazione global/nonlocal non è mai una costante
+    return count
 
 
 def static_coverage(text: str, datasets: list[dict]) -> tuple[bool, str, list[str]]:
     """La stima conservativa copre tutto ciò che il loader può leggere?
 
-    Dimostrabile se, nel sorgente del loader:
-      - ogni chiamata a una funzione che sceglie i file ha come primo argomento
-        uno slug letterale (direttamente o tramite una costante del modulo)
-        che è un dataset del registry o un suo mart;
-      - non ci sono URL o percorsi GCS scritti a mano, né costruzioni di
-        percorsi fuori dal registry (`https_url`, `resolve`, …).
-    Allora i file letti sono un sottoinsieme di quelli della stima: tutte le
-    partizioni dichiarate dei dataset citati e tutti i file dei loro mart.
-    Se non è dimostrabile, il pre-flight si ferma (fail-closed).
+    Dimostrabile solo se il sorgente usa esclusivamente queste forme:
+      - import dalla libreria standard pura o, con `from … import`, dei soli
+        nomi elencati di `_util`, `_views`, `lab_connectors.duckdb`;
+        nessun nome importato viene riassegnato;
+      - ogni helper che sceglie i file è **chiamato direttamente** (mai
+        passato come valore) con primo argomento uno slug letterale, o una
+        costante di modulo assegnata una sola volta, che sia un dataset del
+        registry (o un mart, per `mart_rows`/`mart_urls`);
+      - gli helper di `_util` ricevono la `location` di `get_location` dello
+        **stesso** slug, e quel dataset ha nel registry un percorso `gs://`;
+      - nessun letterale contiene URL o percorsi remoti, nessuna costruzione
+        di percorsi fuori dal registry, nessun builtin dinamico.
+    Allora i file letti sono un sottoinsieme della stima (file della location
+    del registry, glob espanso compreso, e tutti i file dei mart).
+    Altrimenti non è dimostrabile: per un loader invalidato il pre-flight si
+    ferma, e il tetto del full dinamico è dichiarato incompleto.
     """
     if not text.strip():
         return False, "sorgente del loader non disponibile", []
@@ -545,35 +629,108 @@ def static_coverage(text: str, datasets: list[dict]) -> tuple[bool, str, list[st
         tree = ast.parse(text)
     except SyntaxError as exc:
         return False, f"sorgente non analizzabile: {exc}", []
+
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Constant) and isinstance(node.value, str) and any(
+                marker in node.value for marker in _URL_MARKERS):
+            return False, f"percorso o URL scritto nel loader: {node.value[:60]!r}", []
+
+    bindings = _bindings(tree)
+    aliases: dict[str, str] = {}  # nome locale → helper o funzione dati
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                if alias.name not in _SAFE_MODULES:
+                    return False, f"import non ammesso: {alias.name} (riga {node.lineno})", []
+        elif isinstance(node, ast.ImportFrom):
+            module = "." * node.level + (node.module or "")
+            for alias in node.names:
+                if alias.name == "*":
+                    return False, f"import * da {module} (riga {node.lineno})", []
+                if module in _SAFE_MODULES:
+                    continue
+                if alias.name not in _DATA_IMPORTS.get(module, ()):
+                    return False, f"funzione non riconosciuta: {module}.{alias.name} (riga {node.lineno})", []
+                aliases[alias.asname or alias.name] = alias.name
+    for local in aliases:
+        if bindings.get(local, 0) != 1:
+            return False, f"nome importato riassegnato: {local}", []
+
     constants: dict[str, str] = {}
     for node in tree.body:
-        if isinstance(node, ast.Assign) and isinstance(node.value, ast.Constant) and isinstance(node.value.value, str):
-            for target in node.targets:
-                if isinstance(target, ast.Name):
-                    constants[target.id] = node.value.value
-    known = {s for d in datasets for s in (d.get("slug"), d.get("url_slug")) if s}
-    known |= {m for d in datasets for m in (d.get("mart_refs") or [])}
+        if (isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name)
+                and isinstance(node.value, ast.Constant) and isinstance(node.value.value, str)
+                and bindings.get(node.targets[0].id) == 1):
+            constants[node.targets[0].id] = node.value.value
+    # Variabili legate una sola volta a `get_location(<slug>)`: location del registry.
+    locations: dict[str, ast.AST] = {}
+    for node in ast.walk(tree):
+        if (isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name)
+                and bindings.get(node.targets[0].id) == 1):
+            locations[node.targets[0].id] = node.value
+
+    by_slug = {d.get("slug"): d for d in datasets if d.get("slug")}
+    marts = {m for d in datasets for m in (d.get("mart_refs") or [])}
+
+    def literal(arg: ast.AST | None) -> str | None:
+        if isinstance(arg, ast.Constant) and isinstance(arg.value, str):
+            return arg.value
+        if isinstance(arg, ast.Name) and arg.id in constants:
+            return constants[arg.id]
+        return None
+
+    def first_arg(call: ast.Call) -> ast.AST | None:
+        return call.args[0] if call.args else next((k.value for k in call.keywords if k.arg in ("slug", "ref")), None)
+
+    def location_slug(arg: ast.AST | None) -> str | None:
+        if isinstance(arg, ast.Name) and arg.id in locations:
+            arg = locations[arg.id]
+        if (isinstance(arg, ast.Call) and isinstance(arg.func, ast.Name)
+                and aliases.get(arg.func.id) == "get_location"):
+            return literal(first_arg(arg))
+        return None
+
+    called = {id(node.func) for node in ast.walk(tree) if isinstance(node, ast.Call)}
     used: set[str] = set()
     for node in ast.walk(tree):
-        if isinstance(node, ast.Constant) and isinstance(node.value, str) and (
-                "storage.googleapis.com" in node.value or "gs://" in node.value):
-            return False, f"percorso GCS scritto nel loader: {node.value[:60]}", []
-        if not isinstance(node, ast.Call):
+        if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load):
+            if node.id in _FORBIDDEN_NAMES:
+                return False, f"builtin dinamico {node.id} (riga {node.lineno})", []
+            if node.id in _FORBIDDEN_CALLS:
+                return False, f"percorso costruito fuori dal registry ({node.id})", []
+            if aliases.get(node.id) in _DATA_HELPERS and id(node) not in called:
+                return False, f"riferimento indiretto a {aliases[node.id]} (riga {node.lineno})", []
+        elif isinstance(node, ast.Attribute):
+            if node.attr in _FORBIDDEN_CALLS:
+                return False, f"percorso costruito fuori dal registry ({node.attr})", []
+            if node.attr in _FORBIDDEN_ATTRS:
+                return False, f"attributo dinamico .{node.attr} (riga {node.lineno})", []
+            if node.attr in _DATA_HELPERS:
+                return False, f"chiamata indiretta a .{node.attr} (riga {node.lineno})", []
+        if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Name)):
             continue
-        name = node.func.id if isinstance(node.func, ast.Name) else getattr(node.func, "attr", None)
-        if name in _FORBIDDEN_CALLS:
-            return False, f"percorso costruito fuori dal registry ({name})", []
+        name = aliases.get(node.func.id)
         if name not in _DATA_HELPERS:
             continue
-        arg = node.args[0] if node.args else next((k.value for k in node.keywords if k.arg in ("slug", "ref")), None)
-        if isinstance(arg, ast.Constant) and isinstance(arg.value, str):
-            slug = arg.value
-        elif isinstance(arg, ast.Name) and arg.id in constants:
-            slug = constants[arg.id]
-        else:
+        slug = literal(first_arg(node))
+        if slug is None:
             return False, f"{name}: slug non letterale alla riga {node.lineno}", []
-        if slug not in known:
-            return False, f"{name}: {slug!r} non è un dataset o un mart del registry", []
+        if name in _MART_HELPERS:
+            if slug not in marts:
+                return False, f"{name}: {slug!r} non è un mart del registry", []
+        else:
+            if slug not in by_slug:
+                return False, f"{name}: {slug!r} non è un dataset del registry", []
+            path = ((by_slug[slug].get("location") or {}).get("path") or "")
+            if not path.startswith("gs://"):
+                return False, f"{name}: {slug!r} senza percorso gs:// nel registry (percorso canonico non coperto)", []
+        if name in _LOCATION_ARG:
+            index = _LOCATION_ARG[name]
+            arg = node.args[index] if len(node.args) > index else next(
+                (k.value for k in node.keywords if k.arg == "location"), None)
+            if location_slug(arg) != slug:
+                return False, (f"{name}: location non presa da get_location({slug!r}) alla riga {node.lineno} "
+                               "(senza location il percorso è quello canonico)"), []
         used.add(slug)
     if not used:
         return False, "nessuno slug del registry riconosciuto nel loader", []
@@ -673,12 +830,17 @@ def loader_pairs(recorded: dict[str, dict], datasets: list[dict], texts: dict[st
         if result.get("violation"):
             continue  # errore bloccante del pre-flight, mai stima conservativa
         if not result.get("complete"):
-            provable, why, _ = static_coverage(texts.get(name, ""), datasets)
+            provable, why, used = static_coverage(texts.get(name, ""), datasets)
             if not provable:
                 # Fail-closed: senza copertura dimostrata il tetto non è affidabile.
+                # Il loader resta fuori dalle coppie e il full dinamico è dichiarato incompleto.
                 estimate.uncovered.append(f"{name}: {why}")
                 continue
             found, marts = mentioned(texts.get(name, ""), datasets)
+            # Gli slug dimostrati entrano comunque (mentioned li trova già: unione per prudenza).
+            found += [d for d in datasets if d.get("slug") in used and d not in found]
+            marts = sorted(set(marts) | {m for m in used if any(m in (d.get("mart_refs") or []) for d in datasets)}
+                           | {m for d in found for m in (d.get("mart_refs") or [])})
             for entry in found:
                 urls.update(dataset_files(entry))
             for mart in marts:
@@ -707,10 +869,19 @@ def total(pairs: dict[str, list[str]], known: dict[str, int | None]) -> tuple[in
 
 
 def evaluate(incremental: dict[str, list[str]], full: dict[str, list[str]], known: dict[str, int | None],
-             *, limit: int, conservative: list[str], fatal: list[str] | None = None) -> dict:
-    """Esito del pre-flight. `ok` falso = la run non deve scaricare dati."""
+             *, limit: int, conservative: list[str], fatal: list[str] | None = None,
+             full_uncovered: list[str] | None = None) -> dict:
+    """Esito del pre-flight. `ok` falso = la run non deve scaricare dati.
+
+    Il full dinamico non è mai sottostimato in silenzio: se un loader non ha
+    copertura dimostrata (`full_uncovered`) o un file ha dimensione non
+    verificabile, `bytes` è None ("non determinabile") e la somma parziale
+    resta solo come `lower_bound_bytes`.
+    """
     inc_bytes, inc_missing, inc_unknown = total(incremental, known)
     full_bytes, _, full_unknown = total(full, known)
+    full_uncovered = sorted(full_uncovered or [])
+    full_complete = not full_uncovered and not full_unknown and not fatal
     by_consumer = sorted(((sum(known.get(u) or 0 for u in urls), name, len(urls))
                           for name, urls in incremental.items()), reverse=True)
     errors = [f"isolamento della registrazione violato: {message}" for message in fatal or []]
@@ -730,14 +901,31 @@ def evaluate(incremental: dict[str, list[str]], full: dict[str, list[str]], know
             "unknown": inc_unknown,
         },
         "full_dynamic": {
-            "bytes": full_bytes,
+            "complete": full_complete,
+            "bytes": full_bytes if full_complete else None,
+            "lower_bound_bytes": full_bytes,
             "pairs": sum(len(urls) for urls in full.values()),
             "consumers": len(full),
             "unknown": len(full_unknown),
+            "uncovered": full_uncovered,
         },
         "conservative_estimates": conservative,
         "p5": "pendente",  # il consuntivo arriva dai log GCS (logs_report.py)
     }
+
+
+def _full_line(full: dict) -> str:
+    if full["bytes"] is not None:
+        return (f"- Tetto del full dinamico: {full['bytes'] / 1e6:.1f} MB su {full['pairs']} coppie "
+                f"({full['consumers']} consumatori)")
+    why = []
+    if full["uncovered"]:
+        why.append(f"{len(full['uncovered'])} loader senza copertura dimostrata: "
+                   + ", ".join(u.split(":", 1)[0] for u in full["uncovered"]))
+    if full["unknown"]:
+        why.append(f"{full['unknown']} file con dimensione non verificabile")
+    return (f"- Tetto del full dinamico: **non determinabile** ({'; '.join(why) or 'pre-flight fermo'}); "
+            f"limite inferiore {full['lower_bound_bytes'] / 1e6:.1f} MB su {full['pairs']} coppie")
 
 
 def summary_markdown(result: dict) -> str:
@@ -748,8 +936,7 @@ def summary_markdown(result: dict) -> str:
         f"- Esito: **{'verde' if result['ok'] else 'NO-GO'}**; consuntivo P5: **pendente** (log GCS, giorno successivo)",
         f"- Tetto incrementale: **{inc['bytes'] / 1e6:.1f} MB** su {inc['pairs']} coppie loader-file "
         f"(soglia provvisoria {result['limit_bytes'] / 1e9:.1f} GB)",
-        f"- Tetto del full dinamico: {full['bytes'] / 1e6:.1f} MB su {full['pairs']} coppie "
-        f"({full['consumers']} consumatori)",
+        _full_line(full),
     ]
     for message in result["errors"]:
         lines.append(f"- ✗ {message}")
@@ -806,6 +993,11 @@ def preflight(invalidated: Iterable[str], all_loaders: Iterable[str], *, cards_b
     if blocking:
         return evaluate({}, {}, {}, limit=limit, conservative=[], fatal=[
             f"copertura della stima conservativa non dimostrata per {u}" for u in blocking])
+    # I glob della stima conservativa (dataset multi-file) si espandono come
+    # quelli registrati: la listing trova ogni file esistente.
+    estimate_globs = expand({u for urls in loaders.pairs.values() for u in urls if "*" in u}, lister=glob_lister)
+    for key, urls in loaders.pairs.items():
+        loaders.pairs[key] = sorted({f for u in urls for f in estimate_globs.get(u, [u])})
     planner = cards_planner or card_marts
     lister = mart_lister or mart_files
     planned = planner(cards_base, full=cards_full, only=cards_only)
@@ -827,7 +1019,10 @@ def preflight(invalidated: Iterable[str], all_loaders: Iterable[str], *, cards_b
     urls = {u for group in (incremental, full) for files in group.values() for u in files}
     known = sizes(urls, head=head)
     conservative = [c for c in loaders.conservative if c.split(" ")[0] in invalidated]
-    return evaluate(incremental, full, known, limit=limit, conservative=conservative)
+    # Loader non invalidati senza copertura dimostrata: non fermano la run (non
+    # girano), ma il full dinamico li dichiara mancanti invece di sottostimarli.
+    return evaluate(incremental, full, known, limit=limit, conservative=conservative,
+                    full_uncovered=loaders.uncovered)
 
 
 def write_outputs(result: dict, out: Path | None) -> None:
@@ -841,8 +1036,10 @@ def write_outputs(result: dict, out: Path | None) -> None:
     for message in result["errors"]:
         print(f"::error::pre-flight P5: {message}" if in_actions else f"✗ pre-flight P5: {message}", file=sys.stderr)
     inc, full = result["incremental"], result["full_dynamic"]
+    full_text = (f"{full['bytes'] / 1e6:.1f} MB" if full["bytes"] is not None
+                 else f"non determinabile (≥ {full['lower_bound_bytes'] / 1e6:.1f} MB)")
     print(f"pre-flight P5: tetto incrementale {inc['bytes'] / 1e6:.1f} MB ({inc['pairs']} coppie), "
-          f"full dinamico {full['bytes'] / 1e6:.1f} MB; consuntivo pendente", file=sys.stderr)
+          f"full dinamico {full_text}; consuntivo pendente", file=sys.stderr)
 
 
 def main(argv: list[str] | None = None) -> int:

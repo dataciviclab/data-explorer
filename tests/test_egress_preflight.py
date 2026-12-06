@@ -330,7 +330,7 @@ def test_loader_interrotto_stima_conservativa_su_dataset_e_mart_citati(monkeypat
         "voti-deputati": {"urls": [url("op/camera_voti/2026/camera_voti_2026_clean")], "complete": False, "error": "IndexError"},
         "catalog": {"urls": [], "complete": True, "error": None},
     }
-    texts = {"voti-deputati": 'anni = dataset_years("camera_voti")', "catalog": ""}
+    texts = {"voti-deputati": 'from _views import dataset_years\nanni = dataset_years("camera_voti")', "catalog": ""}
     estimate = ep.loader_pairs(recorded, DATASETS, texts)
     assert estimate.pairs["loader:voti-deputati"] == [
         f"{U}dataciviclab-clean/op/camera_voti/2026/camera_voti_2026_clean.parquet",
@@ -341,7 +341,9 @@ def test_loader_interrotto_stima_conservativa_su_dataset_e_mart_citati(monkeypat
 
 
 def test_dataset_multi_file_conta_ogni_partizione():
+    # Ogni partizione dichiarata più il glob, espanso poi dalla listing.
     assert ep.dataset_files(DATASETS[1]) == [
+        f"{U}dataciviclab-clean/ap/anac_bandi_gara/*/anac_bandi_gara_*_clean.parquet",
         f"{U}dataciviclab-clean/ap/anac_bandi_gara/2024/anac_bandi_gara_2024_clean.parquet",
         f"{U}dataciviclab-clean/ap/anac_bandi_gara/2025/anac_bandi_gara_2025_clean.parquet",
     ]
@@ -594,16 +596,151 @@ def lister_glob(url, entries, marts):
 
 @pytest.mark.parametrize(("source", "reason"), [
     ("from _util import single_file_ref\nslug = 'pnrr_' + 'gare'\nsingle_file_ref(slug)\n", "slug non letterale"),
-    ("from _util import single_file_ref\nsingle_file_ref('dataset_sconosciuto')\n", "non è un dataset o un mart"),
+    ("from _util import single_file_ref\nsingle_file_ref('dataset_sconosciuto')\n", "non è un dataset del registry"),
     ("import duckdb\nduckdb.sql(\"SELECT * FROM read_parquet('https://storage.googleapis.com/x/y.parquet')\")\n",
-     "percorso GCS scritto nel loader"),
+     "percorso o URL scritto nel loader"),
     ("from lab_connectors.gcs.paths import https_url\nhttps_url('mart', 'mart_parquet', slug='pnrr_gare')\n",
-     "fuori dal registry"),
+     "funzione non riconosciuta: lab_connectors.gcs.paths.https_url"),
 ])
 def test_copertura_non_dimostrabile(source, reason):
     entries, _ = _registry_interrotti()
     provable, why, _ = ep.static_coverage(source, entries)
     assert provable is False and reason in why
+
+
+# ── Limiti dell'analisi statica (verifica mirata del 06/12) ──────────────────
+#
+# Ogni sorgente qui sotto contiene anche una chiamata legittima: con 02f6c66
+# l'analisi le dichiarava tutte dimostrabili (alias, funzioni come valore,
+# costanti riassegnate, location assente o di un altro dataset, ...).
+
+_LEGIT = "from _util import get_location, single_file_ref\nloc = get_location('pnrr_gare')\nref = single_file_ref('pnrr_gare', loc)\n"
+
+
+@pytest.mark.parametrize(("source", "reason"), [
+    # alias
+    (_LEGIT + "from _util import single_file_ref as sfr\nsfr(compute(), loc)\n", "slug non letterale"),
+    (_LEGIT + "from _views import mart_urls as m\nm(nome)\n", "slug non letterale"),
+    # chiamate indirette
+    (_LEGIT + "f = single_file_ref\nf(nome, loc)\n", "riferimento indiretto a single_file_ref"),
+    (_LEGIT + "refs = list(map(single_file_ref, nomi))\n", "riferimento indiretto a single_file_ref"),
+    (_LEGIT + "helpers = {'s': single_file_ref}\n", "riferimento indiretto a single_file_ref"),
+    (_LEGIT + "oggetto.mart_urls('x')\n", "chiamata indiretta a .mart_urls"),
+    # funzioni e moduli non riconosciuti
+    (_LEGIT + "from _views import select_years\n", "funzione non riconosciuta: _views.select_years"),
+    (_LEGIT + "from _util import GCS_BASE\n", "funzione non riconosciuta: _util.GCS_BASE"),
+    (_LEGIT + "from lab_connectors.gcs import object_exists\n", "funzione non riconosciuta"),
+    (_LEGIT + "import _util\n", "import non ammesso: _util"),
+    (_LEGIT + "import importlib\n", "import non ammesso: importlib"),
+    (_LEGIT + "import urllib.request\n", "import non ammesso"),
+    (_LEGIT + "from _views import *\n", "import *"),
+    (_LEGIT + "x = getattr(modulo, 'single_file_ref')\n", "builtin dinamico getattr"),
+    (_LEGIT + "eval('1')\n", "builtin dinamico eval"),
+    (_LEGIT + "u = open('url.txt').read()\n", "builtin dinamico open"),
+    (_LEGIT + "u = sys.modules['_util']\n", "attributo dinamico .modules"),
+    # nomi importati e costanti riassegnati
+    (_LEGIT + "single_file_ref = altro\n", "nome importato riassegnato: single_file_ref"),
+    ("from _util import get_location, single_file_ref\nSLUG = 'pnrr_gare'\nSLUG = calcola()\n"
+     "single_file_ref(SLUG, get_location(SLUG))\n", "slug non letterale"),
+    ("from _util import get_location, single_file_ref\nSLUG = 'pnrr_gare'\nSLUG += '_bis'\n"
+     "single_file_ref(SLUG, get_location(SLUG))\n", "slug non letterale"),
+    ("from _util import get_location, single_file_ref\nSLUG = 'pnrr_gare'\nfor SLUG in nomi:\n"
+     "    single_file_ref(SLUG, get_location(SLUG))\n", "slug non letterale"),
+    ("from _util import get_location, single_file_ref\nSLUG = 'pnrr_gare'\ndef f(SLUG):\n"
+     "    return single_file_ref(SLUG, get_location(SLUG))\n", "slug non letterale"),
+    ("from _util import get_location, single_file_ref\nSLUG = 'pnrr_gare'\ndef f():\n    global SLUG\n"
+     "    SLUG = 'x'\nsingle_file_ref(SLUG, get_location(SLUG))\n", "slug non letterale"),
+    # location: assente (percorso canonico) o di un altro dataset
+    (_LEGIT + "single_file_ref('pnrr_gare')\n", "location non presa da get_location('pnrr_gare')"),
+    (_LEGIT + "single_file_ref('pnrr_gare', {'path': percorso})\n", "location non presa"),
+    (_LEGIT + "altra = get_location('pnrr_pagamenti')\nsingle_file_ref('pnrr_gare', altra)\n", "location non presa"),
+    (_LEGIT + "loc2 = get_location('pnrr_gare')\nloc2 = altro\nsingle_file_ref('pnrr_gare', loc2)\n", "location non presa"),
+    # dataset dove ci si aspetta un mart e viceversa
+    (_LEGIT + "from _views import mart_urls\nmart_urls('pnrr_gare')\n", "non è un mart del registry"),
+    (_LEGIT + "from _views import latest_year\nlatest_year('istat_sbs_imprese__mart_sbs_size')\n", "non è un dataset"),
+    # URL spezzati o di altri servizi nei letterali
+    (_LEGIT + "u = 'gs:' + '//bucket/x.parquet'\n", "percorso o URL scritto nel loader"),
+    (_LEGIT + "u = 'https://example.org/x.parquet'\n", "percorso o URL scritto nel loader"),
+])
+def test_limiti_dell_analisi_statica(source, reason):
+    entries, _ = _registry_interrotti()
+    provable, why, _ = ep.static_coverage(source, entries)
+    assert provable is False, source
+    assert reason in why, why
+
+
+def test_alias_e_location_legittimi_restano_dimostrabili():
+    entries, _ = _registry_interrotti()
+    source = ("from _util import get_location as gl, _parquet_refs as refs\nfrom _views import dataset_years\n"
+              "SLUG = 'fts_eu_grants'\nposizione = gl(SLUG)\nurls = refs(SLUG, dataset_years(SLUG, since=2020), posizione)\n"
+              "urls2 = refs(SLUG, [2019], location=gl('fts_eu_grants'))\n")
+    assert ep.static_coverage(source, entries) == (True, "copertura dimostrata", ["fts_eu_grants"])
+
+
+def test_dataset_senza_percorso_gs_non_e_dimostrabile():
+    entries, _ = _registry_interrotti()
+    for entry in entries:
+        if entry["slug"] == "pnrr_gare":
+            entry["location"] = {}
+    provable, why, _ = ep.static_coverage(_LEGIT, entries)
+    assert provable is False and "senza percorso gs://" in why
+
+
+def test_la_stima_dei_dataset_multi_file_include_il_glob():
+    """Un anno chiesto fuori dalle partizioni dichiarate è coperto dalla listing."""
+    entry = _clean("elezioni_comunali", [2016, 2017])
+    files = ep.dataset_files(entry)
+    assert ep.to_https(entry["location"]["path"]) in files and len(files) == 3
+
+
+def test_il_glob_della_stima_si_espande_nella_fase_operativa():
+    """Loader reale interrotto: la stima comprende anche un file presente nel
+    bucket ma non tra le partizioni dichiarate (2015), trovato dalla listing."""
+    entries, _ = _registry_interrotti()
+    glob = ep.to_https(next(e for e in entries if e["slug"] == "elezioni_comunali")["location"]["path"])
+    extra = glob.replace("*", "2015")
+    recorded = {"elezioni-comunali": {"urls": [], "complete": False, "violation": False, "error": "IndexError"}}
+    result = ep.preflight(["elezioni-comunali"], ["elezioni-comunali"], cards_base=None, cards_full=False,
+                          cards_only=[], recorder=lambda names: recorded, head=lambda u: 1,
+                          cards_planner=lambda *a, **k: {}, mart_lister=lambda m: [],
+                          glob_lister=lambda u: [extra, glob.replace("*", "2016")] if u == glob else [],
+                          datasets=entries)
+    assert result["ok"] is True, result["errors"]
+    # 10 partizioni dichiarate (2016-2025) + 2015 dalla listing; il glob non resta come URL.
+    assert result["incremental"]["bytes"] == 11
+    assert result["full_dynamic"]["complete"] is True and result["full_dynamic"]["bytes"] == 11
+
+
+def test_loader_non_invalidato_senza_copertura_rende_il_full_non_determinabile():
+    entries, _ = _registry_interrotti()
+    recorded = {
+        "oscuro": {"urls": [], "complete": False, "violation": False, "error": "IndexError"},
+        "pnrr-gare": {"urls": [url("gare")], "complete": True, "violation": False, "error": None},
+    }
+    result = ep.preflight(["pnrr-gare"], list(recorded), cards_base=None, cards_full=False, cards_only=[],
+                          recorder=lambda names: recorded, head=lambda u: 1_000, cards_planner=lambda *a, **k: {},
+                          mart_lister=lambda m: [], datasets=entries)
+    # La run incrementale non usa "oscuro": non si ferma.
+    assert result["ok"] is True
+    full = result["full_dynamic"]
+    # Con 02f6c66 qui c'era bytes == 1000: tetto sottostimato senza avviso.
+    assert full["complete"] is False and full["bytes"] is None
+    assert full["lower_bound_bytes"] == 1_000
+    assert [u.split(":", 1)[0] for u in full["uncovered"]] == ["oscuro"]
+    text = ep.summary_markdown(result)
+    assert "Tetto del full dinamico: **non determinabile** (1 loader senza copertura dimostrata: oscuro)" in text
+
+
+def test_full_con_dimensioni_non_verificabili_non_e_determinabile():
+    result = ep.evaluate({}, {"loader:y": [url("a"), url("b")]}, {url("a"): 10, url("b"): None},
+                         limit=GB, conservative=[])
+    assert result["ok"] is True
+    assert result["full_dynamic"]["bytes"] is None and result["full_dynamic"]["lower_bound_bytes"] == 10
+
+
+def test_full_completo_resta_un_numero():
+    result = ep.evaluate({}, {"loader:y": [url("a")]}, {url("a"): 10}, limit=GB, conservative=[])
+    assert result["full_dynamic"]["complete"] is True and result["full_dynamic"]["bytes"] == 10
 
 
 def test_loader_interrotto_senza_copertura_dimostrata_ferma_il_preflight():
