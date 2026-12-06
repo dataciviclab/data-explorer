@@ -29,21 +29,82 @@ on:
       - 'observablehq.config.js'
       - '.github/workflows/pr-check.yml'
       - '.github/workflows/deploy.yml'
+      - '.github/ci-offline-allowlist.txt'
+  # Avvio a mano da parte di un maintainer, per una PR da fork dopo la review del
+  # codice: esegue anche il build di integrazione su quel commit. Le cache sono
+  # solo in lettura, così codice non ancora mergiato non può avvelenarle.
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: "Commit della PR, già rivisto, da validare con il build di integrazione."
+        type: string
+        required: true
 
 permissions:
   contents: read
 
 concurrency:
-  group: pr-check-${{ github.event.pull_request.number }}
+  group: pr-check-${{ github.event.pull_request.number || inputs.sha }}
   cancel-in-progress: true
 
+# Struttura (U-02, accordo su platform-prototype#4, commento 7463087012):
+# - classify: decide se serve il build di integrazione (allowlist minima e
+#   motivata in .github/ci-offline-allowlist.txt; nel dubbio, build completo);
+# - offline: lint e test, sempre, in un namespace senza rete con isolamento
+#   verificato (scripts/ci_offline.py): nessun test può leggere GCS;
+# - integration: l'unico job che può leggere GCS, con DCL_CLIENT_NAME
+#   obbligatorio (dcl-data-explorer-pr/<run_id>), mai dcl-unknown/0;
+# - fork: una PR da fork non esegue l'integrazione; lo dichiara nel riepilogo e
+#   la validazione pre-merge la avvia un maintainer (workflow_dispatch).
+# Il deploy dopo il merge NON sostituisce la validazione preventiva.
+
 jobs:
-  check:
+  classify:
+    runs-on: ubuntu-latest
+    outputs:
+      integration: ${{ steps.classify.outputs.integration }}
+      fork: ${{ steps.fork.outputs.fork }}
+      sha: ${{ steps.fork.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.sha || github.event.pull_request.head.sha }}
+          fetch-depth: 0
+
+      - name: Fork or maintainer run
+        id: fork
+        env:
+          EVENT: ${{ github.event_name }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          SHA: ${{ inputs.sha || github.event.pull_request.head.sha }}
+        run: |
+          fork=false
+          if [ "$EVENT" = pull_request ] && [ "$HEAD_REPO" != "$GITHUB_REPOSITORY" ]; then fork=true; fi
+          echo "fork=$fork" >> "$GITHUB_OUTPUT"
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+
+      - name: Classify changed files
+        id: classify
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ steps.fork.outputs.sha }}
+        run: |
+          if [ "$EVENT" = workflow_dispatch ]; then
+            # Avvio del maintainer: sempre build completo.
+            echo "integration=true" >> "$GITHUB_OUTPUT"
+          else
+            python3 scripts/ci_classify.py --base "$BASE" --head "$HEAD" --github-output
+          fi
+
+  offline:
+    needs: classify
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0  # serve a git diff per invalidare solo i loader cambiati
+          ref: ${{ needs.classify.outputs.sha }}
+          fetch-depth: 0
 
       - uses: actions/setup-node@v7
         with:
@@ -57,7 +118,51 @@ jobs:
 
       - run: npm ci --legacy-peer-deps
 
+      # Prima dei test: isolamento di rete verificato, altrimenti il job fallisce.
+      - name: Verify network isolation
+        run: python3 scripts/ci_offline.py probe
+
+      - name: Lint
+        run: python3 scripts/ci_offline.py run -- npm run lint
+
+      - name: Unit tests (no network)
+        run: python3 scripts/ci_offline.py run -- npm test
+
+  integration:
+    needs: [classify, offline]
+    if: needs.classify.outputs.integration == 'true' && needs.classify.outputs.fork != 'true'
+    runs-on: ubuntu-latest
+    env:
+      DCL_CLIENT_NAME: dcl-data-explorer-pr/${{ github.run_id }}
+    steps:
+      - name: Require traffic attribution
+        run: |
+          case "${DCL_CLIENT_NAME:-}" in
+            ""|dcl-unknown*) echo "::error::DCL_CLIENT_NAME assente o dcl-unknown: integrazione non attribuibile"; exit 1 ;;
+          esac
+          echo "traffico GCS attribuito a $DCL_CLIENT_NAME"
+
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.classify.outputs.sha }}
+          fetch-depth: 0  # serve a git diff per invalidare solo i loader cambiati
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Python setup
+        uses: dataciviclab/.github/actions/python-setup@main
+
+      - run: npm ci --legacy-peer-deps
+
+      - name: Client name check (script)
+        run: node scripts/require-client-name.mjs
+
+      # PR dello stesso repository: cache in lettura e scrittura, come prima.
       - name: Restore Observable Framework cache
+        if: github.event_name == 'pull_request'
         uses: actions/cache@v6
         with:
           path: src/.observablehq/cache
@@ -66,7 +171,27 @@ jobs:
             observable-cache-
 
       - name: Restore dataset cards cache
+        if: github.event_name == 'pull_request'
         uses: actions/cache@v6
+        with:
+          path: src/data/cards.json
+          key: cards-${{ github.run_id }}
+          restore-keys: |
+            cards-
+
+      # Avvio del maintainer: cache solo in lettura.
+      - name: Restore Observable Framework cache (read-only)
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/cache/restore@v6
+        with:
+          path: src/.observablehq/cache
+          key: observable-cache-${{ github.run_id }}
+          restore-keys: |
+            observable-cache-
+
+      - name: Restore dataset cards cache (read-only)
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/cache/restore@v6
         with:
           path: src/data/cards.json
           key: cards-${{ github.run_id }}
@@ -78,7 +203,7 @@ jobs:
       # non fa il full qui — lo valida il deploy. Build atteso: 1–3 min.
       - name: Invalidate changed loaders
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || 'origin/main' }}
           REPORT: ${{ runner.temp }}/invalidated-loaders.txt
         run: |
           python3 scripts/invalidate_cache.py \
@@ -96,12 +221,6 @@ jobs:
 
       - name: Refresh metadata cache (catalog/themes)
         run: rm -f src/.observablehq/cache/data/catalog.json src/.observablehq/cache/data/themes.json
-
-      - name: Lint
-        run: npm run lint
-
-      - name: Unit tests
-        run: npm test
 
       - name: Generate dataset cards
         run: npm run cards
@@ -132,5 +251,22 @@ jobs:
       - name: Smoke preservazione Explorer (R-09)
         run: node --test scripts/smoke-preservation.mjs
 
-      - name: Check data loaders exist
-        run: echo "data loader check bypassed — i loader sono manuali e tracciati in git"
+  # PR da fork: niente integrazione (nessun codice non rivisto con il token e le
+  # cache del repository). Lo si dichiara, e la PR non è pronta al merge finché
+  # un maintainer non avvia la validazione su quel commit.
+  integration-fork:
+    needs: classify
+    if: needs.classify.outputs.integration == 'true' && needs.classify.outputs.fork == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Integration skipped (fork)
+        env:
+          SHA: ${{ needs.classify.outputs.sha }}
+        run: |
+          {
+            echo "### Build di integrazione non eseguito (PR da fork)"
+            echo ""
+            echo "Prima del merge un maintainer avvia **PR Check** a mano (workflow_dispatch) sul commit \`$SHA\`, dopo averne rivisto il codice."
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "::warning::PR da fork: build di integrazione da avviare a mano da un maintainer sul commit $SHA prima del merge"
+          exit 1

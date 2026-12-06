@@ -1,0 +1,17 @@
+# Allowlist delle verifiche solo offline (U-02, accordo su platform-prototype#4).
+#
+# Una PR salta il build di integrazione (l'unico passo di pr-check che può
+# leggere dati GCS) solo se TUTTI i file cambiati stanno qui sotto. Ogni riga:
+#   pattern  # motivo per cui il file non entra nel build del sito
+# Elenco minimo: nel dubbio un file NON entra (anche uno script Python può
+# influire sul sito indirettamente). Cambiare questo file, i workflow di CI o
+# gli script della classificazione porta sempre al build completo.
+# Il deploy dopo il merge non sostituisce la validazione preventiva.
+
+tests/**  # test: verificati dal job offline, nessun file entra nel build del sito
+docs/**  # documentazione del repository, fuori da src/: non viene compilata nel sito
+scripts/egress_preflight.py  # pre-flight P5: usato solo da snapshot.py build nel job dati (data.yml)
+scripts/snapshot.py  # produzione e validazione degli snapshot: solo job dati (data.yml), non il build del sito
+scripts/shadow-equivalence.mjs  # confronto in ombra: solo job equivalence di site-from-snapshot.yml
+.github/workflows/data.yml  # workflow del job dati: non partecipa al build di pr-check né al deploy
+.github/workflows/site-from-snapshot.yml  # build da snapshot in verifica, non pubblica: non è il build di pr-check
