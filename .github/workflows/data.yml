@@ -93,6 +93,18 @@ jobs:
           [ -n "$datasets" ] && args+=(--datasets "$datasets")
           python3 scripts/snapshot.py build "${args[@]}"
 
+      # Pre-flight P5 (tetto del traffico GCS per coppia loader-file, full
+      # dinamico): evidenza della run, anche quando la guardia la ferma. Il
+      # consuntivo arriva il giorno dopo dai log GCS (logs_report.py).
+      - name: Upload egress pre-flight
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: egress-preflight
+          path: ${{ runner.temp }}/next.egress-preflight.json
+          if-no-files-found: ignore
+          retention-days: 90
+
       # Un solo commit con l'albero completo, figlio della base: fast-forward,
       # nessuna riscrittura della storia degli snapshot.
       - name: Publish snapshot (fast-forward)

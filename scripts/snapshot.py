@@ -21,11 +21,14 @@ mano: un loader aggiunto senza output nello snapshot rende rosso il job.
 Uso:
     python scripts/snapshot.py build --out DIR [--base DIR --base-sha SHA]
                                      [--full] [--datasets a,b] [--workers 4]
+                                     [--egress-limit-bytes N]
     python scripts/snapshot.py validate DIR [--max-age-hours 26] [--stale warn]
     python scripts/snapshot.py expected [--projects FILE]
 
 Il comando `build` riusa `invalidate_cache.py` e `prefetch.py` (motore
 incrementale, #308) e i generatori `build_cards.py` e `build_projects.py`.
+Prima dei loader gira il pre-flight del traffico GCS (`egress_preflight.py`,
+P5): oltre la soglia provvisoria la run si ferma senza scaricare dati.
 
 Bootstrap: senza snapshot di base il refresh è completo e va chiesto in modo
 esplicito con `--full` (avvio manuale di `data.yml` con `full_refresh`). Le
@@ -600,6 +603,23 @@ def build(args: argparse.Namespace) -> int:
         (data_dir / f"{name}.json").unlink(missing_ok=True)
     report.write_text("\n".join(sorted(names)) + "\n", encoding="utf-8")
 
+    # 3b. Pre-flight del traffico GCS (P5), prima di scaricare qualsiasi dato:
+    # tetto per coppia loader-file dei soli loader invalidati e delle schede da
+    # rigenerare, tetto del full ricalcolato sul perimetro corrente. Oltre la
+    # soglia provvisoria la run si ferma qui (fail-closed). Il consuntivo
+    # arriva dopo dai log GCS: l'esito P5 resta pendente fino ad allora.
+    from scripts import egress_preflight  # noqa: PLC0415
+
+    cards_base = base_dir / "cards" / "cards.json" if base_dir else None
+    preflight = egress_preflight.preflight(
+        sorted(names), loaders,
+        cards_base=cards_base if cards_base and cards_base.exists() else None,
+        cards_full=full, cards_only=datasets, limit=args.egress_limit_bytes,
+    )
+    egress_preflight.write_outputs(preflight, out.parent / f"{out.name}.egress-preflight.json")
+    if not preflight["ok"]:
+        return 1
+
     # 4. Loader in parallelo, poi controllo --report nel job dati
     if prefetch.main(["--report", str(report), "--cache-dir", str(data_dir), "--workers", str(args.workers)]) != 0:
         return 1
@@ -725,6 +745,9 @@ def main(argv: list[str] | None = None) -> int:
                    choices=("schedule", "repository_dispatch", "workflow_dispatch", "push", "bootstrap"))
     b.add_argument("--source-commit", default="")
     b.add_argument("--max-age-hours", type=float, default=26)
+    b.add_argument("--egress-limit-bytes", type=int,
+                   default=int(os.environ.get("EGRESS_LIMIT_BYTES") or 1_000_000_000),
+                   help="soglia del pre-flight P5 (provvisoria: 1 GB)")
 
     v = sub.add_parser("validate", help="valida uno snapshot")
     v.add_argument("directory")
