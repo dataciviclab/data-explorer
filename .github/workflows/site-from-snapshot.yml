@@ -136,3 +136,97 @@ jobs:
           fingerprint dist/observable > "$RUNNER_TEMP/b.txt"
           diff "$RUNNER_TEMP/a.txt" "$RUNNER_TEMP/b.txt"
           echo "✓ R-01: build identico con un loader rotto ($(wc -l < "$RUNNER_TEMP/a.txt") file)"
+
+  # P3, equivalenza in ombra (accordo su platform-prototype#4): il build da
+  # snapshot contro l'artifact `github-pages` del deploy di produzione dello
+  # stesso commit. Solo artifact e API di GitHub: nessuna lettura GCS, nessuna
+  # pubblicazione. Esiti: PASS, FAIL, INCONCLUSIVO-esterno (sospende la serie),
+  # INCONCLUSIVO-interno (la azzera). Solo PASS è tecnicamente verde.
+  equivalence:
+    needs: site
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "20"
+
+      - uses: actions/download-artifact@v5
+        with:
+          name: site-from-snapshot
+          path: ${{ runner.temp }}/a
+
+      # Deploy riuscito dello stesso commit, il suo artifact e il registry ACB
+      # in vigore quando è partito. La causa di un confronto impossibile
+      # decide l'esito: deploy fallito o artifact scaduto = esterna.
+      - name: Deploy of the same commit
+        id: deploy
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -u
+          out="$RUNNER_TEMP/deploy"
+          mkdir -p "$out/b"
+          status=ok
+          runs="repos/$GITHUB_REPOSITORY/actions/workflows/deploy.yml/runs?head_sha=$SHA&per_page=20"
+          run_id="$(gh api "$runs" --jq '[.workflow_runs[] | select(.conclusion == "success")][0].id // empty')" || status=errore-job
+          if [ "$status" = ok ] && [ -z "$run_id" ]; then
+            any="$(gh api "$runs" --jq '.workflow_runs | length')" || status=errore-job
+            if [ "$status" = ok ]; then
+              if [ "${any:-0}" -gt 0 ]; then status=deploy-fallito; else status=commit-diverso; fi
+            fi
+          fi
+          if [ "$status" = ok ]; then
+            expired="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/artifacts" --jq '[.artifacts[] | select(.name == "github-pages")][0].expired // "assente"')" || status=errore-job
+            if [ "$status" = ok ] && [ "$expired" != false ]; then status=scaduto; fi
+          fi
+          if [ "$status" = ok ]; then
+            gh run download "$run_id" -n github-pages -D "$out/zip" && tar -xf "$out/zip/artifact.tar" -C "$out/b" || status=errore-job
+          fi
+          if [ "$status" = ok ]; then
+            created="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id" --jq .created_at)"
+            ref="$(gh api "repos/dataciviclab/agent-context-builder/commits?sha=context&until=$created&per_page=1" --jq '.[0].sha')"
+            gh api "repos/dataciviclab/agent-context-builder/contents/topic_index.json?ref=$ref" \
+              -H "Accept: application/vnd.github.raw" > "$out/registry.json" || status=errore-job
+            # Stato di ogni loader nel build del deploy: «using stale» = output dalla cache.
+            gh run view "$run_id" --log \
+              | sed -E 's/\x1B\[[0-9;]*m//g' \
+              | grep -oE 'load /data/[a-z0-9-]+\.json → \[(using stale|fresh|missing)\]' \
+              | sed -E 's#load /data/([a-z0-9-]+)\.json → \[(using )?([a-z]+)\]#\1 \3#' \
+              | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const o={};for(const l of s.split("\n").filter(Boolean)){const[n,v]=l.split(" ");o[n]=v}process.stdout.write(JSON.stringify(o))})' \
+              > "$out/loaders.json" || status=errore-job
+          fi
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          echo "deploy: run ${run_id:-nessuno}, stato $status"
+
+      - name: Snapshot index
+        env:
+          SHA: ${{ needs.site.outputs.sha }}
+        run: |
+          git fetch --depth 1 origin "$SHA"
+          git show "$SHA:index.json" > "$RUNNER_TEMP/index.json"
+
+      - name: Compare snapshot build and deploy
+        env:
+          STATUS: ${{ steps.deploy.outputs.status }}
+        run: |
+          node scripts/shadow-equivalence.mjs compare \
+            --snapshot-dist "$RUNNER_TEMP/a" --deploy-dist "$RUNNER_TEMP/deploy/b" \
+            --index "$RUNNER_TEMP/index.json" --repo . \
+            --registry-deploy "$RUNNER_TEMP/deploy/registry.json" \
+            --deploy-loaders "$RUNNER_TEMP/deploy/loaders.json" \
+            --deploy-status "${STATUS:-errore-job}" \
+            --report "$RUNNER_TEMP/equivalence-report.json" --summary "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: equivalence-report
+          path: ${{ runner.temp }}/equivalence-report.json
+          if-no-files-found: ignore
+          retention-days: 90
