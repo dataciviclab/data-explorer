@@ -218,11 +218,15 @@ jobs:
           git fetch --depth 1 origin "$SHA"
           git show "$SHA:index.json" > "$RUNNER_TEMP/index.json"
 
+      # Run in ombra: la provenienza dalla cache del deploy è ammessa (decisione
+      # di Gabri, platform-prototype#4 commento 7463306796) solo qui, con
+      # `[using stale]` nel log per quel loader, forma JSON identica e marcatura
+      # «dato di un'altra run»; il report lo dichiara. Spenta di default.
       - name: Compare snapshot build and deploy
         env:
           STATUS: ${{ steps.deploy.outputs.status }}
         run: |
-          node scripts/shadow-equivalence.mjs compare \
+          node scripts/shadow-equivalence.mjs compare --mode shadow --accept-cache-provenance \
             --snapshot-dist "$RUNNER_TEMP/a" --deploy-dist "$RUNNER_TEMP/deploy/b" \
             --index "$RUNNER_TEMP/index.json" --repo . \
             --registry-deploy "$RUNNER_TEMP/deploy/registry.json" \

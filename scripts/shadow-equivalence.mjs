@@ -25,12 +25,21 @@
  *      - run diverse (sorgenti diverse, o deploy servito dalla sua cache):
  *        D1/D2 sono variazione legittima, segnalata;
  *      - D3 ammesso solo se **spiegato** dalle regole concordate (metadato
- *        diverso solo nei tempi; `last_run` diverso nel registry del deploy,
- *        con registry verificato);
- *      - D3 con **provenienza dalla cache verificata**: è una categoria a sé,
- *        NON accettata finché non c'è un accordo scritto con Gabri
- *        (`--accept-cache-provenance`);
+ *        diverso solo nei tempi; file rigenerato nel deploy con `last_run`
+ *        diverso nel registry del deploy, con registry verificato);
+ *      - file rigenerato nel deploy con valori diversi a parità di sorgenti:
+ *        FAIL, così la cache non maschera una regressione;
+ *      - D3 servito dalla cache del deploy (decisione di Gabri, commento
+ *        7463306796): ammesso solo con `[using stale]` per quel loader nel log
+ *        del deploy, forma JSON identica e marcatura «dato di un'altra run»;
+ *        `--accept-cache-provenance` spento di default, acceso solo nelle run
+ *        in ombra (`--mode shadow`) e dichiarato nel report. Il registry non si
+ *        usa per spiegare i file da cache, e un loader servito dalla cache non
+ *        conta come loader verificato;
  *      - tutto il resto è **non attribuibile** (FAIL).
+ *
+ * Tempi del registry e del catalogo confrontati alla precisione del
+ * microsecondo sulle stringhe grezze degli artifact, mai troncati ai ms.
  *
  * Esiti: PASS, FAIL, INCONCLUSIVO-esterno o INCONCLUSIVO-interno. Solo PASS è
  * tecnicamente verde.
@@ -38,7 +47,7 @@
  *   node scripts/shadow-equivalence.mjs compare --snapshot-dist A --deploy-dist B
  *        --index INDEX.json --repo DIR [--registry-deploy TOPIC_INDEX.json]
  *        [--deploy-loaders STATI.json] [--deploy-status STATO]
- *        [--accept-cache-provenance] [--report OUT.json] [--summary OUT.md]
+ *        [--mode shadow --accept-cache-provenance] [--report OUT.json] [--summary OUT.md]
  *   node scripts/shadow-equivalence.mjs deploy-run RUNS.json        → {status, run_id, created_at}
  *   node scripts/shadow-equivalence.mjs artifact-state ARTIFACTS.json → ok | scaduto | assente
  *   node scripts/shadow-equivalence.mjs deploy-loaders LOG            → {loader: fresh|stale|missing}
@@ -236,6 +245,22 @@ export function classify(a, b) {
   return "D3";
 }
 
+/**
+ * Istante ISO 8601 in nanosecondi (BigInt), senza passare da `Date`, che
+ * tronca ai millisecondi: `…57:10.835487` e `…57:10.835000` sono diversi.
+ * Senza fuso vale UTC (come i registry). Oltre i nanosecondi, o formato non
+ * riconosciuto: null (illeggibile, quindi non attribuibile).
+ */
+const ISO = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:\.(\d{1,9}))?(Z|[+-]\d{2}:?\d{2})?$/;
+export function instant(value) {
+  const match = typeof value === "string" ? ISO.exec(value.trim()) : null;
+  if (!match) return null;
+  const zone = !match[3] || match[3] === "Z" ? "Z" : match[3].replace(/^([+-]\d{2})(\d{2})$/, "$1:$2");
+  const seconds = Date.parse(`${match[1]}${zone}`);
+  if (Number.isNaN(seconds)) return null;
+  return BigInt(seconds) * 1000000n + BigInt((match[2] ?? "").padEnd(9, "0"));
+}
+
 const REF = (ref) => new RegExp(`(?<![A-Za-z0-9_-])${ref.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![A-Za-z0-9_-])`);
 const time = (value) => {
   if (typeof value !== "string" || !value) return NaN;
@@ -255,9 +280,10 @@ function flatDatasets(registry) {
  */
 export function registryAttribution(registryDeploy, catalogDeploy) {
   if (!registryDeploy) return { verified: false, why: "registry del deploy non disponibile" };
-  const r = time(registryDeploy.generated_at);
-  const c = time(catalogDeploy?.updated_at);
-  if (Number.isNaN(r) || Number.isNaN(c)) return { verified: false, why: "date del registry o del catalogo del deploy illeggibili" };
+  // Stringhe grezze dei due artifact, al microsecondo: troncare ai ms darebbe falsi esiti.
+  const r = instant(registryDeploy.generated_at);
+  const c = instant(catalogDeploy?.updated_at);
+  if (r === null || c === null) return { verified: false, why: "date del registry o del catalogo del deploy illeggibili" };
   return r === c
     ? { verified: true, why: "registry uguale a quello del catalogo del deploy" }
     : { verified: false, why: `registry recuperato (${registryDeploy.generated_at}) diverso da quello del deploy (${catalogDeploy.updated_at})` };
@@ -266,29 +292,41 @@ export function registryAttribution(registryDeploy, catalogDeploy) {
 /** Le sorgenti del file sono le stesse nei due build? true, false o null (non attribuibile). */
 export function sameSources(name, { indexEntry, loaderText, registryDeploy, attribution }) {
   if (!attribution?.verified) return null;
-  const snapshotAt = time(indexEntry?.source_updated_at);
-  if (Number.isNaN(snapshotAt)) return null;
-  if (META_FILES.has(name)) return time(registryDeploy.generated_at) === snapshotAt;
+  const snapshotAt = instant(indexEntry?.source_updated_at);
+  if (snapshotAt === null) return null;
+  if (META_FILES.has(name)) {
+    const generated = instant(registryDeploy.generated_at);
+    return generated === null ? null : generated === snapshotAt;
+  }
   if (!loaderText) return null;
   const runs = flatDatasets(registryDeploy)
     .filter((d) => [d.slug, d.url_slug].filter(Boolean).some((ref) => REF(ref).test(loaderText)))
-    .map((d) => time(d.last_run?.at)).filter((t) => !Number.isNaN(t));
-  if (!runs.length) return null;
-  return Math.max(...runs) === snapshotAt;
+    .map((d) => instant(d.last_run?.at));
+  if (!runs.length || runs.includes(null)) return null;
+  return runs.reduce((x, y) => (y > x ? y : x)) === snapshotAt;
 }
+
+/** Marcatura dei file serviti dalla cache del deploy (decisione di Gabri, 7463306796). */
+export const OTHER_RUN = "dato di un'altra run";
 
 /**
  * Attribuzione di una differenza D1/D2/D3.
- * Esiti: `ok` (ammessa), `regressione` (FAIL), `cache` (provenienza dalla cache
- * verificata, da decidere con Gabri), `non-attribuibile` (FAIL).
+ * Esiti: `ok` (ammessa), `regressione` (FAIL), `cache` (D3 servito dalla
+ * cache del deploy, con evidenza `[using stale]`: ammesso solo in ombra con
+ * `--accept-cache-provenance`), `non-attribuibile` (FAIL).
+ *
+ * Il registry spiega solo file **rigenerati** nel deploy (`fresh` nel log):
+ * per un file da cache non dice nulla, e senza evidenza nel log non si sa se
+ * il file sia stato rigenerato.
  */
 export function attribute(kind, name, a, b, context) {
   const state = context.deployLoaderState ?? null;
-  const sources = sameSources(name, context);
+  const regenerated = state === "fresh" || META_FILES.has(name);
+  const sources = regenerated ? sameSources(name, context) : null;
   if (kind === "D1" || kind === "D2") {
-    if (state === "stale") return { verdict: "ok", why: "run diverse: il deploy ha servito il file dalla sua cache" };
-    if (sources === false) return { verdict: "ok", why: "run diverse: sorgenti aggiornate tra i due build" };
-    if (sources === true && (state === "fresh" || state === "missing" || META_FILES.has(name))) {
+    if (state === "stale") return { verdict: "ok", why: `run diverse: il deploy ha servito il file dalla sua cache (${OTHER_RUN})`, provenance: OTHER_RUN };
+    if (sources === false) return { verdict: "ok", why: "run diverse: sorgenti aggiornate tra i due build (registry del deploy verificato)" };
+    if (sources === true) {
       return { verdict: "regressione", why: "stesse sorgenti e stesso commit, rigenerato in entrambi: regressione di determinismo" };
     }
     return { verdict: "non-attribuibile", why: "non è possibile stabilire se le due run avessero le stesse sorgenti" };
@@ -297,11 +335,17 @@ export function attribute(kind, name, a, b, context) {
   if (META_FILES.has(name) && same(withoutTimes(a), withoutTimes(b))) {
     return { verdict: "ok", why: "metadato rigenerato: diverso solo in generated_at/updated_at" };
   }
-  if (!META_FILES.has(name) && sources === false && state !== "stale") {
-    return { verdict: "ok", why: "dati aggiornati tra i due build (registry del deploy verificato)" };
-  }
   if (state === "stale") {
-    return { verdict: "cache", why: "provenienza dalla cache del deploy verificata nel suo log: dato di un'altra run" };
+    return { verdict: "cache", why: `[using stale] nel log del deploy per questo loader, forma JSON identica: ${OTHER_RUN}`, provenance: OTHER_RUN };
+  }
+  if (!META_FILES.has(name) && sources === false) {
+    return { verdict: "ok", why: "rigenerato nel deploy da sorgenti aggiornate (registry del deploy verificato)" };
+  }
+  if (!META_FILES.has(name) && sources === true) {
+    return { verdict: "regressione", why: "rigenerato nel deploy con valori diversi a parità di sorgenti" };
+  }
+  if (!META_FILES.has(name) && state !== "fresh") {
+    return { verdict: "non-attribuibile", why: "nessuna evidenza nel log del deploy ([using stale] o rigenerazione) per questo loader" };
   }
   return { verdict: "non-attribuibile", why: META_FILES.has(name) ? "metadato diverso oltre generated_at/updated_at" : "differenza non spiegata dalle regole concordate" };
 }
@@ -325,11 +369,18 @@ function indexPath(name) {
 }
 
 export function compare({ snapshotDist, deployDist, index, repo, registryDeploy = null, deployStatus = "ok",
-  deployLoaders = null, acceptCacheProvenance = false }) {
+  deployLoaders = null, acceptCacheProvenance = false, mode = null }) {
   const report = {
     outcome: null, levels: {}, differences: [], variations: [], explained: [], cache: [],
-    inputs: { snapshot: index?.snapshot_id ?? null, deploy_status: deployStatus, accept_cache_provenance: acceptCacheProvenance },
+    loaders: { verified: [], from_cache: [], no_evidence: [] },
+    inputs: { snapshot: index?.snapshot_id ?? null, deploy_status: deployStatus, mode,
+      accept_cache_provenance: acceptCacheProvenance },
   };
+  if (acceptCacheProvenance && mode !== "shadow") {
+    report.outcome = OUTCOMES.INTERNAL;
+    report.differences.push("--accept-cache-provenance ammesso solo nelle run in ombra (--mode shadow)");
+    return report;
+  }
   if (!(deployStatus in DEPLOY_STATUS)) {
     report.outcome = OUTCOMES.INTERNAL;
     report.differences.push(`stato del deploy non riconosciuto: ${deployStatus}`);
@@ -420,6 +471,13 @@ export function compare({ snapshotDist, deployDist, index, repo, registryDeploy 
     const name = key.slice("_file/data/".length, -".json".length);
     const va = readJson(join(snapshotDist, a.map.get(key)));
     const vb = readJson(join(deployDist, b.map.get(key)));
+    // Loader verificati: solo quelli rigenerati nel deploy. Un file servito
+    // dalla cache non dice nulla sul nuovo output, anche se identico (D0).
+    if (!META_FILES.has(name) && existsSync(join(repo, "src", "data", `${name}.json.py`))) {
+      const state = deployLoaders?.[name] ?? null;
+      const bucket = state === "fresh" ? "verified" : state === "stale" ? "from_cache" : "no_evidence";
+      report.loaders[bucket].push(name);
+    }
     const kind = classify(va, vb);
     classes[kind] += 1;
     if (kind === "D0") continue;
@@ -435,11 +493,11 @@ export function compare({ snapshotDist, deployDist, index, repo, registryDeploy 
       attribution,
       deployLoaderState: deployLoaders?.[name] ?? null,
     });
-    const item = { file: key, class: kind, why: verdict.why };
+    const item = { file: key, class: kind, why: verdict.why, ...(verdict.provenance ? { provenance: verdict.provenance } : {}) };
     if (verdict.verdict === "ok") (kind === "D3" ? report.explained : report.variations).push(item);
     else if (verdict.verdict === "cache") {
       report.cache.push(item);
-      if (!acceptCacheProvenance) fail("dati", `dati: ${key}: ${kind} con provenienza dalla cache del deploy (non ammessa senza accordo)`);
+      if (!acceptCacheProvenance) fail("dati", `dati: ${key}: ${kind} servito dalla cache del deploy (${OTHER_RUN}): ammesso solo in ombra con --accept-cache-provenance`);
     } else fail("dati", `dati: ${key}: ${kind} ${verdict.verdict === "regressione" ? "regressione di determinismo" : "non attribuibile"} (${verdict.why})`);
   }
   report.classes = classes;
@@ -488,18 +546,28 @@ const P5 = new Set(["verde", "pendente", "oltre-soglia", "oltre-tetto"]);
  * Ogni record: `id` (run_id), `date` (ISO), `technical` (PASS | FAIL |
  * INCONCLUSIVO-esterno | INCONCLUSIVO-interno | SOSPESA-fonte), `p5` (verde |
  * pendente | oltre-soglia | oltre-tetto), `data_changed` (booleano),
- * `regenerated` (loader rigenerati, intero non negativo), e per le sospensioni
- * `cause` e `source` (es. «deploy-scaduto», «acb_topic_index»).
+ * `regenerated` (loader rigenerati nel deploy e verificati, cioè
+ * `report.loaders.verified` del confronto: i loader serviti dalla cache non
+ * contano), e per le sospensioni `cause` e `source` (es. «deploy-scaduto»,
+ * «acb_topic_index»); per gli INCONCLUSIVO esterni anche `object_class`
+ * (es. «artifact-deploy»).
  *
  * Il registro non valido (campi mancanti o del tipo sbagliato, `id` che non è
  * un run_id intero positivo o è duplicato, valori sconosciuti, ordine non
  * cronologico) non produce conteggi: `valid` falso.
  * Due sospensioni consecutive **della stessa sorgente** fermano la serie
- * (regola concordata per i fail-closed di una fonte); sospensioni di
- * sorgenti diverse non la fermano.
+ * (decisione di Gabri, 7463306796); sospensioni di sorgenti diverse non la
+ * fermano. La sorgente di un INCONCLUSIVO esterno è **causa + classe di
+ * oggetto**, non l'id specifico: due artifact scaduti di seguito, con id
+ * diversi, fermano la serie. Per SOSPESA-fonte è la fonte (`source`).
  * La serie è completa solo con 7 verdi in 10 giorni, nessuna pendente, non
  * ferma, e tra le verdi almeno una a dati invariati e una con loader rigenerati.
  */
+/** Sorgente di una sospensione: causa + classe di oggetto per gli esterni, la fonte altrimenti. */
+export function suspensionKey(run) {
+  return run.technical === OUTCOMES.EXTERNAL ? `esterno:${run.cause}:${run.object_class}` : `fonte:${run.source}`;
+}
+
 export function series(records, { target = 7, windowDays = 10 } = {}) {
   const errors = [];
   const ids = new Set();
@@ -527,6 +595,9 @@ export function series(records, { target = 7, windowDays = 10 } = {}) {
     if (run?.technical !== undefined && !TECHNICAL.has(run.technical)) errors.push(`record ${i + 1}: esito tecnico sconosciuto ${run.technical}`);
     if (run?.p5 !== undefined && !P5.has(run.p5)) errors.push(`record ${i + 1}: esito P5 sconosciuto ${run.p5}`);
     if (SUSPENSIONS.has(run?.technical) && !(run.cause && run.source)) errors.push(`record ${i + 1}: sospensione senza causa o sorgente`);
+    if (run?.technical === OUTCOMES.EXTERNAL && !(typeof run.object_class === "string" && run.object_class.trim())) {
+      errors.push(`record ${i + 1}: INCONCLUSIVO esterno senza classe di oggetto (object_class)`);
+    }
   }
   if (!Array.isArray(records) || !records.length) errors.push("registro vuoto");
   if (errors.length) {
@@ -552,10 +623,11 @@ export function series(records, { target = 7, windowDays = 10 } = {}) {
       continue;
     }
     if (SUSPENSIONS.has(run.technical)) {
-      suspensions.push({ id: run.id, cause: run.cause, source: run.source });
-      if (lastSuspension && lastSuspension.source === run.source) stopped = true;
-      lastSuspension = { source: run.source };
-      events.push(`${run.id}: sospesa (${run.cause}, ${run.source})`);
+      const key = suspensionKey(run);
+      suspensions.push({ id: run.id, cause: run.cause, source: run.source, key });
+      if (lastSuspension && lastSuspension.key === key) stopped = true;
+      lastSuspension = { key };
+      events.push(`${run.id}: sospesa (${run.cause}, ${run.source}${run.object_class ? `, ${run.object_class}` : ""})`);
       continue;
     }
     lastSuspension = null;
@@ -599,9 +671,13 @@ export function summaryMarkdown(report) {
   for (const [level, state] of Object.entries(report.levels)) lines.push(`- Livello ${level}: ${state}`);
   if (report.registry_attribution) lines.push(`- Registry del deploy: ${report.registry_attribution.verified ? "verificato" : "NON verificato"} (${report.registry_attribution.why})`);
   if (report.classes) lines.push(`- Dati contro il deploy: D0 ${report.classes.D0}, D1 ${report.classes.D1}, D2 ${report.classes.D2}, D3 ${report.classes.D3}`);
+  if (report.inputs?.accept_cache_provenance) lines.push("- Provenienza dalla cache **ammessa** (run in ombra, decisione di Gabri 7463306796)");
+  if (report.loaders) {
+    lines.push(`- Loader verificati (rigenerati nel deploy): ${report.loaders.verified.length}; serviti dalla cache (${OTHER_RUN}, non verificati): ${report.loaders.from_cache.length}; senza evidenza nel log: ${report.loaders.no_evidence.length}`);
+  }
   for (const item of report.variations) lines.push(`- Variazione ${item.class} tra run diverse: ${item.file} — ${item.why}`);
   for (const item of report.explained) lines.push(`- D3 spiegato: ${item.file} — ${item.why}`);
-  for (const item of report.cache) lines.push(`- ${item.class} da cache del deploy (decisione aperta con Gabri): ${item.file}`);
+  for (const item of report.cache) lines.push(`- ${item.class} servito dalla cache del deploy, ${OTHER_RUN}: ${item.file}`);
   for (const message of report.differences.slice(0, 50)) lines.push(`- ✗ ${message}`);
   if (report.differences.length > 50) lines.push(`- … altre ${report.differences.length - 50} differenze nel report`);
   return `${lines.join("\n")}\n`;
@@ -645,6 +721,7 @@ function main(argv) {
     deployStatus: flag("--deploy-status") ?? "ok",
     deployLoaders: optional("--deploy-loaders"),
     acceptCacheProvenance: rest.includes("--accept-cache-provenance"),
+    mode: flag("--mode") ?? null,
   });
   if (flag("--report")) writeFileSync(flag("--report"), `${JSON.stringify(report, null, 1)}\n`, "utf-8");
   const summary = summaryMarkdown(report);

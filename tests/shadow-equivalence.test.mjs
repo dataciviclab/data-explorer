@@ -9,13 +9,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
 import {
-  OUTCOMES, artifactState, classify, compare, deployLoaders, deployRun, logical, normalizeHtml, outline, pageText,
-  registryAttribution, series, shape,
+  OTHER_RUN, OUTCOMES, artifactState, classify, compare, deployLoaders, deployRun, instant, logical, normalizeHtml, outline,
+  pageText, registryAttribution, series, shape, summaryMarkdown, suspensionKey,
 } from "../scripts/shadow-equivalence.mjs";
 
 const SHA = "5fc41da613a758b06a0ad7cd4081b2b59f6b439e";
@@ -225,7 +225,8 @@ test("D3: spiegato solo con il registry verificato e last_run diverso", () => {
     assert.match(report.explained.find((e) => e.file === "_file/data/farmacie.json").why, /registry del deploy verificato/);
   });
   withFixture({ dataA: [{ n: 3 }], dataB: [{ n: 4 }] }, (fx) => {
-    assert.match(run(fx, { deployLoaders: { farmacie: "fresh" } }).differences.join("\n"), /D3 non attribuibile/, "stesso last_run");
+    // Stesso last_run, rigenerato nel deploy con valori diversi: FAIL (decisione di Gabri 7463306796).
+    assert.match(run(fx, { deployLoaders: { farmacie: "fresh" } }).differences.join("\n"), /D3 regressione di determinismo/, "stesso last_run");
   });
   withFixture({ dataA: [{ n: 3 }], dataB: [{ n: 4 }] }, (fx) => {
     fx.registry.datasets.sanita[0].last_run.at = "2026-12-06T02:00:00Z";
@@ -234,15 +235,175 @@ test("D3: spiegato solo con il registry verificato e last_run diverso", () => {
   });
 });
 
-test("D3 da cache del deploy: categoria a sé, non ammessa senza accordo", () => withFixture({ dataA: [{ n: 3 }], dataB: [{ n: 4 }] }, (fx) => {
+test("D3 da cache del deploy: spento di default, ammesso solo in ombra e marcato «dato di un'altra run»", () => withFixture({ dataA: [{ n: 3 }], dataB: [{ n: 4 }] }, (fx) => {
   const strict = run(fx, { deployLoaders: { farmacie: "stale" } });
   assert.equal(strict.outcome, OUTCOMES.FAIL);
-  assert.deepEqual(strict.cache.map((c) => c.file), ["_file/data/farmacie.json"]);
-  assert.match(strict.differences.join("\n"), /provenienza dalla cache del deploy \(non ammessa senza accordo\)/);
-  const agreed = run(fx, { deployLoaders: { farmacie: "stale" }, acceptCacheProvenance: true });
-  assert.equal(agreed.outcome, OUTCOMES.PASS);
-  assert.deepEqual(agreed.cache.map((c) => c.file), ["_file/data/farmacie.json"]);
+  assert.equal(strict.inputs.accept_cache_provenance, false);
+  assert.deepEqual(strict.cache.map((c) => [c.file, c.provenance]), [["_file/data/farmacie.json", OTHER_RUN]]);
+  assert.match(strict.differences.join("\n"), /servito dalla cache del deploy \(dato di un'altra run\): ammesso solo in ombra/);
+  const shadow = run(fx, { deployLoaders: { farmacie: "stale" }, acceptCacheProvenance: true, mode: "shadow" });
+  assert.equal(shadow.outcome, OUTCOMES.PASS);
+  assert.deepEqual(shadow.inputs, { snapshot: fx.index.snapshot_id, deploy_status: "ok", mode: "shadow", accept_cache_provenance: true });
+  assert.deepEqual(shadow.cache.map((c) => [c.file, c.provenance]), [["_file/data/farmacie.json", OTHER_RUN]]);
+  assert.match(summaryOf(shadow), /Provenienza dalla cache \*\*ammessa\*\* \(run in ombra/);
 }));
+
+// ── Decisioni di Gabri su P3 (platform-prototype#4, commento 7463306796) ────
+
+function summaryOf(report) {
+  return summaryMarkdown(report);
+}
+
+test("decisione 1: --accept-cache-provenance fuori da una run in ombra è un errore interno", () => withFixture({}, (fx) => {
+  for (const mode of [null, "cutover"]) {
+    const report = run(fx, { deployLoaders: { farmacie: "stale" }, acceptCacheProvenance: true, mode });
+    assert.equal(report.outcome, OUTCOMES.INTERNAL);
+    assert.match(report.differences[0], /solo nelle run in ombra/);
+  }
+}));
+
+test("decisione 1: D3 senza evidenza [using stale] non è mai da cache, neanche in ombra", () => {
+  for (const state of [null, "missing"]) {
+    withFixture({ dataA: [{ n: 3 }], dataB: [{ n: 4 }] }, (fx) => {
+      const report = run(fx, { deployLoaders: state ? { farmacie: state } : null, acceptCacheProvenance: true, mode: "shadow" });
+      assert.equal(report.outcome, OUTCOMES.FAIL, String(state));
+      assert.deepEqual(report.cache, []);
+      assert.match(report.differences.join("\n"), /D3 non attribuibile \(nessuna evidenza nel log del deploy/);
+    });
+  }
+  // Neanche il registry con sorgenti aggiornate spiega un file senza evidenza di rigenerazione.
+  withFixture({ dataA: [{ n: 3 }], dataB: [{ n: 4 }] }, (fx) => {
+    fx.registry.datasets.sanita[0].last_run.at = "2026-12-06T02:00:00Z";
+    const report = run(fx, { acceptCacheProvenance: true, mode: "shadow" });
+    assert.equal(report.outcome, OUTCOMES.FAIL);
+    assert.deepEqual(report.explained.filter((e) => e.file === "_file/data/farmacie.json"), []);
+  });
+});
+
+test("decisione 1: D3 da cache con forma JSON diversa resta FAIL anche in ombra", () => withFixture({ dataA: [{ n: 3 }], dataB: [{ n: "4" }] }, (fx) => {
+  const report = run(fx, { deployLoaders: { farmacie: "stale" }, acceptCacheProvenance: true, mode: "shadow" });
+  assert.equal(report.outcome, OUTCOMES.FAIL);
+  assert.match(report.differences.join("\n"), /forma JSON diversa/);
+}));
+
+test("decisione 1: file rigenerato nel deploy con valori diversi a parità di sorgenti è FAIL", () => withFixture({ dataA: [{ n: 3 }], dataB: [{ n: 4 }] }, (fx) => {
+  const report = run(fx, { deployLoaders: { farmacie: "fresh" }, acceptCacheProvenance: true, mode: "shadow" });
+  assert.equal(report.outcome, OUTCOMES.FAIL);
+  assert.match(report.differences.join("\n"), /D3 regressione di determinismo \(rigenerato nel deploy con valori diversi a parità di sorgenti\)/);
+}));
+
+test("decisione 1: sui file da cache il registry non si usa per spiegarli", () => withFixture({ dataA: [{ n: 3 }], dataB: [{ n: 4 }] }, (fx) => {
+  fx.registry.datasets.sanita[0].last_run.at = "2026-12-06T02:00:00Z"; // sorgenti aggiornate
+  const report = run(fx, { deployLoaders: { farmacie: "stale" } });
+  assert.equal(report.outcome, OUTCOMES.FAIL, "senza --accept-cache-provenance resta FAIL");
+  assert.deepEqual(report.explained.filter((e) => e.file === "_file/data/farmacie.json"), []);
+  assert.equal(report.cache[0].provenance, OTHER_RUN);
+}));
+
+test("decisione 1: i loader serviti dalla cache non contano come verificati, nemmeno se identici", () => {
+  withFixture({}, (fx) => {
+    const cached = run(fx, { deployLoaders: { farmacie: "stale" } });
+    assert.equal(cached.classes.D0, 2, "farmacie identico (D0)");
+    assert.deepEqual(cached.loaders, { verified: [], from_cache: ["farmacie"], no_evidence: [] });
+    assert.match(summaryOf(cached), /Loader verificati \(rigenerati nel deploy\): 0; serviti dalla cache \(dato di un'altra run, non verificati\): 1/);
+    const fresh = run(fx, { deployLoaders: { farmacie: "fresh" } });
+    assert.deepEqual(fresh.loaders, { verified: ["farmacie"], from_cache: [], no_evidence: [] });
+    assert.deepEqual(run(fx).loaders, { verified: [], from_cache: [], no_evidence: ["farmacie"] });
+  });
+});
+
+test("decisione 2: D1/D2 da cache o da sorgenti aggiornate segnalati; stesse sorgenti FAIL; non attribuibile FAIL", () => {
+  const rows = { dataA: [{ r: "A", n: 1 }, { r: "B", n: 1 }], dataB: [{ r: "B", n: 1 }, { r: "A", n: 1 }] };
+  withFixture(rows, (fx) => {
+    const cached = run(fx, { deployLoaders: { farmacie: "stale" } });
+    assert.equal(cached.outcome, OUTCOMES.PASS);
+    assert.equal(cached.variations[0].provenance, OTHER_RUN);
+    assert.match(run(fx, { deployLoaders: { farmacie: "fresh" } }).differences.join("\n"), /D1 regressione di determinismo/);
+    assert.match(run(fx).differences.join("\n"), /D1 non attribuibile/);
+  });
+  withFixture(rows, (fx) => {
+    fx.registry.datasets.sanita[0].last_run.at = "2026-12-06T02:00:00Z";
+    assert.equal(run(fx, { deployLoaders: { farmacie: "fresh" } }).outcome, OUTCOMES.PASS);
+    // Sorgenti aggiornate ma nessuna evidenza di rigenerazione: il registry non basta.
+    assert.match(run(fx).differences.join("\n"), /D1 non attribuibile/);
+  });
+});
+
+test("decisione 3: tempi confrontati al microsecondo, senza troncare ai millisecondi", () => {
+  assert.equal(instant("2026-12-05T19:57:10.835487"), instant("2026-12-05T19:57:10.835487Z"));
+  assert.equal(instant("2026-12-05T19:57:10.835487"), instant("2026-12-05T19:57:10.8354870"));
+  assert.equal(instant("2026-12-05T20:57:10.835487+01:00"), instant("2026-12-05T19:57:10.835487Z"));
+  assert.notEqual(instant("2026-12-05T19:57:10.835487"), instant("2026-12-05T19:57:10.835"));
+  assert.notEqual(instant("2026-12-05T19:57:10.835487"), instant("2026-12-05T19:57:10.835488"));
+  assert.equal(instant("2026-12-05"), null);
+  assert.equal(instant("2026-12-05T19:57:10.1234567891"), null, "oltre i nanosecondi: illeggibile");
+  // Con Date.parse questi due coincidevano (stesso millisecondo): ora l'attribuzione non è verificata.
+  assert.equal(Date.parse("2026-12-05T19:57:10.835487Z"), Date.parse("2026-12-05T19:57:10.835Z"));
+  assert.equal(registryAttribution({ generated_at: "2026-12-05T19:57:10.835487" }, { updated_at: "2026-12-05T19:57:10.835" }).verified, false);
+  assert.equal(registryAttribution({ generated_at: "2026-12-05T19:57:10.835487" }, { updated_at: "2026-12-05T19:57:10.835487" }).verified, true);
+});
+
+test("decisione 3: registry e catalogo letti dagli artifact grezzi; differenza di 1 µs = non verificato", () => withFixture({}, (fx) => {
+  const rel = "_file/data/catalog.22222222.json";
+  const raw = readFileSync(join(fx.b, rel), "utf-8");
+  assert.match(raw, /"updated_at":"2026-12-06T06:06:11\.290842"/, "il catalogo del deploy porta i microsecondi");
+  fx.registry.generated_at = "2026-12-06T06:06:11.290843";
+  const report = run(fx, { deployLoaders: { farmacie: "fresh" } });
+  assert.equal(report.registry_attribution.verified, false);
+  assert.match(report.registry_attribution.why, /290843.*290842/);
+}));
+
+test("decisione 3: last_run che differisce dallo snapshot solo nei microsecondi = sorgenti diverse", () => {
+  withFixture({ dataA: [{ n: 3 }], dataB: [{ n: 4 }] }, (fx) => {
+    fx.index.files[0].source_updated_at = "2026-11-26T10:09:46.000001";
+    fx.registry.datasets.sanita[0].last_run.at = "2026-11-26T10:09:46.000002";
+    const report = run(fx, { deployLoaders: { farmacie: "fresh" } });
+    assert.equal(report.outcome, OUTCOMES.PASS);
+    assert.match(report.explained.find((e) => e.file === "_file/data/farmacie.json").why, /sorgenti aggiornate/);
+  });
+  withFixture({ dataA: [{ n: 3 }], dataB: [{ n: 4 }] }, (fx) => {
+    fx.index.files[0].source_updated_at = "2026-11-26T10:09:46.000002";
+    fx.registry.datasets.sanita[0].last_run.at = "2026-11-26T10:09:46.000002Z";
+    assert.match(run(fx, { deployLoaders: { farmacie: "fresh" } }).differences.join("\n"), /a parità di sorgenti/);
+  });
+});
+
+test("decisione 4: due esterni consecutivi con id diversi ma stessa causa e classe fermano la serie", () => {
+  const base = [green(1, 8, { data_changed: false }), green(2, 9)];
+  const expired = (id, d, artifact) => ({ ...suspended(id, d, "artifact del deploy non disponibile", artifact), object_class: "artifact-deploy" });
+  const result = series([...base, expired(3, 10, "artifact 4412"), expired(4, 11, "artifact 4413")]);
+  assert.equal(result.valid, true);
+  assert.equal(result.stopped, true);
+  assert.equal(suspensionKey(expired(3, 10, "a")), suspensionKey(expired(4, 11, "b")));
+  const otherClass = series([...base, expired(3, 10, "artifact 4412"),
+    { ...suspended(4, 11, "artifact del deploy non disponibile", "log 9"), object_class: "log-deploy" }]);
+  assert.equal(otherClass.stopped, false, "stessa causa, classe di oggetto diversa");
+  const otherCause = series([...base, expired(3, 10, "artifact 4412"),
+    { ...suspended(4, 11, "guasto GitHub", "artifact 4413"), object_class: "artifact-deploy" }]);
+  assert.equal(otherCause.stopped, false, "causa diversa");
+  const notConsecutive = series([...base, expired(3, 10, "artifact 4412"), green(4, 11), expired(5, 12, "artifact 4413")]);
+  assert.equal(notConsecutive.stopped, false);
+});
+
+test("decisione 4: INCONCLUSIVO esterno senza classe di oggetto rende il registro non valido", () => {
+  const record = { ...suspended(1, 8, "artifact del deploy non disponibile", "artifact 1"), object_class: undefined };
+  assert.match(series([record]).errors.join(";"), /senza classe di oggetto/);
+  assert.match(series([{ ...record, object_class: "  " }]).errors.join(";"), /senza classe di oggetto/);
+  // SOSPESA-fonte non la richiede: la sorgente è la fonte.
+  const fonte = { ...suspended(1, 8, "fonte", "acb_topic_index"), technical: "SOSPESA-fonte", object_class: undefined };
+  assert.equal(series([fonte]).valid, true);
+});
+
+test("decisione 4: le condizioni di chiusura della serie restano tutte", () => {
+  const ok = [green(1, 8, { data_changed: false, regenerated: 0 }), ...Array.from({ length: 6 }, (_, i) => green(i + 2, 9 + i))];
+  assert.equal(series(ok).complete, true);
+  assert.equal(series([...ok, { ...green(9, 15), p5: "pendente" }]).complete, false, "nessuna pendente");
+  assert.equal(series(ok.slice(0, 6)).complete, false, "7 verdi");
+  assert.equal(series(ok.map((r) => ({ ...r, regenerated: 0 }))).complete, false, "almeno una con loader rigenerati");
+  assert.equal(series(ok.map((r) => ({ ...r, data_changed: true }))).complete, false, "almeno una a dati invariati");
+  const stretched = ok.map((r, i) => ({ ...r, date: `2026-12-${String(1 + i * 2).padStart(2, "0")}T05:00:00Z` }));
+  assert.equal(series(stretched).complete, false, "10 giorni");
+});
 
 test("dati: una forma JSON diversa è FAIL anche se spiegabile", () => withFixture({ dataA: [{ n: 3 }], dataB: [{ n: "3" }] }, (fx) => {
   fx.registry.datasets.sanita[0].last_run.at = "2026-12-06T02:00:00Z";
@@ -312,7 +473,7 @@ test("stato dei loader dal log del deploy, anche con i codici colore", () => {
 
 const day = (d) => `2026-12-${String(d).padStart(2, "0")}T05:00:00Z`;
 const green = (id, d, extra = {}) => ({ id, date: day(d), technical: OUTCOMES.PASS, p5: "verde", data_changed: true, regenerated: 2, ...extra });
-const suspended = (id, d, cause, source) => ({ id, date: day(d), technical: OUTCOMES.EXTERNAL, p5: "verde", data_changed: true, regenerated: 0, cause, source });
+const suspended = (id, d, cause, source) => ({ id, date: day(d), technical: OUTCOMES.EXTERNAL, p5: "verde", data_changed: true, regenerated: 0, cause, source, object_class: source });
 
 test("serie completa: 7 verdi in 10 giorni, con una a dati invariati e una con loader rigenerati", () => {
   const runs = [
