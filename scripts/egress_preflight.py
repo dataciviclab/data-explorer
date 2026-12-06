@@ -4,11 +4,14 @@
 Prima di eseguire i loader, `snapshot.py build` chiede qui il **tetto** del
 traffico della run, senza scaricare dati:
 
-1. **File letti da ogni loader, offline.** Ogni loader gira con una connessione
-   DuckDB finta che registra i parquet nominati nelle query e restituisce
-   risultati vuoti, dentro `offline_registration()`: nessun accesso remoto è
-   possibile (rete Python e DuckDB bloccati, connessioni aperte chiuse, registry
-   congelati dal processo padre), qualunque modulo sia già importato. Se il
+1. **File letti da ogni loader, offline.** Ogni loader gira in un processo
+   senza rete a livello di sistema operativo (namespace di rete vuoto, verificato
+   prima dell'uso; senza isolamento il pre-flight si ferma) e, dentro
+   `offline_registration()`, con una connessione DuckDB finta che registra i
+   parquet nominati nelle query e restituisce risultati vuoti: rete Python e
+   DuckDB bloccati, connessioni aperte chiuse, registry congelati dal processo
+   padre, qualunque modulo sia già importato. Ogni tentativo di accesso remoto
+   è un errore bloccante del pre-flight. Se il
    loader si interrompe prima della fine, ai file registrati si aggiungono, per
    prudenza, tutti i file dei dataset e dei mart che nomina (stima
    conservativa, segnalata). I glob registrati si espandono dopo, nella fase
@@ -50,6 +53,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import errno
 import gc
 import io
 import json
@@ -81,18 +85,27 @@ def to_https(url: str) -> str:
 # ── 1. File letti da un loader: registrazione completamente offline ─────────
 #
 # Incidente del 06/12 (platform-prototype#4): una verifica locale aveva
-# importato `_util` prima di sostituire `safe_connect`, e 13 loader hanno letto
-# dati veri. La registrazione ora non si fida più di nessuna sostituzione
-# singola né dell'ordine degli import, né del fatto di girare in un processo
-# nuovo: dentro `offline_registration()`
-#   - ogni accesso di rete Python fallisce prima di partire (DNS, connect,
-#     send su socket già aperti, anche TLS);
-#   - DuckDB non può aprire connessioni (funzioni del modulo sostituite) e
-#     quelle già aperte, ovunque siano raggiungibili, vengono chiuse;
-#   - `safe_connect`, `object_exists`, `expand_glob` e il fetch dei registry
-#     sono sostituiti **in ogni modulo che li ha già importati**, anche con
-#     un alias, oltre che nel modulo d'origine;
-#   - registry ACB e registry dei repo arrivano congelati dal processo padre.
+# importato `_util` prima di sostituire `safe_connect`; nove loader hanno
+# interrogato parquet GCS con la connessione vera e altri tre l'hanno aperta su
+# URL con glob, rifiutati da DuckDB. La registrazione ora ha due livelli
+# indipendenti, e ogni violazione è un errore bloccante del pre-flight (mai una
+# «registrazione incompleta» da coprire con la stima conservativa):
+#
+# 1. **Sistema operativo.** Ogni loader viene registrato in un processo senza
+#    rete (namespace di rete vuoto: `unshare`, oppure `sudo -n unshare` sul
+#    runner GitHub). L'isolamento viene verificato prima dell'uso; se non è
+#    disponibile, il pre-flight si ferma (fail-closed).
+# 2. **Processo.** Dentro `offline_registration()`, qualunque cosa sia già
+#    importata:
+#    - ogni accesso di rete Python fallisce prima di partire (DNS, connect,
+#      send su socket già aperti, anche TLS) ed è registrato come violazione,
+#      anche se il loader cattura l'eccezione;
+#    - DuckDB non può aprire connessioni e quelle già aperte vengono chiuse;
+#      una chiusura non riuscita, o una connessione ancora usabile, è una
+#      violazione;
+#    - `safe_connect`, `object_exists`, `expand_glob` e il fetch dei registry
+#      sono sostituiti in ogni modulo che li ha già importati, alias compresi;
+#    - registry ACB e registry dei repo arrivano congelati dal processo padre.
 # HEAD e listing restano nella fase operativa (`sizes`, `expand`), fuori da qui.
 
 
@@ -100,7 +113,16 @@ class NetworkBlocked(RuntimeError):
     """Accesso remoto tentato durante la registrazione offline."""
 
 
+class IsolationViolation(RuntimeError):
+    """L'isolamento della registrazione non è garantito."""
+
+
+class IsolationUnavailable(RuntimeError):
+    """Nessun isolamento di rete del sistema operativo disponibile."""
+
+
 BLOCKED = "pre-flight P5: accesso remoto vietato durante la registrazione offline"
+_NETWORK_ERRNOS = {errno.ENETUNREACH, errno.EHOSTUNREACH, errno.ECONNREFUSED, errno.EADDRNOTAVAIL}
 
 
 class _Relation:
@@ -122,10 +144,6 @@ class _RecordingConnection:
         return _Relation()
 
     execute = sql
-
-
-def _blocked(*args, **kwargs):
-    raise NetworkBlocked(BLOCKED)
 
 
 class _Patches:
@@ -172,32 +190,53 @@ def _duckdb_connections(duckdb_module) -> list:
     return list(found.values())
 
 
+def _close_connections(connections: Iterable) -> None:
+    """Chiude ogni connessione e verifica che non sia più usabile (fail-closed)."""
+    for connection in connections:
+        try:
+            connection.close()
+        except Exception as exc:  # noqa: BLE001
+            raise IsolationViolation(f"connessione DuckDB preesistente non chiudibile: {exc}") from exc
+        try:
+            connection.execute("SELECT 1")
+        except Exception:  # noqa: BLE001 — atteso: connessione chiusa
+            continue
+        raise IsolationViolation("connessione DuckDB preesistente ancora usabile dopo la chiusura")
+
+
 @contextlib.contextmanager
-def offline_registration(frozen: dict, seen: set[str]):
-    """Contesto in cui un loader può girare senza alcun accesso remoto."""
+def offline_registration(frozen: dict, seen: set[str], violations: list[str],
+                         connections: Callable[[object], list] | None = None):
+    """Contesto in cui un loader può girare senza alcun accesso remoto.
+
+    Ogni tentativo bloccato finisce in `violations`, anche se il loader cattura
+    l'eccezione. `connections` serve ai test.
+    """
     import socket  # noqa: PLC0415
     import ssl  # noqa: PLC0415
 
     import duckdb  # noqa: PLC0415
 
+    def blocked(*args, **kwargs):
+        violations.append(BLOCKED)
+        raise NetworkBlocked(BLOCKED)
+
     patches = _Patches()
     try:
         # Rete Python: risoluzione, connessione e invio su socket già aperti.
         for name in ("getaddrinfo", "create_connection", "gethostbyname", "gethostbyname_ex"):
-            patches.everywhere(getattr(socket, name), _blocked)
+            patches.everywhere(getattr(socket, name), blocked)
         for cls in (socket.socket, ssl.SSLSocket):
             for name in ("connect", "connect_ex", "send", "sendall", "sendto", "sendfile"):
                 if name in vars(cls) or hasattr(cls, name):
-                    patches.set(cls, name, _blocked)
+                    patches.set(cls, name, blocked)
         # DuckDB: nessuna connessione nuova, nessuna connessione già aperta usabile.
         for name in ("connect", "sql", "query", "execute", "executemany", "read_parquet", "read_csv",
                      "read_json", "from_parquet", "from_csv_auto", "from_query", "default_connection",
                      "table", "view", "values", "arrow", "df", "pl"):
             if callable(getattr(duckdb, name, None)):
-                patches.everywhere(getattr(duckdb, name), _blocked)
-        for connection in _duckdb_connections(duckdb):
-            with contextlib.suppress(Exception):
-                connection.close()
+                patches.everywhere(getattr(duckdb, name), blocked)
+        _close_connections((connections or _duckdb_connections)(duckdb))
 
         @contextlib.contextmanager
         def recording_connect(*args, **kwargs):
@@ -240,12 +279,16 @@ def offline_registration(frozen: dict, seen: set[str]):
         def frozen_fetch(url: str) -> dict:
             if url == acb_url and frozen.get("acb") is not None:
                 return frozen["acb"]
-            raise NetworkBlocked(f"{BLOCKED}: {url} non congelato")
+            message = f"{BLOCKED}: {url} non congelato"
+            violations.append(message)
+            raise NetworkBlocked(message)
 
         def frozen_repo_registry(repo: str):
             payload = (frozen.get("repos") or {}).get(repo)
             if payload is None:
-                raise NetworkBlocked(f"{BLOCKED}: registry del repo {repo!r} non congelato")
+                message = f"{BLOCKED}: registry del repo {repo!r} non congelato"
+                violations.append(message)
+                raise NetworkBlocked(message)
             return Registry.from_dict(payload)
 
         patches.everywhere(_registry.fetch_json, frozen_fetch)
@@ -260,17 +303,39 @@ def offline_registration(frozen: dict, seen: set[str]):
         patches.restore()
 
 
-def record(name: str, frozen: dict, loader_path: Path | None = None) -> dict:
+def _network_failure(exc: BaseException) -> str | None:
+    """Un tentativo di rete in una catena di eccezioni (anche se il loader l'ha avvolta)."""
+    seen = set()
+    while exc is not None and id(exc) not in seen:
+        seen.add(id(exc))
+        if isinstance(exc, (NetworkBlocked, IsolationViolation)):
+            return str(exc)
+        if isinstance(exc, OSError) and (exc.errno in _NETWORK_ERRNOS or type(exc).__name__ == "gaierror"):
+            return f"tentativo di rete fallito per l'isolamento: {exc}"
+        name, text = type(exc).__name__, str(exc)
+        if name in ("IOException", "HTTPException") or "Could not establish connection" in text:
+            return f"DuckDB ha tentato un accesso remoto: {name}: {text[:200]}"
+        if name == "ConnectionException" and "closed" in text.lower():
+            return f"uso di una connessione DuckDB preesistente (chiusa dalla guardia): {text[:200]}"
+        exc = exc.__cause__ or exc.__context__
+    return None
+
+
+def record(name: str, frozen: dict, loader_path: Path | None = None,
+           connections: Callable[[object], list] | None = None) -> dict:
     """File nominati dal loader nelle query, senza alcun accesso remoto.
 
-    `loader_path` serve ai test (loader fuori da `src/data`).
+    `violation` vero = l'isolamento non ha tenuto o il loader ha tentato un
+    accesso remoto: errore bloccante del pre-flight, mai stima conservativa.
+    `loader_path` e `connections` servono ai test.
     """
     seen: set[str] = set()
+    violations: list[str] = []
     error = None
     cwd = os.getcwd()
     try:
         os.chdir(ROOT)
-        with offline_registration(frozen, seen), contextlib.redirect_stdout(io.StringIO()):
+        with offline_registration(frozen, seen, violations, connections), contextlib.redirect_stdout(io.StringIO()):
             try:
                 runpy.run_path(str(loader_path or LOADERS_DIR / f"{name}.json.py"), run_name="__main__")
             except SystemExit as exc:
@@ -278,9 +343,73 @@ def record(name: str, frozen: dict, loader_path: Path | None = None) -> dict:
                     error = f"exit {exc.code}"
             except Exception as exc:  # noqa: BLE001 — risultati vuoti: il loader può fermarsi prima della fine
                 error = f"{type(exc).__name__}: {exc}"
+                network = _network_failure(exc)
+                if network:
+                    violations.append(network)
+    except IsolationViolation as exc:
+        violations.append(str(exc))
+        error = f"IsolationViolation: {exc}"
     finally:
         os.chdir(cwd)
-    return {"urls": sorted(seen), "complete": error is None, "error": error}
+    if violations:
+        return {"urls": sorted(seen), "complete": False, "violation": True,
+                "error": error or violations[0], "violations": violations}
+    return {"urls": sorted(seen), "complete": error is None, "violation": False, "error": error}
+
+
+# ── Isolamento di rete del sistema operativo ────────────────────────────────
+
+_PROBE = (
+    "import socket\n"
+    "names = [l.split(':')[0].strip() for l in open('/proc/net/dev').read().splitlines()[2:]]\n"
+    "up = [n for n in names if n and n != 'lo']\n"
+    "try:\n"
+    "    socket.getaddrinfo('storage.googleapis.com', 443)\n"
+    "    dns = True\n"
+    "except OSError:\n"
+    "    dns = False\n"
+    "print('ISOLATO' if not up and not dns else f'NON ISOLATO interfacce={up} dns={dns}')\n"
+)
+
+
+def isolation_candidates() -> list[list[str]]:
+    """Prefissi che tolgono la rete al sottoprocesso.
+
+    - `unshare --net --map-root-user`: senza privilegi, dove i namespace utente
+      sono permessi (Linux locale, WSL);
+    - `sudo -n unshare --net` e poi `setpriv` per tornare all'utente del job:
+      runner GitHub Ubuntu, dove AppArmor limita i namespace senza privilegi e
+      `sudo` non chiede password.
+    """
+    uid, gid = os.getuid(), os.getgid()  # type: ignore[attr-defined]
+    return [
+        ["unshare", "--net", "--map-root-user", "--"],
+        ["sudo", "-n", "--preserve-env", "unshare", "--net", "--",
+         "setpriv", f"--reuid={uid}", f"--regid={gid}", "--init-groups", "--"],
+    ]
+
+
+def isolation_prefix(candidates: list[list[str]] | None = None,
+                     probe: Callable[[list[str]], str] | None = None) -> list[str]:
+    """Il primo prefisso che isola davvero; altrimenti `IsolationUnavailable`."""
+    if os.name != "posix" or not Path("/proc/net/dev").exists():
+        raise IsolationUnavailable("isolamento di rete disponibile solo su Linux: pre-flight non eseguibile qui")
+
+    def default_probe(prefix: list[str]) -> str:
+        try:
+            out = subprocess.run(prefix + [sys.executable, "-I", "-c", _PROBE],
+                                 capture_output=True, timeout=30, check=False)
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            return f"errore: {exc}"
+        return out.stdout.decode("utf-8", "replace").strip() or out.stderr.decode("utf-8", "replace").strip()[-200:]
+
+    attempts = []
+    for prefix in candidates if candidates is not None else isolation_candidates():
+        outcome = (probe or default_probe)(prefix)
+        if outcome == "ISOLATO":
+            return prefix
+        attempts.append(f"{' '.join(prefix[:3])}…: {outcome}")
+    raise IsolationUnavailable("nessun isolamento di rete verificato (" + "; ".join(attempts) + ")")
 
 
 def freeze_inputs(datasets: list[dict]) -> dict:
@@ -294,33 +423,43 @@ def freeze_inputs(datasets: list[dict]) -> dict:
     for repo in sorted({d.get("registry_source") for d in datasets} - {None, ""}):
         try:
             repos[repo] = registry_to_dict(_views._repo_registry(repo))  # noqa: SLF001
-        except Exception as exc:  # noqa: BLE001 — il loader che ne ha bisogno risulterà interrotto
+        except Exception as exc:  # noqa: BLE001 — il loader che ne ha bisogno risulterà in violazione
             print(f"! registry del repo {repo} non disponibile: {exc}", file=sys.stderr)
     return {"acb": _registry.fetch_json(_registry.ACB_TOPIC_INDEX_URL), "repos": repos}
 
 
 def record_loaders(names: Iterable[str], frozen: dict, workers: int = 8,
-                   runner: Callable[[str], dict] | None = None) -> dict[str, dict]:
-    """File letti da ciascun loader: un processo per loader, input congelati."""
+                   runner: Callable[[str], dict] | None = None,
+                   prefix: list[str] | None = None,
+                   loader_paths: dict[str, Path] | None = None) -> dict[str, dict]:
+    """File letti da ciascun loader: un processo isolato per loader, input congelati.
+
+    Senza isolamento verificato solleva `IsolationUnavailable` (fail-closed).
+    """
     names = sorted(set(names))
     if runner:
         return {name: runner(name) for name in names}
+    prefix = isolation_prefix() if prefix is None else prefix
     with tempfile.TemporaryDirectory() as tmp:
         frozen_file = Path(tmp) / "frozen.json"
         frozen_file.write_text(json.dumps(frozen), encoding="utf-8")
 
         def run(name: str) -> dict:
+            command = prefix + [sys.executable, str(Path(__file__).resolve()), "--record", name,
+                                "--frozen", str(frozen_file)]
+            if loader_paths and name in loader_paths:
+                command += ["--loader-path", str(loader_paths[name])]
             try:
-                result = subprocess.run(
-                    [sys.executable, str(Path(__file__).resolve()), "--record", name, "--frozen", str(frozen_file)],
-                    capture_output=True, cwd=ROOT, timeout=RECORD_TIMEOUT_S, check=False,
-                )
+                result = subprocess.run(command, capture_output=True, cwd=ROOT, timeout=RECORD_TIMEOUT_S, check=False)
             except subprocess.TimeoutExpired:
-                return {"urls": [], "complete": False, "error": f"oltre {RECORD_TIMEOUT_S}s"}
+                return {"urls": [], "complete": False, "violation": False, "error": f"oltre {RECORD_TIMEOUT_S}s"}
             try:
                 return json.loads(result.stdout.decode("utf-8").strip().splitlines()[-1])
             except (IndexError, ValueError):
-                return {"urls": [], "complete": False, "error": result.stderr.decode("utf-8", "replace")[-300:]}
+                stderr = result.stderr.decode("utf-8", "replace")[-300:]
+                # Uscita illeggibile: non si sa cosa abbia fatto il processo. Fail-closed.
+                return {"urls": [], "complete": False, "violation": True,
+                        "error": f"registrazione senza esito leggibile: {stderr}"}
 
         with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
             return dict(zip(names, pool.map(run, names)))
@@ -441,6 +580,8 @@ def loader_pairs(recorded: dict[str, dict], datasets: list[dict], texts: dict[st
     estimate = Estimate()
     for name, result in sorted(recorded.items()):
         urls = set(result.get("urls") or [])
+        if result.get("violation"):
+            continue  # errore bloccante del pre-flight, mai stima conservativa
         if not result.get("complete"):
             found, marts = mentioned(texts.get(name, ""), datasets)
             for entry in found:
@@ -471,13 +612,13 @@ def total(pairs: dict[str, list[str]], known: dict[str, int | None]) -> tuple[in
 
 
 def evaluate(incremental: dict[str, list[str]], full: dict[str, list[str]], known: dict[str, int | None],
-             *, limit: int, conservative: list[str]) -> dict:
+             *, limit: int, conservative: list[str], fatal: list[str] | None = None) -> dict:
     """Esito del pre-flight. `ok` falso = la run non deve scaricare dati."""
     inc_bytes, inc_missing, inc_unknown = total(incremental, known)
     full_bytes, _, full_unknown = total(full, known)
     by_consumer = sorted(((sum(known.get(u) or 0 for u in urls), name, len(urls))
                           for name, urls in incremental.items()), reverse=True)
-    errors = []
+    errors = [f"isolamento della registrazione violato: {message}" for message in fatal or []]
     if inc_unknown:
         errors.append(f"dimensione non verificabile per {len(inc_unknown)} file della run (fail-closed)")
     if inc_bytes > limit:
@@ -550,7 +691,14 @@ def preflight(invalidated: Iterable[str], all_loaders: Iterable[str], *, cards_b
     texts = {n: (LOADERS_DIR / f"{n}.json.py").read_text(encoding="utf-8")
              for n in all_loaders if (LOADERS_DIR / f"{n}.json.py").exists()}
     # Registrazione offline (input congelati), poi fase operativa: glob e HEAD.
-    recorded = recorder(all_loaders) if recorder else record_loaders(all_loaders, freeze_inputs(datasets))
+    try:
+        recorded = recorder(all_loaders) if recorder else record_loaders(all_loaders, freeze_inputs(datasets))
+    except IsolationUnavailable as exc:
+        return evaluate({}, {}, {}, limit=limit, conservative=[], fatal=[str(exc)])
+    fatal = [f"{name}: {result.get('error')}" for name, result in sorted(recorded.items()) if result.get("violation")]
+    if fatal:
+        # Nessun tetto su una registrazione non affidabile: la run si ferma.
+        return evaluate({}, {}, {}, limit=limit, conservative=[], fatal=fatal)
     globs = expand({u for r in recorded.values() for u in r.get("urls") or [] if "*" in u}, lister=glob_lister)
     for result in recorded.values():
         result["urls"] = sorted({f for u in result.get("urls") or [] for f in globs.get(u, [u])})
@@ -598,6 +746,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--record", help=argparse.SUPPRESS)
     parser.add_argument("--frozen", type=Path, help=argparse.SUPPRESS)
+    parser.add_argument("--loader-path", type=Path, help=argparse.SUPPRESS)
     parser.add_argument("--loaders", default="", help="loader invalidati (virgole)")
     parser.add_argument("--cards-base", type=Path, help="cards.json della base (riuso per fingerprint)")
     parser.add_argument("--cards-full", action="store_true")
@@ -607,7 +756,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.record:
         frozen = json.loads(args.frozen.read_text(encoding="utf-8")) if args.frozen else {}
-        print(json.dumps(record(args.record, frozen)))
+        print(json.dumps(record(args.record, frozen, loader_path=args.loader_path)))
         return 0
     all_loaders = sorted(p.name[: -len(".json.py")] for p in LOADERS_DIR.glob("*.json.py"))
     result = preflight(

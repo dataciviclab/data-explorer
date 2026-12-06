@@ -53,8 +53,9 @@ def test_la_connessione_registra_i_parquet_e_non_legge_dati():
 # ── Registrazione offline: l'incidente del 06/12 e le sue varianti ──────────
 #
 # Il 06/12 una verifica locale aveva importato `_util` (che lega
-# `safe_connect` all'import) prima di sostituire la connessione: 13 loader
-# basati su `load_dataset` hanno letto dati GCS veri. Questi test riproducono
+# `safe_connect` all'import) prima di sostituire la connessione: nove loader
+# basati su `load_dataset` hanno interrogato parquet GCS con la connessione
+# vera, e tre l'hanno aperta su URL con glob (rifiutati da DuckDB). Questi test riproducono
 # quella condizione e le sue varianti, e verificano che la registrazione fallisca
 # prima di qualsiasi accesso remoto. Girano anche con la rete tolta
 # all'ambiente (`unshare -rn`).
@@ -87,7 +88,7 @@ def test_incidente_util_gia_importato_e_load_dataset():
 
     real = _util.safe_connect
     result = ep.record("bdap-entrate", FROZEN)
-    assert result == {"urls": [ep.to_https(BDAP)], "complete": True, "error": None}
+    assert result == {"urls": [ep.to_https(BDAP)], "complete": True, "violation": False, "error": None}
     assert _util.safe_connect is real, "sostituzioni ripristinate all'uscita"
 
 
@@ -109,7 +110,7 @@ def test_connessioni_duckdb_preesistenti_vengono_chiuse(tmp_path):
         chiusura = write_loader(tmp_path, "chiusura", "import _connessioni_preesistenti as m\nm.QUERY()\n")
         for path in (globale, chiusura):
             result = ep.record(path.stem, FROZEN, loader_path=path)
-            assert result["complete"] is False
+            assert result["complete"] is False and result["violation"] is True
             assert "closed" in result["error"].lower(), result["error"]
             assert result["urls"] == []
     finally:
@@ -129,9 +130,10 @@ def test_alias_di_safe_connect_e_di_duckdb_connect(tmp_path):
         via_dc = write_loader(tmp_path, "via-dc", (
             "import _alias_preimportati as m\n"
             f"m.dc().sql(\"SELECT * FROM read_parquet('{url('diretto')}')\")\n"))
-        assert ep.record("via-sc", FROZEN, loader_path=via_sc) == {"urls": [url("alias")], "complete": True, "error": None}
+        assert ep.record("via-sc", FROZEN, loader_path=via_sc) == {
+            "urls": [url("alias")], "complete": True, "violation": False, "error": None}
         result = ep.record("via-dc", FROZEN, loader_path=via_dc)
-        assert result["complete"] is False and ep.BLOCKED in result["error"]
+        assert result["complete"] is False and result["violation"] is True and ep.BLOCKED in result["error"]
     finally:
         sys.modules.pop(alias.__name__, None)
 
@@ -149,7 +151,7 @@ def test_ogni_tentativo_di_rete_fallisce_prima_di_partire(tmp_path, body):
     pytest.importorskip("lab_connectors.duckdb")
     path = write_loader(tmp_path, "rete", body)
     result = ep.record("rete", FROZEN, loader_path=path)
-    assert result["complete"] is False
+    assert result["complete"] is False and result["violation"] is True
     assert ep.BLOCKED in result["error"], result["error"]
 
 
@@ -159,7 +161,7 @@ def test_registry_non_congelato_non_si_scarica(tmp_path):
         "import sys\nsys.path.insert(0, 'src/data')\nfrom _views import mart_rows\n"
         "mart_rows('bdap_entrate_stato__mart_annuale')\n"))
     result = ep.record("mart", FROZEN, loader_path=path)
-    assert result["complete"] is False
+    assert result["complete"] is False and result["violation"] is True
     assert "non congelato" in result["error"]
 
 
@@ -187,6 +189,120 @@ def test_i_glob_si_espandono_solo_nella_fase_operativa():
     assert out[f"{U}dataciviclab-clean/x/*/f_*.parquet"] == [f"{U}dataciviclab-clean/x/2024/f_2024.parquet",
                                                            f"{U}dataciviclab-clean/x/2025/f_2025.parquet"]
     assert calls == [f"{U}dataciviclab-clean/x/*/f_*.parquet"]
+
+
+# ── Revisione di Matteo: violazioni sempre bloccanti, chiusure, isolamento OS ─
+
+
+def test_violazione_catturata_dal_loader_resta_bloccante(tmp_path):
+    """Un loader che inghiotte l'eccezione (come `_util.get_location`) non la nasconde."""
+    pytest.importorskip("lab_connectors.duckdb")
+    path = write_loader(tmp_path, "inghiotte", (
+        "import urllib.request\n"
+        "try:\n"
+        "    urllib.request.urlopen('https://storage.googleapis.com/x')\n"
+        "except Exception:\n"
+        "    pass\n"))
+    result = ep.record("inghiotte", FROZEN, loader_path=path)
+    assert result["violation"] is True and result["complete"] is False
+    assert result["violations"] == [ep.BLOCKED]
+
+
+class _Unclosable:
+    def close(self):
+        raise RuntimeError("busy")
+
+    def execute(self, query):
+        return None
+
+
+class _StillOpen:
+    def close(self):
+        return None
+
+    def execute(self, query):
+        return [(1,)]
+
+
+@pytest.mark.parametrize(("connection", "expected"), [
+    (_Unclosable(), "non chiudibile"),
+    (_StillOpen(), "ancora usabile"),
+])
+def test_chiusura_non_riuscita_di_una_connessione_e_bloccante(tmp_path, connection, expected):
+    pytest.importorskip("lab_connectors.duckdb")
+    path = write_loader(tmp_path, "vuoto", "x = 1\n")
+    result = ep.record("vuoto", FROZEN, loader_path=path, connections=lambda duckdb: [connection])
+    assert result["violation"] is True and result["complete"] is False
+    assert expected in result["error"]
+
+
+def test_una_violazione_ferma_il_preflight_senza_stima_conservativa():
+    recorded = {
+        "voti-deputati": {"urls": [url("voti")], "complete": True, "violation": False, "error": None},
+        "bdap-entrate": {"urls": [], "complete": False, "violation": True, "error": "pre-flight P5: accesso remoto vietato"},
+    }
+    result = ep.preflight(
+        ["voti-deputati", "bdap-entrate"], list(recorded), cards_base=None, cards_full=False, cards_only=[],
+        recorder=lambda names: recorded, head=lambda u: 1, cards_planner=lambda *a, **k: {},
+        mart_lister=lambda m: [], datasets=DATASETS,
+    )
+    assert result["ok"] is False
+    assert result["errors"] == ["isolamento della registrazione violato: bdap-entrate: pre-flight P5: accesso remoto vietato"]
+    assert result["conservative_estimates"] == [] and result["incremental"]["bytes"] == 0
+
+
+def test_senza_isolamento_del_sistema_operativo_il_preflight_si_ferma():
+    def no_isolation(names):
+        raise ep.IsolationUnavailable("nessun isolamento di rete verificato")
+
+    result = ep.preflight(["voti-deputati"], ["voti-deputati"], cards_base=None, cards_full=False, cards_only=[],
+                          recorder=no_isolation, head=lambda u: 1, cards_planner=lambda *a, **k: {},
+                          mart_lister=lambda m: [], datasets=DATASETS)
+    assert result["ok"] is False
+    assert result["errors"] == ["isolamento della registrazione violato: nessun isolamento di rete verificato"]
+
+
+@pytest.mark.skipif(not Path("/proc/net/dev").exists(), reason="isolamento di rete solo su Linux")
+def test_isolation_prefix_usa_il_primo_prefisso_verificato_e_altrimenti_si_ferma():
+    outcomes = {"a": "NON ISOLATO interfacce=['eth0'] dns=True", "b": "ISOLATO"}
+    assert ep.isolation_prefix([["a"], ["b"]], probe=lambda p: outcomes[p[0]]) == ["b"]
+    with pytest.raises(ep.IsolationUnavailable, match="nessun isolamento di rete verificato"):
+        ep.isolation_prefix([["a"]], probe=lambda p: outcomes[p[0]])
+
+
+def test_fuori_da_linux_il_preflight_non_si_esegue(monkeypatch):
+    monkeypatch.setattr(ep.os, "name", "nt")
+    with pytest.raises(ep.IsolationUnavailable, match="solo su Linux"):
+        ep.isolation_prefix()
+
+
+def _real_isolation():
+    try:
+        return ep.isolation_prefix()
+    except ep.IsolationUnavailable:
+        return None
+
+
+@pytest.mark.skipif(not Path("/proc/net/dev").exists() or _real_isolation() is None,
+                    reason="namespace di rete non disponibile in questo ambiente")
+def test_sottoprocesso_di_registrazione_isolato_dal_sistema_operativo(tmp_path):
+    """Il socket di basso livello (`_socket`) aggira le sostituzioni Python:
+    lo ferma solo l'isolamento del sistema operativo, e resta una violazione."""
+    pytest.importorskip("lab_connectors.duckdb")
+    raw = write_loader(tmp_path, "socket-grezzo", (
+        "import _socket\n"
+        "s = _socket.socket(_socket.AF_INET, _socket.SOCK_STREAM)\n"
+        "s.settimeout(3)\n"
+        "s.connect(('192.0.2.1', 443))\n"))
+    ok = write_loader(tmp_path, "registra", (
+        "from lab_connectors.duckdb import safe_connect\n"
+        "with safe_connect() as con:\n"
+        f"    con.sql(\"SELECT * FROM read_parquet('{url('isolato')}')\").fetchall()\n"))
+    results = ep.record_loaders(["socket-grezzo", "registra"], FROZEN, workers=2,
+                                loader_paths={"socket-grezzo": raw, "registra": ok})
+    assert results["socket-grezzo"]["violation"] is True
+    assert "isolamento" in results["socket-grezzo"]["error"] or "Network is unreachable" in results["socket-grezzo"]["error"]
+    assert results["registra"] == {"urls": [url("isolato")], "complete": True, "violation": False, "error": None}
 
 
 # ── Coppie loader-file e stima conservativa ─────────────────────────────────
