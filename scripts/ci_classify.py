@@ -9,11 +9,21 @@ motivo scritto riga per riga, di file che non entrano nel build del sito.
 Nel dubbio un file non entra nell'allowlist: anche uno script Python può
 influire sul sito indirettamente. Diff vuoto o illeggibile = build completo.
 
+Rinomine e cancellazioni: il diff si legge con `--no-renames`, quindi una
+rinomina conta come cancellazione del vecchio percorso **e** aggiunta del
+nuovo; un file del sito spostato o rimosso porta al build completo anche se
+il nuovo percorso è nell'allowlist.
+
+In CI questo script e l'allowlist si prendono dalla **base** della PR (`main`),
+non dalla PR: una PR non può allargare l'allowlist e usarla nella stessa run.
+In più l'allowlist, questo script e il workflow non sono nell'allowlist, quindi
+una PR che li modifica fa sempre il build completo.
+
 Il deploy dopo il merge **non sostituisce** questa validazione preventiva.
 
 Uso::
 
-    python scripts/ci_classify.py --base SHA --head SHA [--allowlist FILE] [--github-output]
+    python ci_classify.py --base SHA --head SHA [--repo DIR] [--allowlist FILE] [--github-output]
 """
 
 from __future__ import annotations
@@ -82,9 +92,11 @@ def classify(files: list[str], entries: list[tuple[str, str]]) -> dict:
     return {"integration": False, "outside": [], "reason": "tutti i file nell'allowlist: solo verifiche offline"}
 
 
-def changed_files(base: str, head: str) -> list[str]:
-    result = subprocess.run(["git", "diff", "--name-only", f"{base}...{head}"], capture_output=True, text=True,
-                            cwd=ROOT, check=False)
+def changed_files(base: str, head: str, repo: Path = ROOT) -> list[str]:
+    """Percorsi toccati dalla PR, entrambi i lati di ogni rinomina compresi."""
+    result = subprocess.run(["git", "-c", "core.quotepath=off", "diff", "--no-renames", "--name-only",
+                             f"{base}...{head}"], capture_output=True, text=True, encoding="utf-8",
+                            cwd=repo, check=False)
     if result.returncode != 0:
         return []  # diff illeggibile: classify() sceglie il build completo
     return result.stdout.splitlines()
@@ -94,11 +106,12 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--base", required=True)
     parser.add_argument("--head", required=True)
+    parser.add_argument("--repo", type=Path, default=ROOT, help="checkout su cui calcolare il diff")
     parser.add_argument("--allowlist", type=Path, default=ALLOWLIST)
     parser.add_argument("--github-output", action="store_true")
     args = parser.parse_args(argv)
     entries = load_allowlist(args.allowlist)
-    result = classify(changed_files(args.base, args.head), entries)
+    result = classify(changed_files(args.base, args.head, args.repo), entries)
     print(f"build di integrazione: {'sì' if result['integration'] else 'no'} ({result['reason']})")
     for path in result["outside"][:30]:
         print(f"  fuori allowlist: {path}")

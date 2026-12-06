@@ -1,61 +1,40 @@
 name: PR Check (lint + test)
 
 on:
+  # Nessun filtro `paths`: la PR Check gira per ogni PR, e decide `classify`
+  # se serve il build di integrazione. Un filtro lasciava fuori file che vanno
+  # validati (npm-pins.json, eslint.config.js, src/tokens.css, cross-views/…)
+  # e, con check obbligatori, lascerebbe la PR in attesa per sempre.
   pull_request:
     branches:
       - main
-    paths:
-      - 'package.json'
-      - 'package-lock.json'
-      - 'requirements.txt'
-      - 'src/index.md'
-      - 'src/*.md'
-      - 'src/style.css'
-      - 'src/progetti/**'
-      - 'src/metodo/**'
-      - 'src/cross-views/**'
-      - 'src/data/**'
-      - 'src/dataset/**'
-      - 'src/temi/**'
-      - 'src/schede/**'
-      - 'src/import/**'
-      - 'catalog/cards/**'
-      - 'catalog/themes.json'
-      - 'catalog/projects/**'
-      - 'catalog/content-sources.json'
-      - 'catalog/content-manifest.json'
-      - 'tests/**'
-      - 'scripts/**'
-      - 'observablehq.config.js'
-      - '.github/workflows/pr-check.yml'
-      - '.github/workflows/deploy.yml'
-      - '.github/ci-offline-allowlist.txt'
-  # Avvio a mano da parte di un maintainer, per una PR da fork dopo la review del
-  # codice: esegue anche il build di integrazione su quel commit. Le cache sono
-  # solo in lettura, così codice non ancora mergiato non può avvelenarle.
+  # Validazione di una PR da fork da parte di un maintainer, dopo la review del
+  # codice: il maintainer spinge il commit rivisto, identico, su un branch del
+  # repository (`git push origin <sha>:refs/heads/ci/fork-pr-<n>`) e avvia qui
+  # il workflow su quel branch. I check si attaccano allo stesso commit della
+  # PR. Nessun input: si valida sempre `github.sha`. Cache solo in lettura.
   workflow_dispatch:
-    inputs:
-      sha:
-        description: "Commit della PR, già rivisto, da validare con il build di integrazione."
-        type: string
-        required: true
 
 permissions:
   contents: read
 
 concurrency:
-  group: pr-check-${{ github.event.pull_request.number || inputs.sha }}
+  group: pr-check-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 # Struttura (U-02, accordo su platform-prototype#4, commento 7463087012):
-# - classify: decide se serve il build di integrazione (allowlist minima e
-#   motivata in .github/ci-offline-allowlist.txt; nel dubbio, build completo);
-# - offline: lint e test, sempre, in un namespace senza rete con isolamento
-#   verificato (scripts/ci_offline.py): nessun test può leggere GCS;
+# - classify: decide se serve il build di integrazione, con classificatore e
+#   allowlist presi dalla base della PR (main), non dalla PR; nel dubbio,
+#   build completo;
+# - offline: preparazione (con rete: GitHub, npm, PyPI; mai GCS), poi lint e
+#   test in un namespace senza rete con isolamento verificato
+#   (scripts/ci_offline.py): nessun test può leggere GCS;
 # - integration: l'unico job che può leggere GCS, con DCL_CLIENT_NAME
-#   obbligatorio (dcl-data-explorer-pr/<run_id>), mai dcl-unknown/0;
-# - fork: una PR da fork non esegue l'integrazione; lo dichiara nel riepilogo e
-#   la validazione pre-merge la avvia un maintainer (workflow_dispatch).
+#   obbligatorio (dcl-data-explorer-pr/<run_id>), mai dcl-unknown/0. Per una
+#   PR da fork fallisce (non viene saltato: saltato varrebbe verde) finché un
+#   maintainer non la valida con workflow_dispatch sullo stesso commit.
+# Check da rendere obbligatori su main (proposta, decisione di Matteo e Gabri):
+# classify, offline, integration. Un job saltato perché non serve conta verde.
 # Il deploy dopo il merge NON sostituisce la validazione preventiva.
 
 jobs:
@@ -64,61 +43,82 @@ jobs:
     outputs:
       integration: ${{ steps.classify.outputs.integration }}
       fork: ${{ steps.fork.outputs.fork }}
-      sha: ${{ steps.fork.outputs.sha }}
     steps:
+      # Checkout predefinito: per una PR il merge commit con main (come il job
+      # `check` di prima), per un avvio a mano il commit del branch scelto.
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.sha || github.event.pull_request.head.sha }}
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Fork or maintainer run
         id: fork
         env:
           EVENT: ${{ github.event_name }}
           HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
-          SHA: ${{ inputs.sha || github.event.pull_request.head.sha }}
         run: |
           fork=false
           if [ "$EVENT" = pull_request ] && [ "$HEAD_REPO" != "$GITHUB_REPOSITORY" ]; then fork=true; fi
           echo "fork=$fork" >> "$GITHUB_OUTPUT"
-          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
 
+      # Classificatore e allowlist dalla base (main): una PR non può allargare
+      # l'allowlist e usarla nella stessa run. Se main non li ha ancora (la PR
+      # che li introduce) o il classificatore fallisce: build completo.
       - name: Classify changed files
         id: classify
         env:
           EVENT: ${{ github.event_name }}
           BASE: ${{ github.event.pull_request.base.sha }}
-          HEAD: ${{ steps.fork.outputs.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           if [ "$EVENT" = workflow_dispatch ]; then
-            # Avvio del maintainer: sempre build completo.
+            echo "Avvio del maintainer: build completo"
             echo "integration=true" >> "$GITHUB_OUTPUT"
-          else
-            python3 scripts/ci_classify.py --base "$BASE" --head "$HEAD" --github-output
+            exit 0
           fi
+          dir="$RUNNER_TEMP/base-classifier"
+          mkdir -p "$dir"
+          if git show "$BASE:scripts/ci_classify.py" > "$dir/ci_classify.py" 2>/dev/null \
+             && git show "$BASE:.github/ci-offline-allowlist.txt" > "$dir/allowlist.txt" 2>/dev/null \
+             && python3 "$dir/ci_classify.py" --repo "$GITHUB_WORKSPACE" --base "$BASE" --head "$HEAD" \
+                  --allowlist "$dir/allowlist.txt" > "$dir/out.txt"; then
+            cat "$dir/out.txt"
+            if grep -q "^build di integrazione: no " "$dir/out.txt"; then decision=false; else decision=true; fi
+          else
+            echo "::warning::classificatore o allowlist assenti su main, oppure classificazione fallita: build completo"
+            decision=true
+          fi
+          echo "integration=$decision" >> "$GITHUB_OUTPUT"
+          echo "### Classificazione della PR" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Build di integrazione: **$decision** (classificatore di main \`$BASE\`)" >> "$GITHUB_STEP_SUMMARY"
 
   offline:
     needs: classify
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      # ── Preparazione: con rete (GitHub, npm, PyPI), mai GCS. ──
+      - name: "Preparazione (rete): checkout"
+        uses: actions/checkout@v7
         with:
-          ref: ${{ needs.classify.outputs.sha }}
           fetch-depth: 0
+          persist-credentials: false
 
-      - uses: actions/setup-node@v7
+      - name: "Preparazione (rete): Node"
+        uses: actions/setup-node@v7
         with:
           node-version: "20"
           cache: npm
 
-      - name: Python setup
+      - name: "Preparazione (rete): Python"
         uses: dataciviclab/.github/actions/python-setup@main
         with:
           extra-packages: pytest-cov
 
-      - run: npm ci --legacy-peer-deps
+      - name: "Preparazione (rete): dipendenze npm"
+        run: npm ci --legacy-peer-deps
 
-      # Prima dei test: isolamento di rete verificato, altrimenti il job fallisce.
+      # ── Verifiche offline: da qui in poi, solo dentro il namespace senza rete. ──
+      # Isolamento verificato prima dei test, altrimenti il job fallisce.
       - name: Verify network isolation
         run: python3 scripts/ci_offline.py probe
 
@@ -130,11 +130,33 @@ jobs:
 
   integration:
     needs: [classify, offline]
-    if: needs.classify.outputs.integration == 'true' && needs.classify.outputs.fork != 'true'
+    if: needs.classify.outputs.integration == 'true'
     runs-on: ubuntu-latest
     env:
       DCL_CLIENT_NAME: dcl-data-explorer-pr/${{ github.run_id }}
     steps:
+      # PR da fork: nessun codice non rivisto con le cache del repository. Il job
+      # fallisce (un job saltato varrebbe verde) prima di qualsiasi checkout, e
+      # la PR non è pronta al merge finché un maintainer non la valida.
+      - name: Fork PR requires maintainer validation
+        if: needs.classify.outputs.fork == 'true'
+        env:
+          SHA: ${{ github.event.pull_request.head.sha }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          {
+            echo "### Build di integrazione non eseguito (PR da fork)"
+            echo ""
+            echo "Dopo la review del codice, un maintainer spinge lo stesso commit su un branch del repository e avvia **PR Check** su quel branch:"
+            echo ""
+            echo "    git fetch origin pull/$PR/head && git push origin $SHA:refs/heads/ci/fork-pr-$PR"
+            echo "    gh workflow run pr-check.yml --ref ci/fork-pr-$PR"
+            echo ""
+            echo "I check di quella run si attaccano al commit \`$SHA\` della PR."
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "::error::PR da fork: build di integrazione da validare a cura di un maintainer sul commit $SHA"
+          exit 1
+
       - name: Require traffic attribution
         run: |
           case "${DCL_CLIENT_NAME:-}" in
@@ -144,8 +166,8 @@ jobs:
 
       - uses: actions/checkout@v7
         with:
-          ref: ${{ needs.classify.outputs.sha }}
           fetch-depth: 0  # serve a git diff per invalidare solo i loader cambiati
+          persist-credentials: false
 
       - uses: actions/setup-node@v7
         with:
@@ -250,23 +272,3 @@ jobs:
 
       - name: Smoke preservazione Explorer (R-09)
         run: node --test scripts/smoke-preservation.mjs
-
-  # PR da fork: niente integrazione (nessun codice non rivisto con il token e le
-  # cache del repository). Lo si dichiara, e la PR non è pronta al merge finché
-  # un maintainer non avvia la validazione su quel commit.
-  integration-fork:
-    needs: classify
-    if: needs.classify.outputs.integration == 'true' && needs.classify.outputs.fork == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Integration skipped (fork)
-        env:
-          SHA: ${{ needs.classify.outputs.sha }}
-        run: |
-          {
-            echo "### Build di integrazione non eseguito (PR da fork)"
-            echo ""
-            echo "Prima del merge un maintainer avvia **PR Check** a mano (workflow_dispatch) sul commit \`$SHA\`, dopo averne rivisto il codice."
-          } >> "$GITHUB_STEP_SUMMARY"
-          echo "::warning::PR da fork: build di integrazione da avviare a mano da un maintainer sul commit $SHA prima del merge"
-          exit 1
