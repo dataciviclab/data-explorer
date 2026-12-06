@@ -6,7 +6,7 @@
  * serve un file statico al posto del loader omonimo (opzione S2, verificata
  * nello spike B0 su OF 1.13.4).
  *
- *   node scripts/snapshot-site.mjs install <dir> --sha <SHA> [--stale warn|error] [--max-age-hours 26]
+ *   node scripts/snapshot-site.mjs install <dir> --sha <SHA> [--stale warn|error] [--max-age-hours 26] [--mtime <epoch>]
  *       verifica completezza, sha256 e dimensioni, poi copia:
  *       data/<n>.json → src/data/<n>.json · cards/cards.json → src/data/cards.json
  *       projects/projects.json → src/data/projects.json
@@ -14,8 +14,14 @@
  *       La freschezza delle fonti nel job sito è un avviso (`--stale warn`,
  *       predefinito): lo snapshot è già stato validato dal job dati con
  *       `--stale error` (SNAPSHOTS.md §6.6).
+ *       Date di modifica deterministiche (R-01, vedi `trackedTimes`): gli
+ *       artefatti dello snapshot prendono il loro `produced_at`, i file
+ *       versionati del repository l'ora del commit HEAD (`--mtime <epoch>`, in
+ *       secondi, solo per un checkout senza `.git`).
  *   node scripts/snapshot-site.mjs stamp <dist>
- *       scrive <dist>/_snapshot.json (quale snapshot è online, freschezza delle
+ *       verifica che ogni `lastModified` scritto da Framework nell'output sia
+ *       una data ammessa (`verifyLastModified`), poi scrive
+ *       <dist>/_snapshot.json (quale snapshot è online, freschezza delle
  *       fonti, ultima esecuzione riuscita del job dati) e mette SHA e data
  *       della fonte in un <meta> di ogni pagina
  *   node scripts/snapshot-site.mjs check
@@ -35,9 +41,11 @@
  * dallo snapshot installato, qualunque workflow costruisca il sito.
  */
 
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
-  copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync,
+  copyFileSync, existsSync, lstatSync, lutimesSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync,
+  utimesSync, writeFileSync,
 } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -207,6 +215,94 @@ function readInstalled(root) {
   }
 }
 
+/** Cartelle mai toccate dal ripiego senza `.git` (non sono sorgenti del sito). */
+const UNTRACKED_DIRS = new Set([".git", ".snapshot", "node_modules", "dist", ".observablehq"]);
+
+/**
+ * File versionati del sito e data di modifica deterministica (R-01).
+ *
+ * Observable Framework scrive nell'HTML il `lastModified` (mtime) di ogni
+ * FileAttachment (OF 1.13.4, `dist/render.js`, `lastModified: info?.mtimeMs`).
+ * Gli artefatti dello snapshot prendono `produced_at`; i file **versionati** nel
+ * repository (es. `src/data/regioni.topojson`) avrebbero l'ora del checkout di
+ * ciascun job, e due build dello stesso commit e dello stesso snapshot
+ * darebbero HTML diversi (run 47564988785, 21 pagine; accordo in
+ * platform-prototype#4).
+ *
+ * Regola: ogni file elencato da `git ls-files -z` su **tutto il repository**
+ * (non solo `src/`: copre anche un FileAttachment fuori da `src/`) prende come
+ * data di modifica l'ora del commit HEAD (`git show -s --format=%ct HEAD`). Non
+ * dipende dalla storia, quindi funziona con un checkout shallow
+ * (`fetch-depth: 1`); l'ora dell'ultima modifica del singolo file no
+ * (`git log -1 -- <file>` su un clone shallow restituisce l'ora di HEAD).
+ *
+ * Effetto **intenzionale e accettato**: il `lastModified` dei file versionati
+ * cambia a ogni commit del sito, ma è identico tra i job e i rilanci dello
+ * stesso commit. Il deploy legacy (`deploy.yml`, `build:loaders`) non passa da
+ * `install` e resta non deterministico fino al cutover: R-01 riguarda il
+ * percorso da snapshot.
+ *
+ * Senza `.git` (tarball, uso locale) serve `mtime` esplicito (`--mtime
+ * <epoch>`, secondi): allora si normalizzano tutti i file del checkout tranne
+ * `UNTRACKED_DIRS`. Fail-closed: senza `.git` e senza `--mtime`, o se git non
+ * risponde, l'installazione si ferma.
+ */
+export function trackedTimes(root, { mtime } = {}) {
+  if (mtime !== undefined && !(Number.isInteger(mtime) && mtime > 0)) {
+    return { errors: [`--mtime ${mtime} non valido: serve un epoch in secondi (intero positivo)`] };
+  }
+  if (!existsSync(join(root, ".git"))) {
+    if (mtime === undefined) {
+      return { errors: [`${root} non è un checkout git: indicare la data dei file versionati con --mtime <epoch> (R-01)`] };
+    }
+    const files = walkCheckout(root);
+    return { errors: [], files, seconds: mtime, source: "--mtime" };
+  }
+  try {
+    const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf-8", stdio: ["ignore", "pipe", "pipe"] });
+    const files = git("ls-files", "-z").split("\0").filter(Boolean);
+    const seconds = mtime ?? Number(git("show", "-s", "--format=%ct", "HEAD").trim());
+    if (!Number.isInteger(seconds) || seconds <= 0) throw new Error("ora del commit HEAD non leggibile");
+    return { errors: [], files, seconds, source: mtime === undefined ? "git HEAD" : "--mtime" };
+  } catch (error) {
+    return { errors: [`file versionati non leggibili da git in ${root}: ${String(error.stderr || error.message).trim()}`] };
+  }
+}
+
+function walkCheckout(dir, base = dir, out = []) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (UNTRACKED_DIRS.has(entry.name)) continue;
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) walkCheckout(full, base, out);
+    else out.push(relative(base, full).split(sep).join("/"));
+  }
+  return out;
+}
+
+/**
+ * Imposta la data di modifica dei file versionati. Restano esclusi gli
+ * artefatti dello snapshot (tengono `produced_at`) e i path assenti dal
+ * checkout (cancellati, submodule). I link simbolici si datano senza seguirli.
+ */
+function stampTracked(root, files, seconds, skip) {
+  let count = 0;
+  for (const rel of files) {
+    if (skip.has(rel)) continue;
+    const full = join(root, rel);
+    let info;
+    try {
+      info = lstatSync(full);
+    } catch {
+      continue;
+    }
+    if (info.isSymbolicLink()) lutimesSync(full, seconds, seconds);
+    else if (info.isFile()) utimesSync(full, seconds, seconds);
+    else continue;
+    count += 1;
+  }
+  return count;
+}
+
 /**
  * Installa uno snapshot in modo atomico rispetto al checkout del sito.
  *
@@ -224,8 +320,12 @@ function readInstalled(root) {
  * i file nuovi già spostati vengono tolti, il backup torna al suo posto e
  * `installed.json` resta quello dello snapshot precedente. Nessun insieme misto.
  * `ops` permette ai test di simulare un errore di copia o di rinomina.
+ *
+ * Dopo la sostituzione i file versionati prendono l'ora del commit HEAD
+ * (`trackedTimes`); `installed.json` registra le date ammesse, che `stamp`
+ * confronta con i `lastModified` dell'output.
  */
-export function install(dir, { root = ROOT, sha, stale = "warn", now = Date.now(), maxAgeHours = MAX_AGE_HOURS, ops = {} } = {}) {
+export function install(dir, { root = ROOT, sha, stale = "warn", now = Date.now(), maxAgeHours = MAX_AGE_HOURS, mtime, ops = {} } = {}) {
   const copy = ops.copy ?? copyFileSync;
   const move = ops.rename ?? renameSync;
   if (!["warn", "error"].includes(stale)) return { errors: [`--stale ${stale} non ammesso (warn|error)`] };
@@ -234,6 +334,9 @@ export function install(dir, { root = ROOT, sha, stale = "warn", now = Date.now(
   const index = JSON.parse(readFileSync(join(dir, "index.json"), "utf-8"));
   const stalled = staleSources(index, { now, maxAgeHours });
   if (stale === "error" && stalled.length) return { errors: stalled };
+  // Prima di toccare il checkout: senza date deterministiche niente install.
+  const tracked = trackedTimes(root, { mtime });
+  if (tracked.errors.length) return { errors: tracked.errors };
 
   const plan = index.files.map((entry) => ({ entry, rel: destination(entry.path) }));
   const targets = new Set(plan.map(({ rel }) => rel));
@@ -252,6 +355,7 @@ export function install(dir, { root = ROOT, sha, stale = "warn", now = Date.now(
   const backup = join(work, "old");
   const placed = [];
   const saved = [];
+  const produced = new Map();
   try {
     // 2. staging e verifica delle copie
     for (const { entry, rel } of plan) {
@@ -263,7 +367,9 @@ export function install(dir, { root = ROOT, sha, stale = "warn", now = Date.now(
       // Framework la scrive nelle pagine (`lastModified`), quindi lo stesso
       // snapshot deve dare lo stesso sito in ogni job (R-01, R-11).
       const moment = parseTime(entry.produced_at ?? index.generated_at);
-      if (moment !== null) utimesSync(tmp, moment / 1000, moment / 1000);
+      if (moment === null) throw new Error(`${entry.path}: produced_at non leggibile, data di modifica non deterministica`);
+      utimesSync(tmp, moment / 1000, moment / 1000);
+      produced.set(rel, moment);
     }
     // 3. backup degli artefatti attuali, poi sostituzione
     for (const rel of [...targets, ...obsolete]) {
@@ -280,6 +386,18 @@ export function install(dir, { root = ROOT, sha, stale = "warn", now = Date.now(
       move(join(staged, rel), target);
       placed.push(rel);
     }
+    // 3b. file versionati all'ora del commit HEAD (gli artefatti restano a
+    // `produced_at`), poi le date ammesse lette dal disco: sono i valori che
+    // Framework leggerà (`mtimeMs`).
+    const trackedCount = stampTracked(root, tracked.files, tracked.seconds, targets);
+    const mtimes = new Map();
+    for (const { rel } of plan) {
+      const value = statSync(join(root, rel)).mtimeMs;
+      // Il filesystem conserva `produced_at` al millisecondo: altrimenti la data
+      // ammessa non sarebbe quella dello snapshot.
+      if (Math.abs(value - produced.get(rel)) >= 1) throw new Error(`${rel}: data di modifica ${value} diversa da produced_at ${produced.get(rel)}`);
+      mtimes.set(rel, value);
+    }
     // 4. registrazione, per ultima
     const installed = {
       sha,
@@ -290,7 +408,10 @@ export function install(dir, { root = ROOT, sha, stale = "warn", now = Date.now(
       validated_at: index.validation?.validated_at ?? null,
       inputs: index.inputs.map(({ id, source_updated_at, freshness }) => ({ id, source_updated_at, freshness })),
       files: index.files.length,
-      artifacts: plan.map(({ entry, rel }) => ({ path: rel, sha256: entry.sha256, bytes: entry.bytes })),
+      artifacts: plan.map(({ entry, rel }) => ({
+        path: rel, sha256: entry.sha256,bytes: entry.bytes, produced_at: entry.produced_at ?? index.generated_at, mtime_ms: mtimes.get(rel),
+      })),
+      tracked: { mtime_ms: tracked.seconds * 1000, source: tracked.source, files: trackedCount },
     };
     const tmpInstalled = join(work, "installed.json");
     writeFileSync(tmpInstalled, `${JSON.stringify(installed, null, 1)}\n`, "utf-8");
@@ -364,13 +485,65 @@ function htmlPages(dir, out = []) {
   return out;
 }
 
+const REGISTER_FILE = /registerFile\(("(?:[^"\\]|\\.)*"), (\{[^{}]*\})\)/g;
+
+function outputModules(dir, out = []) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (entry.name !== "_npm") outputModules(full, out);
+    } else if (entry.name.endsWith(".html") || entry.name.endsWith(".js")) out.push(full);
+  }
+  return out;
+}
+
+/**
+ * R-01, regressione: ogni `lastModified` che Framework scrive nell'output
+ * (`registerFile` nelle pagine e nei moduli `_import`) deve appartenere
+ * all'**insieme ammesso esplicito** = `produced_at` degli artefatti dello
+ * snapshot ∪ ora del commit HEAD dei file versionati, entrambi registrati da
+ * `install`. Un valore fuori dall'insieme (es. l'ora di un checkout) o assente
+ * è un errore: una pagina futura che registra un file nuovo non passa per caso.
+ */
+export function verifyLastModified(dist, installed) {
+  const artifacts = installed?.artifacts;
+  const trackedMs = installed?.tracked?.mtime_ms;
+  if (!Array.isArray(artifacts) || artifacts.some((a) => !Number.isFinite(a.mtime_ms)) || !Number.isFinite(trackedMs)) {
+    return [`${INSTALLED} senza le date ammesse (artifacts[].mtime_ms, tracked.mtime_ms): reinstallare lo snapshot`];
+  }
+  const allowed = new Set([...artifacts.map((a) => a.mtime_ms), trackedMs]);
+  const errors = [];
+  for (const file of outputModules(dist)) {
+    const text = readFileSync(file, "utf-8");
+    for (const match of text.matchAll(REGISTER_FILE)) {
+      const name = JSON.parse(match[1]);
+      let meta;
+      try {
+        meta = JSON.parse(match[2]);
+      } catch {
+        errors.push(`${relative(dist, file)}: registerFile(${name}) non leggibile`);
+        continue;
+      }
+      if (!allowed.has(meta.lastModified)) {
+        errors.push(`${relative(dist, file).split(sep).join("/")}: lastModified ${meta.lastModified} di ${name} fuori dall'insieme ammesso (produced_at dello snapshot ∪ commit HEAD)`);
+      }
+    }
+  }
+  return errors;
+}
+
 /** Scrive nell'output pubblicato quale snapshot è online, con i <meta> nelle pagine. */
 export function stamp(dist, { root = ROOT } = {}) {
   const source = join(root, INSTALLED);
   if (!existsSync(source)) throw new Error(`${INSTALLED} assente: nessuno snapshot installato`);
   if (!existsSync(dist)) throw new Error(`${dist} assente: build mancante`);
   const installed = JSON.parse(readFileSync(source, "utf-8"));
-  const { artifacts, ...published } = installed;
+  const dates = verifyLastModified(dist, installed);
+  if (dates.length) throw new Error(`lastModified non deterministici (R-01): ${dates.slice(0, 5).join("; ")}${dates.length > 5 ? ` (+${dates.length - 5})` : ""}`);
+  // Elenco degli artefatti e date ammesse restano nel checkout, non online.
+  const published = { ...installed };
+  delete published.artifacts;
+  delete published.tracked;
   const stamped = { ...published, source_updated_at: sourceUpdatedAt(installed) };
   const errors = [];
   for (const file of htmlPages(dist)) {
@@ -449,13 +622,16 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   };
   const sha = flag("--sha");
   if (command === "install") {
-    if (!target || sha === undefined) fail(["uso: install <dir> --sha <SHA> [--stale warn|error] [--max-age-hours 26]"]);
+    if (!target || sha === undefined) fail(["uso: install <dir> --sha <SHA> [--stale warn|error] [--max-age-hours 26] [--mtime <epoch>]"]);
     const maxAgeHours = flag("--max-age-hours") === undefined ? MAX_AGE_HOURS : Number(flag("--max-age-hours"));
-    const { errors, warnings = [], installed } = install(resolve(target), { sha, stale: flag("--stale") ?? "warn", maxAgeHours });
+    const rawMtime = flag("--mtime");
+    const mtime = rawMtime === undefined ? undefined : /^\d+$/.test(rawMtime) ? Number(rawMtime) : rawMtime;
+    const { errors, warnings = [], installed } = install(resolve(target), { sha, stale: flag("--stale") ?? "warn", maxAgeHours, mtime });
     if (errors.length) fail(errors);
     const inActions = process.env.GITHUB_ACTIONS === "true";
     for (const message of warnings) console.warn(inActions ? `::warning::${message}` : `! ${message}`);
     console.log(`✓ snapshot ${installed.snapshot_id} (${sha}) installato: ${installed.files} file`);
+    console.log(`✓ ${installed.tracked.files} file versionati datati ${new Date(installed.tracked.mtime_ms).toISOString()} (${installed.tracked.source})`);
   } else if (command === "stamp") {
     if (!target) fail(["uso: stamp <dist>"]);
     try {

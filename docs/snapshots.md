@@ -43,6 +43,18 @@ npm run build                                                     # prebuild: ch
 node scripts/snapshot-site.mjs stamp dist/observable
 ```
 
+**Date di modifica deterministiche (R-01).** Framework scrive nelle pagine il
+`lastModified` di ogni FileAttachment. `install` dà agli artefatti dello
+snapshot il loro `produced_at` e a ogni file versionato (`git ls-files -z`,
+tutto il repository) l'ora del commit HEAD, che funziona anche con un checkout
+shallow. Il `lastModified` dei file versionati cambia quindi a ogni commit del
+sito, ma è identico tra i job e i rilanci dello stesso commit: è voluto. Senza
+`.git` (tarball, uso locale) serve `--mtime <epoch>` in secondi, altrimenti
+`install` si ferma. `stamp` rifiuta un output con un `lastModified` fuori
+dall'insieme ammesso (`produced_at` degli artefatti ∪ ora di HEAD). Il deploy
+attuale (`build:loaders`) non passa da `install` e resta non deterministico fino
+al cutover.
+
 `npm run build` (e `dev`, `preview`):
 
 1. `prebuild` = `node scripts/snapshot-site.mjs check`: verifica che ci siano
@@ -202,7 +214,7 @@ npm run build              # verifica con la guardia
 ```bash
 python scripts/snapshot.py build --out DIR [--base DIR --base-sha SHA] [--full] [--datasets a,b]
 python scripts/snapshot.py validate DIR [--stale warn]
-node scripts/snapshot-site.mjs install DIR --sha SHA [--stale warn|error]
+node scripts/snapshot-site.mjs install DIR --sha SHA [--stale warn|error] [--mtime EPOCH]
 node scripts/snapshot-site.mjs check
 node scripts/snapshot-site.mjs stamp dist/observable
 node scripts/npm-pins.mjs seed | verify dist/observable | record
