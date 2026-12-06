@@ -19,16 +19,38 @@ sys.path.insert(0, "src/data")
 from _views import group_rows, mart_rows, write
 
 
+def _in_order(rows: list[dict], keys: list[str]) -> list[dict]:
+    """Righe in un ordine fisso prima di aggregarle.
+
+    Determinismo (U-02, come #327): la lettura di più parquet in parallelo non
+    garantisce l'ordine delle righe. Da quell'ordine dipendevano l'ordine dei
+    gruppi a parità di importo e l'ordine degli addendi delle somme `totale_esl`
+    (DOUBLE). Si ordinano i valori, non si arrotondano: i numeri per valore
+    assoluto crescente, come le somme ordinate degli altri loader.
+    """
+
+    def part(value):
+        if value is None:
+            return (True, 0, 0)
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            return (False, abs(value), value)
+        return (False, 0, value)
+
+    return sorted(rows, key=lambda row: tuple(part(row.get(k)) for k in keys))
+
+
 def per_categoria(ref: str, campo: str, chiave: str) -> list[dict]:
-    """Somma importo e numero aiuti per una dimensione, ordinata per importo."""
+    """Somma importo e numero aiuti per una dimensione, ordinata per importo.
+
+    A parità di importo decide l'etichetta (ordine alfabetico).
+    """
     rows = mart_rows(ref, select={campo: campo, "esl": "totale_esl", "n": "aiuti"})
     grouped = group_rows(
-        rows,
+        _in_order(rows, [campo, "esl", "n"]),
         by=[campo],
         metrics={"importo": ("esl", "sum"), "n": ("n", "sum")},
-        sort_by="importo",
-        descending=True,
     )
+    grouped.sort(key=lambda row: (-(row["importo"] or 0), str(row[campo])))
     return [
         {chiave: row[campo], "importo": row["importo"], "n": row["n"]}
         for row in grouped
@@ -37,7 +59,10 @@ def per_categoria(ref: str, campo: str, chiave: str) -> list[dict]:
 
 
 trend = group_rows(
-    mart_rows("rna_aiuti_stato__mart_aiuti_temporale", select={"anno": "anno", "esl": "totale_esl"}),
+    _in_order(
+        mart_rows("rna_aiuti_stato__mart_aiuti_temporale", select={"anno": "anno", "esl": "totale_esl"}),
+        ["anno", "esl"],
+    ),
     by=["anno"],
     metrics={"importo": ("esl", "sum")},
     sort_by="anno",
@@ -46,13 +71,16 @@ trend = group_rows(
 tipi = [
     {"anno": row["anno"], "tipo": row["tipo_beneficiario"], "importo": row["importo"]}
     for row in group_rows(
-        mart_rows(
-            "rna_aiuti_stato__mart_aiuti_tipo_beneficiario",
-            select={"anno": "anno", "tipo_beneficiario": "tipo_beneficiario", "esl": "totale_esl"},
+        _in_order(
+            mart_rows(
+                "rna_aiuti_stato__mart_aiuti_tipo_beneficiario",
+                select={"anno": "anno", "tipo_beneficiario": "tipo_beneficiario", "esl": "totale_esl"},
+            ),
+            ["anno", "tipo_beneficiario", "esl"],
         ),
         by=["anno", "tipo_beneficiario"],
         metrics={"importo": ("esl", "sum")},
-        sort_by=["anno"],
+        sort_by=["anno", "tipo_beneficiario"],
     )
     if row["tipo_beneficiario"] is not None
 ]

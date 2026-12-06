@@ -20,11 +20,16 @@ if not years:
 parquet_refs = " UNION ALL ".join(
     f"SELECT * FROM read_parquet('{url}')" for url in _parquet_refs(slug, years, location))
 
+# Determinismo (U-02, come #327): il settore chiude l'ordinamento (più settori
+# per categoria uscivano in ordine arbitrario) e la media DOUBLE somma in un
+# ordine fisso, per valore assoluto crescente (prima 0.008535500000000001 o
+# 0.0085355 secondo la scansione).
+# Oneri e addetti sono BIGINT: somme già esatte. Nessun arrotondamento.
 with safe_connect() as con:
     rows = con.sql(f"""
         SELECT anno, amministrazione_categoria, partecipata_settore_attivita,
                COUNT(*) AS num_partecipate,
-               AVG(quota_partecipazione_diretta) AS quota_media,
+               AVG(quota_partecipazione_diretta ORDER BY ABS(quota_partecipazione_diretta), quota_partecipazione_diretta) AS quota_media,
                SUM(totale_oneri_importo_impegnato) AS totale_oneri,
                SUM(addetti_dedup) AS totale_addetti
         FROM (
@@ -40,7 +45,7 @@ with safe_connect() as con:
                      quota_partecipazione_diretta
         )
         GROUP BY anno, amministrazione_categoria, partecipata_settore_attivita
-        ORDER BY anno, amministrazione_categoria
+        ORDER BY anno, amministrazione_categoria, partecipata_settore_attivita
     """).fetchall()
 
 data = [
