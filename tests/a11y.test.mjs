@@ -160,7 +160,7 @@ describe("residui R-06 sulla build combinata U-01/U-03", () => {
   it("grafici Plot e livelli dei titoli: la shell corregge ARIA e gerarchia, anche sui contenuti caricati dopo", () => {
     assert.match(SHELL_SCRIPT, /function plotGroups\(root\)\{qa\("svg g\[aria-label\]:not\(\[role\]\)",root\)/);
     assert.match(SHELL_SCRIPT, /function headingLevels\(root\)/);
-    assert.match(SHELL_SCRIPT, /function a11y\(\)\{labelTables\(main\);plotGroups\(main\);headingLevels\(main\)\}/);
+    assert.match(SHELL_SCRIPT, /function a11y\(\)\{labelTables\(main\);plotGroups\(main\);headingLevels\(main\);/);
   });
 
   it("livelli dei titoli: nessun salto, aria-level solo dove serve e reversibile", () => {
@@ -187,5 +187,95 @@ describe("scheda dataset: riga di contesto (color-contrast)", () => {
     assert.ok(line, "riga di contesto");
     assert.doesNotMatch(line, /opacity/);
     assert.match(line, /color:var\(--theme-foreground-muted\)/);
+  });
+});
+
+describe("contenitori scorrevoli e codice evidenziato (scrollable-region-focusable, color-contrast)", () => {
+  const body = SHELL_SCRIPT.match(/function scrollRegions\(root\)\{[\s\S]*?\}\}\)\}/)[0];
+  const UI = { scrollCode: "Blocco di codice scorrevole", scrollTable: "Tabella scorrevole" };
+  const make = (tagName, scrollWidth, clientWidth, attrs = {}) => {
+    const el = { tagName, scrollWidth, clientWidth, attrs: { ...attrs } };
+    el.hasAttribute = (k) => k in el.attrs;
+    el.getAttribute = (k) => (k in el.attrs ? el.attrs[k] : null);
+    el.setAttribute = (k, v) => { el.attrs[k] = String(v); };
+    el.removeAttribute = (k) => { delete el.attrs[k]; };
+    Object.defineProperty(el, "tabIndex", { set: (v) => { el.attrs.tabindex = String(v); } });
+    return el;
+  };
+  const runWith = (els) => new Function("qa", "UI", `${body}; return scrollRegions;`)((sel) => {
+    assert.equal(sel, "pre, .tabella-scroll");
+    return els;
+  }, UI);
+
+  it("un blocco che scorre diventa raggiungibile da tastiera, con ruolo e nome", () => {
+    const pre = make("PRE", 600, 340);
+    const table = make("DIV", 520, 343);
+    runWith([pre, table])(null);
+    assert.deepEqual(pre.attrs, { "data-dcl-scroll": "trl", tabindex: "0", role: "region", "aria-label": UI.scrollCode });
+    assert.deepEqual(table.attrs, { "data-dcl-scroll": "trl", tabindex: "0", role: "region", "aria-label": UI.scrollTable });
+  });
+
+  it("nessuna fermata di tabulazione se il contenuto entra (desktop) e ritorno allo stato iniziale", () => {
+    const pre = make("PRE", 700, 700);
+    const run = runWith([pre]);
+    run(null);
+    assert.deepEqual(pre.attrs, {});
+    pre.clientWidth = 340;
+    run(null);
+    assert.equal(pre.attrs.tabindex, "0");
+    pre.clientWidth = 700;
+    run(null);
+    assert.deepEqual(pre.attrs, {});
+  });
+
+  it("non tocca un tabindex dichiarato dalla pagina", () => {
+    const pre = make("PRE", 600, 340, { tabindex: "-1" });
+    runWith([pre])(null);
+    assert.deepEqual(pre.attrs, { tabindex: "-1" });
+  });
+
+  it("conserva ruolo e nome dichiarati dalla pagina, anche quando toglie la fermata", () => {
+    const table = make("DIV", 520, 343, { role: "group", "aria-labelledby": "t1" });
+    const run = runWith([table]);
+    run(null);
+    assert.deepEqual(table.attrs, { role: "group", "aria-labelledby": "t1", tabindex: "0", "data-dcl-scroll": "t" });
+    table.clientWidth = 600;
+    run(null);
+    assert.deepEqual(table.attrs, { role: "group", "aria-labelledby": "t1" });
+  });
+
+  it("la shell lo applica al caricamento, ai contenuti resi dopo, ai font e al ridimensionamento", () => {
+    assert.match(SHELL_SCRIPT, /function a11y\(\)\{[^}]*scrollRegions\(main\)\}/);
+    assert.match(SHELL_SCRIPT, /document\.fonts\.ready\.then\(function\(\)\{scrollRegions\(main\)\}\)/);
+    assert.match(SHELL_SCRIPT, /window\.addEventListener\("resize",function\(\)\{clearTimeout\(rz\);rz=setTimeout\(function\(\)\{scrollRegions\(main\)\},150\)\}\)/);
+  });
+
+  it("codice nei blocchi scuri: la sintassi eredita il colore del blocco, leggibile in entrambi i temi", () => {
+    const css = readFileSync(new URL("../src/shell.css", import.meta.url), "utf-8");
+    const tokens = readFileSync(new URL("../src/tokens.css", import.meta.url), "utf-8");
+    const rule = css.match(/\.dcl-page :is\(\.dcl-prose pre:not\(\.dcl-preview\), \.dcl-code-block, \.dcl-md-preview\) \{([\s\S]*?)\}/);
+    assert.ok(rule, "regola sui blocchi di codice");
+    for (const name of ["keyword", "entity", "constant", "string", "variable", "comment", "entity-tag", "storage-modifier-import"]) {
+      assert.match(rule[1], new RegExp(`--syntax-${name}: currentColor;`), name);
+    }
+    assert.doesNotMatch(rule[1], /#[0-9a-f]{3,8}\b/i);
+    const lum = (hex) => {
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+        .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+    const blocks = tokens.split(/\n(?=\S)/).filter((t) => t.includes("--dcl-code-bg"));
+    assert.ok(blocks.length >= 2, "token del codice nei temi chiaro e scuro");
+    for (const t of blocks) {
+      const bg = t.match(/--dcl-code-bg:\s*(#[0-9A-Fa-f]{6})/)[1];
+      const fg = t.match(/--dcl-code-fg:\s*(#[0-9A-Fa-f]{6})/)[1];
+      assert.ok(ratio(fg, bg) >= 4.5, `${fg} su ${bg}: ${ratio(fg, bg).toFixed(2)}`);
+    }
+  });
+
+  it("il blocco raggiunto con Tab mostra l'anello di focus della shell, anche fuori da .dcl-page", () => {
+    const css = readFileSync(new URL("../src/shell.css", import.meta.url), "utf-8");
+    assert.match(css, /\[data-dcl-scroll\]:focus-visible \{\s*outline: 2px solid var\(--dcl-accent, var\(--theme-foreground-focus\)\);\s*outline-offset: 2px;/);
   });
 });
