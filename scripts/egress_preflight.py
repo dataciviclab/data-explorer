@@ -4,13 +4,15 @@
 Prima di eseguire i loader, `snapshot.py build` chiede qui il **tetto** del
 traffico della run, senza scaricare dati:
 
-1. **File letti da ogni loader.** Ogni loader gira in un processo separato con
-   una connessione DuckDB *finta*, che registra i parquet nominati nelle query
-   e restituisce risultati vuoti. Non si legge nessun dato; restano le sole
-   letture di metadati che il loader fa già (registry, HEAD di esistenza,
-   elenco di un glob). Se il loader si interrompe prima della fine, ai file
-   registrati si aggiungono, per prudenza, tutti i file dei dataset e dei mart
-   che il loader nomina (stima conservativa, segnalata).
+1. **File letti da ogni loader, offline.** Ogni loader gira con una connessione
+   DuckDB finta che registra i parquet nominati nelle query e restituisce
+   risultati vuoti, dentro `offline_registration()`: nessun accesso remoto è
+   possibile (rete Python e DuckDB bloccati, connessioni aperte chiuse, registry
+   congelati dal processo padre), qualunque modulo sia già importato. Se il
+   loader si interrompe prima della fine, ai file registrati si aggiungono, per
+   prudenza, tutti i file dei dataset e dei mart che nomina (stima
+   conservativa, segnalata). I glob registrati si espandono dopo, nella fase
+   operativa.
 2. **Schede.** Le schede da rigenerare (stessa regola di `build_cards.py`:
    `--force`, `--only`, fingerprint cambiato) e i loro mart.
 3. **Dimensioni.** Una `HEAD` per file (`Content-Length`), con lo User-Agent
@@ -41,13 +43,14 @@ Uso::
 
     python scripts/egress_preflight.py --loaders a,b [--all-loaders] [--cards-base FILE]
         [--cards-full | --cards-only x,y] [--limit-bytes N] [--out FILE]
-    python scripts/egress_preflight.py --record LOADER     # interno: un processo per loader
+    python scripts/egress_preflight.py --record LOADER --frozen FILE   # interno, offline
 """
 
 from __future__ import annotations
 
 import argparse
 import contextlib
+import gc
 import io
 import json
 import os
@@ -55,6 +58,7 @@ import re
 import runpy
 import subprocess
 import sys
+import tempfile
 import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -74,7 +78,29 @@ def to_https(url: str) -> str:
     return GCS + url[len("gs://"):] if url.startswith("gs://") else url
 
 
-# ── 1. File letti da un loader, senza leggere dati ──────────────────────────
+# ── 1. File letti da un loader: registrazione completamente offline ─────────
+#
+# Incidente del 06/12 (platform-prototype#4): una verifica locale aveva
+# importato `_util` prima di sostituire `safe_connect`, e 13 loader hanno letto
+# dati veri. La registrazione ora non si fida più di nessuna sostituzione
+# singola né dell'ordine degli import, né del fatto di girare in un processo
+# nuovo: dentro `offline_registration()`
+#   - ogni accesso di rete Python fallisce prima di partire (DNS, connect,
+#     send su socket già aperti, anche TLS);
+#   - DuckDB non può aprire connessioni (funzioni del modulo sostituite) e
+#     quelle già aperte, ovunque siano raggiungibili, vengono chiuse;
+#   - `safe_connect`, `object_exists`, `expand_glob` e il fetch dei registry
+#     sono sostituiti **in ogni modulo che li ha già importati**, anche con
+#     un alias, oltre che nel modulo d'origine;
+#   - registry ACB e registry dei repo arrivano congelati dal processo padre.
+# HEAD e listing restano nella fase operativa (`sizes`, `expand`), fuori da qui.
+
+
+class NetworkBlocked(RuntimeError):
+    """Accesso remoto tentato durante la registrazione offline."""
+
+
+BLOCKED = "pre-flight P5: accesso remoto vietato durante la registrazione offline"
 
 
 class _Relation:
@@ -98,75 +124,219 @@ class _RecordingConnection:
     execute = sql
 
 
-def record(name: str) -> dict:
-    """Esegue il loader con una connessione che registra e non legge.
+def _blocked(*args, **kwargs):
+    raise NetworkBlocked(BLOCKED)
 
-    Gira in un processo dedicato (`--record`): le sostituzioni non toccano il
-    processo di `snapshot.py`.
-    """
-    seen: set[str] = set()
 
-    @contextlib.contextmanager
-    def connect(*args, **kwargs):
-        yield _RecordingConnection(seen)
+class _Patches:
+    """Sostituzioni con ripristino (servono ai test nello stesso processo)."""
+
+    def __init__(self) -> None:
+        self._undo: list[tuple[object, str, object]] = []
+
+    def set(self, target: object, name: str, value: object) -> None:
+        self._undo.append((target, name, getattr(target, name)))
+        setattr(target, name, value)
+
+    def everywhere(self, original: object, value: object) -> None:
+        """Sostituisce `original` in ogni modulo caricato che lo referenzia (alias compresi)."""
+        for module in list(sys.modules.values()):
+            namespace = getattr(module, "__dict__", None)
+            if not isinstance(namespace, dict):
+                continue
+            for name, current in list(namespace.items()):
+                if current is original:
+                    self.set(module, name, value)
+
+    def restore(self) -> None:
+        for target, name, value in reversed(self._undo):
+            setattr(target, name, value)
+        self._undo.clear()
+
+
+def _duckdb_connections(duckdb_module) -> list:
+    """Connessioni DuckDB raggiungibili: globali dei moduli, contenitori e chiusure."""
+    kind = duckdb_module.DuckDBPyConnection
+    found: dict[int, object] = {}
+    candidates: list = []
+    for module in list(sys.modules.values()):
+        candidates.extend(getattr(module, "__dict__", {}).values())
+    for obj in gc.get_objects():
+        if isinstance(obj, kind):
+            candidates.append(obj)
+        else:
+            candidates.extend(gc.get_referents(obj))
+    for obj in candidates:
+        if isinstance(obj, kind):
+            found[id(obj)] = obj
+    return list(found.values())
+
+
+@contextlib.contextmanager
+def offline_registration(frozen: dict, seen: set[str]):
+    """Contesto in cui un loader può girare senza alcun accesso remoto."""
+    import socket  # noqa: PLC0415
+    import ssl  # noqa: PLC0415
 
     import duckdb  # noqa: PLC0415
-    import lab_connectors.duckdb as duckdb_connectors  # noqa: PLC0415
 
-    def forbidden(*args, **kwargs):
-        raise RuntimeError("pre-flight P5: lettura di dati vietata durante la registrazione")
+    patches = _Patches()
+    try:
+        # Rete Python: risoluzione, connessione e invio su socket già aperti.
+        for name in ("getaddrinfo", "create_connection", "gethostbyname", "gethostbyname_ex"):
+            patches.everywhere(getattr(socket, name), _blocked)
+        for cls in (socket.socket, ssl.SSLSocket):
+            for name in ("connect", "connect_ex", "send", "sendall", "sendto", "sendfile"):
+                if name in vars(cls) or hasattr(cls, name):
+                    patches.set(cls, name, _blocked)
+        # DuckDB: nessuna connessione nuova, nessuna connessione già aperta usabile.
+        for name in ("connect", "sql", "query", "execute", "executemany", "read_parquet", "read_csv",
+                     "read_json", "from_parquet", "from_csv_auto", "from_query", "default_connection",
+                     "table", "view", "values", "arrow", "df", "pl"):
+            if callable(getattr(duckdb, name, None)):
+                patches.everywhere(getattr(duckdb, name), _blocked)
+        for connection in _duckdb_connections(duckdb):
+            with contextlib.suppress(Exception):
+                connection.close()
 
-    # Ogni via verso una connessione vera è chiusa: la funzione condivisa, i
-    # nomi già importati negli helper (`from ... import safe_connect` lega il
-    # nome all'import) e `duckdb.connect` stesso. Un loader che aprisse una
-    # connessione per un'altra strada fallisce invece di leggere dati.
-    duckdb_connectors.safe_connect = connect
-    duckdb.connect = forbidden
-    os.chdir(ROOT)
-    sys.path.insert(0, str(LOADERS_DIR))
-    for helper in ("_util", "_views"):
-        module = sys.modules.get(helper)
-        if module is None:
-            try:
-                module = __import__(helper)
-            except Exception:  # noqa: BLE001 — helper assente: nessun nome da sostituire
-                continue
-        if hasattr(module, "safe_connect"):
-            module.safe_connect = connect
+        @contextlib.contextmanager
+        def recording_connect(*args, **kwargs):
+            yield _RecordingConnection(seen)
+
+        import lab_connectors.duckdb as duckdb_connectors  # noqa: PLC0415
+        import lab_connectors.gcs as gcs  # noqa: PLC0415
+        import lab_connectors.gcs.paths as gcs_paths  # noqa: PLC0415
+        from lab_connectors.registry.models import Registry  # noqa: PLC0415
+
+        patches.everywhere(duckdb_connectors.safe_connect, recording_connect)
+        # Esistenza e glob si decidono nella fase operativa: qui ogni file
+        # dichiarato «esiste» (stima prudente). Un glob di un dataset ACB si
+        # espande sulle partizioni dichiarate nel registry congelato; un glob
+        # sconosciuto (es. un mart) resta un glob e lo espande il processo
+        # padre, con un listing autorizzato.
+        declared: dict[str, list[str]] = {}
+        for group in ((frozen.get("acb") or {}).get("datasets") or {}).values():
+            for entry in group if isinstance(group, list) else [group]:
+                path = ((entry or {}).get("location") or {}).get("path") or ""
+                years = sorted(str(y) for y in (entry.get("partitions") or {}) if str(y).isdigit())
+                if "*" in path and years:
+                    declared[path] = [path.replace("*", year) for year in years]
+
+        def offline_glob(path, *args, **kwargs):
+            return list(declared.get(path, [path]))
+
+        patches.everywhere(gcs.object_exists, lambda *a, **k: True)
+        patches.everywhere(gcs_paths.expand_glob, offline_glob)
+
+        # Registry congelati dal processo padre, anche se già caricati.
+        if str(LOADERS_DIR) not in sys.path:
+            sys.path.insert(0, str(LOADERS_DIR))
+        import _registry  # noqa: PLC0415
+        import _util  # noqa: PLC0415
+        import _views  # noqa: PLC0415
+
+        acb_url = _registry.ACB_TOPIC_INDEX_URL
+
+        def frozen_fetch(url: str) -> dict:
+            if url == acb_url and frozen.get("acb") is not None:
+                return frozen["acb"]
+            raise NetworkBlocked(f"{BLOCKED}: {url} non congelato")
+
+        def frozen_repo_registry(repo: str):
+            payload = (frozen.get("repos") or {}).get(repo)
+            if payload is None:
+                raise NetworkBlocked(f"{BLOCKED}: registry del repo {repo!r} non congelato")
+            return Registry.from_dict(payload)
+
+        patches.everywhere(_registry.fetch_json, frozen_fetch)
+        patches.everywhere(_views._repo_registry, frozen_repo_registry)  # noqa: SLF001
+        patches.set(_registry, "_REGISTRY_CACHE", None)
+        _util._LOCATION_CACHE.clear()  # noqa: SLF001
+        _views._dataset_meta.cache_clear()  # noqa: SLF001
+        if hasattr(_views, "mart_location"):
+            _views.mart_location.cache_clear()
+        yield
+    finally:
+        patches.restore()
+
+
+def record(name: str, frozen: dict, loader_path: Path | None = None) -> dict:
+    """File nominati dal loader nelle query, senza alcun accesso remoto.
+
+    `loader_path` serve ai test (loader fuori da `src/data`).
+    """
+    seen: set[str] = set()
     error = None
-    with contextlib.redirect_stdout(io.StringIO()):
-        try:
-            runpy.run_path(str(LOADERS_DIR / f"{name}.json.py"), run_name="__main__")
-        except SystemExit as exc:
-            if exc.code not in (0, None):
-                error = f"exit {exc.code}"
-        except Exception as exc:  # noqa: BLE001 — risultati vuoti: il loader può fermarsi prima della fine
-            error = f"{type(exc).__name__}: {exc}"
+    cwd = os.getcwd()
+    try:
+        os.chdir(ROOT)
+        with offline_registration(frozen, seen), contextlib.redirect_stdout(io.StringIO()):
+            try:
+                runpy.run_path(str(loader_path or LOADERS_DIR / f"{name}.json.py"), run_name="__main__")
+            except SystemExit as exc:
+                if exc.code not in (0, None):
+                    error = f"exit {exc.code}"
+            except Exception as exc:  # noqa: BLE001 — risultati vuoti: il loader può fermarsi prima della fine
+                error = f"{type(exc).__name__}: {exc}"
+    finally:
+        os.chdir(cwd)
     return {"urls": sorted(seen), "complete": error is None, "error": error}
 
 
-def record_loaders(names: Iterable[str], workers: int = 8,
+def freeze_inputs(datasets: list[dict]) -> dict:
+    """Fase operativa: registry ACB e registry dei repo, una volta per run."""
+    sys.path.insert(0, str(LOADERS_DIR))
+    import _registry  # noqa: PLC0415
+    import _views  # noqa: PLC0415
+    from lab_connectors.registry.client import registry_to_dict  # noqa: PLC0415
+
+    repos = {}
+    for repo in sorted({d.get("registry_source") for d in datasets} - {None, ""}):
+        try:
+            repos[repo] = registry_to_dict(_views._repo_registry(repo))  # noqa: SLF001
+        except Exception as exc:  # noqa: BLE001 — il loader che ne ha bisogno risulterà interrotto
+            print(f"! registry del repo {repo} non disponibile: {exc}", file=sys.stderr)
+    return {"acb": _registry.fetch_json(_registry.ACB_TOPIC_INDEX_URL), "repos": repos}
+
+
+def record_loaders(names: Iterable[str], frozen: dict, workers: int = 8,
                    runner: Callable[[str], dict] | None = None) -> dict[str, dict]:
-    """File letti da ciascun loader (un processo per loader)."""
-
-    def run(name: str) -> dict:
-        if runner:
-            return runner(name)
-        try:
-            result = subprocess.run(
-                [sys.executable, str(Path(__file__).resolve()), "--record", name],
-                capture_output=True, cwd=ROOT, timeout=RECORD_TIMEOUT_S, check=False,
-            )
-        except subprocess.TimeoutExpired:
-            return {"urls": [], "complete": False, "error": f"oltre {RECORD_TIMEOUT_S}s"}
-        try:
-            return json.loads(result.stdout.decode("utf-8").strip().splitlines()[-1])
-        except (IndexError, ValueError):
-            return {"urls": [], "complete": False, "error": result.stderr.decode("utf-8", "replace")[-300:]}
-
+    """File letti da ciascun loader: un processo per loader, input congelati."""
     names = sorted(set(names))
-    with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
-        return dict(zip(names, pool.map(run, names)))
+    if runner:
+        return {name: runner(name) for name in names}
+    with tempfile.TemporaryDirectory() as tmp:
+        frozen_file = Path(tmp) / "frozen.json"
+        frozen_file.write_text(json.dumps(frozen), encoding="utf-8")
+
+        def run(name: str) -> dict:
+            try:
+                result = subprocess.run(
+                    [sys.executable, str(Path(__file__).resolve()), "--record", name, "--frozen", str(frozen_file)],
+                    capture_output=True, cwd=ROOT, timeout=RECORD_TIMEOUT_S, check=False,
+                )
+            except subprocess.TimeoutExpired:
+                return {"urls": [], "complete": False, "error": f"oltre {RECORD_TIMEOUT_S}s"}
+            try:
+                return json.loads(result.stdout.decode("utf-8").strip().splitlines()[-1])
+            except (IndexError, ValueError):
+                return {"urls": [], "complete": False, "error": result.stderr.decode("utf-8", "replace")[-300:]}
+
+        with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
+            return dict(zip(names, pool.map(run, names)))
+
+
+def expand(urls: Iterable[str], lister: Callable[[str], list[str]] | None = None) -> dict[str, list[str]]:
+    """Fase operativa: un glob registrato diventa l'elenco dei file reali."""
+    def default(url: str) -> list[str]:
+        from lab_connectors.gcs.paths import expand_glob  # noqa: PLC0415
+
+        return [to_https(u) for u in expand_glob("gs://" + url[len(GCS):])]
+
+    out = {}
+    for url in sorted(set(urls)):
+        out[url] = (lister or default)(url) if "*" in url else [url]
+    return out
 
 
 # ── Stima conservativa per un loader interrotto ─────────────────────────────
@@ -367,6 +537,7 @@ def preflight(invalidated: Iterable[str], all_loaders: Iterable[str], *, cards_b
               head: Callable[[str], int | None] = head_size,
               cards_planner: Callable[..., dict[str, list[str]]] | None = None,
               mart_lister: Callable[[str], list[str]] | None = None,
+              glob_lister: Callable[[str], list[str]] | None = None,
               datasets: list[dict] | None = None) -> dict:
     """Tetto incrementale e full dinamico per coppia; guardia sulla soglia."""
     invalidated = sorted(set(invalidated))
@@ -378,7 +549,11 @@ def preflight(invalidated: Iterable[str], all_loaders: Iterable[str], *, cards_b
         datasets = build_catalog(load_registry())["datasets"]
     texts = {n: (LOADERS_DIR / f"{n}.json.py").read_text(encoding="utf-8")
              for n in all_loaders if (LOADERS_DIR / f"{n}.json.py").exists()}
-    recorded = (recorder or record_loaders)(all_loaders)
+    # Registrazione offline (input congelati), poi fase operativa: glob e HEAD.
+    recorded = recorder(all_loaders) if recorder else record_loaders(all_loaders, freeze_inputs(datasets))
+    globs = expand({u for r in recorded.values() for u in r.get("urls") or [] if "*" in u}, lister=glob_lister)
+    for result in recorded.values():
+        result["urls"] = sorted({f for u in result.get("urls") or [] for f in globs.get(u, [u])})
     loaders = loader_pairs(recorded, datasets, texts)
     planner = cards_planner or card_marts
     lister = mart_lister or mart_files
@@ -422,6 +597,7 @@ def write_outputs(result: dict, out: Path | None) -> None:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--record", help=argparse.SUPPRESS)
+    parser.add_argument("--frozen", type=Path, help=argparse.SUPPRESS)
     parser.add_argument("--loaders", default="", help="loader invalidati (virgole)")
     parser.add_argument("--cards-base", type=Path, help="cards.json della base (riuso per fingerprint)")
     parser.add_argument("--cards-full", action="store_true")
@@ -430,7 +606,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", type=Path)
     args = parser.parse_args(argv)
     if args.record:
-        print(json.dumps(record(args.record)))
+        frozen = json.loads(args.frozen.read_text(encoding="utf-8")) if args.frozen else {}
+        print(json.dumps(record(args.record, frozen)))
         return 0
     all_loaders = sorted(p.name[: -len(".json.py")] for p in LOADERS_DIR.glob("*.json.py"))
     result = preflight(

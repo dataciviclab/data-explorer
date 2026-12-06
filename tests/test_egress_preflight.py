@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import sys
+import types
 import urllib.error
 from pathlib import Path
 
@@ -48,77 +49,144 @@ def test_la_connessione_registra_i_parquet_e_non_legge_dati():
     assert seen == {url("a"), url("b"), f"{U}dataciviclab-mart/x/m.parquet"}
 
 
-def test_record_esegue_il_loader_con_la_connessione_finta(tmp_path, monkeypatch):
+
+# ── Registrazione offline: l'incidente del 06/12 e le sue varianti ──────────
+#
+# Il 06/12 una verifica locale aveva importato `_util` (che lega
+# `safe_connect` all'import) prima di sostituire la connessione: 13 loader
+# basati su `load_dataset` hanno letto dati GCS veri. Questi test riproducono
+# quella condizione e le sue varianti, e verificano che la registrazione fallisca
+# prima di qualsiasi accesso remoto. Girano anche con la rete tolta
+# all'ambiente (`unshare -rn`).
+
+BDAP = "gs://dataciviclab-clean/bilancio-pubblico/bdap_entrate_stato/2025/bdap_entrate_stato_2025_clean.parquet"
+FROZEN = {
+    "acb": {
+        "generated_at": "2026-12-06T06:07:19",
+        "datasets": {"bilancio": [{
+            "slug": "bdap_entrate_stato", "url_slug": "bdap-entrate-stato", "registry_source": "dataset-incubator",
+            "location": {"type": "gcs", "path": BDAP, "multi_file": False}, "partitions": {"2025": 1},
+        }]},
+    },
+    "repos": {},
+}
+
+
+def write_loader(tmp_path: Path, name: str, body: str) -> Path:
+    path = tmp_path / f"{name}.json.py"
+    path.write_text(body, encoding="utf-8")
+    return path
+
+
+def test_incidente_util_gia_importato_e_load_dataset():
+    """La condizione esatta dell'incidente: `_util` caricato prima, loader reale
+    `bdap-entrate` che passa da `load_dataset`. Si registra, non si legge."""
     pytest.importorskip("lab_connectors.duckdb")
-    loaders = tmp_path / "src" / "data"
-    loaders.mkdir(parents=True)
-    (loaders / "prova.json.py").write_text(
-        "import json, sys\n"
-        "from lab_connectors.duckdb import safe_connect\n"
-        "with safe_connect() as con:\n"
-        f"    rows = con.sql(\"SELECT * FROM read_parquet('{url('prova')}')\").fetchall()\n"
-        "    con.sql(\"SELECT * FROM read_parquet('gs://dataciviclab-mart/p/m.parquet')\").fetchall()[0]\n"
-        "json.dump(rows, sys.stdout)\n",
-        encoding="utf-8",
-    )
+    sys.path.insert(0, str(ROOT / "src" / "data"))
+    import _util  # noqa: F401 — import anticipato, come nella verifica del 06/12
+
+    real = _util.safe_connect
+    result = ep.record("bdap-entrate", FROZEN)
+    assert result == {"urls": [ep.to_https(BDAP)], "complete": True, "error": None}
+    assert _util.safe_connect is real, "sostituzioni ripristinate all'uscita"
+
+
+def test_connessioni_duckdb_preesistenti_vengono_chiuse(tmp_path):
+    duckdb = pytest.importorskip("duckdb")
+    held = types.ModuleType("_connessioni_preesistenti")
+    held.CON = duckdb.connect()
+
+    def make():
+        hidden = duckdb.connect()
+        return lambda: hidden.sql(f"SELECT * FROM read_parquet('{url('chiusura')}')")
+
+    held.QUERY = make()
+    sys.modules[held.__name__] = held
+    try:
+        globale = write_loader(tmp_path, "globale", (
+            "import _connessioni_preesistenti as m\n"
+            f"m.CON.sql(\"SELECT * FROM read_parquet('{url('globale')}')\")\n"))
+        chiusura = write_loader(tmp_path, "chiusura", "import _connessioni_preesistenti as m\nm.QUERY()\n")
+        for path in (globale, chiusura):
+            result = ep.record(path.stem, FROZEN, loader_path=path)
+            assert result["complete"] is False
+            assert "closed" in result["error"].lower(), result["error"]
+            assert result["urls"] == []
+    finally:
+        sys.modules.pop(held.__name__, None)
+
+
+def test_alias_di_safe_connect_e_di_duckdb_connect(tmp_path):
+    pytest.importorskip("lab_connectors.duckdb")
+    alias = types.ModuleType("_alias_preimportati")
+    exec("from lab_connectors.duckdb import safe_connect as sc\nfrom duckdb import connect as dc\n", alias.__dict__)
+    sys.modules[alias.__name__] = alias
+    try:
+        via_sc = write_loader(tmp_path, "via-sc", (
+            "import _alias_preimportati as m\n"
+            "with m.sc() as con:\n"
+            f"    con.sql(\"SELECT * FROM read_parquet('{url('alias')}')\").fetchall()\n"))
+        via_dc = write_loader(tmp_path, "via-dc", (
+            "import _alias_preimportati as m\n"
+            f"m.dc().sql(\"SELECT * FROM read_parquet('{url('diretto')}')\")\n"))
+        assert ep.record("via-sc", FROZEN, loader_path=via_sc) == {"urls": [url("alias")], "complete": True, "error": None}
+        result = ep.record("via-dc", FROZEN, loader_path=via_dc)
+        assert result["complete"] is False and ep.BLOCKED in result["error"]
+    finally:
+        sys.modules.pop(alias.__name__, None)
+
+
+@pytest.mark.parametrize("body", [
+    "import urllib.request\nurllib.request.urlopen(urllib.request.Request('https://storage.googleapis.com/x', method='HEAD'))\n",
+    "import urllib.request\nurllib.request.urlopen('https://storage.googleapis.com/x')\n",
+    "import requests\nrequests.get('https://storage.googleapis.com/x', timeout=5)\n",
+    "import requests\nrequests.head('https://storage.googleapis.com/x', timeout=5)\n",
+    "import socket\nsocket.create_connection(('storage.googleapis.com', 443), timeout=5)\n",
+    "import socket\ns = socket.socket()\ns.connect(('142.250.0.1', 443))\n",
+    "import http.client\nc = http.client.HTTPSConnection('storage.googleapis.com', timeout=5)\nc.request('GET', '/x')\n",
+])
+def test_ogni_tentativo_di_rete_fallisce_prima_di_partire(tmp_path, body):
+    pytest.importorskip("lab_connectors.duckdb")
+    path = write_loader(tmp_path, "rete", body)
+    result = ep.record("rete", FROZEN, loader_path=path)
+    assert result["complete"] is False
+    assert ep.BLOCKED in result["error"], result["error"]
+
+
+def test_registry_non_congelato_non_si_scarica(tmp_path):
+    pytest.importorskip("lab_connectors.duckdb")
+    path = write_loader(tmp_path, "mart", (
+        "import sys\nsys.path.insert(0, 'src/data')\nfrom _views import mart_rows\n"
+        "mart_rows('bdap_entrate_stato__mart_annuale')\n"))
+    result = ep.record("mart", FROZEN, loader_path=path)
+    assert result["complete"] is False
+    assert "non congelato" in result["error"]
+
+
+def test_la_guardia_si_toglie_all_uscita(tmp_path):
+    pytest.importorskip("lab_connectors.duckdb")
+    import socket
+
+    import duckdb
     import lab_connectors.duckdb as duckdb_connectors
 
-    # record() è pensato per un processo dedicato: qui si ripristina tutto dopo.
-    import duckdb
-
-    monkeypatch.setattr(duckdb_connectors, "safe_connect", duckdb_connectors.safe_connect)
-    monkeypatch.setattr(duckdb, "connect", duckdb.connect)
-    monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr(sys, "path", list(sys.path))
-    for name in ("_util", "_views"):
-        monkeypatch.delitem(sys.modules, name, raising=False)
-    monkeypatch.setattr(ep, "ROOT", tmp_path)
-    monkeypatch.setattr(ep, "LOADERS_DIR", loaders)
-    result = ep.record("prova")
-    # Risultati vuoti: il loader si ferma all'IndexError, ma i file sono registrati.
-    assert result["urls"] == [url("prova"), f"{U}dataciviclab-mart/p/m.parquet"]
-    assert result["complete"] is False and result["error"].startswith("IndexError")
+    before = (socket.getaddrinfo, socket.socket.connect, duckdb.connect, duckdb_connectors.safe_connect)
+    ep.record("vuoto", FROZEN, loader_path=write_loader(tmp_path, "vuoto", "x = 1\n"))
+    assert (socket.getaddrinfo, socket.socket.connect, duckdb.connect, duckdb_connectors.safe_connect) == before
 
 
-def test_record_non_legge_dati_neanche_dagli_helper_o_da_duckdb(tmp_path, monkeypatch):
-    """Un helper che ha già importato `safe_connect` viene sostituito; una
-    connessione DuckDB aperta direttamente fallisce invece di leggere."""
-    pytest.importorskip("lab_connectors.duckdb")
-    import duckdb
-    import lab_connectors.duckdb as duckdb_connectors
+def test_i_glob_si_espandono_solo_nella_fase_operativa():
+    calls = []
 
-    loaders = tmp_path / "src" / "data"
-    loaders.mkdir(parents=True)
-    (loaders / "_util.py").write_text(
-        "from lab_connectors.duckdb import safe_connect\n"
-        "def load(ref):\n"
-        "    with safe_connect() as con:\n"
-        "        return con.sql(f\"SELECT * FROM read_parquet('{ref}')\").fetchall()\n",
-        encoding="utf-8",
-    )
-    (loaders / "via-helper.json.py").write_text(
-        f"from _util import load\nload('{url('helper')}')\n", encoding="utf-8")
-    (loaders / "diretto.json.py").write_text(
-        f"import duckdb\nduckdb.connect().sql(\"SELECT * FROM read_parquet('{url('diretto')}')\")\n",
-        encoding="utf-8")
-    monkeypatch.setattr(duckdb_connectors, "safe_connect", duckdb_connectors.safe_connect)
-    monkeypatch.setattr(duckdb, "connect", duckdb.connect)
-    monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr(sys, "path", list(sys.path))
-    for name in ("_util", "_views"):
-        monkeypatch.delitem(sys.modules, name, raising=False)
-    monkeypatch.setattr(ep, "ROOT", tmp_path)
-    monkeypatch.setattr(ep, "LOADERS_DIR", loaders)
-    # Il finto `_util` è importato prima della registrazione, come in un processo
-    # che lo avesse già caricato: il nome legato all'import va sostituito.
-    sys.path.insert(0, str(loaders))
-    import _util  # noqa: F401
+    def lister(u):
+        calls.append(u)
+        return [u.replace("*", "2024"), u.replace("*", "2025")]
 
-    helper = ep.record("via-helper")
-    assert helper == {"urls": [url("helper")], "complete": True, "error": None}
-    direct = ep.record("diretto")
-    assert direct["complete"] is False
-    assert "lettura di dati vietata" in direct["error"]
+    out = ep.expand([url("a"), f"{U}dataciviclab-clean/x/*/f_*.parquet"], lister=lister)
+    assert out[url("a")] == [url("a")]
+    assert out[f"{U}dataciviclab-clean/x/*/f_*.parquet"] == [f"{U}dataciviclab-clean/x/2024/f_2024.parquet",
+                                                           f"{U}dataciviclab-clean/x/2025/f_2025.parquet"]
+    assert calls == [f"{U}dataciviclab-clean/x/*/f_*.parquet"]
 
 
 # ── Coppie loader-file e stima conservativa ─────────────────────────────────
