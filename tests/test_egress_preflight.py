@@ -7,6 +7,7 @@ sostituiti da fixture. Nessuna richiesta di rete, nessun dato scaricato.
 from __future__ import annotations
 
 import json
+import os
 import sys
 import types
 import urllib.error
@@ -274,6 +275,15 @@ def test_fuori_da_linux_il_preflight_non_si_esegue(monkeypatch):
     monkeypatch.setattr(ep.os, "name", "nt")
     with pytest.raises(ep.IsolationUnavailable, match="solo su Linux"):
         ep.isolation_prefix()
+
+
+@pytest.mark.skipif(os.environ.get("GITHUB_ACTIONS") != "true", reason="verifica del runner GitHub")
+def test_sul_runner_github_l_isolamento_di_rete_e_disponibile():
+    """Sul runner il pre-flight deve poter isolare la registrazione: se nessun
+    prefisso isola, il job dati si fermerebbe. La sonda non usa la rete: legge
+    /proc/net/dev e prova una risoluzione DNS dentro il namespace vuoto."""
+    prefix = ep.isolation_prefix()
+    assert prefix[0] in ("unshare", "sudo")
 
 
 def _real_isolation():
