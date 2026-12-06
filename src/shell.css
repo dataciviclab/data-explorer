@@ -970,8 +970,11 @@
   line-height: 1.625;
   color: var(--dcl-band-ink-secondary, var(--theme-background-alt));
 }
-.dcl-foot-meta,
-.dcl-foot-statement {
+/* Le due righe del footer in IBM Plex Mono come nel prototipo (font-mono-tech):
+ * il doppio selettore supera il reset `:is(.dcl-shell, .dcl-page, .dcl-footer) :is(p, …)`
+ * che riportava il font a quello ereditato (Sans). */
+.dcl-footer .dcl-foot-meta,
+.dcl-footer .dcl-foot-statement {
   font-family: var(--dcl-font-mono, var(--monospace));
   font-size: 11px;
   color: var(--dcl-band-ink-muted, var(--theme-background-alt));
