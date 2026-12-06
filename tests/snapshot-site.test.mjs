@@ -4,15 +4,19 @@
  * Contratto: si installa solo uno snapshot completo e integro rispetto al
  * checkout del sito; nessun ripiego; lo SHA installato finisce nell'output.
  */
+import { execFileSync } from "node:child_process";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { pathToFileURL } from "node:url";
 
 import {
-  check, expectedFiles, install, sourceUpdatedAt, staleSources, stamp, verifySnapshot, withSnapshotMeta,
+  check, expectedFiles, install, sourceUpdatedAt, staleSources, stamp, trackedTimes, verifyLastModified, verifySnapshot, withSnapshotMeta,
 } from "../scripts/snapshot-site.mjs";
 
 const SHA = "c".repeat(40);
@@ -61,7 +65,30 @@ function fixture({ loaders = ["catalog", "farmacie"], slugs = ["open-inps"] } = 
     validation: { status: "passed", checks: ["schema"] },
   };
   put(join(snap, "index.json"), JSON.stringify(index));
+  commitAll(root);
   return { base, root, snap, index };
+}
+
+/** Ora del commit dei checkout di prova (2026-12-05T19:04:35Z). */
+const HEAD_SECONDS = 1796497475;
+
+function git(cwd, args, seconds = HEAD_SECONDS) {
+  return execFileSync("git", args, {
+    cwd, encoding: "utf-8", stdio: ["ignore", "pipe", "pipe"],
+    env: { ...process.env, GIT_AUTHOR_DATE: `@${seconds} +0000`, GIT_COMMITTER_DATE: `@${seconds} +0000` },
+  });
+}
+
+/** Il checkout del sito è un repository git con un commit (come in CI). */
+function commitAll(root, { message = "sito", seconds = HEAD_SECONDS } = {}) {
+  if (!existsSync(join(root, ".git"))) {
+    git(root, ["init", "-q"]);
+    git(root, ["config", "user.name", "test"]);
+    git(root, ["config", "user.email", "test@example.org"]);
+    git(root, ["config", "core.autocrlf", "false"]);
+  }
+  git(root, ["add", "-A"]);
+  git(root, ["commit", "-q", "--allow-empty", "-m", message], seconds);
 }
 
 test("uno snapshot completo e integro si installa nelle destinazioni del sito", () => {
@@ -406,5 +433,177 @@ test("check: una pagina generata aggiunta dopo install ferma il build", () => {
   install(snap, { root, sha: SHA, now: NOW });
   put(join(root, "src/progetti/intrusa.md"), "---\ntitle: intrusa\n---\n");
   assert.deepEqual(check({ root }), ["src/progetti/intrusa.md: pagina progetto generata estranea allo snapshot (reinstallare lo snapshot)"]);
+  rmSync(base, { recursive: true, force: true });
+});
+
+// --- R-01: date di modifica deterministiche dei file versionati -------------
+// Run 47564988785: 21 pagine diverse tra `site` e `broken-loader` perché
+// quattro file versionati (es. src/data/regioni.topojson) avevano l'ora del
+// checkout di ciascun job. Accordo in platform-prototype#4.
+
+const PRODUCED_MS = Date.parse("2026-12-04T04:00:00Z");
+const CHECKOUT_A = 1796502130; // ora del checkout del job `site`
+const CHECKOUT_B = 1796502190; // checkout di un altro job, un minuto dopo
+
+/** Fixture con file versionati usati come FileAttachment, dentro e fuori da `src/`. */
+function trackedFixture() {
+  const fx = fixture();
+  put(join(fx.root, "src/data/regioni.topojson"), "{\"type\":\"Topology\"}");
+  put(join(fx.root, "src/chi-siamo.md"), "# Chi siamo\n");
+  put(join(fx.root, "assets/fuori-da-src.geojson"), "{\"type\":\"FeatureCollection\"}");
+  commitAll(fx.root, { message: "file versionati" });
+  return fx;
+}
+
+function touchAll(root, seconds, rels) {
+  for (const rel of rels) utimesSync(join(root, rel), seconds, seconds);
+}
+
+const VERSIONED = ["src/data/regioni.topojson", "src/chi-siamo.md", "assets/fuori-da-src.geojson", "src/data/farmacie.json.py"];
+
+test("install: file versionati all'ora del commit HEAD, anche fuori da src/; artefatti a produced_at", () => {
+  const { base, root, snap } = trackedFixture();
+  touchAll(root, CHECKOUT_A, VERSIONED);
+  const { errors, installed } = install(snap, { root, sha: SHA, now: NOW });
+  assert.deepEqual(errors, []);
+  for (const rel of VERSIONED) assert.equal(statSync(join(root, rel)).mtimeMs, HEAD_SECONDS * 1000, rel);
+  for (const rel of ["src/data/farmacie.json", "src/data/cards.json", "src/data/projects.json", "src/progetti/open-inps.md"]) {
+    assert.equal(statSync(join(root, rel)).mtimeMs, PRODUCED_MS, rel);
+  }
+  assert.deepEqual(installed.tracked, { mtime_ms: HEAD_SECONDS * 1000, source: "git HEAD", files: 6 });
+  assert.ok(installed.artifacts.every((a) => a.mtime_ms === PRODUCED_MS && a.produced_at === "2026-12-04T04:00:00Z"));
+  rmSync(base, { recursive: true, force: true });
+});
+
+test("install: stesso commit, checkout in momenti diversi ⇒ stesse date (R-01)", () => {
+  const { base, root, snap } = trackedFixture();
+  const dates = [];
+  for (const checkout of [CHECKOUT_A, CHECKOUT_B]) {
+    touchAll(root, checkout, VERSIONED);
+    assert.deepEqual(install(snap, { root, sha: SHA, now: NOW }).errors, []);
+    dates.push([...VERSIONED, "src/data/farmacie.json"].map((rel) => statSync(join(root, rel)).mtimeMs));
+  }
+  assert.deepEqual(dates[0], dates[1]);
+  rmSync(base, { recursive: true, force: true });
+});
+
+test("install: checkout shallow (--depth 1) usa l'ora di HEAD, non quella dell'ultima modifica del file", () => {
+  const { base, root, snap } = trackedFixture();
+  const later = HEAD_SECONDS + 86400;
+  put(join(root, "README.md"), "un commit successivo che non tocca i dati\n");
+  commitAll(root, { message: "secondo commit", seconds: later });
+  const shallow = join(base, "shallow");
+  execFileSync("git", ["clone", "-q", "--depth", "1", pathToFileURL(root).href, shallow], { stdio: "ignore" });
+  assert.equal(execFileSync("git", ["rev-parse", "--is-shallow-repository"], { cwd: shallow, encoding: "utf-8" }).trim(), "true");
+  const { errors, installed } = install(snap, { root: shallow, sha: SHA, now: NOW });
+  assert.deepEqual(errors, []);
+  assert.equal(installed.tracked.mtime_ms, later * 1000);
+  assert.equal(statSync(join(shallow, "src/data/regioni.topojson")).mtimeMs, later * 1000);
+  assert.equal(statSync(join(shallow, "src/data/farmacie.json")).mtimeMs, PRODUCED_MS);
+  rmSync(base, { recursive: true, force: true });
+});
+
+test("install senza .git: fail-closed senza --mtime, nessun file toccato", () => {
+  const { base, root, snap } = trackedFixture();
+  rmSync(join(root, ".git"), { recursive: true, force: true });
+  touchAll(root, CHECKOUT_A, VERSIONED);
+  const { errors } = install(snap, { root, sha: SHA, now: NOW });
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /non è un checkout git: indicare la data dei file versionati con --mtime <epoch>/);
+  assert.ok(!existsSync(join(root, "src/data/farmacie.json")), "nessuna installazione");
+  assert.ok(!existsSync(join(root, ".snapshot/installed.json")));
+  assert.equal(statSync(join(root, "src/data/regioni.topojson")).mtimeMs, CHECKOUT_A * 1000);
+  rmSync(base, { recursive: true, force: true });
+});
+
+test("install senza .git con --mtime: file del checkout a --mtime, artefatti a produced_at", () => {
+  const { base, root, snap } = trackedFixture();
+  rmSync(join(root, ".git"), { recursive: true, force: true });
+  put(join(root, "node_modules/pkg/index.js"), "");
+  utimesSync(join(root, "node_modules/pkg/index.js"), CHECKOUT_A, CHECKOUT_A);
+  const mtime = 1796400000;
+  const { errors, installed } = install(snap, { root, sha: SHA, now: NOW, mtime });
+  assert.deepEqual(errors, []);
+  for (const rel of VERSIONED) assert.equal(statSync(join(root, rel)).mtimeMs, mtime * 1000, rel);
+  assert.equal(statSync(join(root, "src/data/farmacie.json")).mtimeMs, PRODUCED_MS);
+  assert.equal(statSync(join(root, "node_modules/pkg/index.js")).mtimeMs, CHECKOUT_A * 1000, "node_modules non è del sito");
+  assert.equal(installed.tracked.source, "--mtime");
+  assert.deepEqual(check({ root }), [], "integrità degli artefatti preservata");
+  rmSync(base, { recursive: true, force: true });
+});
+
+test("--mtime non valido: errore prima di qualunque modifica", () => {
+  const { base, root, snap } = trackedFixture();
+  for (const mtime of [0, -1, 1.5, "domani"]) {
+    const { errors } = install(snap, { root, sha: SHA, now: NOW, mtime });
+    assert.match(errors[0], /--mtime .* non valido/);
+  }
+  assert.ok(!existsSync(join(root, "src/data/farmacie.json")));
+  assert.deepEqual(trackedTimes(root).errors, []);
+  rmSync(base, { recursive: true, force: true });
+});
+
+test("install con date deterministiche preserva l'integrità degli artefatti (sha256, check)", () => {
+  const { base, root, snap, index } = trackedFixture();
+  const { errors, installed } = install(snap, { root, sha: SHA, now: NOW });
+  assert.deepEqual(errors, []);
+  for (const entry of index.files) {
+    const rel = installed.artifacts.find((a) => a.sha256 === entry.sha256 && a.bytes === entry.bytes).path;
+    assert.equal(createHash("sha256").update(readFileSync(join(root, rel))).digest("hex"), entry.sha256, rel);
+  }
+  assert.deepEqual(check({ root }), []);
+  rmSync(base, { recursive: true, force: true });
+});
+
+/** Output di Framework con i `registerFile` indicati (nome → lastModified). */
+function page(files) {
+  const calls = Object.entries(files)
+    .map(([name, lastModified]) => `registerFile(${JSON.stringify(name)}, ${JSON.stringify({ name, mimeType: "application/json", path: `./_file/${name}`, lastModified, size: 1 })});`)
+    .join("\n");
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body><script type="module">\n${calls}\n</script></body></html>`;
+}
+
+test("verifyLastModified: solo l'insieme ammesso esplicito, produced_at ∪ commit HEAD", () => {
+  const { base, root, snap } = trackedFixture();
+  const { installed } = install(snap, { root, sha: SHA, now: NOW });
+  const dist = join(base, "dist");
+  put(join(dist, "index.html"), page({ "./data/farmacie.json": PRODUCED_MS, "./data/regioni.topojson": HEAD_SECONDS * 1000 }));
+  put(join(dist, "_npm/lib/index.js"), `registerFile("x", {"lastModified":${CHECKOUT_A * 1000}})`);
+  assert.deepEqual(verifyLastModified(dist, installed), [], "date ammesse; _npm escluso perché non è output del sito");
+
+  // L'ora di un checkout: è esattamente il difetto del run 47564988785.
+  put(join(dist, "dataset/farmacie.html"), page({ "../data/regioni.topojson": CHECKOUT_A * 1000 }));
+  // Un valore non nullo ma estraneo, e un file registrato senza data.
+  put(join(dist, "_import/mappa.js"), `registerFile("./nuovo.json", {"name":"./nuovo.json","lastModified":${HEAD_SECONDS * 1000 + 1}})`);
+  put(join(dist, "schede/x.html"), page({ "../data/senza-data.json": undefined }));
+  const errors = verifyLastModified(dist, installed);
+  assert.equal(errors.length, 3);
+  assert.match(errors.join("\n"), /dataset\/farmacie\.html: lastModified 1796502130000 di \.\.\/data\/regioni\.topojson fuori dall'insieme ammesso/);
+  assert.match(errors.join("\n"), /_import\/mappa\.js: lastModified 1796497475001 di \.\/nuovo\.json/);
+  assert.match(errors.join("\n"), /schede\/x\.html: lastModified undefined di \.\.\/data\/senza-data\.json/);
+  rmSync(base, { recursive: true, force: true });
+});
+
+test("stamp si ferma se l'output contiene un lastModified non deterministico", () => {
+  const { base, root, snap } = trackedFixture();
+  install(snap, { root, sha: SHA, now: NOW });
+  const dist = join(base, "dist");
+  put(join(dist, "chi-siamo.html"), page({ "./data/team.json": CHECKOUT_B * 1000 }));
+  assert.throws(() => stamp(dist, { root }), /lastModified non deterministici \(R-01\): chi-siamo\.html: lastModified 1796502190000/);
+  assert.ok(!existsSync(join(dist, "_snapshot.json")), "niente pubblicazione");
+  put(join(dist, "chi-siamo.html"), page({ "./data/team.json": HEAD_SECONDS * 1000 }));
+  assert.equal(stamp(dist, { root }).sha, SHA);
+  rmSync(base, { recursive: true, force: true });
+});
+
+test("stamp: un installed.json senza date ammesse (installazione precedente al fix) va reinstallato", () => {
+  const { base, root, snap } = trackedFixture();
+  install(snap, { root, sha: SHA, now: NOW });
+  const file = join(root, ".snapshot/installed.json");
+  const { tracked, ...old } = JSON.parse(readFileSync(file, "utf-8"));
+  assert.ok(tracked);
+  writeFileSync(file, JSON.stringify(old));
+  mkdirSync(join(base, "dist"));
+  assert.throws(() => stamp(join(base, "dist"), { root }), /senza le date ammesse .*reinstallare lo snapshot/);
   rmSync(base, { recursive: true, force: true });
 });
