@@ -343,10 +343,16 @@ test("serie: pendenti, azzeramenti, sospensioni consecutive e finestra", () => {
   assert.equal(series([...base, { ...green(3, 10), technical: OUTCOMES.FAIL }]).label, "0 verdi, 0 sospese, 0 pendenti");
   assert.equal(series([...base, { ...green(3, 10), p5: "oltre-soglia" }]).green, 0);
   assert.equal(series([...base, { ...green(3, 10), technical: OUTCOMES.INTERNAL }]).green, 0);
-  const stopped = series([...base, suspended(3, 10, "esterna", "guasto-github"),
+  const different = series([...base, suspended(3, 10, "esterna", "guasto-github"),
     { ...suspended(4, 11, "fonte", "acb_topic_index"), technical: "SOSPESA-fonte" }]);
-  assert.equal(stopped.stopped, true);
-  assert.deepEqual(stopped.suspensions_by_cause, { esterna: { "guasto-github": 1 }, fonte: { acb_topic_index: 1 } });
+  assert.equal(different.stopped, false, "due sospensioni di sorgenti diverse non fermano la serie");
+  assert.deepEqual(different.suspensions_by_cause, { esterna: { "guasto-github": 1 }, fonte: { acb_topic_index: 1 } });
+  const sameSource = series([...base, { ...suspended(3, 10, "fonte", "acb_topic_index"), technical: "SOSPESA-fonte" },
+    { ...suspended(4, 11, "fonte", "acb_topic_index"), technical: "SOSPESA-fonte" }]);
+  assert.equal(sameSource.stopped, true, "due sospensioni consecutive della stessa sorgente fermano la serie");
+  const interrupted = series([...base, suspended(3, 10, "esterna", "deploy-scaduto"), green(4, 11),
+    suspended(5, 12, "esterna", "deploy-scaduto")]);
+  assert.equal(interrupted.stopped, false, "non consecutive: una verde in mezzo");
   const late = series(Array.from({ length: 7 }, (_, i) => green(i + 1, 1 + i * 2, { data_changed: i !== 0 })));
   assert.equal(late.withinWindow, false);
   assert.equal(late.complete, false);
@@ -362,6 +368,21 @@ test("serie: registro non valido (campi, ordine, duplicati, esiti, sospensioni s
   assert.equal(invalid.valid, false);
   assert.equal(invalid.complete, false);
   assert.equal(series([]).valid, false);
+});
+
+test("serie: tipi validati (data_changed booleano, regenerated intero non negativo, run_id intero positivo)", () => {
+  const check = (patch, pattern) => assert.match(series([{ ...green(1, 8), ...patch }]).errors.join(";"), pattern);
+  check({ data_changed: "false" }, /data_changed deve essere booleano/);
+  check({ data_changed: 0 }, /data_changed deve essere booleano/);
+  check({ regenerated: -1 }, /regenerated deve essere un intero non negativo/);
+  check({ regenerated: 1.5 }, /regenerated deve essere un intero non negativo/);
+  check({ regenerated: "2" }, /regenerated deve essere un intero non negativo/);
+  check({ id: "47631372617" }, /run_id non valido/);
+  check({ id: 0 }, /run_id non valido/);
+  check({ id: -3 }, /run_id non valido/);
+  check({ id: null }, /run_id non valido/);
+  assert.match(series([{ ...suspended(1, 8, "esterna", "x"), source: 7 }]).errors.join(";"), /devono essere testi/);
+  assert.equal(series([green(47631372617, 8, { data_changed: false, regenerated: 0 })]).valid, true);
 });
 
 // ── Primitive ───────────────────────────────────────────────────────────────

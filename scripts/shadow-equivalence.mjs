@@ -487,12 +487,16 @@ const P5 = new Set(["verde", "pendente", "oltre-soglia", "oltre-tetto"]);
  * Conteggio della serie dell'ombra (accordi P3/P5 su platform-prototype#4).
  * Ogni record: `id` (run_id), `date` (ISO), `technical` (PASS | FAIL |
  * INCONCLUSIVO-esterno | INCONCLUSIVO-interno | SOSPESA-fonte), `p5` (verde |
- * pendente | oltre-soglia | oltre-tetto), `data_changed` (bool),
- * `regenerated` (loader rigenerati, intero), e per le sospensioni `cause` e
- * `source` (es. «deploy-scaduto», «acb_topic_index»).
+ * pendente | oltre-soglia | oltre-tetto), `data_changed` (booleano),
+ * `regenerated` (loader rigenerati, intero non negativo), e per le sospensioni
+ * `cause` e `source` (es. «deploy-scaduto», «acb_topic_index»).
  *
- * Il registro non valido (campi mancanti, valori sconosciuti, ordine non
- * cronologico, `id` duplicati) non produce conteggi: `valid` falso.
+ * Il registro non valido (campi mancanti o del tipo sbagliato, `id` che non è
+ * un run_id intero positivo o è duplicato, valori sconosciuti, ordine non
+ * cronologico) non produce conteggi: `valid` falso.
+ * Due sospensioni consecutive **della stessa sorgente** fermano la serie
+ * (regola concordata per i fail-closed di una fonte); sospensioni di
+ * sorgenti diverse non la fermano.
  * La serie è completa solo con 7 verdi in 10 giorni, nessuna pendente, non
  * ferma, e tra le verdi almeno una a dati invariati e una con loader rigenerati.
  */
@@ -503,8 +507,18 @@ export function series(records, { target = 7, windowDays = 10 } = {}) {
   for (const [i, run] of (Array.isArray(records) ? records : []).entries()) {
     for (const field of REQUIRED) if (!(field in (run ?? {}))) errors.push(`record ${i + 1}: manca ${field}`);
     if (run?.id !== undefined) {
-      if (ids.has(run.id)) errors.push(`record ${i + 1}: run_id duplicato ${run.id}`);
+      if (!Number.isSafeInteger(run.id) || run.id <= 0) errors.push(`record ${i + 1}: run_id non valido ${JSON.stringify(run.id)}`);
+      else if (ids.has(run.id)) errors.push(`record ${i + 1}: run_id duplicato ${run.id}`);
       ids.add(run.id);
+    }
+    if (run && "data_changed" in run && typeof run.data_changed !== "boolean") {
+      errors.push(`record ${i + 1}: data_changed deve essere booleano`);
+    }
+    if (run && "regenerated" in run && !(Number.isSafeInteger(run.regenerated) && run.regenerated >= 0)) {
+      errors.push(`record ${i + 1}: regenerated deve essere un intero non negativo`);
+    }
+    if (SUSPENSIONS.has(run?.technical) && run && (typeof run.cause !== "string" || typeof run.source !== "string")) {
+      errors.push(`record ${i + 1}: causa e sorgente della sospensione devono essere testi`);
     }
     const at = time(run?.date);
     if (Number.isNaN(at)) errors.push(`record ${i + 1}: data illeggibile`);
@@ -522,7 +536,7 @@ export function series(records, { target = 7, windowDays = 10 } = {}) {
   let green = [];
   let suspensions = [];
   let pending = [];
-  let consecutiveSuspended = 0;
+  let lastSuspension = null;
   let stopped = false;
   const events = [];
   for (const run of records) {
@@ -533,18 +547,18 @@ export function series(records, { target = 7, windowDays = 10 } = {}) {
       green = [];
       suspensions = [];
       pending = [];
-      consecutiveSuspended = 0;
+      lastSuspension = null;
       stopped = false;
       continue;
     }
     if (SUSPENSIONS.has(run.technical)) {
       suspensions.push({ id: run.id, cause: run.cause, source: run.source });
-      consecutiveSuspended += 1;
-      if (consecutiveSuspended >= 2) stopped = true;
+      if (lastSuspension && lastSuspension.source === run.source) stopped = true;
+      lastSuspension = { source: run.source };
       events.push(`${run.id}: sospesa (${run.cause}, ${run.source})`);
       continue;
     }
-    consecutiveSuspended = 0;
+    lastSuspension = null;
     if (run.p5 === "verde") {
       green.push(run);
       events.push(`${run.id}: verde`);
