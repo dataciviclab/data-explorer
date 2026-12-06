@@ -52,6 +52,7 @@ Uso::
 from __future__ import annotations
 
 import argparse
+import ast
 import contextlib
 import errno
 import gc
@@ -380,6 +381,13 @@ def isolation_candidates() -> list[list[str]]:
     - `sudo -n unshare --net` e poi `setpriv` per tornare all'utente del job:
       runner GitHub Ubuntu, dove AppArmor limita i namespace senza privilegi e
       `sudo` non chiede password.
+
+    **Rischio operativo accettato** (accordo con Gabri, platform-prototype#4):
+    il pre-flight dipende da `unshare` o da `sudo -n unshare` sul runner. Se
+    un'immagine del runner cambia comportamento, il pre-flight si ferma
+    (fail-closed) e con lui ogni run del job dati. La sentinella è il test
+    `test_sul_runner_github_l_isolamento_di_rete_e_disponibile`, che gira solo
+    su GitHub Actions e segnala il problema prima del job dati.
     """
     uid, gid = os.getuid(), os.getgid()  # type: ignore[attr-defined]
     return [
@@ -508,6 +516,70 @@ def dataset_files(entry: dict) -> list[str]:
     return [to_https(path)]
 
 
+# Funzioni che scelgono i file letti da un loader: il primo argomento è lo slug
+# di un dataset del registry o il nome di un mart.
+_DATA_HELPERS = {
+    "get_location", "single_file_ref", "_parquet_refs", "_parquet_exists", "load_dataset", "raw_sample",
+    "dataset_years", "latest_year", "latest_partition", "available_partitions", "mart_rows", "mart_urls",
+}
+# Costruzioni di percorsi fuori dal registry: con queste la stima non è dimostrabile.
+_FORBIDDEN_CALLS = {"https_url", "resolve", "location_urls", "expand_glob", "object_exists", "list_objects"}
+
+
+def static_coverage(text: str, datasets: list[dict]) -> tuple[bool, str, list[str]]:
+    """La stima conservativa copre tutto ciò che il loader può leggere?
+
+    Dimostrabile se, nel sorgente del loader:
+      - ogni chiamata a una funzione che sceglie i file ha come primo argomento
+        uno slug letterale (direttamente o tramite una costante del modulo)
+        che è un dataset del registry o un suo mart;
+      - non ci sono URL o percorsi GCS scritti a mano, né costruzioni di
+        percorsi fuori dal registry (`https_url`, `resolve`, …).
+    Allora i file letti sono un sottoinsieme di quelli della stima: tutte le
+    partizioni dichiarate dei dataset citati e tutti i file dei loro mart.
+    Se non è dimostrabile, il pre-flight si ferma (fail-closed).
+    """
+    if not text.strip():
+        return False, "sorgente del loader non disponibile", []
+    try:
+        tree = ast.parse(text)
+    except SyntaxError as exc:
+        return False, f"sorgente non analizzabile: {exc}", []
+    constants: dict[str, str] = {}
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and isinstance(node.value, ast.Constant) and isinstance(node.value.value, str):
+            for target in node.targets:
+                if isinstance(target, ast.Name):
+                    constants[target.id] = node.value.value
+    known = {s for d in datasets for s in (d.get("slug"), d.get("url_slug")) if s}
+    known |= {m for d in datasets for m in (d.get("mart_refs") or [])}
+    used: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Constant) and isinstance(node.value, str) and (
+                "storage.googleapis.com" in node.value or "gs://" in node.value):
+            return False, f"percorso GCS scritto nel loader: {node.value[:60]}", []
+        if not isinstance(node, ast.Call):
+            continue
+        name = node.func.id if isinstance(node.func, ast.Name) else getattr(node.func, "attr", None)
+        if name in _FORBIDDEN_CALLS:
+            return False, f"percorso costruito fuori dal registry ({name})", []
+        if name not in _DATA_HELPERS:
+            continue
+        arg = node.args[0] if node.args else next((k.value for k in node.keywords if k.arg in ("slug", "ref")), None)
+        if isinstance(arg, ast.Constant) and isinstance(arg.value, str):
+            slug = arg.value
+        elif isinstance(arg, ast.Name) and arg.id in constants:
+            slug = constants[arg.id]
+        else:
+            return False, f"{name}: slug non letterale alla riga {node.lineno}", []
+        if slug not in known:
+            return False, f"{name}: {slug!r} non è un dataset o un mart del registry", []
+        used.add(slug)
+    if not used:
+        return False, "nessuno slug del registry riconosciuto nel loader", []
+    return True, "copertura dimostrata", sorted(used)
+
+
 # ── 2. Schede da rigenerare ─────────────────────────────────────────────────
 
 
@@ -544,10 +616,25 @@ def mart_files(mart: str) -> list[str]:
 
 # ── 3. Dimensioni via HEAD ──────────────────────────────────────────────────
 
+_CLIENT = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]{0,80}$")
+
+
+def client_name() -> str | None:
+    """`DCL_CLIENT_NAME` valido, oppure None. Nessun ripiego su `dcl-unknown/0`:
+    ogni accesso a GCS del pre-flight deve essere attribuibile nei log."""
+    value = (os.environ.get("DCL_CLIENT_NAME") or "").strip()
+    if not _CLIENT.match(value) or value.startswith("dcl-unknown"):
+        return None
+    return value
+
+
 
 def head_size(url: str) -> int | None:
     """`Content-Length` dell'oggetto; 0 se non esiste; None se non verificabile."""
-    agent = f"{os.environ.get('DCL_CLIENT_NAME') or 'dcl-unknown/0'} egress-preflight"
+    client = client_name()
+    if client is None:
+        return None  # non attribuibile: dimensione non verificabile, quindi fail-closed
+    agent = f"{client} egress-preflight"
     request = urllib.request.Request(url, method="HEAD", headers={"User-Agent": agent})
     try:
         with urllib.request.urlopen(request, timeout=30) as response:  # noqa: S310 — solo URL GCS pubblici
@@ -574,21 +661,29 @@ class Estimate:
 
     pairs: dict[str, list[str]] = field(default_factory=dict)
     conservative: list[str] = field(default_factory=list)
+    uncovered: list[str] = field(default_factory=list)
 
 
-def loader_pairs(recorded: dict[str, dict], datasets: list[dict], texts: dict[str, str]) -> Estimate:
+def loader_pairs(recorded: dict[str, dict], datasets: list[dict], texts: dict[str, str],
+                 mart_lister: Callable[[str], list[str]] | None = None) -> Estimate:
     estimate = Estimate()
+    lister = mart_lister or mart_files
     for name, result in sorted(recorded.items()):
         urls = set(result.get("urls") or [])
         if result.get("violation"):
             continue  # errore bloccante del pre-flight, mai stima conservativa
         if not result.get("complete"):
+            provable, why, _ = static_coverage(texts.get(name, ""), datasets)
+            if not provable:
+                # Fail-closed: senza copertura dimostrata il tetto non è affidabile.
+                estimate.uncovered.append(f"{name}: {why}")
+                continue
             found, marts = mentioned(texts.get(name, ""), datasets)
             for entry in found:
                 urls.update(dataset_files(entry))
             for mart in marts:
                 try:
-                    urls.update(mart_files(mart))
+                    urls.update(lister(mart))
                 except Exception as exc:  # noqa: BLE001
                     raise RuntimeError(f"{name}: stima conservativa impossibile per il mart {mart}: {exc}") from exc
             estimate.conservative.append(f"{name} ({result.get('error')})")
@@ -681,6 +776,10 @@ def preflight(invalidated: Iterable[str], all_loaders: Iterable[str], *, cards_b
               glob_lister: Callable[[str], list[str]] | None = None,
               datasets: list[dict] | None = None) -> dict:
     """Tetto incrementale e full dinamico per coppia; guardia sulla soglia."""
+    client = client_name()
+    if client is None:
+        return evaluate({}, {}, {}, limit=limit, conservative=[], fatal=[
+            "DCL_CLIENT_NAME assente o non valido: il pre-flight fa HEAD su GCS e deve essere attribuibile (niente dcl-unknown/0)"])
     invalidated = sorted(set(invalidated))
     all_loaders = sorted(set(all_loaders))
     if datasets is None:
@@ -702,7 +801,11 @@ def preflight(invalidated: Iterable[str], all_loaders: Iterable[str], *, cards_b
     globs = expand({u for r in recorded.values() for u in r.get("urls") or [] if "*" in u}, lister=glob_lister)
     for result in recorded.values():
         result["urls"] = sorted({f for u in result.get("urls") or [] for f in globs.get(u, [u])})
-    loaders = loader_pairs(recorded, datasets, texts)
+    loaders = loader_pairs(recorded, datasets, texts, mart_lister=mart_lister)
+    blocking = [u for u in loaders.uncovered if u.split(":", 1)[0] in invalidated]
+    if blocking:
+        return evaluate({}, {}, {}, limit=limit, conservative=[], fatal=[
+            f"copertura della stima conservativa non dimostrata per {u}" for u in blocking])
     planner = cards_planner or card_marts
     lister = mart_lister or mart_files
     planned = planner(cards_base, full=cards_full, only=cards_only)

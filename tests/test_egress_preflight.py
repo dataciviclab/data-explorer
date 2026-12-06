@@ -20,6 +20,12 @@ sys.path.insert(0, str(ROOT))
 
 from scripts import egress_preflight as ep  # noqa: E402
 
+
+@pytest.fixture(autouse=True)
+def _client_name(monkeypatch):
+    """Il pre-flight richiede un DCL_CLIENT_NAME valido (accordo con Gabri)."""
+    monkeypatch.setenv("DCL_CLIENT_NAME", "dcl-data-explorer-test/0")
+
 GB = 1_000_000_000
 U = "https://storage.googleapis.com/"
 
@@ -490,3 +496,137 @@ def test_snapshot_build_chiama_il_preflight_prima_dei_loader():
     text = (ROOT / "scripts" / "snapshot.py").read_text(encoding="utf-8")
     assert text.index("egress_preflight.preflight(") < text.index("prefetch.main([")
     assert 'if not preflight["ok"]:\n        return 1' in text
+
+
+# ── Copertura della stima conservativa (rilievo di Gabri) ───────────────────
+#
+# Registrando senza rete, sette loader reali si fermano sui risultati vuoti
+# prima della fine. Per loro il tetto è la stima conservativa: questi test
+# dimostrano che la stima copre tutti i file che il loader può leggere, e che
+# senza dimostrazione il pre-flight si ferma.
+
+INTERROTTI = (
+    "chi-cattura-la-crescita-dentro-settori", "cinque-per-mille", "elezioni-comunali", "fts-eu-grants",
+    "pnrr-gare", "pnrr-pagamenti", "pnrr-progetti",
+)
+
+
+def _clean(slug, years=None, prefix="test"):
+    if years:
+        path = f"gs://dataciviclab-clean/{prefix}/{slug}/*/{slug}_*_clean.parquet"
+        partitions = {str(y): 1 for y in years}
+        multi = True
+    else:
+        path = f"gs://dataciviclab-clean/{prefix}/{slug}/2026/{slug}_2026_clean.parquet"
+        partitions = {"2026": 1}
+        multi = False
+    return {"slug": slug, "url_slug": slug.replace("_", "-"), "registry_source": "dataset-incubator",
+            "period": {"start": min(years or [2026]), "end": max(years or [2026])},
+            "location": {"type": "gcs", "path": path, "multi_file": multi}, "partitions": partitions,
+            "mart_refs": []}
+
+
+def _registry_interrotti():
+    sbs = _clean("istat_sbs_imprese", [2023, 2024])
+    sbs["mart_refs"] = ["istat_sbs_imprese__mart_sbs_size", "istat_sbs_imprese__mart_sbs_distribuzione"]
+    entries = [
+        sbs,
+        _clean("ade_cinque_per_mille", [2021, 2022, 2023]),
+        _clean("elezioni_comunali", list(range(2016, 2026))),
+        _clean("fts_eu_grants", list(range(2019, 2026))),
+        _clean("pnrr_gare"), _clean("pnrr_pagamenti"), _clean("pnrr_progetti"),
+    ]
+    marts = [{"slug": ref, "dataset": "istat_sbs_imprese", "table": ref.split("__")[1], "layout": "year", "year": year,
+              "location": {"type": "gcs", "path": f"gs://dataciviclab-mart/istat_sbs_imprese/{year}/{ref.split('__')[1]}.parquet",
+                           "multi_file": False}}
+             for ref in sbs["mart_refs"] for year in (2023, 2024)]
+    return entries, marts
+
+
+def _mart_lister(marts):
+    def lister(ref):
+        return sorted(ep.to_https(m["location"]["path"]) for m in marts if m["slug"] == ref)
+    return lister
+
+
+@pytest.mark.parametrize("name", INTERROTTI)
+def test_i_sette_loader_interrotti_hanno_copertura_dimostrata(name):
+    entries, _ = _registry_interrotti()
+    text = (ROOT / "src" / "data" / f"{name}.json.py").read_text(encoding="utf-8")
+    provable, why, used = ep.static_coverage(text, entries)
+    assert provable, f"{name}: {why}"
+    assert used, f"{name}: nessuno slug riconosciuto"
+
+
+@pytest.mark.parametrize("name", INTERROTTI)
+def test_la_stima_conservativa_copre_i_file_registrati(name):
+    """Registrazione reale del loader (offline) e stima: ogni file nominato dal
+    loader prima di fermarsi sta nella stima, che include tutte le partizioni
+    dichiarate e tutti i file dei mart dei dataset citati."""
+    pytest.importorskip("lab_connectors.duckdb")
+    entries, marts = _registry_interrotti()
+    repo = {"schema_version": 2, "repo": "dataset-incubator", "datasets": [], "marts": marts}
+    frozen = {"acb": {"generated_at": "2026-12-06T06:07:19", "datasets": {"test": entries}},
+              "repos": {"dataset-incubator": repo}}
+    result = ep.record(name, frozen)
+    assert result["violation"] is False, result
+    lister = _mart_lister(marts)
+    recorded = {name: {**result, "complete": False}}  # come se si fosse interrotto
+    recorded[name]["urls"] = sorted({f for u in result["urls"] for f in (lister_glob(u, entries, marts))})
+    estimate = ep.loader_pairs(recorded, entries, {name: (ROOT / "src" / "data" / f"{name}.json.py").read_text(encoding="utf-8")},
+                               mart_lister=lister)
+    assert not estimate.uncovered
+    covered = set(estimate.pairs[f"loader:{name}"])
+    assert set(recorded[name]["urls"]) <= covered
+    assert recorded[name]["urls"], f"{name}: nessun file registrato"
+
+
+def lister_glob(url, entries, marts):
+    """Espansione offline dei glob registrati (la fa la fase operativa)."""
+    if "*" not in url:
+        return [url]
+    for entry in entries:
+        if ep.to_https(entry["location"]["path"]) == url:
+            return ep.dataset_files(entry)
+    return sorted(ep.to_https(m["location"]["path"]) for m in marts
+                  if url.split("*")[0] in ep.to_https(m["location"]["path"]))
+
+
+@pytest.mark.parametrize(("source", "reason"), [
+    ("from _util import single_file_ref\nslug = 'pnrr_' + 'gare'\nsingle_file_ref(slug)\n", "slug non letterale"),
+    ("from _util import single_file_ref\nsingle_file_ref('dataset_sconosciuto')\n", "non è un dataset o un mart"),
+    ("import duckdb\nduckdb.sql(\"SELECT * FROM read_parquet('https://storage.googleapis.com/x/y.parquet')\")\n",
+     "percorso GCS scritto nel loader"),
+    ("from lab_connectors.gcs.paths import https_url\nhttps_url('mart', 'mart_parquet', slug='pnrr_gare')\n",
+     "fuori dal registry"),
+])
+def test_copertura_non_dimostrabile(source, reason):
+    entries, _ = _registry_interrotti()
+    provable, why, _ = ep.static_coverage(source, entries)
+    assert provable is False and reason in why
+
+
+def test_loader_interrotto_senza_copertura_dimostrata_ferma_il_preflight():
+    entries, _ = _registry_interrotti()
+    recorded = {"oscuro": {"urls": [], "complete": False, "violation": False, "error": "IndexError"}}
+    texts = {"oscuro": "from _util import single_file_ref\nslug = compute()\nsingle_file_ref(slug)\n"}
+    estimate = ep.loader_pairs(recorded, entries, texts, mart_lister=lambda m: [])
+    assert estimate.uncovered and "oscuro" not in {k.split(":", 1)[1] for k in estimate.pairs}
+    result = ep.preflight(["oscuro"], ["oscuro"], cards_base=None, cards_full=False, cards_only=[],
+                          recorder=lambda names: recorded, head=lambda u: 1, cards_planner=lambda *a, **k: {},
+                          mart_lister=lambda m: [], datasets=entries)
+    assert result["ok"] is False
+    assert "copertura della stima conservativa non dimostrata per oscuro" in result["errors"][0]
+
+
+@pytest.mark.parametrize("value", [None, "", "dcl-unknown/0", "nome con spazi"])
+def test_dcl_client_name_obbligatorio(monkeypatch, value):
+    if value is None:
+        monkeypatch.delenv("DCL_CLIENT_NAME", raising=False)
+    else:
+        monkeypatch.setenv("DCL_CLIENT_NAME", value)
+    result = ep.preflight(["voti-deputati"], ["voti-deputati"], cards_base=None, cards_full=False, cards_only=[],
+                          recorder=lambda names: {}, head=lambda u: 1, cards_planner=lambda *a, **k: {},
+                          mart_lister=lambda m: [], datasets=DATASETS)
+    assert result["ok"] is False and "DCL_CLIENT_NAME" in result["errors"][0]
+    assert ep.head_size(url("a")) is None, "senza identità valida nessuna HEAD"
