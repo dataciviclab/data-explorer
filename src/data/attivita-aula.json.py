@@ -97,6 +97,9 @@ with safe_connect() as con:
     trend = sorted(trend_map.values(), key=lambda x: x["anno"])
 
     # --- Top parlanti (ultimi due anni) ---
+    # Determinismo (U-02, come #327): a parità di conteggio decide
+    # deputato_id (poi cognome e nome, se l'anagrafica ha due righe); senza, chi entrava nei primi 15 e in che ordine dipendeva
+    # dalla scansione parallela (stesso spareggio per i relatori).
     if inter_refs and dep_url:
         top_parl = con.sql(f"""
             SELECT i.deputato_id, COUNT(*) AS n_interventi,
@@ -107,7 +110,7 @@ with safe_connect() as con:
             WHERE EXTRACT(YEAR FROM i.data) >= {anno_top}
               AND EXTRACT(YEAR FROM i.data) <= {anno_completo}
             GROUP BY 1, 3, 4
-            ORDER BY 2 DESC
+            ORDER BY 2 DESC, 1, 4, 3
             LIMIT 15
         """).fetchall()
     else:
@@ -129,7 +132,7 @@ with safe_connect() as con:
             WHERE EXTRACT(YEAR FROM r.data) >= {anno_top}
               AND EXTRACT(YEAR FROM r.data) <= {anno_completo}
             GROUP BY 1, 3, 4
-            ORDER BY 2 DESC
+            ORDER BY 2 DESC, 1, 4, 3
             LIMIT 15
         """).fetchall()
     else:

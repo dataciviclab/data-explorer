@@ -78,6 +78,9 @@ with safe_connect() as con:
     trend_data = [{"anno": int(r[0]), "n_votazioni": int(r[1])} for r in trend]
 
     # 2. Per gruppo: ultimi 2 anni
+    # Determinismo (U-02, come #327): a parità di voti decide la sigla del
+    # gruppo; nelle classifiche di coerenza un deputato può comparire in due
+    # gruppi con la stessa percentuale, quindi lo spareggio arriva fino al nome.
     per_gruppo = con.sql(f"""
         SELECT EXTRACT(YEAR FROM v.data) AS anno,
                v.sigla_gruppo,
@@ -90,7 +93,7 @@ with safe_connect() as con:
           AND v.sigla_gruppo IS NOT NULL
           AND EXTRACT(YEAR FROM v.data) >= {anno_top}
         GROUP BY 1, 2
-        ORDER BY 1, 3 DESC
+        ORDER BY 1, 3 DESC, 2
     """).fetchall()
 
     gruppo_data = []
@@ -133,7 +136,7 @@ with safe_connect() as con:
             JOIN fav_per_gruppo g ON f.sigla_gruppo = g.sigla_gruppo
             LEFT JOIN read_parquet('{dep_url}') d ON f.deputato_id = d.persona_id
                AND d.legislatura = '{legislatura}'
-            ORDER BY f.pct_fav DESC, f.deputato_id
+            ORDER BY f.pct_fav DESC, f.deputato_id, f.sigla_gruppo, d.cognome, d.nome
             LIMIT 20
         """).fetchall()
     else:
@@ -173,7 +176,7 @@ with safe_connect() as con:
             JOIN fav_per_gruppo g ON f.sigla_gruppo = g.sigla_gruppo
             LEFT JOIN read_parquet('{dep_url}') d ON f.deputato_id = d.persona_id
                AND d.legislatura = '{legislatura}'
-            ORDER BY f.pct_fav ASC, f.deputato_id
+            ORDER BY f.pct_fav ASC, f.deputato_id, f.sigla_gruppo, d.cognome, d.nome
             LIMIT 20
         """).fetchall()
     else:

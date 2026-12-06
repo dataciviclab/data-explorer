@@ -30,7 +30,12 @@ DATA = ROOT / "src" / "data"
 
 #: Loader con ordinamenti su misure: sono quelli dove un pareggio produce output
 #: diverso. Si eseguono per default perché costa poco e sono il caso fragile.
-DEFAULT = ("camera-deputati", "fts-eu-grants", "pnrr-gare")
+DEFAULT = (
+    "camera-deputati", "fts-eu-grants", "pnrr-gare",
+    # U-02, fase in ombra: pareggi e somme DOUBLE in ordine fisso
+    "attivita-aula", "bdap-spese-stato", "mef-partecipazioni",
+    "pnrr-progetti", "rna-aiuti-stato", "voti-deputati",
+)
 
 #: Un loader che legge GCS può metterci minuti: oltre, è un problema da vedere.
 TIMEOUT_S = 600
