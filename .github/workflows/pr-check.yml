@@ -1,49 +1,185 @@
 name: PR Check (lint + test)
 
 on:
+  # Nessun filtro `paths`: la PR Check gira per ogni PR, e decide `classify`
+  # se serve il build di integrazione. Un filtro lasciava fuori file che vanno
+  # validati (npm-pins.json, eslint.config.js, src/tokens.css, cross-views/…)
+  # e, con check obbligatori, lascerebbe la PR in attesa per sempre.
   pull_request:
     branches:
       - main
-    paths:
-      - 'package.json'
-      - 'package-lock.json'
-      - 'requirements.txt'
-      - 'src/index.md'
-      - 'src/*.md'
-      - 'src/style.css'
-      - 'src/progetti/**'
-      - 'src/metodo/**'
-      - 'src/cross-views/**'
-      - 'src/data/**'
-      - 'src/dataset/**'
-      - 'src/temi/**'
-      - 'src/schede/**'
-      - 'src/import/**'
-      - 'catalog/cards/**'
-      - 'catalog/themes.json'
-      - 'catalog/projects/**'
-      - 'catalog/content-sources.json'
-      - 'catalog/content-manifest.json'
-      - 'tests/**'
-      - 'scripts/**'
-      - 'observablehq.config.js'
-      - '.github/workflows/pr-check.yml'
-      - '.github/workflows/deploy.yml'
+  # Avvio a mano di un maintainer su un branch del repository: build completo,
+  # cache solo in lettura. NON sblocca una PR da fork: i suoi check non entrano
+  # nel rollup della PR (prova T5, platform-prototype#4 commento 7477479799).
+  # Per i fork vale il percorso «PR interna» (docs/ci-pr-check.md).
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: pr-check-${{ github.event.pull_request.number }}
+  group: pr-check-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+# Struttura (U-02, accordo su platform-prototype#4, commento 7463087012):
+# - classify: decide se serve il build di integrazione, con classificatore e
+#   allowlist presi dalla base della PR (main), non dalla PR; nel dubbio,
+#   build completo;
+# - offline: preparazione (con rete: GitHub, npm, PyPI; mai GCS), poi lint e
+#   test in un namespace senza rete con isolamento verificato
+#   (scripts/ci_offline.py): nessun test può leggere GCS;
+# - integration: l'unico job che può leggere GCS, con DCL_CLIENT_NAME
+#   obbligatorio (dcl-data-explorer-pr/<run_id>), mai dcl-unknown/0. Per una
+#   PR da fork fallisce (non viene saltato: saltato varrebbe verde); il
+#   contributo passa da una PR interna (docs/ci-pr-check.md).
+# Check obbligatori su main dopo il merge (decisione di Gabri, commento
+# 7477695374): classify, offline, integration, con la review dei code owner.
+# Un job saltato perché non serve conta verde (prova T1).
+# Il deploy dopo il merge NON sostituisce la validazione preventiva.
+
 jobs:
-  check:
+  classify:
+    runs-on: ubuntu-latest
+    outputs:
+      integration: ${{ steps.classify.outputs.integration }}
+      fork: ${{ steps.fork.outputs.fork }}
+    steps:
+      # Checkout predefinito: per una PR il merge commit con main (come il job
+      # `check` di prima), per un avvio a mano il commit del branch scelto.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Fork or maintainer run
+        id: fork
+        env:
+          EVENT: ${{ github.event_name }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          fork=false
+          if [ "$EVENT" = pull_request ] && [ "$HEAD_REPO" != "$GITHUB_REPOSITORY" ]; then fork=true; fi
+          echo "fork=$fork" >> "$GITHUB_OUTPUT"
+
+      # Classificatore e allowlist dalla base (main): una PR non può allargare
+      # l'allowlist e usarla nella stessa run. Se main non li ha ancora (la PR
+      # che li introduce) o il classificatore fallisce: build completo.
+      - name: Classify changed files
+        id: classify
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$EVENT" = workflow_dispatch ]; then
+            echo "Avvio del maintainer: build completo"
+            echo "integration=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          dir="$RUNNER_TEMP/base-classifier"
+          mkdir -p "$dir"
+          if git show "$BASE:scripts/ci_classify.py" > "$dir/ci_classify.py" 2>/dev/null \
+             && git show "$BASE:.github/ci-offline-allowlist.txt" > "$dir/allowlist.txt" 2>/dev/null \
+             && python3 "$dir/ci_classify.py" --repo "$GITHUB_WORKSPACE" --base "$BASE" --head "$HEAD" \
+                  --allowlist "$dir/allowlist.txt" > "$dir/out.txt"; then
+            cat "$dir/out.txt"
+            if grep -q "^build di integrazione: no " "$dir/out.txt"; then decision=false; else decision=true; fi
+          else
+            echo "::warning::classificatore o allowlist assenti su main, oppure classificazione fallita: build completo"
+            decision=true
+          fi
+          echo "integration=$decision" >> "$GITHUB_OUTPUT"
+          echo "### Classificazione della PR" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Build di integrazione: **$decision** (classificatore di main \`$BASE\`)" >> "$GITHUB_STEP_SUMMARY"
+
+  offline:
+    needs: classify
     runs-on: ubuntu-latest
     steps:
+      # ── Preparazione: con rete (GitHub, npm, PyPI), mai GCS. ──
+      # Nessun codice dei pacchetti gira con la rete: npm senza script di
+      # installazione (rifatti dopo, nel namespace), Python solo wheel da PyPI
+      # e dipendenze da sorgente solo dei repository dataciviclab.
+      - name: "Preparazione (rete): checkout"
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: "Preparazione (rete): Node"
+        uses: actions/setup-node@v7
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: "Preparazione (rete): dipendenze Python ammesse"
+        run: python3 scripts/ci_offline.py check-sources requirements.txt
+
+      - name: "Preparazione (rete): Python"
+        uses: dataciviclab/.github/actions/python-setup@main
+        env:
+          PIP_ONLY_BINARY: ":all:"
+        with:
+          extra-packages: pytest-cov
+
+      - name: "Preparazione (rete): dipendenze npm"
+        run: npm ci --legacy-peer-deps --ignore-scripts
+
+      # ── Verifiche offline: da qui in poi, solo dentro il namespace senza rete. ──
+      # Isolamento verificato prima dei test, altrimenti il job fallisce.
+      - name: Verify network isolation
+        run: python3 scripts/ci_offline.py probe
+
+      # Script di installazione dei pacchetti npm, senza rete.
+      - name: Install scripts (no network)
+        env:
+          NPM_CONFIG_UPDATE_NOTIFIER: "false"
+        run: python3 scripts/ci_offline.py run -- npm rebuild --offline
+
+      - name: Lint
+        run: python3 scripts/ci_offline.py run -- npm run lint
+
+      - name: Unit tests (no network)
+        run: python3 scripts/ci_offline.py run -- npm test
+
+  integration:
+    needs: [classify, offline]
+    if: needs.classify.outputs.integration == 'true'
+    runs-on: ubuntu-latest
+    env:
+      DCL_CLIENT_NAME: dcl-data-explorer-pr/${{ github.run_id }}
+    steps:
+      # PR da fork: nessun codice non rivisto con le cache del repository. Il job
+      # fallisce (un job saltato varrebbe verde) prima di qualsiasi checkout, e
+      # la PR da fork non si mergia: il contributo passa da una PR interna.
+      - name: Fork PR requires maintainer validation
+        if: needs.classify.outputs.fork == 'true'
+        env:
+          SHA: ${{ github.event.pull_request.head.sha }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          {
+            echo "### Build di integrazione non eseguito (PR da fork)"
+            echo ""
+            echo "Percorso temporaneo **PR interna** (docs/ci-pr-check.md): dopo la review del diff, un maintainer spinge gli stessi commit su un branch del repository e apre una PR da quel branch, che fa girare i check; questa PR da fork si chiude con il link."
+            echo ""
+            echo "    git fetch origin pull/$PR/head && git push origin $SHA:refs/heads/fork/pr-$PR"
+            echo "    gh pr create --base main --head fork/pr-$PR"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "::error::PR da fork: integrazione solo tramite PR interna di un maintainer (commit $SHA, docs/ci-pr-check.md)"
+          exit 1
+
+      - name: Require traffic attribution
+        run: |
+          case "${DCL_CLIENT_NAME:-}" in
+            ""|dcl-unknown*) echo "::error::DCL_CLIENT_NAME assente o dcl-unknown: integrazione non attribuibile"; exit 1 ;;
+          esac
+          echo "traffico GCS attribuito a $DCL_CLIENT_NAME"
+
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0  # serve a git diff per invalidare solo i loader cambiati
+          persist-credentials: false
 
       - uses: actions/setup-node@v7
         with:
@@ -52,12 +188,15 @@ jobs:
 
       - name: Python setup
         uses: dataciviclab/.github/actions/python-setup@main
-        with:
-          extra-packages: pytest-cov
 
       - run: npm ci --legacy-peer-deps
 
+      - name: Client name check (script)
+        run: node scripts/require-client-name.mjs
+
+      # PR dello stesso repository: cache in lettura e scrittura, come prima.
       - name: Restore Observable Framework cache
+        if: github.event_name == 'pull_request'
         uses: actions/cache@v6
         with:
           path: src/.observablehq/cache
@@ -66,7 +205,27 @@ jobs:
             observable-cache-
 
       - name: Restore dataset cards cache
+        if: github.event_name == 'pull_request'
         uses: actions/cache@v6
+        with:
+          path: src/data/cards.json
+          key: cards-${{ github.run_id }}
+          restore-keys: |
+            cards-
+
+      # Avvio del maintainer: cache solo in lettura.
+      - name: Restore Observable Framework cache (read-only)
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/cache/restore@v6
+        with:
+          path: src/.observablehq/cache
+          key: observable-cache-${{ github.run_id }}
+          restore-keys: |
+            observable-cache-
+
+      - name: Restore dataset cards cache (read-only)
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/cache/restore@v6
         with:
           path: src/data/cards.json
           key: cards-${{ github.run_id }}
@@ -78,7 +237,7 @@ jobs:
       # non fa il full qui — lo valida il deploy. Build atteso: 1–3 min.
       - name: Invalidate changed loaders
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || 'origin/main' }}
           REPORT: ${{ runner.temp }}/invalidated-loaders.txt
         run: |
           python3 scripts/invalidate_cache.py \
@@ -96,12 +255,6 @@ jobs:
 
       - name: Refresh metadata cache (catalog/themes)
         run: rm -f src/.observablehq/cache/data/catalog.json src/.observablehq/cache/data/themes.json
-
-      - name: Lint
-        run: npm run lint
-
-      - name: Unit tests
-        run: npm test
 
       - name: Generate dataset cards
         run: npm run cards
@@ -131,6 +284,3 @@ jobs:
 
       - name: Smoke preservazione Explorer (R-09)
         run: node --test scripts/smoke-preservation.mjs
-
-      - name: Check data loaders exist
-        run: echo "data loader check bypassed — i loader sono manuali e tracciati in git"

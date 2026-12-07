@@ -1,19 +1,22 @@
-"""I path filter di pr-check devono coprire i contenuti istituzionali (U-04, finding Low di #322)."""
+"""Perimetro di pr-check sui contenuti istituzionali (U-04, finding Low di #322).
 
-import re
+Origine U-04 (#323): i contenuti istituzionali devono far girare la CI, e un
+file fuori dal sito (README, docs) non deve costare un build. Con la CI U-02
+(accordo su platform-prototype#4) il filtro `paths` non c'è più: pr-check gira
+per ogni PR e `classify` decide se serve il build di integrazione, l'unico
+passo che legge GCS. Le due regole di U-04 restano, espresse sul classificatore.
+"""
+
+import sys
 from pathlib import Path
 
 import yaml
 
-WORKFLOW = Path(__file__).resolve().parent.parent / ".github/workflows/pr-check.yml"
+ROOT = Path(__file__).resolve().parent.parent
+WORKFLOW = ROOT / ".github/workflows/pr-check.yml"
+sys.path.insert(0, str(ROOT / "scripts"))
 
-# Voci gia' presenti prima di U-04: non devono sparire.
-PREESISTENTI = {
-    "package.json", "package-lock.json", "requirements.txt", "src/index.md",
-    "src/cross-views/**", "src/data/**", "src/dataset/**", "src/temi/**", "src/schede/**",
-    "src/import/**", "catalog/cards/**", "catalog/themes.json", "tests/**", "scripts/**",
-    "observablehq.config.js", ".github/workflows/pr-check.yml", ".github/workflows/deploy.yml",
-}
+import ci_classify  # noqa: E402
 
 # Un file per ciascuna area introdotta da U-04: una modifica a soli contenuti deve far girare la CI.
 CONTENUTI_U04 = [
@@ -33,41 +36,23 @@ CONTENUTI_U04 = [
 ]
 
 
-def _paths() -> list[str]:
+def _trigger() -> dict:
     data = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
     # In YAML 1.1 la chiave `on` diventa True.
-    trigger = data.get("on", data.get(True))
-    return trigger["pull_request"]["paths"]
+    return data.get("on", data.get(True))
 
 
-def _match(pattern: str, path: str) -> bool:
-    """Glob nello stile dei path filter di GitHub: `*` non attraversa `/`, `**` si'."""
-    regex = ""
-    i = 0
-    while i < len(pattern):
-        if pattern.startswith("**", i):
-            regex += ".*"
-            i += 2
-        elif pattern[i] == "*":
-            regex += "[^/]*"
-            i += 1
-        else:
-            regex += re.escape(pattern[i])
-            i += 1
-    return re.fullmatch(regex, path) is not None
+def test_ogni_pr_su_main_attiva_la_ci():
+    assert _trigger()["pull_request"] == {"branches": ["main"]}, "nessun filtro paths"
 
 
-def test_voci_preesistenti_invariate():
-    assert PREESISTENTI <= set(_paths())
+def test_contenuti_istituzionali_attivano_il_build_di_integrazione():
+    entries = ci_classify.load_allowlist()
+    for path in CONTENUTI_U04:
+        assert ci_classify.classify([path], entries)["integration"] is True, path
 
 
-def test_contenuti_istituzionali_attivano_la_ci():
-    paths = _paths()
-    scoperti = [p for p in CONTENUTI_U04 if not any(_match(f, p) for f in paths)]
-    assert not scoperti, f"non coperti dai path filter: {scoperti}"
-
-
-def test_un_file_fuori_perimetro_non_attiva_la_ci():
-    paths = _paths()
-    assert not any(_match(f, "README.md") for f in paths)
-    assert not any(_match(f, "docs/nota.md") for f in paths)
+def test_un_file_fuori_dal_sito_non_attiva_il_build():
+    entries = ci_classify.load_allowlist()
+    for path in ("README.md", "docs/nota.md"):
+        assert ci_classify.classify([path], entries)["integration"] is False, path

@@ -116,6 +116,12 @@
   outline: 2px solid var(--dcl-accent, var(--theme-foreground-focus));
   outline-offset: 2px;
 }
+/* Contenitori scorrevoli resi raggiungibili da tastiera dalla shell (anche fuori
+ * da .dcl-page, come la tabella delle schede): stesso anello di focus. */
+[data-dcl-scroll]:focus-visible {
+  outline: 2px solid var(--dcl-accent, var(--theme-foreground-focus));
+  outline-offset: 2px;
+}
 .dcl-footer :focus-visible {
   outline-color: var(--dcl-band-ink-fg, var(--theme-background));
 }
@@ -3441,6 +3447,29 @@
   color: var(--dcl-code-fg, var(--theme-foreground));
   font-family: var(--dcl-font-mono, var(--monospace));
   font-size: 0.75rem;
+}
+/* Codice nei blocchi scuri (--dcl-code-bg è scuro in entrambi i temi). Il
+ * prototipo mostra il codice in un solo colore, --dcl-code-fg; Framework vi
+ * applicava invece la palette di sintassi del tema chiaro, illeggibile su quello
+ * sfondo (.hljs-string 1,36:1, axe `color-contrast`, R-06). Tutti i ruoli della
+ * sintassi ereditano il colore del blocco (currentColor), come nel prototipo. */
+.dcl-page :is(.dcl-prose pre:not(.dcl-preview), .dcl-code-block, .dcl-md-preview) {
+  --syntax-keyword: currentColor;
+  --syntax-entity: currentColor;
+  --syntax-constant: currentColor;
+  --syntax-string: currentColor;
+  --syntax-variable: currentColor;
+  --syntax-comment: currentColor;
+  --syntax-entity-tag: currentColor;
+  --syntax-storage-modifier-import: currentColor;
+  --syntax-markup-heading: currentColor;
+  --syntax-markup-list: currentColor;
+  --syntax-markup-italic: currentColor;
+  --syntax-markup-bold: currentColor;
+  --syntax-markup-inserted: currentColor;
+  --syntax-markup-deleted: currentColor;
+  --syntax-markup-inserted-background: transparent;
+  --syntax-markup-deleted-background: transparent;
 }
 .dcl-page .dcl-prose pre code {
   padding: 0;
