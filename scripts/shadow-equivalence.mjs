@@ -554,7 +554,9 @@ export function artifactState(artifactsDoc) {
 
 /** Stato di ogni loader nel log del deploy (codici colore ANSI tolti). */
 export function deployLoaders(log) {
-  const clean = log.replace(/\x1B\[[0-9;]*m/g, "");
+  // Codici ANSI con ESC, oppure senza (il log scaricato via API può perderlo).
+  // `[missing]` non è un codice: serve almeno una cifra dopo la parentesi.
+  const clean = log.replace(/\x1B\[[0-9;]*m|\[[0-9;]+m/g, "");
   const out = {};
   for (const match of clean.matchAll(/load \/data\/([a-z0-9-]+)\.json → \[(using stale|fresh|missing)\]/g)) {
     out[match[1]] = match[2] === "using stale" ? "stale" : match[2];

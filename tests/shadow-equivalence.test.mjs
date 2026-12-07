@@ -461,6 +461,16 @@ test("run del deploy dello stesso commit: riuscito più recente, fallito o assen
   assert.equal(deployRun({}).status, "errore-job");
 });
 
+test("stato dei loader dal log senza ESC: codici colore arrivati senza escape", () => {
+  // Il log scaricato via API può contenere `[90m` senza `\x1B`: i codici restano
+  // nella riga e il parser deve toglierli lo stesso (run 47841688049).
+  const log = [
+    "build\tBuild\t2026-12-07T14:31:00Z load /data/farmacie.json → [90m[fresh][0m success",
+    "build\tBuild\t2026-12-07T14:31:00Z load /data/catalog.json → [33m[using stale][0m success",
+  ].join("\n");
+  assert.deepEqual(deployLoaders(log), { farmacie: "fresh", catalog: "stale" });
+});
+
 test("stato dei loader dal log del deploy, anche con i codici colore", () => {
   const log = [
     "build\tBuild\t2026-12-06T09:06:05Z copy src/data/farmacie.json → load /data/farmacie.json → \x1B[90m[using stale]\x1B[39m success",
