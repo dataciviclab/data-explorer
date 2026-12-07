@@ -8,11 +8,10 @@ on:
   pull_request:
     branches:
       - main
-  # Validazione di una PR da fork da parte di un maintainer, dopo la review del
-  # codice: il maintainer spinge il commit rivisto, identico, su un branch del
-  # repository (`git push origin <sha>:refs/heads/ci/fork-pr-<n>`) e avvia qui
-  # il workflow su quel branch. I check si attaccano allo stesso commit della
-  # PR. Nessun input: si valida sempre `github.sha`. Cache solo in lettura.
+  # Avvio a mano di un maintainer su un branch del repository: build completo,
+  # cache solo in lettura. NON sblocca una PR da fork: i suoi check non entrano
+  # nel rollup della PR (prova T5, platform-prototype#4 commento 7477479799).
+  # Per i fork vale il percorso «PR interna» (docs/ci-pr-check.md).
   workflow_dispatch:
 
 permissions:
@@ -31,10 +30,11 @@ concurrency:
 #   (scripts/ci_offline.py): nessun test può leggere GCS;
 # - integration: l'unico job che può leggere GCS, con DCL_CLIENT_NAME
 #   obbligatorio (dcl-data-explorer-pr/<run_id>), mai dcl-unknown/0. Per una
-#   PR da fork fallisce (non viene saltato: saltato varrebbe verde) finché un
-#   maintainer non la valida con workflow_dispatch sullo stesso commit.
-# Check da rendere obbligatori su main (proposta, decisione di Matteo e Gabri):
-# classify, offline, integration. Un job saltato perché non serve conta verde.
+#   PR da fork fallisce (non viene saltato: saltato varrebbe verde); il
+#   contributo passa da una PR interna (docs/ci-pr-check.md).
+# Check obbligatori su main dopo il merge (decisione di Gabri, commento
+# 7477695374): classify, offline, integration, con la review dei code owner.
+# Un job saltato perché non serve conta verde (prova T1).
 # Il deploy dopo il merge NON sostituisce la validazione preventiva.
 
 jobs:
@@ -151,7 +151,7 @@ jobs:
     steps:
       # PR da fork: nessun codice non rivisto con le cache del repository. Il job
       # fallisce (un job saltato varrebbe verde) prima di qualsiasi checkout, e
-      # la PR non è pronta al merge finché un maintainer non la valida.
+      # la PR da fork non si mergia: il contributo passa da una PR interna.
       - name: Fork PR requires maintainer validation
         if: needs.classify.outputs.fork == 'true'
         env:
@@ -161,14 +161,12 @@ jobs:
           {
             echo "### Build di integrazione non eseguito (PR da fork)"
             echo ""
-            echo "Dopo la review del codice, un maintainer spinge lo stesso commit su un branch del repository e avvia **PR Check** su quel branch:"
+            echo "Percorso temporaneo **PR interna** (docs/ci-pr-check.md): dopo la review del diff, un maintainer spinge gli stessi commit su un branch del repository e apre una PR da quel branch, che fa girare i check; questa PR da fork si chiude con il link."
             echo ""
-            echo "    git fetch origin pull/$PR/head && git push origin $SHA:refs/heads/ci/fork-pr-$PR"
-            echo "    gh workflow run pr-check.yml --ref ci/fork-pr-$PR"
-            echo ""
-            echo "I check di quella run si attaccano al commit \`$SHA\` della PR."
+            echo "    git fetch origin pull/$PR/head && git push origin $SHA:refs/heads/fork/pr-$PR"
+            echo "    gh pr create --base main --head fork/pr-$PR"
           } >> "$GITHUB_STEP_SUMMARY"
-          echo "::error::PR da fork: build di integrazione da validare a cura di un maintainer sul commit $SHA"
+          echo "::error::PR da fork: integrazione solo tramite PR interna di un maintainer (commit $SHA, docs/ci-pr-check.md)"
           exit 1
 
       - name: Require traffic attribution

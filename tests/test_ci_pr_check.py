@@ -161,13 +161,15 @@ def test_avvio_del_maintainer_con_cache_solo_in_lettura():
 
 def test_pr_da_fork_integrazione_rossa_prima_di_qualsiasi_checkout():
     """Saltato varrebbe verde: per una PR da fork il job integration fallisce,
-    prima del checkout, finché un maintainer non lo rende verde sullo stesso
-    commit con workflow_dispatch su un branch del repository."""
+    prima del checkout. Il contributo passa da una PR interna con gli stessi
+    commit (la run a mano sullo stesso SHA non sblocca la PR: prova T5)."""
     steps = _steps("integration")
     first = steps[0]
     assert first["if"] == "needs.classify.outputs.fork == 'true'"
     assert "exit 1" in first["run"] and "GITHUB_STEP_SUMMARY" in first["run"]
-    assert "refs/heads/ci/fork-pr-" in first["run"] and "gh workflow run pr-check.yml --ref" in first["run"]
+    assert "refs/heads/fork/pr-" in first["run"] and "gh pr create --base main --head fork/pr-" in first["run"]
+    assert "docs/ci-pr-check.md" in first["run"] and "gh workflow run" not in first["run"]
+    assert (ROOT / "docs/ci-pr-check.md").exists()
     checkout = next(i for i, s in enumerate(steps) if s.get("uses", "").startswith("actions/checkout@"))
     assert checkout > 0
     fork_step = next(s for s in _steps("classify") if s.get("id") == "fork")
