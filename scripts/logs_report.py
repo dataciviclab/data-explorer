@@ -53,9 +53,10 @@ SNAPSHOT_IDENTITY = "snapshot"
 PREFLIGHT_IDENTITY = "preflight"
 _PREFIX_HOUR = re.compile(r"(\d{4})_(\d{2})_(\d{2})_(\d{2})_")
 METHOD_NOTE = (
-    "Ore lette anche dopo la finestra (EXTRA_HOURS=1): margine dichiarato, non "
-    "garanzia di consegna. Un'ora senza traffico si riconosce solo se esiste un "
-    "oggetto di un'ora successiva per lo stesso bucket."
+    "La completezza richiede anche l'ora successiva alla fine della finestra: "
+    "l'oggetto di un'ora contiene i record dell'ora precedente. La lettura va "
+    "un'ora oltre; un'ora senza traffico si riconosce solo se esiste un oggetto "
+    "di un'ora successiva per lo stesso bucket. Margine dichiarato, non garanzia."
 )
 
 
@@ -419,12 +420,14 @@ def main(argv: list[str] | None = None) -> int:
         full_bytes = (payload.get("full_dynamic") or {}).get("bytes")
         full_dynamic = full_bytes if isinstance(full_bytes, int) else None
 
-    window_prefixes = hour_prefixes(*args.window, extra_hours=0)
-    read_prefixes = hour_prefixes(*args.window)
+    # L'oggetto di un'ora contiene i record dell'ora precedente: l'ultima parte
+    # della run sta nell'ora successiva alla fine, che va richiesta e letta.
+    window_prefixes = hour_prefixes(*args.window, extra_hours=1)
+    read_prefixes = hour_prefixes(*args.window, extra_hours=EXTRA_HOURS + 1)
     site_prefixes: list[str] = []
     if args.site_window is not None:
-        site_prefixes = hour_prefixes(*args.site_window, extra_hours=0)
-        read_prefixes += hour_prefixes(*args.site_window)
+        site_prefixes = hour_prefixes(*args.site_window, extra_hours=1)
+        read_prefixes += hour_prefixes(*args.site_window, extra_hours=EXTRA_HOURS + 1)
     read_prefixes = sorted(set(read_prefixes))
     rows, found = fetch_rows(read_prefixes)
     report = summarize(

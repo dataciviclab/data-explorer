@@ -265,3 +265,19 @@ def test_finestra_sito_log_non_consegnati():
     )
     assert report["site_logs"]["missing"] == ["clean__usage_2026_12_08_10_"]
     assert report["p5"] == "pendente"
+
+
+def test_ora_dopo_la_fine_va_richiesta():
+    # Run 13:50-14:10: i record dopo le 14 stanno nell'oggetto delle 15.
+    # Se l'ora successiva alla fine non è consegnata, la completezza non passa.
+    start = logs_report.parse_instant("2026-12-08T13:50:00Z")
+    end = logs_report.parse_instant("2026-12-08T14:10:00Z")
+    expected = logs_report.hour_prefixes(start, end, extra_hours=1)
+    assert "clean__usage_2026_12_08_15_" in expected
+    found = ["clean__usage_2026_12_08_14_", "mart__usage_2026_12_08_14_"]
+    report = logs_report.summarize(
+        [row(end - 1, SNAP, size=10)], run_id=42, start_us=start, end_us=end,
+        ceiling_bytes=400, expected_prefixes=expected, found_prefixes=found,
+    )
+    assert "clean__usage_2026_12_08_15_" in report["logs"]["missing"]
+    assert report["p5"] == "pendente"
