@@ -13,13 +13,19 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import logs_report  # noqa: E402
 
 T0 = logs_report.parse_instant("2026-12-08T08:00:00Z")
-DAY = 24 * 3600 * 1_000_000
+HOUR = 3600 * 1_000_000
+DAY = 24 * HOUR
+SNAP = "duckdb/v1.5.6(linux_amd64) python/3.12 dcl-data-explorer-snapshot/42 069cc9f9b5"
+SNAP420 = "duckdb/v1.5.6(linux_amd64) python/3.12 dcl-data-explorer-snapshot/420 069cc9f9b5"
+PRE = "duckdb/v1.5.6(linux_amd64) python/3.12 dcl-data-explorer-snapshot/42 egress-preflight 069cc9f9b5"
+PRE_GZIP = PRE + ",gzip(gfe)"
+PREFIXES = ["clean__usage_2026_12_08_08_", "clean__usage_2026_12_08_09_"]
 
 
-def row(moment: int, user_agent: str, *, size: int = 0, operation: str = "GET_Object",
-        bucket: str = "dataciviclab-clean", obj: str = "a/object.parquet") -> dict[str, str]:
-    return {
-        "time_micros": str(moment),
+def row(moment, user_agent, *, size=0, operation="GET_Object",
+        bucket="dataciviclab-clean", obj="a/object.parquet", request_id=None):
+    data = {
+        "time_micros": str(moment) if moment is not None else "non-un-numero",
         "cs_user_agent": user_agent,
         "cs_operation": operation,
         "cs_bucket": bucket,
@@ -27,11 +33,9 @@ def row(moment: int, user_agent: str, *, size: int = 0, operation: str = "GET_Ob
         "sc_bytes": str(size),
         "cs_object": obj,
     }
-
-
-SNAP = "duckdb/v1.5.6(linux_amd64) python/3.12 dcl-data-explorer-snapshot/42 069cc9f9b5"
-PRE = "duckdb/v1.5.6(linux_amd64) python/3.12 dcl-data-explorer-snapshot/42 egress-preflight 069cc9f9b5"
-PRE_GZIP = PRE + ",gzip(gfe)"
+    if request_id:
+        data["s_request_id"] = request_id
+    return data
 
 
 def test_finestra_e_prefissi():
@@ -47,45 +51,118 @@ def test_finestra_e_prefissi():
         "mart__usage_2026_12_08_08_",
         "clean__usage_2026_12_08_09_",
         "mart__usage_2026_12_08_09_",
+        "clean__usage_2026_12_08_10_",
+        "mart__usage_2026_12_08_10_",
     ]
 
 
-def test_riepilogo_per_identita_operazione_e_bucket():
-    rows = [
-        row(T0 + 10, SNAP, size=100, operation="GET_Object", bucket="dataciviclab-clean"),
-        row(T0 + 20, PRE, size=0, operation="HEAD_Object", bucket="dataciviclab-clean", obj="b"),
-        row(T0 + 30, PRE_GZIP, size=0, operation="HEAD_Object", bucket="dataciviclab-mart", obj="c"),
-        row(T0 + 40, "duckdb/1 dcl-data-explorer-snapshot/41 069", size=999),
-        row(T0 + 50, "duckdb/1 dcl-unknown/0 069", size=5),
-        row(T0 - 10, SNAP, size=777),
-    ]
-    report = logs_report.summarize(rows, run_id=42, start_us=T0, end_us=T0 + DAY)
+def test_identita_con_confine_esatto():
+    assert logs_report.identity(SNAP, 42) == "snapshot"
+    assert logs_report.identity(PRE, 42) == "preflight"
+    assert logs_report.identity(PRE_GZIP, 42) == "preflight"
+    assert logs_report.identity(SNAP420, 42) is None
+    assert logs_report.identity("dcl-data-explorer-build/42 069", 42) is None
+
+
+def test_deduplicazione_per_request_id():
+    rows = [row(T0, SNAP, size=10, request_id="r1"), row(T0 + 1, SNAP, size=20, request_id="r1")]
+    assert len(logs_report.dedupe(rows)) == 1
+
+
+def test_riepilogo_completo():
+    rows = logs_report.dedupe([
+        row(T0 + 10, SNAP, size=100, operation="GET_Object", bucket="dataciviclab-clean", request_id="a"),
+        row(T0 + 20, PRE, size=0, operation="HEAD_Object", bucket="dataciviclab-clean", obj="b", request_id="b"),
+        row(T0 + 30, PRE_GZIP, size=0, operation="HEAD_Object", bucket="dataciviclab-mart", obj="c", request_id="c"),
+        row(T0 + 40, "duckdb/1 dcl-data-explorer-snapshot/41 069", size=999, request_id="d"),
+        row(T0 + 50, "duckdb/1 dcl-unknown/0 069", size=5, request_id="e"),
+        row(T0 - 10, SNAP, size=777, request_id="f"),
+    ])
+    report = logs_report.summarize(
+        rows, run_id=42, start_us=T0, end_us=T0 + DAY,
+        ceiling_bytes=200, expected_prefixes=PREFIXES, found_prefixes=PREFIXES,
+    )
     snap = report["identities"]["snapshot"]
     pre = report["identities"]["preflight"]
     assert (snap["rows"], snap["bytes"]) == (1, 100)
-    assert snap["operations"] == {"GET_Object": 1}
-    assert snap["buckets"] == {"dataciviclab-clean": 1}
+    assert snap["by_operation"] == {"GET_Object": 100}
+    assert snap["by_bucket"] == {"dataciviclab-clean": 100}
     assert (pre["rows"], pre["bytes"]) == (2, 0)
-    assert pre["operations"] == {"HEAD_Object": 2}
-    assert pre["buckets"] == {"dataciviclab-clean": 1, "dataciviclab-mart": 1}
+    assert pre["by_operation"] == {"HEAD_Object": 0}
+    assert pre["by_bucket"] == {"dataciviclab-clean": 0, "dataciviclab-mart": 0}
     assert report["total_bytes"] == 100
-    assert report["other_rows"] == 2
-    assert report["unknown_ua_rows"] == 1
-    assert report["top_objects"][0] == {"object": "a/object.parquet", "bytes": 100, "rows": 1}
+    assert report["other"]["rows"] == 2
+    assert report["other"]["by_user_agent"][0]["user_agent"].endswith("41 069")
+    assert report["unknown"]["data_window"] == 1
+    assert report["p5"] == "verde"
+    assert report["p5_reasons"] == []
+    assert report["full_dynamic"]["bytes"] is None
 
 
-def test_finestra_sito_contata_a_parte():
-    rows = [row(T0 + 100, SNAP, size=7), row(T0 + 2100, SNAP, size=9)]
+def test_pendente_senza_tetto():
     report = logs_report.summarize(
-        rows,
-        run_id=42,
-        start_us=T0,
-        end_us=T0 + DAY,
+        [row(T0 + 1, SNAP, size=10)], run_id=42, start_us=T0, end_us=T0 + DAY,
+        ceiling_bytes=None, expected_prefixes=PREFIXES, found_prefixes=PREFIXES,
+    )
+    assert report["p5"] == "pendente"
+    assert any("tetto incrementale" in reason for reason in report["p5_reasons"])
+
+
+def test_pendente_log_mancanti():
+    report = logs_report.summarize(
+        [row(T0 + 1, SNAP, size=10)], run_id=42, start_us=T0, end_us=T0 + DAY,
+        ceiling_bytes=200, expected_prefixes=PREFIXES, found_prefixes=PREFIXES[:1],
+    )
+    assert report["p5"] == "pendente"
+    assert report["logs"]["missing_prefixes"] == PREFIXES[1:]
+
+
+def test_pendente_nessuna_riga_della_run():
+    report = logs_report.summarize(
+        [row(T0 + 1, "duckdb/1 altro/2", size=10)], run_id=42, start_us=T0, end_us=T0 + DAY,
+        ceiling_bytes=200, expected_prefixes=PREFIXES, found_prefixes=PREFIXES,
+    )
+    assert report["p5"] == "pendente"
+    assert any("nessuna riga della run" in reason for reason in report["p5_reasons"])
+
+
+@pytest.mark.parametrize("broken", ["time", "size"])
+def test_pendente_righe_invalide(broken):
+    rows = [row(None if broken == "time" else T0 + 1, SNAP, size=10)]
+    if broken == "size":
+        rows[0]["sc_bytes"] = "abc"
+    report = logs_report.summarize(
+        rows, run_id=42, start_us=T0, end_us=T0 + DAY,
+        ceiling_bytes=200, expected_prefixes=PREFIXES, found_prefixes=PREFIXES,
+    )
+    assert report["p5"] == "pendente"
+    assert report["invalid_rows"]["count"] == 1
+
+
+def test_finestre_sovrapposte_rifiutate():
+    with pytest.raises(ValueError):
+        logs_report.summarize(
+            [], run_id=42, start_us=T0, end_us=T0 + HOUR,
+            site_window=(T0 + HOUR // 2, T0 + 2 * HOUR),
+        )
+
+
+def test_finestra_sito_indipendente_e_unknown():
+    rows = [
+        row(T0 + 100, SNAP, size=7, request_id="s1"),
+        row(T0 + 2100, SNAP, size=9, request_id="s2"),
+        row(T0 + 2200, "duckdb/1 dcl-unknown/0", size=11, request_id="s3"),
+    ]
+    report = logs_report.summarize(
+        rows, run_id=42, start_us=T0, end_us=T0 + 1000,
         site_window=(T0 + 2000, T0 + 3000),
+        ceiling_bytes=200, expected_prefixes=PREFIXES, found_prefixes=PREFIXES,
     )
     assert report["identities"]["snapshot"]["bytes"] == 7
-    assert report["site_window"]["rows"] == 1
-    assert report["site_window"]["bytes"] == 9
+    assert report["site_window"]["rows"] == 2
+    assert report["site_window"]["bytes"] == 20
+    assert report["site_window"]["unknown_rows"] == 1
+    assert report["unknown"]["site_window"] == 1
 
 
 @pytest.mark.parametrize(("total", "ceiling", "limit", "outcome"), [
@@ -95,4 +172,18 @@ def test_finestra_sito_contata_a_parte():
     (101, 200, 100, "oltre-soglia"),
 ])
 def test_esito_p5(total, ceiling, limit, outcome):
-    assert logs_report.p5_outcome(total, ceiling_bytes=ceiling, limit_bytes=limit) == outcome
+    report = logs_report.summarize(
+        [row(T0 + 1, SNAP, size=total)], run_id=42, start_us=T0, end_us=T0 + DAY,
+        ceiling_bytes=ceiling, limit_bytes=limit,
+        expected_prefixes=PREFIXES, found_prefixes=PREFIXES,
+    )
+    assert report["p5"] == outcome
+
+
+def test_full_dinamico_riportato():
+    report = logs_report.summarize(
+        [row(T0 + 1, SNAP, size=10)], run_id=42, start_us=T0, end_us=T0 + DAY,
+        ceiling_bytes=200, expected_prefixes=PREFIXES, found_prefixes=PREFIXES,
+        full_dynamic_bytes=500,
+    )
+    assert report["full_dynamic"]["bytes"] == 500

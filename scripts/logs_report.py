@@ -3,23 +3,18 @@
 
 Legge gli usage log dei bucket `dataciviclab-clean` e `dataciviclab-mart`
 (raccolti in `dataciviclab-logs`) e, per un `run_id` di `data.yml`, riporta i
-byte **reali** separati per:
+byte **reali** separati per identità, operazione e bucket.
 
-- identità: `dcl-data-explorer-snapshot/<run_id>` (loader e schede) e la
-  variante `egress-preflight` (le `HEAD` del pre-flight);
-- operazione: `GET_Object` vs `HEAD_Object`;
-- bucket: clean vs mart.
+Regola: **se le evidenze non bastano, l'esito è `pendente`**, mai `verde`.
+Sono `pendente`: un artifact senza tetto incrementale intero, ore di log
+mancanti, zero righe della run con un tetto maggiore di zero, righe con
+`time_micros` o `sc_bytes` non validi nella finestra dati, finestre sovrapposte.
 
-Controlla anche:
-
-- le righe con `dcl-unknown` nella finestra (non devono esserci);
-- se indicata, la finestra dei job del sito (`site`, `broken-loader`,
-  `equivalence`): non hanno identità GCS, quindi si verifica che nella loro
-  fascia non ci siano righe, dichiarando il metodo.
-
-Con `--preflight` confronta il reale con il tetto incrementale dell'artifact
-`egress-preflight` e calcola l'esito `p5` (`verde`, `oltre-tetto`,
-`oltre-soglia`) secondo il vocabolario della serie (`docs/shadow-series.json`).
+Gli oggetti orari `…_usage_YYYY_MM_DD_HH_…` sono creati **dopo** la fine
+dell'ora e possono contenere record dell'ora precedente: si leggono anche le
+ore successive alla fine della finestra, poi si filtra su `time_micros` (che è
+l'istante di fine della richiesta). I record duplicati si riconoscono da
+`s_request_id`.
 
 È uno strumento operativo: non gira nel build del sito. Usa Application
 Default Credentials (`gcloud auth application-default login`).
@@ -38,6 +33,7 @@ import argparse
 import csv
 import io
 import json
+import re
 import sys
 from collections import Counter
 from datetime import datetime, timedelta, timezone
@@ -47,6 +43,7 @@ from typing import Any, Iterable
 BUCKET = "dataciviclab-logs"
 LOG_PREFIXES = ("clean_", "mart_")
 DEFAULT_LIMIT_BYTES = 1_000_000_000
+EXTRA_HOURS = 1  # l'oggetto di un'ora può contenere record dell'ora precedente
 SNAPSHOT_IDENTITY = "snapshot"
 PREFLIGHT_IDENTITY = "preflight"
 
@@ -60,7 +57,7 @@ def parse_instant(value: str) -> int:
 
 
 def parse_window(value: str) -> tuple[int, int]:
-    """Finestra `inizio/fine` in microsecondi; inizio incluso, fine inclusa."""
+    """Finestra `inizio/fine` in microsecondi; inizio e fine inclusi."""
     try:
         start, end = value.split("/", 1)
     except ValueError as exc:
@@ -71,25 +68,18 @@ def parse_window(value: str) -> tuple[int, int]:
     return lo, hi
 
 
-def hour_prefixes(start_us: int, end_us: int) -> list[str]:
-    """Prefissi degli oggetti di log per ogni ora coperta dalla finestra."""
+def hour_prefixes(start_us: int, end_us: int, *, extra_hours: int = EXTRA_HOURS) -> list[str]:
+    """Prefissi degli oggetti di log per ogni ora coperta, più le successive."""
     current = datetime.fromtimestamp(start_us / 1_000_000, timezone.utc).replace(
         minute=0, second=0, microsecond=0
     )
-    end = datetime.fromtimestamp(end_us / 1_000_000, timezone.utc)
+    end = datetime.fromtimestamp(end_us / 1_000_000, timezone.utc) + timedelta(hours=extra_hours)
     prefixes: list[str] = []
     while current <= end:
         stamp = current.strftime("%Y_%m_%d_%H")
         prefixes += [f"{prefix}_usage_{stamp}_" for prefix in LOG_PREFIXES]
         current += timedelta(hours=1)
     return prefixes
-
-
-def _row_bytes(row: dict[str, str]) -> int:
-    try:
-        return int(row.get("sc_bytes") or 0)
-    except (TypeError, ValueError):
-        return 0
 
 
 def _row_time(row: dict[str, str]) -> int | None:
@@ -99,15 +89,51 @@ def _row_time(row: dict[str, str]) -> int | None:
         return None
 
 
-def _identity(user_agent: str, run_id: int) -> str | None:
-    snapshot = f"dcl-data-explorer-snapshot/{run_id}"
-    if snapshot not in user_agent:
+def _row_bytes(row: dict[str, str]) -> int | None:
+    raw = (row.get("sc_bytes") or "").strip()
+    if not raw:
         return None
-    return PREFLIGHT_IDENTITY if "egress-preflight" in user_agent else SNAPSHOT_IDENTITY
+    try:
+        value = int(raw)
+    except ValueError:
+        return None
+    return value if value >= 0 else None
 
 
-def _empty_bucket() -> dict[str, Any]:
-    return {"rows": 0, "bytes": 0, "operations": Counter(), "buckets": Counter()}
+def identity(user_agent: str, run_id: int) -> str | None:
+    """Identità della run, con confine esatto: `/42` non deve valere per `/420`."""
+    pattern = rf"dcl-data-explorer-snapshot/{run_id}(?=[\s,]|$)"
+    if not re.search(pattern, user_agent):
+        return None
+    body = user_agent[re.search(pattern, user_agent).end() :]
+    return PREFLIGHT_IDENTITY if body.lstrip().startswith("egress-preflight") else SNAPSHOT_IDENTITY
+
+
+def dedupe(rows: Iterable[dict[str, str]]) -> list[dict[str, str]]:
+    """Una riga per `s_request_id`; le righe senza id restano."""
+    seen: set[str] = set()
+    out: list[dict[str, str]] = []
+    for row in rows:
+        request_id = (row.get("s_request_id") or "").strip()
+        if request_id:
+            if request_id in seen:
+                continue
+            seen.add(request_id)
+        out.append(row)
+    return out
+
+
+def _bucket() -> dict[str, Any]:
+    return {"rows": 0, "bytes": 0, "by_operation": {}, "by_bucket": {}}
+
+
+def _add(bucket: dict[str, Any], row: dict[str, str], size: int) -> None:
+    bucket["rows"] += 1
+    bucket["bytes"] += size
+    operation = row.get("cs_operation") or "?"
+    target = row.get("cs_bucket") or "?"
+    bucket["by_operation"][operation] = bucket["by_operation"].get(operation, 0) + size
+    bucket["by_bucket"][target] = bucket["by_bucket"].get(target, 0) + size
 
 
 def summarize(
@@ -119,44 +145,100 @@ def summarize(
     site_window: tuple[int, int] | None = None,
     ceiling_bytes: int | None = None,
     limit_bytes: int = DEFAULT_LIMIT_BYTES,
+    expected_prefixes: Iterable[str] | None = None,
+    found_prefixes: Iterable[str] | None = None,
+    full_dynamic_bytes: int | None = None,
 ) -> dict[str, Any]:
-    """Riepilogo dei byte reali e dell'esito P5 per la finestra indicata."""
-    identities = {SNAPSHOT_IDENTITY: _empty_bucket(), PREFLIGHT_IDENTITY: _empty_bucket()}
-    other_rows = 0
-    unknown_rows = 0
+    """Riepilogo dei byte reali e dell'esito P5, con le evidenze dichiarate."""
+    if site_window is not None and start_us <= site_window[1] and site_window[0] <= end_us:
+        raise ValueError("finestra dati e finestra sito si sovrappongono")
+
+    identities = {SNAPSHOT_IDENTITY: _bucket(), PREFLIGHT_IDENTITY: _bucket()}
+    other = {"rows": 0, "bytes": 0, "by_user_agent": {}}
+    unknown = {"rows": 0, "bytes": 0, "data_window": 0, "site_window": 0}
+    invalid = {"count": 0, "time_micros": 0, "sc_bytes": 0, "examples": []}
+    site = {"rows": 0, "bytes": 0, "by_user_agent": {}}
+    site_unknown = 0
     objects: Counter[str] = Counter()
     object_rows: Counter[str] = Counter()
-    site_rows = 0
-    site_bytes = 0
 
     for row in rows:
         moment = _row_time(row)
-        if moment is None:
-            continue
-        if site_window is not None and site_window[0] <= moment <= site_window[1]:
-            site_rows += 1
-            site_bytes += _row_bytes(row)
-            continue
-        if not (start_us <= moment <= end_us):
-            continue
-        user_agent = row.get("cs_user_agent") or ""
-        if "dcl-unknown" in user_agent:
-            unknown_rows += 1
-        identity = _identity(user_agent, run_id)
-        if identity is None:
-            other_rows += 1
-            continue
-        bucket = identities[identity]
         size = _row_bytes(row)
-        bucket["rows"] += 1
-        bucket["bytes"] += size
-        bucket["operations"][row.get("cs_operation") or "?"] += 1
-        bucket["buckets"][row.get("cs_bucket") or "?"] += 1
+        user_agent = row.get("cs_user_agent") or ""
+        if moment is None:
+            invalid["count"] += 1
+            invalid["time_micros"] += 1
+            if len(invalid["examples"]) < 5:
+                invalid["examples"].append(user_agent[:120])
+            continue
+        in_data = start_us <= moment <= end_us
+        in_site = (
+            site_window is not None and site_window[0] <= moment <= site_window[1]
+        )
+        if not (in_data or in_site):
+            continue
+        if "dcl-unknown" in user_agent:
+            unknown["rows"] += 1
+            unknown["bytes"] += size or 0
+            unknown["site_window" if in_site else "data_window"] += 1
+            if in_site:
+                site_unknown += 1
+        if moment is None or size is None:
+            invalid["count"] += 1
+            if moment is None:
+                invalid["time_micros"] += 1
+            else:
+                invalid["sc_bytes"] += 1
+            if len(invalid["examples"]) < 5:
+                invalid["examples"].append(user_agent[:120])
+            continue
+        if in_site:
+            site["rows"] += 1
+            site["bytes"] += size
+            entry = site["by_user_agent"].setdefault(user_agent, {"rows": 0, "bytes": 0})
+            entry["rows"] += 1
+            entry["bytes"] += size
+            continue
+        found = identity(user_agent, run_id)
+        if found is None:
+            other["rows"] += 1
+            other["bytes"] += size
+            entry = other["by_user_agent"].setdefault(user_agent, {"rows": 0, "bytes": 0})
+            entry["rows"] += 1
+            entry["bytes"] += size
+            continue
+        _add(identities[found], row, size)
         name = row.get("cs_object") or "?"
         objects[name] += size
         object_rows[name] += 1
 
     total = sum(bucket["bytes"] for bucket in identities.values())
+    expected = sorted(set(expected_prefixes or []))
+    found = sorted(set(found_prefixes or []))
+    missing = [prefix for prefix in expected if prefix not in found]
+
+    reasons: list[str] = []
+    if ceiling_bytes is None:
+        reasons.append("tetto incrementale non determinabile: nessun artifact valido")
+    if not expected:
+        reasons.append("prefissi attesi non indicati")
+    if missing:
+        reasons.append(f"log mancanti per {len(missing)} prefissi orari")
+    if ceiling_bytes is not None and ceiling_bytes > 0 and identities[SNAPSHOT_IDENTITY]["rows"] == 0:
+        reasons.append("nessuna riga della run nei log, con tetto maggiore di zero")
+    if invalid["count"]:
+        reasons.append(f"{invalid['count']} righe con time_micros o sc_bytes non validi")
+
+    if reasons:
+        outcome = "pendente"
+    elif total > limit_bytes:
+        outcome = "oltre-soglia"
+    elif ceiling_bytes is not None and total > ceiling_bytes:
+        outcome = "oltre-tetto"
+    else:
+        outcome = "verde"
+
     result: dict[str, Any] = {
         "run_id": run_id,
         "window": {"start_us": start_us, "end_us": end_us},
@@ -164,53 +246,73 @@ def summarize(
             name: {
                 "rows": bucket["rows"],
                 "bytes": bucket["bytes"],
-                "operations": dict(bucket["operations"]),
-                "buckets": dict(bucket["buckets"]),
+                "by_operation": dict(bucket["by_operation"]),
+                "by_bucket": dict(bucket["by_bucket"]),
             }
             for name, bucket in identities.items()
         },
         "total_bytes": total,
-        "other_rows": other_rows,
-        "unknown_ua_rows": unknown_rows,
+        "other": {
+            "rows": other["rows"],
+            "bytes": other["bytes"],
+            "by_user_agent": [
+                {"user_agent": agent, **entry}
+                for agent, entry in sorted(
+                    other["by_user_agent"].items(), key=lambda item: -item[1]["bytes"]
+                )
+            ][:10],
+        },
+        "unknown": unknown,
+        "invalid_rows": invalid,
+        "logs": {
+            "expected_prefixes": expected,
+            "found_prefixes": found,
+            "missing_prefixes": missing,
+        },
         "top_objects": [
             {"object": name, "bytes": size, "rows": object_rows[name]}
             for name, size in objects.most_common(10)
         ],
+        "ceiling": {"incremental_bytes": ceiling_bytes, "limit_bytes": limit_bytes},
+        "full_dynamic": {"bytes": full_dynamic_bytes} if full_dynamic_bytes is not None else {
+            "bytes": None,
+            "note": "full dinamico non determinabile nell'artifact",
+        },
+        "p5": outcome,
+        "p5_reasons": reasons,
     }
     if site_window is not None:
         result["site_window"] = {
             "start_us": site_window[0],
             "end_us": site_window[1],
-            "rows": site_rows,
-            "bytes": site_bytes,
+            "rows": site["rows"],
+            "bytes": site["bytes"],
+            "unknown_rows": site_unknown,
+            "by_user_agent": [
+                {"user_agent": agent, **entry}
+                for agent, entry in sorted(
+                    site["by_user_agent"].items(), key=lambda item: -item[1]["bytes"]
+                )
+            ][:10],
         }
-    if ceiling_bytes is not None:
-        result["ceiling_bytes"] = ceiling_bytes
-        result["ratio"] = round(total / ceiling_bytes, 3) if ceiling_bytes else None
-    result["p5"] = p5_outcome(total, ceiling_bytes=ceiling_bytes, limit_bytes=limit_bytes)
     return result
 
 
-def p5_outcome(total: int, *, ceiling_bytes: int | None, limit_bytes: int) -> str:
-    """Esito P5 secondo il vocabolario della serie."""
-    if total > limit_bytes:
-        return "oltre-soglia"
-    if ceiling_bytes is not None and total > ceiling_bytes:
-        return "oltre-tetto"
-    return "verde"
-
-
-def fetch_rows(prefixes: Iterable[str]) -> list[dict[str, str]]:
-    """Righe degli usage log per i prefissi indicati (richiede ADC)."""
+def fetch_rows(prefixes: Iterable[str]) -> tuple[list[dict[str, str]], list[str]]:
+    """Righe e prefissi con almeno un oggetto (richiede ADC)."""
     from google.cloud import storage  # noqa: PLC0415 — dipendenza operativa
 
     client = storage.Client()
     rows: list[dict[str, str]] = []
+    found: list[str] = []
     for prefix in prefixes:
-        for blob in client.list_blobs(BUCKET, prefix=prefix):
+        blobs = list(client.list_blobs(BUCKET, prefix=prefix))
+        if blobs:
+            found.append(prefix)
+        for blob in blobs:
             text = blob.download_as_bytes().decode("utf-8", "replace")
             rows.extend(csv.DictReader(io.StringIO(text)))
-    return rows
+    return rows, found
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -219,20 +321,30 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--window", type=parse_window, required=True)
     parser.add_argument("--site-window", type=parse_window, default=None)
     parser.add_argument("--preflight", default=None, help="artifact egress-preflight.json")
-    parser.add_argument("--limit-bytes", type=int, default=DEFAULT_LIMIT_BYTES)
+    parser.add_argument("--limit-bytes", type=int, default=None)
     parser.add_argument("--out", default=None)
     args = parser.parse_args(argv)
 
     ceiling = None
+    limit = args.limit_bytes if args.limit_bytes is not None else DEFAULT_LIMIT_BYTES
+    full_dynamic = None
     if args.preflight:
-        payload = json.loads(Path(args.preflight).read_text(encoding="utf-8"))
-        incremental = (payload or {}).get("incremental") or {}
-        ceiling = incremental.get("bytes")
-        if not isinstance(ceiling, int):
-            print("! tetto incrementale non determinabile nell'artifact", file=sys.stderr)
-            ceiling = None
+        payload = json.loads(Path(args.preflight).read_text(encoding="utf-8")) or {}
+        candidate = (payload.get("incremental") or {}).get("bytes")
+        ceiling = candidate if isinstance(candidate, int) and not isinstance(candidate, bool) else None
+        artifact_limit = payload.get("limit_bytes")
+        if args.limit_bytes is None and isinstance(artifact_limit, int):
+            limit = artifact_limit
+        full = payload.get("full_dynamic") or {}
+        full_bytes = full.get("bytes")
+        full_dynamic = full_bytes if isinstance(full_bytes, int) else None
 
-    rows = fetch_rows(hour_prefixes(*args.window))
+    prefixes = hour_prefixes(*args.window)
+    if args.site_window is not None:
+        prefixes += hour_prefixes(*args.site_window)
+    prefixes = sorted(set(prefixes))
+    rows, found = fetch_rows(prefixes)
+    rows = dedupe(rows)
     report = summarize(
         rows,
         run_id=args.run_id,
@@ -240,7 +352,10 @@ def main(argv: list[str] | None = None) -> int:
         end_us=args.window[1],
         site_window=args.site_window,
         ceiling_bytes=ceiling,
-        limit_bytes=args.limit_bytes,
+        limit_bytes=limit,
+        expected_prefixes=prefixes,
+        found_prefixes=found,
+        full_dynamic_bytes=full_dynamic,
     )
 
     text = json.dumps(report, ensure_ascii=False, indent=1)
@@ -250,7 +365,7 @@ def main(argv: list[str] | None = None) -> int:
     print(
         f"P5: {report['p5']} — {report['total_bytes'] / 1e6:.2f} MB reali"
         + (f" su tetto {ceiling / 1e6:.2f} MB" if ceiling else "")
-        + f", righe dcl-unknown: {report['unknown_ua_rows']}",
+        + (f"; motivi: {', '.join(report['p5_reasons'])}" if report["p5_reasons"] else ""),
         file=sys.stderr,
     )
     return 0 if report["p5"] == "verde" else 1
