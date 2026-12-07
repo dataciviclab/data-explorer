@@ -470,6 +470,22 @@ test("stato dei loader dal log del deploy, anche con i codici colore", () => {
   assert.deepEqual(deployLoaders(log), { farmacie: "stale", catalog: "fresh", themes: "missing" });
 });
 
+test("stato dei loader dal log scaricato con gh recente (codici colore in notazione ^[)", () => {
+  // Righe reali del log del deploy 47839302454 (ciclo 1), come le restituisce
+  // `gh run view --log` 2.106 sul runner: ESC sostituito da `^[` (asciisanitizer).
+  const lines = [
+    "^[[90mcopy^[[39m src/data/catalog.json ^[[90m→^[[39m ^[[36mload^[[39m /data/catalog.json ^[[90m→^[[39m ^[[90m[fresh] ^[[39m^[[32msuccess^[[39m ^[[36m1.5 MB^[[39m ^[[90min 3ms^[[39m",
+    "^[[90mcopy^[[39m src/data/themes.json ^[[90m→^[[39m ^[[36mload^[[39m /data/themes.json ^[[90m→^[[39m ^[[90m[fresh] ^[[39m^[[32msuccess^[[39m ^[[36m3.84 kB^[[39m ^[[90min 0ms^[[39m",
+    "^[[90mcopy^[[39m src/data/chi-cattura-la-crescita-macro.json ^[[90m→^[[39m ^[[36mload^[[39m /data/chi-cattura-la-crescita-macro.json ^[[90m→^[[39m ^[[90m[fresh] ^[[39m^[[32msuccess^[[39m ^[[36m12.1 kB^[[39m ^[[90min 0ms^[[39m",
+  ];
+  const log = lines.map((line) => `build\tBuild Observable Framework\t2026-12-07T14:17:22Z ${line}`).join("\n");
+  const parsed = deployLoaders(log);
+  assert.equal(Object.keys(parsed).length, lines.length);
+  assert.ok(Object.values(parsed).every((state) => state === "fresh"), JSON.stringify(parsed));
+  // Stessa riga con ESC grezzo e con caret: stesso risultato.
+  assert.deepEqual(deployLoaders(log.replaceAll("^[", "\x1B")), parsed);
+});
+
 // ── Serie dell'ombra ────────────────────────────────────────────────────────
 
 const day = (d) => `2026-12-${String(d).padStart(2, "0")}T05:00:00Z`;
