@@ -6,15 +6,20 @@ Legge gli usage log dei bucket `dataciviclab-clean` e `dataciviclab-mart`
 byte **reali** separati per identità, operazione e bucket.
 
 Regola: **se le evidenze non bastano, l'esito è `pendente`**, mai `verde`.
-Sono `pendente`: un artifact senza tetto incrementale intero, ore di log
-mancanti, zero righe della run con un tetto maggiore di zero, righe con
-`time_micros` o `sc_bytes` non validi nella finestra dati, finestre sovrapposte.
+Sono `pendente`: un artifact con tetto non valido (ok, errori, file non
+verificabili), ore di log mancanti, zero righe della run con un tetto maggiore
+di zero, righe con `time_micros` o `sc_bytes` non validi, finestre sovrapposte.
 
 Gli oggetti orari `…_usage_YYYY_MM_DD_HH_…` sono creati **dopo** la fine
 dell'ora e possono contenere record dell'ora precedente: si leggono anche le
-ore successive alla fine della finestra, poi si filtra su `time_micros` (che è
-l'istante di fine della richiesta). I record duplicati si riconoscono da
-`s_request_id`.
+ore successive alla fine della finestra (margine dichiarato nel report), poi si
+filtra su `time_micros` (istante di fine della richiesta). I record duplicati si
+riconoscono da `s_request_id`.
+
+Un'ora **senza traffico** non produce oggetti: non è un log mancante. Si
+distingue guardando se un oggetto di un'ora successiva, per lo stesso bucket, è
+stato consegnato; in quel caso l'assenza è «nessuna attività», altrimenti è
+«non ancora consegnato» e l'esito resta `pendente`.
 
 È uno strumento operativo: non gira nel build del sito. Usa Application
 Default Credentials (`gcloud auth application-default login`).
@@ -46,6 +51,12 @@ DEFAULT_LIMIT_BYTES = 1_000_000_000
 EXTRA_HOURS = 1  # l'oggetto di un'ora può contenere record dell'ora precedente
 SNAPSHOT_IDENTITY = "snapshot"
 PREFLIGHT_IDENTITY = "preflight"
+_PREFIX_HOUR = re.compile(r"(\d{4})_(\d{2})_(\d{2})_(\d{2})_")
+METHOD_NOTE = (
+    "Ore lette anche dopo la finestra (EXTRA_HOURS=1): margine dichiarato, non "
+    "garanzia di consegna. Un'ora senza traffico si riconosce solo se esiste un "
+    "oggetto di un'ora successiva per lo stesso bucket."
+)
 
 
 def parse_instant(value: str) -> int:
@@ -103,10 +114,10 @@ def _row_bytes(row: dict[str, str]) -> int | None:
 def identity(user_agent: str, run_id: int) -> str | None:
     """Identità della run, con confine esatto: `/42` non deve valere per `/420`."""
     pattern = rf"dcl-data-explorer-snapshot/{run_id}(?=[\s,]|$)"
-    if not re.search(pattern, user_agent):
+    match = re.search(pattern, user_agent)
+    if not match:
         return None
-    body = user_agent[re.search(pattern, user_agent).end() :]
-    return PREFLIGHT_IDENTITY if body.lstrip().startswith("egress-preflight") else SNAPSHOT_IDENTITY
+    return PREFLIGHT_IDENTITY if user_agent[match.end() :].lstrip().startswith("egress-preflight") else SNAPSHOT_IDENTITY
 
 
 def dedupe(rows: Iterable[dict[str, str]]) -> list[dict[str, str]]:
@@ -121,6 +132,60 @@ def dedupe(rows: Iterable[dict[str, str]]) -> list[dict[str, str]]:
             seen.add(request_id)
         out.append(row)
     return out
+
+
+def _hour_key(prefix: str) -> tuple[int, int, int, int] | None:
+    match = _PREFIX_HOUR.search(prefix)
+    return tuple(int(group) for group in match.groups()) if match else None
+
+
+def _bucket_of(prefix: str) -> str:
+    return prefix.split("__", 1)[0]
+
+
+def completeness(expected: Iterable[str], found: Iterable[str]) -> dict[str, list[str]]:
+    """Ore attese: presenti, senza attività (ora successiva consegnata) o mancanti."""
+    expected_list = sorted(set(expected))
+    found_list = sorted(set(found))
+    found_set = set(found_list)
+    found_hours = {prefix: _hour_key(prefix) for prefix in found_list}
+    ok: list[str] = []
+    no_activity: list[str] = []
+    missing: list[str] = []
+    for prefix in expected_list:
+        if prefix in found_set:
+            ok.append(prefix)
+            continue
+        key = _hour_key(prefix)
+        bucket = _bucket_of(prefix)
+        later = any(
+            candidate != prefix
+            and _bucket_of(candidate) == bucket
+            and key is not None
+            and candidate_key is not None
+            and candidate_key > key
+            for candidate, candidate_key in found_hours.items()
+        )
+        (no_activity if later else missing).append(prefix)
+    return {"expected": expected_list, "found": found_list, "no_activity": no_activity, "missing": missing}
+
+
+def valid_ceiling(payload: Any) -> tuple[int | None, str | None]:
+    """Tetto incrementale valido solo se l'artifact è completo e verificato."""
+    if not isinstance(payload, dict):
+        return None, "artifact non leggibile"
+    if payload.get("ok") is not True:
+        return None, "artifact con ok diverso da true"
+    errors = payload.get("errors") or []
+    if errors:
+        return None, f"artifact con {len(errors)} errori"
+    incremental = payload.get("incremental") or {}
+    if incremental.get("unknown"):
+        return None, "artifact con file non verificabili (tetto parziale)"
+    value = incremental.get("bytes")
+    if not isinstance(value, int) or isinstance(value, bool):
+        return None, "incremental.bytes non è un intero"
+    return value, None
 
 
 def _bucket() -> dict[str, Any]:
@@ -144,8 +209,11 @@ def summarize(
     end_us: int,
     site_window: tuple[int, int] | None = None,
     ceiling_bytes: int | None = None,
+    ceiling_ok: bool = True,
+    ceiling_reason: str | None = None,
     limit_bytes: int = DEFAULT_LIMIT_BYTES,
     expected_prefixes: Iterable[str] | None = None,
+    site_expected_prefixes: Iterable[str] | None = None,
     found_prefixes: Iterable[str] | None = None,
     full_dynamic_bytes: int | None = None,
 ) -> dict[str, Any]:
@@ -153,6 +221,7 @@ def summarize(
     if site_window is not None and start_us <= site_window[1] and site_window[0] <= end_us:
         raise ValueError("finestra dati e finestra sito si sovrappongono")
 
+    data_rows = dedupe(rows)
     identities = {SNAPSHOT_IDENTITY: _bucket(), PREFLIGHT_IDENTITY: _bucket()}
     other = {"rows": 0, "bytes": 0, "by_user_agent": {}}
     unknown = {"rows": 0, "bytes": 0, "data_window": 0, "site_window": 0}
@@ -162,7 +231,7 @@ def summarize(
     objects: Counter[str] = Counter()
     object_rows: Counter[str] = Counter()
 
-    for row in rows:
+    for row in data_rows:
         moment = _row_time(row)
         size = _row_bytes(row)
         user_agent = row.get("cs_user_agent") or ""
@@ -173,9 +242,7 @@ def summarize(
                 invalid["examples"].append(user_agent[:120])
             continue
         in_data = start_us <= moment <= end_us
-        in_site = (
-            site_window is not None and site_window[0] <= moment <= site_window[1]
-        )
+        in_site = site_window is not None and site_window[0] <= moment <= site_window[1]
         if not (in_data or in_site):
             continue
         if "dcl-unknown" in user_agent:
@@ -184,12 +251,9 @@ def summarize(
             unknown["site_window" if in_site else "data_window"] += 1
             if in_site:
                 site_unknown += 1
-        if moment is None or size is None:
+        if size is None:
             invalid["count"] += 1
-            if moment is None:
-                invalid["time_micros"] += 1
-            else:
-                invalid["sc_bytes"] += 1
+            invalid["sc_bytes"] += 1
             if len(invalid["examples"]) < 5:
                 invalid["examples"].append(user_agent[:120])
             continue
@@ -214,17 +278,22 @@ def summarize(
         object_rows[name] += 1
 
     total = sum(bucket["bytes"] for bucket in identities.values())
-    expected = sorted(set(expected_prefixes or []))
-    found = sorted(set(found_prefixes or []))
-    missing = [prefix for prefix in expected if prefix not in found]
+    logs = completeness(expected_prefixes or [], found_prefixes or [])
+    site_logs = (
+        completeness(site_expected_prefixes, found_prefixes or []) if site_expected_prefixes else None
+    )
 
     reasons: list[str] = []
     if ceiling_bytes is None:
-        reasons.append("tetto incrementale non determinabile: nessun artifact valido")
-    if not expected:
+        reasons.append(ceiling_reason or "tetto incrementale non determinabile: nessun artifact valido")
+    if not ceiling_ok:
+        reasons.append(ceiling_reason or "tetto incrementale non valido")
+    if not (expected_prefixes or []):
         reasons.append("prefissi attesi non indicati")
-    if missing:
-        reasons.append(f"log mancanti per {len(missing)} prefissi orari")
+    if logs["missing"]:
+        reasons.append(f"log mancanti per {len(logs['missing'])} prefissi orari")
+    if site_logs and site_logs["missing"]:
+        reasons.append(f"log mancanti per la finestra sito ({len(site_logs['missing'])} prefissi)")
     if ceiling_bytes is not None and ceiling_bytes > 0 and identities[SNAPSHOT_IDENTITY]["rows"] == 0:
         reasons.append("nessuna riga della run nei log, con tetto maggiore di zero")
     if invalid["count"]:
@@ -242,6 +311,7 @@ def summarize(
     result: dict[str, Any] = {
         "run_id": run_id,
         "window": {"start_us": start_us, "end_us": end_us},
+        "method": {"extra_hours": EXTRA_HOURS, "note": METHOD_NOTE},
         "identities": {
             name: {
                 "rows": bucket["rows"],
@@ -264,23 +334,34 @@ def summarize(
         },
         "unknown": unknown,
         "invalid_rows": invalid,
-        "logs": {
-            "expected_prefixes": expected,
-            "found_prefixes": found,
-            "missing_prefixes": missing,
-        },
+        "logs": logs,
         "top_objects": [
             {"object": name, "bytes": size, "rows": object_rows[name]}
             for name, size in objects.most_common(10)
         ],
-        "ceiling": {"incremental_bytes": ceiling_bytes, "limit_bytes": limit_bytes},
-        "full_dynamic": {"bytes": full_dynamic_bytes} if full_dynamic_bytes is not None else {
-            "bytes": None,
-            "note": "full dinamico non determinabile nell'artifact",
+        "ceiling": {
+            "incremental_bytes": ceiling_bytes,
+            "limit_bytes": limit_bytes,
+            "ok": ceiling_ok,
+            "reason": ceiling_reason,
         },
+        "full_dynamic": (
+            {"bytes": full_dynamic_bytes} if full_dynamic_bytes is not None else {
+                "bytes": None,
+                "note": "full dinamico non determinabile nell'artifact",
+            }
+        ),
+        "ratio_incremental": (
+            round(total / ceiling_bytes, 3) if ceiling_bytes else None
+        ),
+        "ratio_full_dynamic": (
+            round(total / full_dynamic_bytes, 3) if full_dynamic_bytes else None
+        ),
         "p5": outcome,
         "p5_reasons": reasons,
     }
+    if site_logs is not None:
+        result["site_logs"] = site_logs
     if site_window is not None:
         result["site_window"] = {
             "start_us": site_window[0],
@@ -326,25 +407,26 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     ceiling = None
+    ceiling_reason = "nessun artifact indicato"
     limit = args.limit_bytes if args.limit_bytes is not None else DEFAULT_LIMIT_BYTES
     full_dynamic = None
     if args.preflight:
-        payload = json.loads(Path(args.preflight).read_text(encoding="utf-8")) or {}
-        candidate = (payload.get("incremental") or {}).get("bytes")
-        ceiling = candidate if isinstance(candidate, int) and not isinstance(candidate, bool) else None
+        payload = json.loads(Path(args.preflight).read_text(encoding="utf-8"))
+        ceiling, ceiling_reason = valid_ceiling(payload)
         artifact_limit = payload.get("limit_bytes")
         if args.limit_bytes is None and isinstance(artifact_limit, int):
             limit = artifact_limit
-        full = payload.get("full_dynamic") or {}
-        full_bytes = full.get("bytes")
+        full_bytes = (payload.get("full_dynamic") or {}).get("bytes")
         full_dynamic = full_bytes if isinstance(full_bytes, int) else None
 
-    prefixes = hour_prefixes(*args.window)
+    window_prefixes = hour_prefixes(*args.window, extra_hours=0)
+    read_prefixes = hour_prefixes(*args.window)
+    site_prefixes: list[str] = []
     if args.site_window is not None:
-        prefixes += hour_prefixes(*args.site_window)
-    prefixes = sorted(set(prefixes))
-    rows, found = fetch_rows(prefixes)
-    rows = dedupe(rows)
+        site_prefixes = hour_prefixes(*args.site_window, extra_hours=0)
+        read_prefixes += hour_prefixes(*args.site_window)
+    read_prefixes = sorted(set(read_prefixes))
+    rows, found = fetch_rows(read_prefixes)
     report = summarize(
         rows,
         run_id=args.run_id,
@@ -352,8 +434,11 @@ def main(argv: list[str] | None = None) -> int:
         end_us=args.window[1],
         site_window=args.site_window,
         ceiling_bytes=ceiling,
+        ceiling_ok=ceiling_reason is None,
+        ceiling_reason=ceiling_reason,
         limit_bytes=limit,
-        expected_prefixes=prefixes,
+        expected_prefixes=window_prefixes,
+        site_expected_prefixes=site_prefixes or None,
         found_prefixes=found,
         full_dynamic_bytes=full_dynamic,
     )
@@ -363,7 +448,7 @@ def main(argv: list[str] | None = None) -> int:
         Path(args.out).write_text(text + "\n", encoding="utf-8")
     print(text)
     print(
-        f"P5: {report['p5']} — {report['total_bytes'] / 1e6:.2f} MB reali"
+        f"P5: {report['p5']} - {report['total_bytes'] / 1e6:.2f} MB reali"
         + (f" su tetto {ceiling / 1e6:.2f} MB" if ceiling else "")
         + (f"; motivi: {', '.join(report['p5_reasons'])}" if report["p5_reasons"] else ""),
         file=sys.stderr,

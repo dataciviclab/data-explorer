@@ -114,7 +114,7 @@ def test_pendente_log_mancanti():
         ceiling_bytes=200, expected_prefixes=PREFIXES, found_prefixes=PREFIXES[:1],
     )
     assert report["p5"] == "pendente"
-    assert report["logs"]["missing_prefixes"] == PREFIXES[1:]
+    assert report["logs"]["missing"] == PREFIXES[1:]
 
 
 def test_pendente_nessuna_riga_della_run():
@@ -187,3 +187,81 @@ def test_full_dinamico_riportato():
         full_dynamic_bytes=500,
     )
     assert report["full_dynamic"]["bytes"] == 500
+
+
+def test_tetto_non_valido_resta_pendente():
+    report = logs_report.summarize(
+        [row(T0 + 1, SNAP, size=90)], run_id=42, start_us=T0, end_us=T0 + DAY,
+        ceiling_bytes=100, ceiling_ok=False, ceiling_reason="artifact con 1 errori",
+        expected_prefixes=PREFIXES, found_prefixes=PREFIXES,
+    )
+    assert report["p5"] == "pendente"
+    assert any("artifact" in reason for reason in report["p5_reasons"])
+
+
+@pytest.mark.parametrize(("payload", "value", "reason_part"), [
+    ({"ok": True, "errors": [], "incremental": {"bytes": 100, "unknown": []}}, 100, None),
+    ({"ok": False, "errors": [], "incremental": {"bytes": 100, "unknown": []}}, None, "ok diverso"),
+    ({"ok": True, "errors": ["errore"], "incremental": {"bytes": 100}}, None, "errori"),
+    ({"ok": True, "errors": [], "incremental": {"bytes": 100, "unknown": ["f"]}}, None, "non verificabili"),
+    ({"ok": True, "errors": [], "incremental": {"bytes": "100"}}, None, "intero"),
+])
+def test_validazione_del_tetto(payload, value, reason_part):
+    ceiling, reason = logs_report.valid_ceiling(payload)
+    assert ceiling == value
+    if reason_part is None:
+        assert reason is None
+    else:
+        assert reason_part in reason
+
+
+def test_ora_senza_traffico_non_e_un_log_mancante():
+    expected = ["clean__usage_2026_12_08_08_", "mart__usage_2026_12_08_08_"]
+    found = ["clean__usage_2026_12_08_08_", "mart__usage_2026_12_08_09_"]
+    report = logs_report.summarize(
+        [row(T0 + 1, SNAP, size=10)], run_id=42, start_us=T0, end_us=T0 + HOUR,
+        ceiling_bytes=100, expected_prefixes=expected, found_prefixes=found,
+    )
+    assert report["logs"]["no_activity"] == [expected[1]]
+    assert report["logs"]["missing"] == []
+    assert report["p5"] == "verde"
+
+
+def test_ore_non_consegnate_restano_pendenti():
+    report = logs_report.summarize(
+        [row(T0 + 1, SNAP, size=10)], run_id=42, start_us=T0, end_us=T0 + HOUR,
+        ceiling_bytes=100, expected_prefixes=PREFIXES, found_prefixes=PREFIXES[:1],
+    )
+    assert report["logs"]["missing"] == PREFIXES[1:]
+    assert report["p5"] == "pendente"
+
+
+def test_la_deduplicazione_vale_anche_in_summarize():
+    rows = [row(T0 + 1, SNAP, size=10, request_id="x"), row(T0 + 2, SNAP, size=90, request_id="x")]
+    report = logs_report.summarize(
+        rows, run_id=42, start_us=T0, end_us=T0 + DAY,
+        ceiling_bytes=100, expected_prefixes=PREFIXES, found_prefixes=PREFIXES,
+    )
+    assert report["identities"]["snapshot"]["bytes"] == 10
+    assert report["ratio_incremental"] == 0.1
+
+
+def test_rapporto_su_entrambi_i_tetti():
+    report = logs_report.summarize(
+        [row(T0 + 1, SNAP, size=50)], run_id=42, start_us=T0, end_us=T0 + DAY,
+        ceiling_bytes=100, expected_prefixes=PREFIXES, found_prefixes=PREFIXES,
+        full_dynamic_bytes=200,
+    )
+    assert report["ratio_incremental"] == 0.5
+    assert report["ratio_full_dynamic"] == 0.25
+
+
+def test_finestra_sito_log_non_consegnati():
+    report = logs_report.summarize(
+        [row(T0 + 1, SNAP, size=10)], run_id=42, start_us=T0, end_us=T0 + HOUR,
+        site_window=(T0 + 2 * HOUR, T0 + 3 * HOUR),
+        site_expected_prefixes=["clean__usage_2026_12_08_10_"],
+        ceiling_bytes=100, expected_prefixes=PREFIXES, found_prefixes=PREFIXES,
+    )
+    assert report["site_logs"]["missing"] == ["clean__usage_2026_12_08_10_"]
+    assert report["p5"] == "pendente"
