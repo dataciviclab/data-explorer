@@ -28,19 +28,19 @@ sorgenti dell'organizzazione:
 - Python: `PIP_ONLY_BINARY=:all:`, quindi da PyPI solo wheel, che non eseguono
   codice all'installazione; `check-sources` rifiuta ogni dipendenza da URL o
   percorso: lab-connectors si installa da PyPI come wheel a versione fissata.
-  Rischio residuo dichiarato: il build di quei repository gira con la rete.
 """
 
 from __future__ import annotations
 
 import os
-import re
 import shutil
 import socket
 import subprocess
 import sys
 from pathlib import Path
 from typing import Callable
+
+from packaging.requirements import InvalidRequirement, Requirement
 
 ISOLATED = "ISOLATO"
 
@@ -99,23 +99,40 @@ def isolation_prefix(options: list[list[str]] | None = None, probe: Callable[[li
     raise RuntimeError("nessun isolamento di rete verificato (" + "; ".join(attempts) + ")")
 
 
+_ARCHIVES = (".whl", ".tar.gz", ".tar.bz2", ".tgz", ".zip")
+
+
 def check_sources(text: str) -> list[str]:
     """Righe di requirements non ammesse prima dell'installazione con rete.
 
-    Ammesse: requisiti per nome da PyPI (solo wheel con PIP_ONLY_BINARY).
-    Rifiutate: qualsiasi URL o dipendenza da percorso, editabili, file inclusi,
-    indici o host aggiuntivi.
+    Validazione **positiva**: ogni riga deve essere un requisito PEP 508 valido
+    (`packaging.requirements.Requirement`) con nome, extra, specificatori e
+    marker, e **senza** URL. Così sono rifiutati per costruzione i riferimenti
+    diretti (`nome @ …`), i percorsi locali (anche senza `./`), gli URL con o
+    senza `://` e ogni sintassi non riconosciuta, invece di elencare le forme
+    proibite. Opzioni pip e continuazioni di riga sono rifiutate esplicitamente.
     """
     problems = []
     for number, raw in enumerate(text.splitlines(), start=1):
         line = raw.split(" #", 1)[0].strip()
         if not line or line.startswith("#"):
             continue
+        if line.endswith("\\"):
+            problems.append(f"riga {number}: continuazione di riga non ammessa «{line}»")
+            continue
         if line.startswith("-"):
             problems.append(f"riga {number}: opzione non ammessa «{line}»")
             continue
-        if "@" in line.split(";", 1)[0] or "://" in line or line.startswith((".", "/")) or "\\" in line or line.endswith((".whl", ".tar.gz", ".zip")):
-            problems.append(f"riga {number}: dipendenza da percorso o URL non ammessa «{line}»")
+        if line.lower().endswith(_ARCHIVES):
+            problems.append(f"riga {number}: archivio locale non ammesso «{line}»")
+            continue
+        try:
+            requirement = Requirement(line)
+        except InvalidRequirement:
+            problems.append(f"riga {number}: requisito non valido «{line}»")
+            continue
+        if requirement.url:
+            problems.append(f"riga {number}: riferimento diretto o URL non ammesso «{line}»")
     return problems
 
 
