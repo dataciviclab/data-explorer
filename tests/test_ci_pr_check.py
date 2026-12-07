@@ -469,3 +469,35 @@ def test_codeowners_review_incrociata_su_github():
     text = (ROOT / ".github/CODEOWNERS").read_text(encoding="utf-8")
     rules = [line.split() for line in text.splitlines() if line.strip() and not line.startswith("#")]
     assert rules == [["/.github/", "@matteocavo", "@Gabrymi93"]]
+
+
+def test_loopback_acceso_prima_di_cedere_i_privilegi():
+    """Run della PR 340: con `lo` spenta il test del crawl (server locale)
+    falliva con «fetch failed». La loopback si accende nel namespace, da root,
+    prima di setpriv; nessuna altra interfaccia."""
+    for prefix in ci_offline.candidates():
+        at = prefix.index("sh")
+        assert prefix[at:at + 4] == ci_offline.LOOPBACK_UP
+        assert "ip link set lo up" in prefix[at + 2] and "eth" not in prefix[at + 2]
+        if "setpriv" in prefix:
+            assert at < prefix.index("setpriv")
+
+
+@pytest.mark.skipif(not Path("/proc/net/dev").exists() or not _isolation_available(),
+                    reason="namespace di rete non disponibile")
+def test_nel_namespace_la_loopback_funziona_e_la_rete_no():
+    probe = chr(10).join([
+        "import socket, threading",
+        "srv = socket.socket(); srv.bind(('127.0.0.1', 0)); srv.listen(1)",
+        "port = srv.getsockname()[1]",
+        "threading.Thread(target=lambda: srv.accept(), daemon=True).start()",
+        "socket.create_connection(('127.0.0.1', port), timeout=3)",
+        "try:",
+        "    socket.create_connection(('192.0.2.1', 443), timeout=3); print('RETE')",
+        "except OSError:",
+        "    print('LOOPBACK_OK_RETE_BLOCCATA')",
+    ])
+    out = subprocess.run([sys.executable, str(ROOT / "scripts/ci_offline.py"), "run", "--", sys.executable, "-c", probe],
+                         capture_output=True, text=True, check=False)
+    assert out.returncode == 0, out.stderr
+    assert out.stdout.strip() == "LOOPBACK_OK_RETE_BLOCCATA"

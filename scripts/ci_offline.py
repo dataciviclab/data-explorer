@@ -61,11 +61,18 @@ def inside_status(net_dev: str | None = None, resolve: Callable[[str], object] |
     return f"NON ISOLATO interfacce={up} dns={dns}"
 
 
+# Nel namespace nuovo l'interfaccia di loopback è spenta: la si accende (solo
+# `lo`, nessuna rete verso l'esterno) prima di cedere i privilegi, così i test
+# che usano un server locale su 127.0.0.1 funzionano. Se `ip` manca, si
+# prosegue: l'isolamento non cambia, e quei test falliscono in modo visibile.
+LOOPBACK_UP = ["sh", "-c", 'ip link set lo up 2>/dev/null || true; exec "$@"', "sh"]
+
+
 def candidates() -> list[list[str]]:
     uid, gid = os.getuid(), os.getgid()  # type: ignore[attr-defined]
     return [
-        ["unshare", "--net", "--map-root-user", "--"],
-        ["sudo", "-n", "--preserve-env", "unshare", "--net", "--",
+        ["unshare", "--net", "--map-root-user", "--", *LOOPBACK_UP],
+        ["sudo", "-n", "--preserve-env", "unshare", "--net", "--", *LOOPBACK_UP,
          "setpriv", f"--reuid={uid}", f"--regid={gid}", "--init-groups", "--"],
     ]
 
