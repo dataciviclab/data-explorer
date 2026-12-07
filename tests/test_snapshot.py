@@ -188,7 +188,15 @@ class TestRiusoEFreschezza:
     def test_data_della_fonte_per_loader(self):
         texts = {"farmacie": "mart_rows('farmacie_italia__m')", "altro": "nulla"}
         runs = {"farmacie_italia": "2026-12-02T00:42:04.859804+00:00", "x": "2026-12-03T00:00:00+00:00"}
-        assert sn.loader_sources(texts, runs) == {"farmacie": "2026-12-02T00:42:04Z"}
+        # Stringa grezza del registry, precisione originale (non riformattata ai secondi).
+        assert sn.loader_sources(texts, runs) == {"farmacie": "2026-12-02T00:42:04.859804+00:00"}
+
+    def test_data_della_fonte_conserva_la_precisione_del_registry(self):
+        texts = {"farmacie": "mart_rows('farmacie_italia__m') mart_rows('farmacie_bis__m')"}
+        runs = {"farmacie_italia": "2026-12-05T20:21:53Z", "farmacie_bis": "2026-12-05T20:21:53.000001"}
+        # La più recente vince e resta com'è nel registry, microsecondi compresi.
+        assert sn.loader_sources(texts, runs) == {"farmacie": "2026-12-05T20:21:53.000001"}
+        assert sn.loader_sources({"x": "mart_rows('a__m')"}, {"a": "2026-12-05T20:21:53Z"}) == {"x": "2026-12-05T20:21:53Z"}
 
     def test_data_acb_senza_fuso_letta_come_utc(self, tmp_path):
         registry = {"updated_at": "2026-12-03T12:19:02.543939", "datasets": [
