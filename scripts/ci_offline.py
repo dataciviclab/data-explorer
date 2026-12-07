@@ -26,21 +26,21 @@ sorgenti dell'organizzazione:
   rete (gli script di installazione girano isolati; oggi solo esbuild, che
   verifica il binario della piattaforma già installato);
 - Python: `PIP_ONLY_BINARY=:all:`, quindi da PyPI solo wheel, che non eseguono
-  codice all'installazione; `check-sources` ammette come dipendenze da URL
-  (che pip costruisce dai sorgenti) solo i repository `dataciviclab` su GitHub.
-  Rischio residuo dichiarato: il build di quei repository gira con la rete.
+  codice all'installazione; `check-sources` rifiuta ogni dipendenza da URL o
+  percorso: lab-connectors si installa da PyPI come wheel a versione fissata.
 """
 
 from __future__ import annotations
 
 import os
-import re
 import shutil
 import socket
 import subprocess
 import sys
 from pathlib import Path
 from typing import Callable
+
+from packaging.requirements import InvalidRequirement, Requirement
 
 ISOLATED = "ISOLATO"
 
@@ -99,33 +99,40 @@ def isolation_prefix(options: list[list[str]] | None = None, probe: Callable[[li
     raise RuntimeError("nessun isolamento di rete verificato (" + "; ".join(attempts) + ")")
 
 
-# Dipendenze da URL ammesse: costruite dai sorgenti con la rete, quindi solo
-# repository dell'organizzazione.
-_ALLOWED_URL = re.compile(r"^git\+https://github\.com/dataciviclab/[A-Za-z0-9._-]+(\.git)?(@[A-Za-z0-9._/-]+)?$")
+_ARCHIVES = (".whl", ".tar.gz", ".tar.bz2", ".tgz", ".zip")
 
 
 def check_sources(text: str) -> list[str]:
     """Righe di requirements non ammesse prima dell'installazione con rete.
 
-    Ammesse: requisiti per nome (da PyPI, solo wheel con PIP_ONLY_BINARY) e
-    `nome @ git+https://github.com/dataciviclab/…`. Rifiutate: altri URL,
-    percorsi locali o editabili, file inclusi, indici o host aggiuntivi.
+    Validazione **positiva**: ogni riga deve essere un requisito PEP 508 valido
+    (`packaging.requirements.Requirement`) con nome, extra, specificatori e
+    marker, e **senza** URL. Così sono rifiutati per costruzione i riferimenti
+    diretti (`nome @ …`), i percorsi locali (anche senza `./`), gli URL con o
+    senza `://` e ogni sintassi non riconosciuta, invece di elencare le forme
+    proibite. Opzioni pip e continuazioni di riga sono rifiutate esplicitamente.
     """
     problems = []
     for number, raw in enumerate(text.splitlines(), start=1):
         line = raw.split(" #", 1)[0].strip()
         if not line or line.startswith("#"):
             continue
+        if line.endswith("\\"):
+            problems.append(f"riga {number}: continuazione di riga non ammessa «{line}»")
+            continue
         if line.startswith("-"):
             problems.append(f"riga {number}: opzione non ammessa «{line}»")
             continue
-        if "@" in line.split(";", 1)[0] and "://" in line:
-            url = line.split("@", 1)[1].split(";", 1)[0].strip()
-            if not _ALLOWED_URL.match(url):
-                problems.append(f"riga {number}: dipendenza da URL non ammessa «{url}»")
+        if line.lower().endswith(_ARCHIVES):
+            problems.append(f"riga {number}: archivio locale non ammesso «{line}»")
             continue
-        if "://" in line or line.startswith((".", "/")) or "\\" in line or line.endswith((".whl", ".tar.gz", ".zip")):
-            problems.append(f"riga {number}: dipendenza da percorso o URL non ammessa «{line}»")
+        try:
+            requirement = Requirement(line)
+        except InvalidRequirement:
+            problems.append(f"riga {number}: requisito non valido «{line}»")
+            continue
+        if requirement.url:
+            problems.append(f"riga {number}: riferimento diretto o URL non ammesso «{line}»")
     return problems
 
 
@@ -147,7 +154,7 @@ def main(argv: list[str] | None = None) -> int:
         for problem in problems:
             print(f"✗ {problem}", file=sys.stderr)
         if not problems:
-            print("✓ dipendenze: solo nomi da PyPI (solo wheel) e repository dataciviclab")
+            print("✓ dipendenze: solo nomi da PyPI (solo wheel)")
         return 1 if problems else 0
     if command == "inside":
         # Nel namespace: si riverifica, poi si esegue il comando.

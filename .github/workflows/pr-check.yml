@@ -113,7 +113,15 @@ jobs:
           cache: npm
 
       - name: "Preparazione (rete): dipendenze Python ammesse"
-        run: python3 scripts/ci_offline.py check-sources requirements.txt
+        env:
+          PIP_ONLY_BINARY: ":all:"
+        run: |
+          # `packaging` serve al controllo PEP 508; va installato a parte perché
+          # il passo gira prima di python-setup. Solo wheel, in una cartella
+          # temporanea: non tocca l'ambiente del runner.
+          target="$RUNNER_TEMP/packaging"
+          python3 -m pip install --quiet --disable-pip-version-check --only-binary=:all: --target "$target" packaging
+          PYTHONPATH="$target" python3 scripts/ci_offline.py check-sources requirements.txt
 
       - name: "Preparazione (rete): Python"
         uses: dataciviclab/.github/actions/python-setup@main
@@ -188,6 +196,8 @@ jobs:
 
       - name: Python setup
         uses: dataciviclab/.github/actions/python-setup@main
+        env:
+          PIP_ONLY_BINARY: ":all:"
 
       - run: npm ci --legacy-peer-deps
 
