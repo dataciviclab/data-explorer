@@ -4,6 +4,13 @@ on:
   push:
     branches:
       - main
+    # Il registro della serie in ombra non entra nel sito: un commit che tocca
+    # solo quel file non rifà il deploy. Il job `equivalence` usa come
+    # riferimento il deploy dell'ultimo commit che ha toccato altro
+    # (site-from-snapshot.yml, «Deploy reference commit»). Stesso elenco in
+    # entrambi i workflow (tests/test_shadow_workflows.py).
+    paths-ignore:
+      - "docs/shadow-series.json"
   repository_dispatch:
     # `catalog_updated`: solo metadati (ACB ha rigenerato l'indice).
     # `data_updated`: rinfresca i dataset indicati in `client_payload.datasets`
@@ -207,9 +214,12 @@ jobs:
       - name: Copy CNAME for custom domain
         run: cp static/CNAME dist/observable/
 
+      # 14 giorni (predefinito: 1): il job `equivalence` dei cicli in ombra
+      # confronta con questo artifact il build da snapshot dello stesso commit.
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist/observable
+          retention-days: 14
 
   deploy:
     needs: build
