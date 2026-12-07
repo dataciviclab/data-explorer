@@ -150,10 +150,32 @@ jobs:
       actions: read
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # serve la storia per risalire al commit del deploy di riferimento
 
       - uses: actions/setup-node@v7
         with:
           node-version: "20"
+
+      # Un commit che tocca solo il registro della serie non rifà il deploy
+      # (deploy.yml, paths-ignore). Il riferimento è il deploy dell'ultimo
+      # commit, fino a quello compilato, che ha toccato altro: il sito è lo
+      # stesso, perché `docs/` non entra nel build. Stesso elenco di
+      # paths-ignore di deploy.yml (tests/test_shadow_workflows.py).
+      - name: Deploy reference commit
+        id: ref
+        env:
+          SHA: ${{ github.sha }}
+        run: |
+          ref="$(git log -1 --format=%H "$SHA" -- . ':(exclude)docs/shadow-series.json')"
+          [ -n "$ref" ] || ref="$SHA"
+          extra="$(git diff --name-only "$ref" "$SHA" | grep -vx 'docs/shadow-series.json' || true)"
+          if [ -n "$extra" ]; then
+            echo "::error::tra $ref e $SHA cambiano file del sito: $extra"
+            exit 1
+          fi
+          echo "commit compilato $SHA, deploy di riferimento del commit $ref"
+          echo "sha=$ref" >> "$GITHUB_OUTPUT"
 
       - uses: actions/download-artifact@v5
         with:
@@ -170,7 +192,7 @@ jobs:
         id: deploy
         env:
           GH_TOKEN: ${{ github.token }}
-          SHA: ${{ github.sha }}
+          SHA: ${{ steps.ref.outputs.sha }}
         run: |
           set -u
           out="$RUNNER_TEMP/deploy"

@@ -553,8 +553,14 @@ export function artifactState(artifactsDoc) {
 }
 
 /** Stato di ogni loader nel log del deploy (codici colore ANSI tolti). */
+// Codici colore ANSI: con il byte ESC (log grezzo) oppure con la notazione caret
+// `^[` che `gh run view --log` scrive dalla versione con asciisanitizer
+// (gh 2.106 sul runner del ciclo 1: `^[[90m[fresh] ^[[39m`). Senza questa forma
+// il parser non trovava nessun loader (ciclo 1, report con 56 «senza evidenza»).
+const ANSI = /(?:\x1B|\^\[)\[[0-9;]*m/g;
+
 export function deployLoaders(log) {
-  const clean = log.replace(/\x1B\[[0-9;]*m/g, "");
+  const clean = log.replace(ANSI, "");
   const out = {};
   for (const match of clean.matchAll(/load \/data\/([a-z0-9-]+)\.json → \[(using stale|fresh|missing)\]/g)) {
     out[match[1]] = match[2] === "using stale" ? "stale" : match[2];
