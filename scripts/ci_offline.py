@@ -17,11 +17,24 @@ Uso::
 
     python scripts/ci_offline.py probe               # verifica l'isolamento, nient'altro
     python scripts/ci_offline.py run -- CMD [ARG…]   # CMD senza rete
+    python scripts/ci_offline.py check-sources requirements.txt
+
+Preparazione (fuori dal namespace, con rete). L'installazione delle
+dipendenze non esegue codice dei pacchetti con la rete attiva, salvo i
+sorgenti dell'organizzazione:
+- npm: `npm ci --ignore-scripts`, poi `npm rebuild --offline` qui dentro, senza
+  rete (gli script di installazione girano isolati; oggi solo esbuild, che
+  verifica il binario della piattaforma già installato);
+- Python: `PIP_ONLY_BINARY=:all:`, quindi da PyPI solo wheel, che non eseguono
+  codice all'installazione; `check-sources` ammette come dipendenze da URL
+  (che pip costruisce dai sorgenti) solo i repository `dataciviclab` su GitHub.
+  Rischio residuo dichiarato: il build di quei repository gira con la rete.
 """
 
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import socket
 import subprocess
@@ -79,6 +92,36 @@ def isolation_prefix(options: list[list[str]] | None = None, probe: Callable[[li
     raise RuntimeError("nessun isolamento di rete verificato (" + "; ".join(attempts) + ")")
 
 
+# Dipendenze da URL ammesse: costruite dai sorgenti con la rete, quindi solo
+# repository dell'organizzazione.
+_ALLOWED_URL = re.compile(r"^git\+https://github\.com/dataciviclab/[A-Za-z0-9._-]+(\.git)?(@[A-Za-z0-9._/-]+)?$")
+
+
+def check_sources(text: str) -> list[str]:
+    """Righe di requirements non ammesse prima dell'installazione con rete.
+
+    Ammesse: requisiti per nome (da PyPI, solo wheel con PIP_ONLY_BINARY) e
+    `nome @ git+https://github.com/dataciviclab/…`. Rifiutate: altri URL,
+    percorsi locali o editabili, file inclusi, indici o host aggiuntivi.
+    """
+    problems = []
+    for number, raw in enumerate(text.splitlines(), start=1):
+        line = raw.split(" #", 1)[0].strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.startswith("-"):
+            problems.append(f"riga {number}: opzione non ammessa «{line}»")
+            continue
+        if "@" in line.split(";", 1)[0] and "://" in line:
+            url = line.split("@", 1)[1].split(";", 1)[0].strip()
+            if not _ALLOWED_URL.match(url):
+                problems.append(f"riga {number}: dipendenza da URL non ammessa «{url}»")
+            continue
+        if "://" in line or line.startswith((".", "/")) or "\\" in line or line.endswith((".whl", ".tar.gz", ".zip")):
+            problems.append(f"riga {number}: dipendenza da percorso o URL non ammessa «{line}»")
+    return problems
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     if not argv:
@@ -88,6 +131,17 @@ def main(argv: list[str] | None = None) -> int:
     if command == "status":
         print(inside_status())
         return 0
+    if command == "check-sources":
+        problems = []
+        for name in argv[1:] or ["requirements.txt"]:
+            path = Path(name)
+            if path.exists():
+                problems += [f"{name}: {p}" for p in check_sources(path.read_text(encoding="utf-8"))]
+        for problem in problems:
+            print(f"✗ {problem}", file=sys.stderr)
+        if not problems:
+            print("✓ dipendenze: solo nomi da PyPI (solo wheel) e repository dataciviclab")
+        return 1 if problems else 0
     if command == "inside":
         # Nel namespace: si riverifica, poi si esegue il comando.
         status = inside_status()

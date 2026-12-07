@@ -1,0 +1,6 @@
+# Review incrociata sulla CI e sui workflow (U-02, platform-prototype#4,
+# commento 7465686231). Una PR che modifica .github/ esegue la propria CI:
+# con due maintainer, l'approvazione dell'altro è l'unico controllo.
+# Efficace solo con «Require review from Code Owners» nel ruleset di main
+# (da attivare con le altre protezioni, dopo la validazione della nuova CI).
+/.github/ @matteocavo @Gabrymi93

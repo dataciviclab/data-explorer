@@ -418,3 +418,52 @@ def test_site_from_snapshot_non_invoca_script_che_leggono_gcs():
     for job in workflow["jobs"].values():
         for step in job.get("steps", []):
             assert not any(g in step.get("run", "") for g in _GUARDED), step
+
+
+# ── Review di Gabri (platform-prototype#4, commento 7465686231) ──────────────
+
+
+def test_offline_installa_senza_eseguire_codice_dei_pacchetti_con_la_rete():
+    steps = _steps("offline")
+    names = [s.get("name") for s in steps]
+    npm = next(s for s in steps if s.get("name") == "Preparazione (rete): dipendenze npm")
+    assert "--ignore-scripts" in npm["run"]
+    python = next(s for s in steps if s.get("name") == "Preparazione (rete): Python")
+    assert python["env"]["PIP_ONLY_BINARY"] == ":all:"
+    check = names.index("Preparazione (rete): dipendenze Python ammesse")
+    assert check < names.index("Preparazione (rete): Python")
+    assert "ci_offline.py check-sources requirements.txt" in steps[check]["run"]
+    rebuild = names.index("Install scripts (no network)")
+    assert names.index("Verify network isolation") < rebuild < names.index("Lint")
+    assert steps[rebuild]["run"] == "python3 scripts/ci_offline.py run -- npm rebuild --offline"
+
+
+@pytest.mark.parametrize(("line", "ok"), [
+    ("duckdb>=1.5.3,<2", True),
+    ("pyyaml>=6.0  # commento", True),
+    ("lab-connectors @ git+https://github.com/dataciviclab/lab-connectors.git", True),
+    ("lab-connectors @ git+https://github.com/dataciviclab/lab-connectors.git@v0.18.0", True),
+    ("lab-connectors @ git+https://github.com/altri/lab-connectors.git", False),
+    ("pkg @ https://example.org/pkg-1.0.tar.gz", False),
+    ("pkg @ git+https://github.com/dataciviclab.evil.com/x.git", False),
+    ("git+https://github.com/dataciviclab/lab-connectors.git", False),
+    ("-e .", False),
+    ("./locale", False),
+    ("-r altri.txt", False),
+    ("--extra-index-url https://example.org/simple", False),
+    ("-i https://example.org/simple", False),
+    ("--trusted-host example.org", False),
+    ("pkg-1.0-py3-none-any.whl", False),
+])
+def test_dipendenze_python_ammesse(line, ok):
+    assert (ci_offline.check_sources(line + "\n") == []) is ok, ci_offline.check_sources(line)
+
+
+def test_requirements_reale_ammesso():
+    assert ci_offline.check_sources((ROOT / "requirements.txt").read_text(encoding="utf-8")) == []
+
+
+def test_codeowners_review_incrociata_su_github():
+    text = (ROOT / ".github/CODEOWNERS").read_text(encoding="utf-8")
+    rules = [line.split() for line in text.splitlines() if line.strip() and not line.startswith("#")]
+    assert rules == [["/.github/", "@matteocavo", "@Gabrymi93"]]

@@ -97,6 +97,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       # ── Preparazione: con rete (GitHub, npm, PyPI), mai GCS. ──
+      # Nessun codice dei pacchetti gira con la rete: npm senza script di
+      # installazione (rifatti dopo, nel namespace), Python solo wheel da PyPI
+      # e dipendenze da sorgente solo dei repository dataciviclab.
       - name: "Preparazione (rete): checkout"
         uses: actions/checkout@v7
         with:
@@ -109,18 +112,29 @@ jobs:
           node-version: "20"
           cache: npm
 
+      - name: "Preparazione (rete): dipendenze Python ammesse"
+        run: python3 scripts/ci_offline.py check-sources requirements.txt
+
       - name: "Preparazione (rete): Python"
         uses: dataciviclab/.github/actions/python-setup@main
+        env:
+          PIP_ONLY_BINARY: ":all:"
         with:
           extra-packages: pytest-cov
 
       - name: "Preparazione (rete): dipendenze npm"
-        run: npm ci --legacy-peer-deps
+        run: npm ci --legacy-peer-deps --ignore-scripts
 
       # ── Verifiche offline: da qui in poi, solo dentro il namespace senza rete. ──
       # Isolamento verificato prima dei test, altrimenti il job fallisce.
       - name: Verify network isolation
         run: python3 scripts/ci_offline.py probe
+
+      # Script di installazione dei pacchetti npm, senza rete.
+      - name: Install scripts (no network)
+        env:
+          NPM_CONFIG_UPDATE_NOTIFIER: "false"
+        run: python3 scripts/ci_offline.py run -- npm rebuild --offline
 
       - name: Lint
         run: python3 scripts/ci_offline.py run -- npm run lint
