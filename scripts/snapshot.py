@@ -252,7 +252,14 @@ def datasets_to_refresh(
 
 
 def loader_sources(texts: dict[str, str], last_runs: dict[str, str]) -> dict[str, str]:
-    """loader → `last_run` più recente tra i dataset che legge (se noti)."""
+    """loader → `last_run` più recente tra i dataset che legge (se noti).
+
+    La stringa resta quella del registry, con la sua precisione originale
+    (anche i microsecondi): l'equivalenza in ombra la confronta con il
+    `last_run.at` del registry del deploy, e riformattarla ai secondi
+    produrrebbe falsi «sorgenti aggiornate» (decisione di Gabri,
+    platform-prototype#4, commento 7465686231).
+    """
     from scripts.invalidate_cache import _mentions  # noqa: PLC0415 — stessa regola dell'invalidazione
 
     result: dict[str, str] = {}
@@ -263,7 +270,7 @@ def loader_sources(texts: dict[str, str], last_runs: dict[str, str]) -> dict[str
             if _mentions(text, slug) and parse_time(at)
         ]
         if moments:
-            result[name] = iso(max(moments)[0])
+            result[name] = max(moments, key=lambda moment: moment[0])[1]
     return result
 
 

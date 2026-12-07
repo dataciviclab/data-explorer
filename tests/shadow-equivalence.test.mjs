@@ -15,7 +15,8 @@ import { dirname, join } from "node:path";
 
 import {
   OTHER_RUN, OUTCOMES, artifactState, classify, compare, deployLoaders, deployRun, instant, logical, normalizeHtml, outline,
-  pageText, registryAttribution, series, shape, summaryMarkdown, suspensionKey,
+  pageText, precision, registryAttribution, sameInstant, series, shape, summaryMarkdown, suspensionKey,
+  EXTERNAL_CAUSES,
 } from "../scripts/shadow-equivalence.mjs";
 
 const SHA = "5fc41da613a758b06a0ad7cd4081b2b59f6b439e";
@@ -370,27 +371,27 @@ test("decisione 3: last_run che differisce dallo snapshot solo nei microsecondi 
 
 test("decisione 4: due esterni consecutivi con id diversi ma stessa causa e classe fermano la serie", () => {
   const base = [green(1, 8, { data_changed: false }), green(2, 9)];
-  const expired = (id, d, artifact) => ({ ...suspended(id, d, "artifact del deploy non disponibile", artifact), object_class: "artifact-deploy" });
+  const expired = (id, d, artifact) => ({ ...suspended(id, d, "artifact-assente", artifact), object_class: "artifact-deploy" });
   const result = series([...base, expired(3, 10, "artifact 4412"), expired(4, 11, "artifact 4413")]);
   assert.equal(result.valid, true);
   assert.equal(result.stopped, true);
   assert.equal(suspensionKey(expired(3, 10, "a")), suspensionKey(expired(4, 11, "b")));
   const otherClass = series([...base, expired(3, 10, "artifact 4412"),
-    { ...suspended(4, 11, "artifact del deploy non disponibile", "log 9"), object_class: "log-deploy" }]);
+    { ...suspended(4, 11, "artifact-assente", "log 9"), object_class: "log-deploy" }]);
   assert.equal(otherClass.stopped, false, "stessa causa, classe di oggetto diversa");
   const otherCause = series([...base, expired(3, 10, "artifact 4412"),
-    { ...suspended(4, 11, "guasto GitHub", "artifact 4413"), object_class: "artifact-deploy" }]);
+    { ...suspended(4, 11, "guasto-github", "artifact 4413"), object_class: "artifact-deploy" }]);
   assert.equal(otherCause.stopped, false, "causa diversa");
   const notConsecutive = series([...base, expired(3, 10, "artifact 4412"), green(4, 11), expired(5, 12, "artifact 4413")]);
   assert.equal(notConsecutive.stopped, false);
 });
 
 test("decisione 4: INCONCLUSIVO esterno senza classe di oggetto rende il registro non valido", () => {
-  const record = { ...suspended(1, 8, "artifact del deploy non disponibile", "artifact 1"), object_class: undefined };
+  const record = { ...suspended(1, 8, "artifact-assente", "artifact 1"), object_class: undefined };
   assert.match(series([record]).errors.join(";"), /senza classe di oggetto/);
   assert.match(series([{ ...record, object_class: "  " }]).errors.join(";"), /senza classe di oggetto/);
   // SOSPESA-fonte non la richiede: la sorgente è la fonte.
-  const fonte = { ...suspended(1, 8, "fonte", "acb_topic_index"), technical: "SOSPESA-fonte", object_class: undefined };
+  const fonte = { ...suspended(1, 8, "fonte-non-fresca", "acb_topic_index"), technical: "SOSPESA-fonte", object_class: undefined };
   assert.equal(series([fonte]).valid, true);
 });
 
@@ -473,18 +474,18 @@ test("stato dei loader dal log del deploy, anche con i codici colore", () => {
 
 const day = (d) => `2026-12-${String(d).padStart(2, "0")}T05:00:00Z`;
 const green = (id, d, extra = {}) => ({ id, date: day(d), technical: OUTCOMES.PASS, p5: "verde", data_changed: true, regenerated: 2, ...extra });
-const suspended = (id, d, cause, source) => ({ id, date: day(d), technical: OUTCOMES.EXTERNAL, p5: "verde", data_changed: true, regenerated: 0, cause, source, object_class: source });
+const suspended = (id, d, cause, source) => ({ id, date: day(d), technical: OUTCOMES.EXTERNAL, p5: "verde", data_changed: true, regenerated: 0, cause, source, object_class: "artifact-deploy" });
 
 test("serie completa: 7 verdi in 10 giorni, con una a dati invariati e una con loader rigenerati", () => {
   const runs = [
     green(1, 8, { data_changed: false, regenerated: 0 }), green(2, 9),
-    suspended(3, 10, "esterna", "deploy-scaduto"),
+    suspended(3, 10, "scaduto", "artifact 4410"),
     green(4, 11), green(5, 12), green(6, 13), green(7, 14), green(8, 15),
   ];
   const result = series(runs);
   assert.equal(result.valid, true);
   assert.equal(result.label, "7 verdi, 1 sospese, 0 pendenti");
-  assert.deepEqual(result.suspensions_by_cause, { esterna: { "deploy-scaduto": 1 } });
+  assert.deepEqual(result.suspensions_by_cause, { scaduto: { "artifact 4410": 1 } });
   assert.equal(result.complete, true);
 });
 
@@ -504,15 +505,15 @@ test("serie: pendenti, azzeramenti, sospensioni consecutive e finestra", () => {
   assert.equal(series([...base, { ...green(3, 10), technical: OUTCOMES.FAIL }]).label, "0 verdi, 0 sospese, 0 pendenti");
   assert.equal(series([...base, { ...green(3, 10), p5: "oltre-soglia" }]).green, 0);
   assert.equal(series([...base, { ...green(3, 10), technical: OUTCOMES.INTERNAL }]).green, 0);
-  const different = series([...base, suspended(3, 10, "esterna", "guasto-github"),
-    { ...suspended(4, 11, "fonte", "acb_topic_index"), technical: "SOSPESA-fonte" }]);
+  const different = series([...base, suspended(3, 10, "guasto-github", "github"),
+    { ...suspended(4, 11, "fonte-non-fresca", "acb_topic_index"), technical: "SOSPESA-fonte" }]);
   assert.equal(different.stopped, false, "due sospensioni di sorgenti diverse non fermano la serie");
-  assert.deepEqual(different.suspensions_by_cause, { esterna: { "guasto-github": 1 }, fonte: { acb_topic_index: 1 } });
-  const sameSource = series([...base, { ...suspended(3, 10, "fonte", "acb_topic_index"), technical: "SOSPESA-fonte" },
-    { ...suspended(4, 11, "fonte", "acb_topic_index"), technical: "SOSPESA-fonte" }]);
+  assert.deepEqual(different.suspensions_by_cause, { "guasto-github": { github: 1 }, "fonte-non-fresca": { acb_topic_index: 1 } });
+  const sameSource = series([...base, { ...suspended(3, 10, "fonte-non-fresca", "acb_topic_index"), technical: "SOSPESA-fonte" },
+    { ...suspended(4, 11, "fonte-non-disponibile", "acb_topic_index"), technical: "SOSPESA-fonte" }]);
   assert.equal(sameSource.stopped, true, "due sospensioni consecutive della stessa sorgente fermano la serie");
-  const interrupted = series([...base, suspended(3, 10, "esterna", "deploy-scaduto"), green(4, 11),
-    suspended(5, 12, "esterna", "deploy-scaduto")]);
+  const interrupted = series([...base, suspended(3, 10, "scaduto", "artifact 4410"), green(4, 11),
+    suspended(5, 12, "scaduto", "artifact 4411")]);
   assert.equal(interrupted.stopped, false, "non consecutive: una verde in mezzo");
   const late = series(Array.from({ length: 7 }, (_, i) => green(i + 1, 1 + i * 2, { data_changed: i !== 0 })));
   assert.equal(late.withinWindow, false);
@@ -524,7 +525,7 @@ test("serie: registro non valido (campi, ordine, duplicati, esiti, sospensioni s
   assert.match(series([green(1, 9), green(2, 8)]).errors.join(";"), /ordine non cronologico/);
   assert.match(series([green(1, 8), green(1, 9)]).errors.join(";"), /run_id duplicato 1/);
   assert.match(series([{ ...green(1, 8), technical: "OK" }]).errors.join(";"), /esito tecnico sconosciuto/);
-  assert.match(series([{ ...suspended(1, 8, "esterna", "x"), cause: undefined }]).errors.join(";"), /sospensione senza causa o sorgente/);
+  assert.match(series([{ ...suspended(1, 8, "scaduto", "x"), cause: undefined }]).errors.join(";"), /sospensione senza causa o sorgente/);
   const invalid = series([green(1, 9), green(2, 8)]);
   assert.equal(invalid.valid, false);
   assert.equal(invalid.complete, false);
@@ -542,7 +543,7 @@ test("serie: tipi validati (data_changed booleano, regenerated intero non negati
   check({ id: 0 }, /run_id non valido/);
   check({ id: -3 }, /run_id non valido/);
   check({ id: null }, /run_id non valido/);
-  assert.match(series([{ ...suspended(1, 8, "esterna", "x"), source: 7 }]).errors.join(";"), /devono essere testi/);
+  assert.match(series([{ ...suspended(1, 8, "scaduto", "x"), source: 7 }]).errors.join(";"), /devono essere testi/);
   assert.equal(series([green(47631372617, 8, { data_changed: false, regenerated: 0 })]).valid, true);
 });
 
@@ -564,4 +565,60 @@ test("primitive: nomi logici, schema della pagina, normalizzazione e classi", ()
   assert.equal(classify([{ a: 0.1 + 0.2 }], [{ a: 0.3 }]), "D2");
   assert.equal(classify([1], [2]), "D3");
   assert.deepEqual(shape([{ a: 1 }, { a: 2 }]), ["list", { a: "number" }]);
+});
+
+// ── Review di Gabri (platform-prototype#4, commento 7465686231) ─────────────
+
+test("precisione: indici precedenti ai secondi contro registry ai microsecondi = non confrontabile, mai «aggiornate»", () => {
+  assert.equal(sameInstant("2026-12-05T20:21:53Z", "2026-12-05T20:21:53Z"), true);
+  assert.equal(sameInstant("2026-12-05T20:21:53.835487", "2026-12-05T20:21:53.835487Z"), true);
+  assert.equal(sameInstant("2026-12-05T20:21:53Z", "2026-12-05T20:21:53.835487"), null, "stesso secondo, precisione diversa");
+  assert.equal(sameInstant("2026-12-05T20:21:53Z", "2026-12-05T20:21:54.000001"), false, "diversi già ai secondi");
+  assert.equal(sameInstant("2026-12-05T20:21:53.8", "2026-12-05T20:21:53.835487"), null);
+  assert.equal(sameInstant("2026-12-05T20:21:53.9", "2026-12-05T20:21:53.835487"), false);
+  assert.equal(sameInstant("x", "2026-12-05T20:21:53Z"), null);
+  assert.equal(precision("2026-12-05T20:21:53.835487Z"), 6);
+  assert.equal(precision("2026-12-05T20:21:53Z"), 0);
+});
+
+test("precisione: un indice precedente troncato ai secondi non dà «sorgenti aggiornate»", () => {
+  withFixture({ dataA: [{ n: 3 }], dataB: [{ n: 4 }] }, (fx) => {
+    fx.index.files[0].source_updated_at = "2026-11-26T10:09:46Z"; // indice vecchio, riformattato ai secondi
+    fx.registry.datasets.sanita[0].last_run.at = "2026-11-26T10:09:46.859804"; // registry con i microsecondi
+    const report = run(fx, { deployLoaders: { farmacie: "fresh" } });
+    assert.equal(report.outcome, OUTCOMES.FAIL);
+    assert.deepEqual(report.explained.filter((e) => e.file === "_file/data/farmacie.json"), []);
+    assert.match(report.differences.join("\n"), /D3 non attribuibile/);
+  });
+  withFixture({ dataA: [{ r: "A" }, { r: "B" }], dataB: [{ r: "B" }, { r: "A" }] }, (fx) => {
+    fx.index.files[0].source_updated_at = "2026-11-26T10:09:46Z";
+    fx.registry.datasets.sanita[0].last_run.at = "2026-11-26T10:09:46.859804";
+    assert.match(run(fx, { deployLoaders: { farmacie: "fresh" } }).differences.join("\n"), /D1 non attribuibile/,
+      "neanche regressione: le sorgenti non sono confrontabili");
+  });
+  withFixture({ dataA: [{ n: 3 }], dataB: [{ n: 4 }] }, (fx) => {
+    fx.index.files[0].source_updated_at = "2026-11-26T10:09:46Z";
+    fx.registry.datasets.sanita[0].last_run.at = "2026-11-27T08:00:00.123456"; // diverso già ai secondi
+    assert.equal(run(fx, { deployLoaders: { farmacie: "fresh" } }).outcome, OUTCOMES.PASS, "sorgenti davvero aggiornate");
+  });
+});
+
+test("precisione: registry e catalogo con precisioni diverse non verificano l'attribuzione", () => {
+  const result = registryAttribution({ generated_at: "2026-12-05T19:57:10.835487" }, { updated_at: "2026-12-05T19:57:10Z" });
+  assert.equal(result.verified, false);
+  assert.match(result.why, /precisione non confrontabile/);
+});
+
+test("vocabolario chiuso: cause e classi di oggetto validate, obbligatorie dove previsto", () => {
+  assert.deepEqual([...EXTERNAL_CAUSES], ["scaduto", "artifact-assente", "deploy-fallito", "guasto-github"]);
+  const ok = { ...suspended(1, 8, "scaduto", "artifact 1"), object_class: "artifact-deploy" };
+  assert.equal(series([ok]).valid, true);
+  assert.match(series([{ ...ok, cause: "artifact scaduto" }]).errors.join(";"), /causa fuori vocabolario "artifact scaduto"/);
+  assert.match(series([{ ...ok, cause: "fonte-non-fresca" }]).errors.join(";"), /causa fuori vocabolario/, "causa di fonte su un esterno");
+  assert.match(series([{ ...ok, object_class: "artifact" }]).errors.join(";"), /classe di oggetto fuori vocabolario "artifact"/);
+  assert.match(series([{ ...ok, object_class: undefined }]).errors.join(";"), /senza classe di oggetto/);
+  const fonte = { ...ok, technical: "SOSPESA-fonte", cause: "fonte-non-fresca", source: "acb_topic_index", object_class: undefined };
+  assert.equal(series([fonte]).valid, true, "per una fonte la classe di oggetto non serve");
+  assert.match(series([{ ...fonte, cause: "scaduto" }]).errors.join(";"), /causa fuori vocabolario/);
+  assert.match(series([{ ...fonte, object_class: "boh" }]).errors.join(";"), /fuori vocabolario/);
 });

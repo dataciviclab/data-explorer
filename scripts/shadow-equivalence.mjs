@@ -261,6 +261,32 @@ export function instant(value) {
   return BigInt(seconds) * 1000000n + BigInt((match[2] ?? "").padEnd(9, "0"));
 }
 
+/** Cifre decimali dichiarate nella stringa (precisione), o null se illeggibile. */
+export function precision(value) {
+  const match = typeof value === "string" ? ISO.exec(value.trim()) : null;
+  return match ? (match[2] ?? "").length : null;
+}
+
+/**
+ * Due istanti sono lo stesso? Confronto alla precisione più bassa delle due
+ * stringhe (decisione di Gabri, commento 7465686231):
+ * - diversi già a quella precisione → false (sicuramente diversi);
+ * - uguali e con la stessa precisione → true;
+ * - uguali ma con precisioni diverse (es. un indice precedente riformattato
+ *   ai secondi contro un registry ai microsecondi) → null: non confrontabile,
+ *   quindi mai «sorgenti aggiornate».
+ */
+export function sameInstant(x, y) {
+  const a = instant(x);
+  const b = instant(y);
+  if (a === null || b === null) return null;
+  const da = precision(x);
+  const db = precision(y);
+  const unit = 10n ** BigInt(9 - Math.min(da, db));
+  if (a / unit !== b / unit) return false;
+  return da === db ? true : null;
+}
+
 const REF = (ref) => new RegExp(`(?<![A-Za-z0-9_-])${ref.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![A-Za-z0-9_-])`);
 const time = (value) => {
   if (typeof value !== "string" || !value) return NaN;
@@ -281,29 +307,31 @@ function flatDatasets(registry) {
 export function registryAttribution(registryDeploy, catalogDeploy) {
   if (!registryDeploy) return { verified: false, why: "registry del deploy non disponibile" };
   // Stringhe grezze dei due artifact, al microsecondo: troncare ai ms darebbe falsi esiti.
-  const r = instant(registryDeploy.generated_at);
-  const c = instant(catalogDeploy?.updated_at);
-  if (r === null || c === null) return { verified: false, why: "date del registry o del catalogo del deploy illeggibili" };
-  return r === c
-    ? { verified: true, why: "registry uguale a quello del catalogo del deploy" }
-    : { verified: false, why: `registry recuperato (${registryDeploy.generated_at}) diverso da quello del deploy (${catalogDeploy.updated_at})` };
+  if (instant(registryDeploy.generated_at) === null || instant(catalogDeploy?.updated_at) === null) {
+    return { verified: false, why: "date del registry o del catalogo del deploy illeggibili" };
+  }
+  const outcome = sameInstant(registryDeploy.generated_at, catalogDeploy.updated_at);
+  if (outcome === true) return { verified: true, why: "registry uguale a quello del catalogo del deploy" };
+  if (outcome === null) {
+    return { verified: false, why: `precisione non confrontabile tra registry (${registryDeploy.generated_at}) e catalogo del deploy (${catalogDeploy.updated_at})` };
+  }
+  return { verified: false, why: `registry recuperato (${registryDeploy.generated_at}) diverso da quello del deploy (${catalogDeploy.updated_at})` };
 }
 
 /** Le sorgenti del file sono le stesse nei due build? true, false o null (non attribuibile). */
 export function sameSources(name, { indexEntry, loaderText, registryDeploy, attribution }) {
   if (!attribution?.verified) return null;
-  const snapshotAt = instant(indexEntry?.source_updated_at);
-  if (snapshotAt === null) return null;
-  if (META_FILES.has(name)) {
-    const generated = instant(registryDeploy.generated_at);
-    return generated === null ? null : generated === snapshotAt;
-  }
+  const snapshotAt = indexEntry?.source_updated_at;
+  if (instant(snapshotAt) === null) return null;
+  // null anche quando le precisioni non sono confrontabili (indici precedenti).
+  if (META_FILES.has(name)) return sameInstant(registryDeploy.generated_at, snapshotAt);
   if (!loaderText) return null;
   const runs = flatDatasets(registryDeploy)
     .filter((d) => [d.slug, d.url_slug].filter(Boolean).some((ref) => REF(ref).test(loaderText)))
-    .map((d) => instant(d.last_run?.at));
-  if (!runs.length || runs.includes(null)) return null;
-  return runs.reduce((x, y) => (y > x ? y : x)) === snapshotAt;
+    .map((d) => d.last_run?.at);
+  if (!runs.length || runs.some((at) => instant(at) === null)) return null;
+  const latest = runs.reduce((x, y) => (instant(y) > instant(x) ? y : x));
+  return sameInstant(latest, snapshotAt);
 }
 
 /** Marcatura dei file serviti dalla cache del deploy (decisione di Gabri, 7463306796). */
@@ -540,6 +568,14 @@ const REQUIRED = ["id", "date", "technical", "p5", "data_changed", "regenerated"
 const SUSPENSIONS = new Set([OUTCOMES.EXTERNAL, "SOSPESA-fonte"]);
 const TECHNICAL = new Set([OUTCOMES.PASS, OUTCOMES.FAIL, OUTCOMES.INTERNAL, ...SUSPENSIONS]);
 const P5 = new Set(["verde", "pendente", "oltre-soglia", "oltre-tetto"]);
+/**
+ * Vocabolario chiuso delle sospensioni (decisione di Gabri, 7465686231),
+ * validato: un valore fuori elenco rende il registro non valido.
+ * Le cause esterne sono gli stati esterni di DEPLOY_STATUS.
+ */
+export const EXTERNAL_CAUSES = Object.freeze(Object.keys(DEPLOY_STATUS).filter((k) => DEPLOY_STATUS[k] === OUTCOMES.EXTERNAL));
+export const SOURCE_CAUSES = Object.freeze(["fonte-non-fresca", "fonte-non-disponibile"]);
+export const OBJECT_CLASSES = Object.freeze(["artifact-deploy", "log-deploy", "run-deploy", "registry", "github"]);
 
 /**
  * Conteggio della serie dell'ombra (accordi P3/P5 su platform-prototype#4).
@@ -550,7 +586,8 @@ const P5 = new Set(["verde", "pendente", "oltre-soglia", "oltre-tetto"]);
  * `report.loaders.verified` del confronto: i loader serviti dalla cache non
  * contano), e per le sospensioni `cause` e `source` (es. «deploy-scaduto»,
  * «acb_topic_index»); per gli INCONCLUSIVO esterni anche `object_class`
- * (es. «artifact-deploy»).
+ * (es. «artifact-deploy»). `cause` e `object_class` hanno un vocabolario
+ * chiuso: EXTERNAL_CAUSES o SOURCE_CAUSES, OBJECT_CLASSES.
  *
  * Il registro non valido (campi mancanti o del tipo sbagliato, `id` che non è
  * un run_id intero positivo o è duplicato, valori sconosciuti, ordine non
@@ -597,6 +634,14 @@ export function series(records, { target = 7, windowDays = 10 } = {}) {
     if (SUSPENSIONS.has(run?.technical) && !(run.cause && run.source)) errors.push(`record ${i + 1}: sospensione senza causa o sorgente`);
     if (run?.technical === OUTCOMES.EXTERNAL && !(typeof run.object_class === "string" && run.object_class.trim())) {
       errors.push(`record ${i + 1}: INCONCLUSIVO esterno senza classe di oggetto (object_class)`);
+    } else if (run && "object_class" in run && run.object_class !== undefined && !OBJECT_CLASSES.includes(run.object_class)) {
+      errors.push(`record ${i + 1}: classe di oggetto fuori vocabolario ${JSON.stringify(run.object_class)} (ammesse: ${OBJECT_CLASSES.join(", ")})`);
+    }
+    if (SUSPENSIONS.has(run?.technical) && typeof run.cause === "string" && run.cause) {
+      const allowed = run.technical === OUTCOMES.EXTERNAL ? EXTERNAL_CAUSES : SOURCE_CAUSES;
+      if (!allowed.includes(run.cause)) {
+        errors.push(`record ${i + 1}: causa fuori vocabolario ${JSON.stringify(run.cause)} (ammesse: ${allowed.join(", ")})`);
+      }
     }
   }
   if (!Array.isArray(records) || !records.length) errors.push("registro vuoto");
