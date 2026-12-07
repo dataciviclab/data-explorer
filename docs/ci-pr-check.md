@@ -12,7 +12,7 @@ Riferimento: U-02, platform-prototype#4 (commenti 7463087012, 7465686231, 747769
 
 I check obbligatori su `main` (`classify`, `offline`, `integration`, più la review dei code owner su `.github/`) si attivano dopo il merge di questa CI. Un job saltato perché non serve conta come verde (prova T1); un `classify` fallito blocca la PR (prova T3).
 
-Rischio dichiarato e temporaneo: `lab-connectors` si costruisce da `git+` con la rete attiva, fuori dal namespace. Si chiude con dataciviclab/lab-connectors#117, prerequisito del cutover.
+`lab-connectors` si installa da PyPI come wheel a versione fissata (`==0.19.0`): nessuna dipendenza si costruisce dai sorgenti, e `check-sources` rifiuta ogni URL o percorso. Il rischio «`git+` con rete» non c'è più in data-explorer; resta per gli altri consumer finché non vengono migrati (dataciviclab/lab-connectors#117).
 
 ## Contributi da fork: percorso temporaneo «PR interna»
 
@@ -31,7 +31,7 @@ Finché non arriva la soluzione definitiva (environment con required reviewers s
    - il link alla PR da fork;
    - l'autore originale;
    - lo SHA.
-   
+
    I check girano come per ogni PR interna, con l'integrazione attribuita.
 4. **Review indipendente**: approva il maintainer che **non** ha aperto la PR interna (con CODEOWNERS e due maintainer, è l'altro).
 5. **Merge della PR interna.** Il merge è squash, quindi il messaggio deve conservare l'attribuzione: `Co-authored-by: <autore originale> <email del commit>`, che GitHub propone in automatico per gli autori dei commit.

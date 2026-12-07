@@ -26,8 +26,8 @@ sorgenti dell'organizzazione:
   rete (gli script di installazione girano isolati; oggi solo esbuild, che
   verifica il binario della piattaforma già installato);
 - Python: `PIP_ONLY_BINARY=:all:`, quindi da PyPI solo wheel, che non eseguono
-  codice all'installazione; `check-sources` ammette come dipendenze da URL
-  (che pip costruisce dai sorgenti) solo i repository `dataciviclab` su GitHub.
+  codice all'installazione; `check-sources` rifiuta ogni dipendenza da URL o
+  percorso: lab-connectors si installa da PyPI come wheel a versione fissata.
   Rischio residuo dichiarato: il build di quei repository gira con la rete.
 """
 
@@ -99,17 +99,12 @@ def isolation_prefix(options: list[list[str]] | None = None, probe: Callable[[li
     raise RuntimeError("nessun isolamento di rete verificato (" + "; ".join(attempts) + ")")
 
 
-# Dipendenze da URL ammesse: costruite dai sorgenti con la rete, quindi solo
-# repository dell'organizzazione.
-_ALLOWED_URL = re.compile(r"^git\+https://github\.com/dataciviclab/[A-Za-z0-9._-]+(\.git)?(@[A-Za-z0-9._/-]+)?$")
-
-
 def check_sources(text: str) -> list[str]:
     """Righe di requirements non ammesse prima dell'installazione con rete.
 
-    Ammesse: requisiti per nome (da PyPI, solo wheel con PIP_ONLY_BINARY) e
-    `nome @ git+https://github.com/dataciviclab/…`. Rifiutate: altri URL,
-    percorsi locali o editabili, file inclusi, indici o host aggiuntivi.
+    Ammesse: requisiti per nome da PyPI (solo wheel con PIP_ONLY_BINARY).
+    Rifiutate: qualsiasi URL o dipendenza da percorso, editabili, file inclusi,
+    indici o host aggiuntivi.
     """
     problems = []
     for number, raw in enumerate(text.splitlines(), start=1):
@@ -119,12 +114,7 @@ def check_sources(text: str) -> list[str]:
         if line.startswith("-"):
             problems.append(f"riga {number}: opzione non ammessa «{line}»")
             continue
-        if "@" in line.split(";", 1)[0] and "://" in line:
-            url = line.split("@", 1)[1].split(";", 1)[0].strip()
-            if not _ALLOWED_URL.match(url):
-                problems.append(f"riga {number}: dipendenza da URL non ammessa «{url}»")
-            continue
-        if "://" in line or line.startswith((".", "/")) or "\\" in line or line.endswith((".whl", ".tar.gz", ".zip")):
+        if "@" in line.split(";", 1)[0] or "://" in line or line.startswith((".", "/")) or "\\" in line or line.endswith((".whl", ".tar.gz", ".zip")):
             problems.append(f"riga {number}: dipendenza da percorso o URL non ammessa «{line}»")
     return problems
 
@@ -147,7 +137,7 @@ def main(argv: list[str] | None = None) -> int:
         for problem in problems:
             print(f"✗ {problem}", file=sys.stderr)
         if not problems:
-            print("✓ dipendenze: solo nomi da PyPI (solo wheel) e repository dataciviclab")
+            print("✓ dipendenze: solo nomi da PyPI (solo wheel)")
         return 1 if problems else 0
     if command == "inside":
         # Nel namespace: si riverifica, poi si esegue il comando.
