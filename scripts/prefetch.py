@@ -116,6 +116,21 @@ def warm_registry() -> None:
     subprocess.run([sys.executable, "-c", code], cwd=str(ROOT), capture_output=True)
 
 
+
+def require_client_name() -> bool:
+    """Identità obbligatoria per chi legge GCS (U-02, accordo su platform-prototype#4):
+    senza `DCL_CLIENT_NAME` valido lab-connectors userebbe `dcl-unknown/0`,
+    non attribuibile nei log. Nessun ripiego: il comando si ferma."""
+    import os  # noqa: PLC0415
+    import re  # noqa: PLC0415
+
+    value = (os.environ.get("DCL_CLIENT_NAME") or "").strip()
+    if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._/-]{0,80}", value) and not value.startswith("dcl-unknown"):
+        return True
+    print("✗ DCL_CLIENT_NAME assente o non valido: questo comando legge dati GCS e deve essere attribuibile "
+          "(es. DCL_CLIENT_NAME=dcl-locale-<nome>/1)", file=sys.stderr)
+    return False
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Esegue i loader in parallelo nella cache del build.")
     parser.add_argument("--report", required=True, help="file con un loader per riga")
@@ -127,6 +142,8 @@ def main(argv: list[str] | None = None) -> int:
     if not names:
         print("prefetch: nessun loader da eseguire")
         return 0
+    if not require_client_name():
+        return 1
 
     cache_dir = Path(args.cache_dir) if args.cache_dir else None
     warm_registry()

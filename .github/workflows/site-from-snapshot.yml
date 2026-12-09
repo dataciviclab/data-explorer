@@ -136,3 +136,130 @@ jobs:
           fingerprint dist/observable > "$RUNNER_TEMP/b.txt"
           diff "$RUNNER_TEMP/a.txt" "$RUNNER_TEMP/b.txt"
           echo "✓ R-01: build identico con un loader rotto ($(wc -l < "$RUNNER_TEMP/a.txt") file)"
+
+  # P3, equivalenza in ombra (accordo su platform-prototype#4): il build da
+  # snapshot contro l'artifact `github-pages` del deploy di produzione dello
+  # stesso commit. Solo artifact e API di GitHub: nessuna lettura GCS, nessuna
+  # pubblicazione. Esiti: PASS, FAIL, INCONCLUSIVO-esterno (sospende la serie),
+  # INCONCLUSIVO-interno (la azzera). Solo PASS è tecnicamente verde.
+  equivalence:
+    needs: site
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # serve la storia per risalire al commit del deploy di riferimento
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "20"
+
+      # Un commit che tocca solo il registro della serie non rifà il deploy
+      # (deploy.yml, paths-ignore). Il riferimento è il deploy dell'ultimo
+      # commit, fino a quello compilato, che ha toccato altro: il sito è lo
+      # stesso, perché `docs/` non entra nel build. Stesso elenco di
+      # paths-ignore di deploy.yml (tests/test_shadow_workflows.py).
+      - name: Deploy reference commit
+        id: ref
+        env:
+          SHA: ${{ github.sha }}
+        run: |
+          ref="$(git log -1 --format=%H "$SHA" -- . ':(exclude)docs/shadow-series.json')"
+          [ -n "$ref" ] || ref="$SHA"
+          extra="$(git diff --name-only "$ref" "$SHA" | grep -vx 'docs/shadow-series.json' || true)"
+          if [ -n "$extra" ]; then
+            echo "::error::tra $ref e $SHA cambiano file del sito: $extra"
+            exit 1
+          fi
+          echo "commit compilato $SHA, deploy di riferimento del commit $ref"
+          echo "sha=$ref" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/download-artifact@v5
+        with:
+          name: site-from-snapshot
+          path: ${{ runner.temp }}/a
+
+      # Deploy riuscito dello stesso commit, il suo artifact, il registry ACB
+      # in vigore al suo avvio e lo stato dei loader nel suo log. Le decisioni
+      # (quale run, artifact disponibile/scaduto/assente, stato dei loader)
+      # stanno nello script, coperte da test offline. Il registry recuperato a
+      # posteriori viene verificato dallo script contro il catalogo del deploy:
+      # se non coincide, le spiegazioni basate sul registry non si usano.
+      - name: Deploy of the same commit
+        id: deploy
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.ref.outputs.sha }}
+        run: |
+          set -u
+          out="$RUNNER_TEMP/deploy"
+          mkdir -p "$out/b"
+          script=scripts/shadow-equivalence.mjs
+          status=ok
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/deploy.yml/runs?head_sha=$SHA&per_page=50" > "$out/runs.json" || status=errore-job
+          if [ "$status" = ok ]; then
+            node "$script" deploy-run "$out/runs.json" > "$out/run.json" || status=errore-job
+          fi
+          if [ "$status" = ok ]; then
+            status="$(node -e 'process.stdout.write(require(process.argv[1]).status)' "$out/run.json")"
+            run_id="$(node -e 'process.stdout.write(String(require(process.argv[1]).run_id ?? ""))' "$out/run.json")"
+            created="$(node -e 'process.stdout.write(String(require(process.argv[1]).created_at ?? ""))' "$out/run.json")"
+          fi
+          if [ "$status" = ok ]; then
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/artifacts" > "$out/artifacts.json" || status=errore-job
+          fi
+          if [ "$status" = ok ]; then
+            case "$(node "$script" artifact-state "$out/artifacts.json")" in
+              ok) ;;
+              scaduto) status=scaduto ;;
+              *) status=artifact-assente ;;
+            esac
+          fi
+          if [ "$status" = ok ]; then
+            gh run download "$run_id" -n github-pages -D "$out/zip" && tar -xf "$out/zip/artifact.tar" -C "$out/b" || status=errore-job
+          fi
+          if [ "$status" = ok ]; then
+            ref="$(gh api "repos/dataciviclab/agent-context-builder/commits?sha=context&until=$created&per_page=1" --jq '.[0].sha')" \
+              && gh api "repos/dataciviclab/agent-context-builder/contents/topic_index.json?ref=$ref" \
+                   -H "Accept: application/vnd.github.raw" > "$out/registry.json" || status=errore-job
+          fi
+          if [ "$status" = ok ]; then
+            gh run view "$run_id" --log > "$out/deploy.log" \
+              && node "$script" deploy-loaders "$out/deploy.log" > "$out/loaders.json" || status=errore-job
+          fi
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          echo "deploy: run ${run_id:-nessuno}, stato $status"
+
+      - name: Snapshot index
+        env:
+          SHA: ${{ needs.site.outputs.sha }}
+        run: |
+          git fetch --depth 1 origin "$SHA"
+          git show "$SHA:index.json" > "$RUNNER_TEMP/index.json"
+
+      # Run in ombra: la provenienza dalla cache del deploy è ammessa (decisione
+      # di Gabri, platform-prototype#4 commento 7463306796) solo qui, con
+      # `[using stale]` nel log per quel loader, forma JSON identica e marcatura
+      # «dato di un'altra run»; il report lo dichiara. Spenta di default.
+      - name: Compare snapshot build and deploy
+        env:
+          STATUS: ${{ steps.deploy.outputs.status }}
+        run: |
+          node scripts/shadow-equivalence.mjs compare --mode shadow --accept-cache-provenance \
+            --snapshot-dist "$RUNNER_TEMP/a" --deploy-dist "$RUNNER_TEMP/deploy/b" \
+            --index "$RUNNER_TEMP/index.json" --repo . \
+            --registry-deploy "$RUNNER_TEMP/deploy/registry.json" \
+            --deploy-loaders "$RUNNER_TEMP/deploy/loaders.json" \
+            --deploy-status "${STATUS:-errore-job}" \
+            --report "$RUNNER_TEMP/equivalence-report.json" --summary "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: equivalence-report
+          path: ${{ runner.temp }}/equivalence-report.json
+          if-no-files-found: ignore
+          retention-days: 90

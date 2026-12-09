@@ -7,4 +7,4 @@ jsonschema>=4.20,<5
 
 # Infrastruttura condivisa Lab: HTTP, GCS, DuckDB
 # Vedi lab-connectors/lab_connectors/gcs/paths.py per path contract GCS
-lab-connectors @ git+https://github.com/dataciviclab/lab-connectors.git
+lab-connectors==0.19.0
