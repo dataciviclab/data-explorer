@@ -1,0 +1,52 @@
+[
+  {
+    "id": 47842926862,
+    "date": "2026-12-07T14:31:31Z",
+    "technical": "PASS",
+    "p5": "pendente",
+    "data_changed": true,
+    "regenerated": 56,
+    "evidence": {
+      "data_run": 47841688049,
+      "site_run": 47842926862,
+      "source_commit": "7a8dab7c5f62a811a31a511ec14bda49c728ebef",
+      "snapshot_sha": "4f57fa96fb0bd8a2bb4caf3580e611f130a7dd65",
+      "snapshot_id": "2026-12-07T14:25:47Z-47841688049",
+      "base_snapshot_sha": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
+      "deploy_run": 47839302454,
+      "data_changed_files": ["data/attivita-aula.json", "data/bdap-spese-stato.json", "data/catalog.json", "data/mef-partecipazioni.json", "data/pnrr-progetti.json", "data/rna-aiuti-stato.json"],
+      "artifacts": {
+        "egress-preflight": {"run": 47841688049, "id": 16070755944, "sha256": "59507e55ac4698adfeb24d8547ac6e88e8e838799d41766453f3216593add645"},
+        "site-from-snapshot": {"run": 47842926862, "id": 16069019064, "sha256": "7002ec20cca18ea02d341f9ccac7b1a6ecf58b8b5f2a84a13ca09564ee876558"},
+        "equivalence-report": {"run": 47842926862, "id": 16068694262, "sha256": "115623f5d67ff3a167e01e5af30d1504ebb7c5b772cd8360a4bee2da3560ebb4"},
+        "github-pages": {"run": 47839302454, "id": 16068772210, "sha256": "60c476a7fd31f6b4f0832ba30a3675659fbacf03e5096925a3db0b3bae21fe24"}
+      },
+      "egress_preflight": {"incremental_bytes": 364754706, "full_dynamic_bytes": 364754706, "pairs": 608, "limit_bytes": 1000000000},
+      "equivalence": {
+        "historical_report": {
+          "source": "artifact equivalence-report della run 47842926862",
+          "sha256": "089974cf5cc4f2e9759da02519cf6883a502ec849883e952c6cffdf168378af7",
+          "outcome": "PASS",
+          "classes": {"D0": 61, "D1": 0, "D2": 0, "D3": 1},
+          "loaders": {"verified": 0, "from_cache": 0, "no_evidence": 56}
+        },
+        "offline_reevaluation": {
+          "parser": "scripts/shadow-equivalence.mjs di main 85d35b5 (#348), sha256 667d73cbf7b103e99cbf819cb940e254d6cb8fab14357792bc34cb34df3f6820",
+          "inputs": "artifact site-from-snapshot e github-pages originali qui sopra, indice dello snapshot 4f57fa96, topic_index ACB al commit 1cc686d8e55435c6a2059760b2df2486b469feba del branch context, log del deploy 47839302454 in notazione caret come lo scrive gh 2.106",
+          "sha256": "79da29a30f7103a0b1d661e759c9c7c6b51bba8e6d15d5686b3e14ca3c4e2ef7",
+          "outcome": "PASS",
+          "classes": {"D0": 61, "D1": 0, "D2": 0, "D3": 1},
+          "loaders": {"verified": 56, "from_cache": 0, "no_evidence": 0},
+          "control": "con il parser precedente la stessa rivalutazione riproduce byte per byte il report storico (sha256 089974cf…)"
+        },
+        "regenerated_from": "offline_reevaluation.loaders.verified (correzione del parser ANSI, #348; causa: gh 2.106 scrive ESC come ^[)"
+      },
+      "p5_consuntivo": "in attesa del consuntivo di Gabrymi93 dai log GCS (platform-prototype#4, commento 7485420191)",
+      "references": [
+        "https://github.com/dataciviclab/platform-prototype/issues/4#issuecomment-7485420191",
+        "https://github.com/dataciviclab/platform-prototype/issues/4#issuecomment-7485821958",
+        "https://github.com/dataciviclab/data-explorer/pull/348"
+      ]
+    }
+  }
+]
