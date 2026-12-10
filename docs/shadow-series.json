@@ -42,8 +42,11 @@
         "regenerated_from": "offline_reevaluation.loaders.verified (correzione del parser ANSI, #348; causa: gh 2.106 scrive ESC come ^[)"
       },
       "p5_consuntivo": {
+        "report_file": "docs/p5-consuntivi/47841688049.json",
         "report_sha256": "9c1bf8ce65d824f7e15256f517ba07c5295ce954a9c0ff8d36d01c4d19399cde",
-        "tool": "scripts/logs_report.py al commit c095d0a (#346)",
+        "report_command": "python scripts/logs_report.py --run-id 47841688049 --window 2026-12-07T14:25:22Z/2026-12-07T14:31:26Z --site-window 2026-12-07T14:31:31Z/2026-12-07T14:33:14Z --preflight next.egress-preflight.json --out docs/p5-consuntivi/47841688049.json",
+        "tool": "scripts/logs_report.py (#346)",
+        "script_sha256": "e245f14c0dae9bc0851e564f64a9c2b8921d802f33f285b6ade2884dda441d4a",
         "window": "2026-12-07T14:25:22Z/2026-12-07T14:31:26Z (run dati 47841688049)",
         "site_window": "2026-12-07T14:31:31Z/2026-12-07T14:33:14Z (run sito 47842926862)",
         "ceiling": {"incremental_bytes": 364754706, "limit_bytes": 1000000000, "valid": true},
@@ -52,6 +55,7 @@
         "requests": {"snapshot": 2569, "preflight": 516},
         "by_bucket": {"dataciviclab-clean": 114729530, "dataciviclab-mart": 14911387},
         "site_bytes": 0,
+        "site_window_unknown_rows": 0,
         "unknown_rows": 0,
         "invalid_rows": 0,
         "logs": {"expected": 4, "found": 6, "missing": 0, "no_activity": 0},
@@ -61,13 +65,14 @@
           {"object": "open-elezioni/elezioni_politiche/2022/elezioni_politiche_2022_clean.parquet", "bytes": 17893991},
           {"object": "eurostat/eurostat_crime_nuts3/2026/mart_geo_benchmark.parquet", "bytes": 12716805}
         ],
-        "note": "Il tetto incrementale è conservativo: i byte reali della run sono il 35,5%. Il sito non legge GCS nella finestra (0 byte). I 15,6 MB di altre identità nella stessa finestra non sono attribuibili alla run."
+        "note": "Il tetto incrementale è conservativo: i byte reali della run sono il 35,5%. Il sito non legge GCS nella finestra (0 byte, 0 righe non valide). I 15,6 MB di altre identità nella stessa finestra non sono attribuibili alla run. Il report integrale è versionato accanto al registro; lo script non è su main (squash di #346), quindi se ne conserva lo sha256."
       },
       "references": [
         "https://github.com/dataciviclab/platform-prototype/issues/4#issuecomment-7485420191",
         "https://github.com/dataciviclab/platform-prototype/issues/4#issuecomment-7485821958",
         "https://github.com/dataciviclab/data-explorer/pull/348",
-        "https://github.com/dataciviclab/data-explorer/pull/346"
+        "https://github.com/dataciviclab/data-explorer/pull/346",
+        "https://github.com/dataciviclab/data-explorer/blob/main/docs/p5-consuntivi/47841688049.json"
       ]
     }
   }
