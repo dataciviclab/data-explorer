@@ -1,6 +1,8 @@
 /**
- * i18n.test.mjs — lotto 1 di U-05 (D-G): dizionario, rotte, lingua dall'URL,
+ * i18n.test.mjs — U-05 (D-G). Lotto 1: dizionario, rotte, lingua dall'URL,
  * shell bilingue, selettore, `lang` del documento, formattazione, homepage EN.
+ * Lotto 2: pagine istituzionali inglesi (about, collaborations, community,
+ * contacts, methodology).
  */
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
@@ -143,7 +145,8 @@ describe("shell bilingue", () => {
     assert.match(enHeader, /<a class="dcl-brand" href="\/en\/" aria-label="DataCivicLab Homepage" aria-current="page">/);
     const it = italianMarker("en").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     assert.match(enHeader, new RegExp(`<a class="dcl-nav-link" href="/esplora" hreflang="it"><span>Explore${it}</span></a>`));
-    assert.match(enHeader, new RegExp(`<a class="dcl-cta" href="/contatti" hreflang="it"><span>Ask a question${it}</span></a>`));
+    // Lotto 2: Contatti è tradotta, la CTA porta alla pagina inglese senza marcatore.
+    assert.match(enHeader, /<a class="dcl-cta" href="\/en\/contacts">Ask a question<\/a>/);
     assert.match(enHeader, /<span class="dcl-pending-label">· coming soon<\/span>/);
     assert.match(enFooter, /<a class="dcl-foot-lockup" href="\/en\/">/);
     assert.doesNotMatch(enShell, /aria-current="page"[^>]*hreflang="it"|hreflang="it"[^>]*aria-current="page"/);
@@ -152,7 +155,8 @@ describe("shell bilingue", () => {
   it("ogni link verso una pagina italiana ha « · IT» visibile e il testo per gli screen reader", () => {
     const links = [...enShell.matchAll(/<a [^>]*hreflang="it"[^>]*>[\s\S]*?<\/a>/g)].map((m) => m[0])
       .filter((a) => !a.includes("dcl-lang-btn"));
-    assert.ok(links.length >= 20, String(links.length));
+    // Lotto 2: restano in italiano esplora, catalogo, progetti, schede e documentazione.
+    assert.ok(links.length >= 10, String(links.length));
     for (const a of links) {
       assert.match(a, /<span class="dcl-pending-label" aria-hidden="true">· IT<\/span><span class="dcl-sr-only"> \(in Italian\)<\/span>/, a);
     }
@@ -237,7 +241,9 @@ describe("homepage inglese", () => {
       assert.ok(id, `link senza data-dcl-route: ${tag}`);
       const expected = localizedHref(id, "en");
       assert.equal(href, expected.href, tag);
-      assert.match(tag, new RegExp(`hreflang="${expected.hreflang}"`), tag);
+      // Pagina inglese: nessun hreflang (stessa lingua, come applyRouteLinks).
+      if (expected.hreflang === "en") assert.doesNotMatch(tag, /hreflang=/, tag);
+      else assert.match(tag, new RegExp(`hreflang="${expected.hreflang}"`), tag);
     }
   });
 

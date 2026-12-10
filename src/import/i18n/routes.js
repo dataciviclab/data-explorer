@@ -24,12 +24,12 @@ export const ROUTE_TABLE = [
   { id: "data-cards", it: "/schede/", en: "/en/data-cards/", translated: false },
   { id: "data-card", it: "/schede/:slug", en: "/en/data-cards/:slug", translated: false },
   { id: "dataset", it: "/dataset/:slug", en: null, translated: false },
-  { id: "methodology", it: "/metodo/", en: "/en/methodology/", translated: false },
+  { id: "methodology", it: "/metodo/", en: "/en/methodology/", translated: true },
   { id: "documentation", it: "/metodo/documentazione/", en: "/en/methodology/documentation/", translated: false },
-  { id: "about", it: "/chi-siamo", en: "/en/about", translated: false },
-  { id: "collaborations", it: "/collaborazioni", en: "/en/collaborations", translated: false },
-  { id: "community", it: "/community", en: "/en/community", translated: false },
-  { id: "contacts", it: "/contatti", en: "/en/contacts", translated: false },
+  { id: "about", it: "/chi-siamo", en: "/en/about", translated: true },
+  { id: "collaborations", it: "/collaborazioni", en: "/en/collaborations", translated: true },
+  { id: "community", it: "/community", en: "/en/community", translated: true },
+  { id: "contacts", it: "/contatti", en: "/en/contacts", translated: true },
 ];
 
 const byId = new Map(ROUTE_TABLE.map((r) => [r.id, r]));
