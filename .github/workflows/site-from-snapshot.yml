@@ -83,7 +83,7 @@ jobs:
           test -f dist/observable/progetti/index.html
           grep -q '<meta name="dcl:snapshot" content="${{ steps.snapshot.outputs.sha }}">' dist/observable/index.html
 
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         with:
           name: site-from-snapshot
           path: dist/observable
@@ -256,7 +256,7 @@ jobs:
             --deploy-status "${STATUS:-errore-job}" \
             --report "$RUNNER_TEMP/equivalence-report.json" --summary "$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: equivalence-report
