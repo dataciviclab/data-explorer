@@ -1,3 +1,12 @@
 # Copia byte per byte dello schema canonico di lab-ops (blob verificato dai test):
 # fine riga LF anche nei checkout Windows con core.autocrlf=true.
 schemas/*.json text eol=lf
+
+# Sorgenti del manifest editoriale: gli sha256 di provenienza sono calcolati sui
+# byte del checkout, quindi il fine riga non deve dipendere dalla piattaforma.
+src/dataset/*.md text eol=lf
+catalog/cards/*.yml text eol=lf
+catalog/cards/*.yaml text eol=lf
+catalog/themes.json text eol=lf
+catalog/editorial-manifest.json text eol=lf
+catalog/editorial-manifest.schema.json text eol=lf

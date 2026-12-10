@@ -1,0 +1,7 @@
+# Dipendenze dei soli strumenti di sviluppo (CI `offline` e uso locale).
+#
+# NON entra in `requirements.txt`: `invalidate_cache.py` lo tratta come
+# contratto condiviso e un cambio lì invalida tutti i loader con egress GCS.
+# `jsonschema` serve solo a `scripts/build_editorial_manifest.py` e ai suoi
+# test, mai al build dei dati o al deploy del sito.
+jsonschema>=4.20,<5

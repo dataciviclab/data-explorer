@@ -2,9 +2,6 @@
 duckdb>=1.5.3,<2
 pyyaml>=6.0
 
-# Contratto editoriale: validazione del manifest contro il suo JSON Schema
-jsonschema>=4.20,<5
-
 # Infrastruttura condivisa Lab: HTTP, GCS, DuckDB
 # Vedi lab-connectors/lab_connectors/gcs/paths.py per path contract GCS
 lab-connectors==0.19.0

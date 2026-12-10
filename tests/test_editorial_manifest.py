@@ -119,9 +119,9 @@ class TestBuildManifest:
     @pytest.mark.parametrize(
         ("frontmatter", "expected"),
         [
-            ({"status": "draft", "data_driven": True}, "draft"),
-            ({"data_driven": True}, "published"),
-            ({}, "active"),
+            ({"title": "X", "status": "draft", "data_driven": True}, "draft"),
+            ({"title": "X", "data_driven": True}, "published"),
+            ({"title": "X"}, "active"),
         ],
     )
     def test_status_resolution(self, repo, frontmatter, expected):
@@ -132,6 +132,53 @@ class TestBuildManifest:
     def test_render_is_deterministic(self, repo):
         manifest = _build(repo)
         assert bem.render(manifest) == bem.render(_build(repo))
+
+
+class TestFailClosed:
+    """Un sorgente ambiguo ferma il produttore: niente default silenziosi."""
+
+    def test_page_without_frontmatter_raises(self, repo):
+        _write(repo / "src" / "dataset" / "senza.md", "# Solo corpo\n")
+        with pytest.raises(ValueError, match="frontmatter assente"):
+            _build(repo)
+
+    def test_page_with_invalid_yaml_raises(self, repo):
+        _write(repo / "src" / "dataset" / "rotta.md", "---\ntitle: [non chiuso\n---\n")
+        with pytest.raises(ValueError, match="YAML non valido"):
+            _build(repo)
+
+    def test_page_without_title_raises(self, repo):
+        _write(repo / "src" / "dataset" / "senza-titolo.md", '---\ndescription: "X"\n---\n')
+        with pytest.raises(ValueError, match="senza title"):
+            _build(repo)
+
+    def test_data_driven_as_string_raises(self, repo):
+        _write(repo / "src" / "dataset" / "stringa.md", '---\ntitle: X\ndata_driven: "false"\n---\n')
+        with pytest.raises(ValueError, match="data_driven deve essere true o false"):
+            _build(repo)
+
+    @pytest.mark.parametrize(
+        "themes",
+        [
+            {"schema_version": 1},
+            {"schema_version": 1, "temi": []},
+            {"schema_version": 1, "themes": "finanza-pubblica"},
+        ],
+    )
+    def test_themes_without_list_raises(self, repo, themes):
+        _write(repo / "catalog" / "themes.json", json.dumps(themes))
+        with pytest.raises(ValueError, match="manca l'elenco 'temi'"):
+            _build(repo)
+
+    def test_card_without_dataset_raises(self, repo):
+        _write(repo / "catalog" / "cards" / "vuota.yml", "title: Solo titolo\n")
+        with pytest.raises(ValueError, match="non dichiara 'dataset'"):
+            _build(repo)
+
+    def test_card_not_a_mapping_raises(self, repo):
+        _write(repo / "catalog" / "cards" / "lista.yml", "- dataset: anac_bandi_gara\n")
+        with pytest.raises(ValueError, match="non è una mappa"):
+            _build(repo)
 
 
 class TestInvariants:
@@ -147,10 +194,6 @@ class TestInvariants:
         )
         with pytest.raises(ValueError, match="tema senza slug"):
             _build(repo)
-
-    def test_card_without_dataset_is_skipped(self, repo):
-        _write(repo / "catalog" / "cards" / "vuota.yml", "title: Solo titolo\n")
-        assert [card["dataset"] for card in _build(repo)["cards"]] == ["anac_bandi_gara"]
 
 
 class TestSchema:
@@ -198,6 +241,19 @@ class TestCheck:
 
         _write(repo / "src" / "dataset" / "nuova.md", "---\ntitle: Nuova\n---\n")
         assert bem.main(["--check"]) == 1
+
+    def test_artifact_is_written_with_lf(self, repo, monkeypatch):
+        output = repo / "catalog" / "editorial-manifest.json"
+        monkeypatch.setattr(bem, "OUTPUT", output)
+        monkeypatch.setattr(bem, "PAGES_DIR", repo / "src" / "dataset")
+        monkeypatch.setattr(bem, "CARDS_DIR", repo / "catalog" / "cards")
+        monkeypatch.setattr(bem, "THEMES_PATH", repo / "catalog" / "themes.json")
+        monkeypatch.setattr(bem, "ROOT", repo)
+
+        assert bem.main([]) == 0
+        # Nessun CRLF: il confronto di `--check` è sui byte, anche su Windows.
+        assert b"\r\n" not in output.read_bytes()
+        assert bem.main(["--check"]) == 0
 
 
 class TestRealRepository:

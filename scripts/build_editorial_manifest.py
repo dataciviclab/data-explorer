@@ -58,14 +58,32 @@ def _sha256(path: Path) -> str:
 
 
 def _frontmatter(path: Path) -> dict[str, Any]:
-    """Frontmatter YAML della pagina. Vuoto se assente o non valido."""
-    match = _FRONTMATTER.match(path.read_text(encoding="utf-8"))
+    """Frontmatter YAML della pagina.
+
+    Fail-closed: frontmatter assente, YAML non valido, mappa vuota o `title`
+    mancante sono errori del produttore, non valori da indovinare. Un default
+    silenzioso (`title` = slug, `data_driven` = false) pubblicherebbe una
+    pagina senza sapere cosa contiene.
+    """
+    text = path.read_text(encoding="utf-8")
+    match = _FRONTMATTER.match(text)
     if not match:
-        return {}
-    data = yaml.safe_load(match.group(1)) or {}
+        raise ValueError(f"{path.name}: frontmatter assente (atteso un blocco --- … ---)")
+    try:
+        data = yaml.safe_load(match.group(1))
+    except yaml.YAMLError as exc:
+        raise ValueError(f"{path.name}: frontmatter YAML non valido ({exc})") from exc
     if not isinstance(data, dict):
-        return {}
-    return {key: data[key] for key in PAGE_FIELDS if key in data}
+        raise ValueError(f"{path.name}: frontmatter non è una mappa")
+    frontmatter = {key: data[key] for key in PAGE_FIELDS if key in data}
+    if not str(frontmatter.get("title") or "").strip():
+        raise ValueError(f"{path.name}: frontmatter senza title")
+    data_driven = frontmatter.get("data_driven")
+    if data_driven is not None and not isinstance(data_driven, bool):
+        raise ValueError(
+            f"{path.name}: data_driven deve essere true o false, non {data_driven!r}"
+        )
+    return frontmatter
 
 
 def _text(value: Any) -> str:
@@ -95,7 +113,13 @@ def build_manifest(
     provenance: list[dict[str, str]] = []
 
     themes_raw = json.loads(themes_path.read_text(encoding="utf-8"))
-    themes = themes_raw.get("temi") or themes_raw.get("themes") or []
+    if not isinstance(themes_raw, dict):
+        raise ValueError("catalog/themes.json: atteso un oggetto con l'elenco dei temi")
+    themes = themes_raw.get("temi") or themes_raw.get("themes")
+    if not isinstance(themes, list) or not themes:
+        raise ValueError(
+            "catalog/themes.json: manca l'elenco 'temi' (o 'themes') o è vuoto"
+        )
     provenance.append(
         {"path": _rel(themes_path, root), "sha256": _sha256(themes_path)}
     )
@@ -112,11 +136,11 @@ def build_manifest(
             {
                 "slug": url_slug,
                 "url_slug": url_slug,
-                "title": _text(frontmatter.get("title")) or url_slug,
+                "title": _text(frontmatter.get("title")),
                 "description": _text(frontmatter.get("description")),
                 "datasets": datasets,
                 "status": _resolve_status(frontmatter),
-                "data_driven": bool(frontmatter.get("data_driven", False)),
+                "data_driven": frontmatter.get("data_driven", False) is True,
                 "source": _text(frontmatter.get("source")),
                 "period": _text(frontmatter.get("period")) or None,
             }
@@ -125,9 +149,11 @@ def build_manifest(
 
     cards: list[dict[str, Any]] = []
     for path in sorted(cards_dir.glob("*.yml")) + sorted(cards_dir.glob("*.yaml")):
-        spec = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-        if not isinstance(spec, dict) or not spec.get("dataset"):
-            continue
+        spec = yaml.safe_load(path.read_text(encoding="utf-8"))
+        if not isinstance(spec, dict):
+            raise ValueError(f"{path.name}: la scheda non è una mappa")
+        if not spec.get("dataset"):
+            raise ValueError(f"{path.name}: la scheda non dichiara 'dataset'")
         cards.append(
             {
                 "slug": path.stem,
@@ -220,8 +246,9 @@ def main(argv: list[str]) -> int:
         if not OUTPUT.exists():
             print(f"! {_rel(OUTPUT, ROOT)} assente: esegui lo script", file=sys.stderr)
             return 1
-        current = OUTPUT.read_text(encoding="utf-8")
-        if current != text:
+        # Confronto sui byte: `read_text` tradurrebbe i fine riga e su Windows
+        # un checkout pulito sembrerebbe vecchio.
+        if OUTPUT.read_bytes() != text.encode("utf-8"):
             print(
                 f"! {_rel(OUTPUT, ROOT)} non è aggiornato: "
                 "riesegui scripts/build_editorial_manifest.py",
@@ -239,7 +266,7 @@ def main(argv: list[str]) -> int:
         print(summary)
         return 0
 
-    OUTPUT.write_text(text, encoding="utf-8")
+    OUTPUT.write_bytes(text.encode("utf-8"))
     print(f"✓ {summary} in {_rel(OUTPUT, ROOT)} ({OUTPUT.stat().st_size} byte)")
     return 0
 
