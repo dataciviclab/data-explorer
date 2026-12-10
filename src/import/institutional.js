@@ -14,6 +14,7 @@
 import { icon } from "./icons.js";
 import { num } from "./format-utils.js";
 import { normalizeLocale } from "./i18n/locale.js";
+import { italianMarker } from "./i18n/strings.js";
 
 const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ESC[c]);
@@ -87,12 +88,30 @@ export function initials(person) {
   return src.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase() ?? "").join("") || "?";
 }
 
+/**
+ * Campo editoriale facoltativo di un profilo (role, bio, skills) nella lingua
+ * della pagina. In inglese usa `<campo>_en` se presente; altrimenti mostra il
+ * testo italiano con `lang="it"` e « · IT» nella lingua della pagina (fallback
+ * dichiarato di D-G). Nessuna
+ * traduzione inventata. In italiano: il campo com'è, markup invariato.
+ */
+export function profileField(p, key, locale = "it") {
+  const en = normalizeLocale(locale) === "en" ? p[`${key}_en`] : undefined;
+  const hasEn = Array.isArray(en) ? en.length > 0 : Boolean(en?.trim?.());
+  if (hasEn) return { value: en, lang: "", marker: "" };
+  const fallback = normalizeLocale(locale) !== "it";
+  return { value: p[key], lang: fallback ? ' lang="it"' : "", marker: fallback ? `<span lang="${normalizeLocale(locale)}">${italianMarker(locale)}</span>` : "" };
+}
+
 /** PersonCard del prototipo, senza campi vuoti. */
 export function personCard(p, locale = "it") {
   const T = tx(locale);
   const primary = p.fullName?.trim() || p.displayName?.trim() || p.id;
   const secondary = p.fullName?.trim() && p.displayName?.trim() && p.fullName.trim().toLowerCase() !== p.displayName.trim().toLowerCase() ? p.displayName.trim() : "";
   const roles = ROLE_ORDER.filter((r) => (p.roles || []).includes(r));
+  const role = profileField(p, "role", locale);
+  const bio = profileField(p, "bio", locale);
+  const skills = profileField(p, "skills", locale);
   const links = [["github", "GitHub"], ["linkedin", "LinkedIn"], ["website", T.website], ["other", T.profile]]
     .filter(([k]) => p.links?.[k])
     .map(([k, l]) => `<a class="dcl-person-link" href="${esc(p.links[k])}" target="_blank" rel="noopener noreferrer">${icon("globe")}<span>${l}</span>${icon("external-link", "dcl-icon is-xs")}</a>`);
@@ -102,9 +121,9 @@ export function personCard(p, locale = "it") {
       <div class="dcl-person-main">
         <div><h3 class="dcl-h3-base">${esc(primary)}</h3>${secondary ? `<div class="dcl-mono-12 is-muted">${esc(secondary)}</div>` : ""}</div>
         ${roles.length ? `<div class="dcl-person-roles" aria-label="${T.rolesAria}">${roles.map((r) => `<span class="dcl-role-badge">${ROLE_LABELS[r]}</span>`).join("")}</div>` : ""}
-        ${p.role?.trim() ? `<div class="dcl-text-xs is-strong">${esc(p.role)}</div>` : ""}
-        ${p.bio?.trim() ? `<p class="dcl-text-xs">${esc(p.bio)}</p>` : ""}
-        ${p.skills?.length ? `<div class="dcl-proj-topics">${p.skills.map((s) => `<span class="dcl-topic-chip is-static">${esc(s)}</span>`).join("")}</div>` : ""}
+        ${role.value?.trim() ? `<div class="dcl-text-xs is-strong"${role.lang}>${esc(role.value)}${role.marker}</div>` : ""}
+        ${bio.value?.trim() ? `<p class="dcl-text-xs"${bio.lang}>${esc(bio.value)}${bio.marker}</p>` : ""}
+        ${skills.value?.length ? `<div class="dcl-proj-topics"${skills.lang}>${skills.value.map((s) => `<span class="dcl-topic-chip is-static">${esc(s)}</span>`).join("")}${skills.marker}</div>` : ""}
       </div>
       ${links.length ? `<div class="dcl-person-links">${links.join("")}</div>` : ""}
     </div>

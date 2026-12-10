@@ -13,7 +13,9 @@ import { fileURLToPath } from "node:url";
 import { ROUTE_TABLE, counterpartHref, localizedHref, publishedEnglishPaths, resolveRoute } from "../src/import/i18n/routes.js";
 import { italianMarker } from "../src/import/i18n/strings.js";
 import { languageSwitcher, renderShellHeader } from "../scripts/shell.mjs";
-import { INST_TEXT, civicQuestionMarkdown, collabEvidence, composerState, personCard } from "../src/import/institutional.js";
+import { INST_TEXT, civicQuestionMarkdown, collabEvidence, composerState, personCard, profileField } from "../src/import/institutional.js";
+import { STRINGS } from "../src/import/i18n/strings.js";
+import { HOME_TEXT } from "../src/import/home.js";
 
 const ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const read = (f) => readFileSync(join(ROOT, f), "utf-8");
@@ -201,5 +203,42 @@ describe("lotto 2: parti dinamiche bilingui (institutional.js)", () => {
   it("dizionario delle parti dinamiche: stesse chiavi, nessun valore vuoto", () => {
     assert.deepEqual(Object.keys(INST_TEXT.en).sort(), Object.keys(INST_TEXT.it).sort());
     for (const v of Object.values(INST_TEXT.en)) assert.ok(String(v).trim());
+  });
+});
+
+describe("lotto 2: profili, en-GB e categoria «Domanda» (GO di Matteo)", () => {
+  it("campi facoltativi dei profili: _en se presente, altrimenti italiano marcato; italiano invariato", () => {
+    const p = { id: "x", displayName: "x", roles: ["reviewer"], role: "Analista dati", bio: "Si occupa di finanza pubblica.", skills: ["SQL", "finanza pubblica"] };
+    const en = personCard(p, "en");
+    const mk = `<span lang="en">${italianMarker("en")}</span>`;
+    assert.ok(en.includes(`<div class="dcl-text-xs is-strong" lang="it">Analista dati${mk}</div>`), en);
+    assert.ok(en.includes(`<p class="dcl-text-xs" lang="it">Si occupa di finanza pubblica.${mk}</p>`), en);
+    assert.match(en, /<div class="dcl-proj-topics" lang="it">.*finanza pubblica<\/span><span lang="en"> <span class="dcl-pending-label"/);
+    assert.ok(personCard({ ...p, role_en: "Data analyst" }, "en").includes('<div class="dcl-text-xs is-strong">Data analyst</div>'));
+    assert.deepEqual(profileField({ skills_en: [] , skills: ["a"] }, "skills", "en").lang, ' lang="it"');
+    const it = personCard(p);
+    assert.ok(it.includes('<div class="dcl-text-xs is-strong">Analista dati</div>'));
+    assert.doesNotMatch(it, /lang=|dcl-sr-only/);
+    // Profili attuali: nessun campo editoriale, nessun marcatore.
+    const team = JSON.parse(read("src/data/team.json"));
+    for (const m of team.members) assert.doesNotMatch(personCard(m, "en"), /lang="it"/, m.id);
+  });
+
+  it("testi inglesi visibili in en-GB (shell, homepage, pagine istituzionali)", () => {
+    const US = /\b(catalogs?|visualizations?|organizations?|organized|licenses?|labeled|colors?|centers?|prioritiz\w*|normaliz\w*|recogniz\w*|centraliz\w*|analyz\w*)\b/i;
+    const values = (node) => Object.values(node).flatMap((v) => (v && typeof v === "object" ? values(v) : typeof v === "function" ? [v(1, 2, 3)] : [String(v)]));
+    for (const v of [...values(STRINGS.en), ...values(HOME_TEXT.en), ...values(INST_TEXT.en)]) assert.doesNotMatch(v, US, v);
+    const visible = (file) => strip(read(file)).replace(/<[^>]*\b(?:href|data-dcl-route|id|class)="[^"]*"[^>]*>/g, " ").split(/<[^>]+>/).join(" ");
+    for (const f of ["src/en/index.md", ...PAGES.map((p) => p.en)]) {
+      const text = visible(f).replace(/\bcatalog\.json\b|\bLICENSE\b/g, "");
+      assert.doesNotMatch(text, US, f);
+    }
+  });
+
+  it("homepage inglese: «Domanda» è il nome reale della categoria, mai «Question»", () => {
+    const md = read("src/en/index.md");
+    assert.doesNotMatch(md, /«Question»/);
+    assert.equal((md.match(/<span lang="it">«Domanda»<\/span>/g) || []).length, 3);
+    assert.match(md, /GitHub Discussions · <span lang="it">«Domanda»<\/span> category/);
   });
 });
