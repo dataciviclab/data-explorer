@@ -42,9 +42,187 @@
         "regenerated_from": "offline_reevaluation.loaders.verified (correzione del parser ANSI, #348; causa: gh 2.106 scrive ESC come ^[)"
       },
       "p5_consuntivo": {
-        "report_file": "docs/p5-consuntivi/47841688049.json",
+        "report": {
+          "run_id": 47841688049,
+          "window": {
+            "start_us": 1796653522000000,
+            "end_us": 1796653886000000
+          },
+          "method": {
+            "extra_hours": 1,
+            "note": "La completezza richiede anche l'ora successiva alla fine della finestra: l'oggetto di un'ora contiene i record dell'ora precedente. La lettura va un'ora oltre; un'ora senza traffico si riconosce solo se esiste un oggetto di un'ora successiva per lo stesso bucket. Margine dichiarato, non garanzia."
+          },
+          "identities": {
+            "snapshot": {
+              "rows": 2569,
+              "bytes": 129640917,
+              "by_operation": {
+                "GET_Object": 129640917,
+                "HEAD_Object": 0
+              },
+              "by_bucket": {
+                "dataciviclab-clean": 114729530,
+                "dataciviclab-mart": 14911387
+              }
+            },
+            "preflight": {
+              "rows": 516,
+              "bytes": 0,
+              "by_operation": {
+                "HEAD_Object": 0
+              },
+              "by_bucket": {
+                "dataciviclab-clean": 0,
+                "dataciviclab-mart": 0
+              }
+            }
+          },
+          "total_bytes": 129640917,
+          "other": {
+            "rows": 80,
+            "bytes": 15574542,
+            "by_user_agent": [
+              {
+                "user_agent": "python-requests/2.34.2,gzip(gfe)",
+                "rows": 2,
+                "bytes": 11563452
+              },
+              {
+                "user_agent": "Python-urllib/3.12,gzip(gfe)",
+                "rows": 1,
+                "bytes": 2879662
+              },
+              {
+                "user_agent": "DataCivicLab-HttpClient/0.1,gzip(gfe)",
+                "rows": 77,
+                "bytes": 1131428
+              }
+            ]
+          },
+          "unknown": {
+            "rows": 0,
+            "bytes": 0,
+            "data_window": 0,
+            "site_window": 0
+          },
+          "invalid_rows": {
+            "count": 0,
+            "time_micros": 0,
+            "sc_bytes": 0,
+            "examples": []
+          },
+          "logs": {
+            "expected": [
+              "clean__usage_2026_12_07_14_",
+              "clean__usage_2026_12_07_15_",
+              "mart__usage_2026_12_07_14_",
+              "mart__usage_2026_12_07_15_"
+            ],
+            "found": [
+              "clean__usage_2026_12_07_14_",
+              "clean__usage_2026_12_07_15_",
+              "clean__usage_2026_12_07_16_",
+              "mart__usage_2026_12_07_14_",
+              "mart__usage_2026_12_07_15_",
+              "mart__usage_2026_12_07_16_"
+            ],
+            "no_activity": [],
+            "missing": []
+          },
+          "top_objects": [
+            {
+              "object": "open-politica/camera_voti/2026/camera_voti_2026_clean.parquet",
+              "bytes": 20398207,
+              "rows": 210
+            },
+            {
+              "object": "open-elezioni/elezioni_politiche/2022/elezioni_politiche_2022_clean.parquet",
+              "bytes": 17893991,
+              "rows": 160
+            },
+            {
+              "object": "eurostat/eurostat_crime_nuts3/2026/mart_geo_benchmark.parquet",
+              "bytes": 12716805,
+              "rows": 26
+            },
+            {
+              "object": "eurostat/eurostat_gva_nuts3/2026/eurostat_gva_nuts3_2026_clean.parquet",
+              "bytes": 3678829,
+              "rows": 52
+            },
+            {
+              "object": "eurostat/eurostat_nama10_gdp/2026/eurostat_nama10_gdp_2026_clean.parquet",
+              "bytes": 3626291,
+              "rows": 52
+            },
+            {
+              "object": "open-pnrr/pnrr_gare/2026/pnrr_gare_2026_clean.parquet",
+              "bytes": 3265273,
+              "rows": 18
+            },
+            {
+              "object": "open-pnrr/pnrr_pagamenti/2026/pnrr_pagamenti_2026_clean.parquet",
+              "bytes": 3001115,
+              "rows": 16
+            },
+            {
+              "object": "open-pnrr/pnrr_progetti/2026/pnrr_progetti_2026_clean.parquet",
+              "bytes": 2624153,
+              "rows": 23
+            },
+            {
+              "object": "popolazione_istat_comunale_2019_2025/2019/popolazione_istat_comunale_2019_2025_2019_clean.parquet",
+              "bytes": 2606179,
+              "rows": 30
+            },
+            {
+              "object": "popolazione_istat_comunale_2019_2025/2024/popolazione_istat_comunale_2019_2025_2024_clean.parquet",
+              "bytes": 2572190,
+              "rows": 30
+            }
+          ],
+          "ceiling": {
+            "incremental_bytes": 364754706,
+            "limit_bytes": 1000000000,
+            "ok": true,
+            "reason": null
+          },
+          "full_dynamic": {
+            "bytes": 364754706
+          },
+          "ratio_incremental": 0.355,
+          "ratio_full_dynamic": 0.355,
+          "p5": "verde",
+          "p5_reasons": [],
+          "site_logs": {
+            "expected": [
+              "clean__usage_2026_12_07_14_",
+              "clean__usage_2026_12_07_15_",
+              "mart__usage_2026_12_07_14_",
+              "mart__usage_2026_12_07_15_"
+            ],
+            "found": [
+              "clean__usage_2026_12_07_14_",
+              "clean__usage_2026_12_07_15_",
+              "clean__usage_2026_12_07_16_",
+              "mart__usage_2026_12_07_14_",
+              "mart__usage_2026_12_07_15_",
+              "mart__usage_2026_12_07_16_"
+            ],
+            "no_activity": [],
+            "missing": []
+          },
+          "site_window": {
+            "start_us": 1796653891000000,
+            "end_us": 1796653994000000,
+            "rows": 0,
+            "bytes": 0,
+            "unknown_rows": 0,
+            "by_user_agent": []
+          }
+        },
         "report_sha256": "9c1bf8ce65d824f7e15256f517ba07c5295ce954a9c0ff8d36d01c4d19399cde",
-        "report_command": "python scripts/logs_report.py --run-id 47841688049 --window 2026-12-07T14:25:22Z/2026-12-07T14:31:26Z --site-window 2026-12-07T14:31:31Z/2026-12-07T14:33:14Z --preflight next.egress-preflight.json --out docs/p5-consuntivi/47841688049.json",
+        "report_command": "python scripts/logs_report.py --run-id 47841688049 --window 2026-12-07T14:25:22Z/2026-12-07T14:31:26Z --site-window 2026-12-07T14:31:31Z/2026-12-07T14:33:14Z --preflight next.egress-preflight.json --out report.json",
         "tool": "scripts/logs_report.py (#346)",
         "script_sha256": "e245f14c0dae9bc0851e564f64a9c2b8921d802f33f285b6ade2884dda441d4a",
         "window": "2026-12-07T14:25:22Z/2026-12-07T14:31:26Z (run dati 47841688049)",
@@ -65,14 +243,13 @@
           {"object": "open-elezioni/elezioni_politiche/2022/elezioni_politiche_2022_clean.parquet", "bytes": 17893991},
           {"object": "eurostat/eurostat_crime_nuts3/2026/mart_geo_benchmark.parquet", "bytes": 12716805}
         ],
-        "note": "Il tetto incrementale è conservativo: i byte reali della run sono il 35,5%. Il sito non legge GCS nella finestra (0 byte, 0 righe non valide). I 15,6 MB di altre identità nella stessa finestra non sono attribuibili alla run. Il report integrale è versionato accanto al registro; lo script non è su main (squash di #346), quindi se ne conserva lo sha256."
+        "note": "Il tetto incrementale è conservativo: i byte reali della run sono il 35,5%. Il sito non legge GCS nella finestra (0 byte, 0 righe non valide). I 15,6 MB di altre identità nella stessa finestra non sono attribuibili alla run. Il report integrale è in p5_consuntivo.report; il suo sha256 si ricalcola con json.dumps(report, ensure_ascii=False, indent=1) + \"\\n\". È qui dentro e non in un file separato perché il merge resti neutro rispetto al deploy (deploy.yml ignora solo questo file). Lo script non è su main (squash di #346), quindi se ne conserva lo sha256."
       },
       "references": [
         "https://github.com/dataciviclab/platform-prototype/issues/4#issuecomment-7485420191",
         "https://github.com/dataciviclab/platform-prototype/issues/4#issuecomment-7485821958",
         "https://github.com/dataciviclab/data-explorer/pull/348",
-        "https://github.com/dataciviclab/data-explorer/pull/346",
-        "https://github.com/dataciviclab/data-explorer/blob/main/docs/p5-consuntivi/47841688049.json"
+        "https://github.com/dataciviclab/data-explorer/pull/346"
       ]
     }
   }
