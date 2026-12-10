@@ -434,7 +434,7 @@ def test_offline_installa_senza_eseguire_codice_dei_pacchetti_con_la_rete():
     assert python["env"]["PIP_ONLY_BINARY"] == ":all:"
     check = names.index("Preparazione (rete): dipendenze Python ammesse")
     assert check < names.index("Preparazione (rete): Python")
-    assert "ci_offline.py check-sources requirements.txt" in steps[check]["run"]
+    assert "ci_offline.py check-sources requirements.txt requirements-dev.txt" in steps[check]["run"]
     rebuild = names.index("Install scripts (no network)")
     assert names.index("Verify network isolation") < rebuild < names.index("Lint")
     assert steps[rebuild]["run"] == "python3 scripts/ci_offline.py run -- npm rebuild --offline"
@@ -474,6 +474,17 @@ def test_dipendenze_python_ammesse(line, ok):
 
 def test_requirements_reale_ammesso():
     assert ci_offline.check_sources((ROOT / "requirements.txt").read_text(encoding="utf-8")) == []
+
+
+def test_requirements_dev_reale_ammesso():
+    assert ci_offline.check_sources((ROOT / "requirements-dev.txt").read_text(encoding="utf-8")) == []
+
+
+def test_jsonschema_fuori_dal_contratto_condiviso_dei_loader():
+    """`jsonschema` serve solo al generatore del manifest, non al build dei dati."""
+    shared = (ROOT / "requirements.txt").read_text(encoding="utf-8")
+    assert "jsonschema" not in shared
+    assert "jsonschema" in (ROOT / "requirements-dev.txt").read_text(encoding="utf-8")
 
 
 def test_codeowners_review_incrociata_su_github():

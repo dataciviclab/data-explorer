@@ -121,7 +121,7 @@ jobs:
           # temporanea: non tocca l'ambiente del runner.
           target="$RUNNER_TEMP/packaging"
           python3 -m pip install --quiet --disable-pip-version-check --only-binary=:all: --target "$target" packaging
-          PYTHONPATH="$target" python3 scripts/ci_offline.py check-sources requirements.txt
+          PYTHONPATH="$target" python3 scripts/ci_offline.py check-sources requirements.txt requirements-dev.txt
 
       - name: "Preparazione (rete): Python"
         uses: dataciviclab/.github/actions/python-setup@main
@@ -129,6 +129,10 @@ jobs:
           PIP_ONLY_BINARY: ":all:"
         with:
           extra-packages: pytest-cov
+          # `jsonschema` serve solo al generatore del manifest editoriale: sta
+          # in requirements-dev.txt per non toccare il contratto condiviso dei
+          # loader (invalidate_cache.py, SHARED).
+          extra-requirements: requirements-dev.txt
 
       - name: "Preparazione (rete): dipendenze npm"
         run: npm ci --legacy-peer-deps --ignore-scripts
