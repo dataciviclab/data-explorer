@@ -76,8 +76,13 @@ export function mountHub({ catalog, themes }) {
   set("dcl-hub-themes-count", `${num(catalog.published)} pubblicati su ${num(catalog.total)} dataset in catalog.json`);
   const target = $("#dcl-hub-themes");
   if (!target) return;
-  target.innerHTML = themeBreakdown(catalog, themes).map((t) => `
-    <a class="dcl-topic" href="/temi/${encodeURIComponent(t.slug)}"><span class="dcl-topic-name">${esc(t.name)}</span><span class="dcl-topic-count" title="${num(t.published)} pubblicati su ${num(t.total)}">${num(t.published)}<span class="dcl-topic-total">/${num(t.total)}</span></span></a>`).join("");
+  target.innerHTML = themeBreakdown(catalog, themes).map(topicLink).join("");
+}
+
+/** Riquadro di un tema (hub ed elenco "Esplora per tema" delle pagine tematiche). */
+function topicLink(t) {
+  return `
+    <a class="dcl-topic" href="/temi/${encodeURIComponent(t.slug)}"><span class="dcl-topic-name">${esc(t.name)}</span><span class="dcl-topic-count" title="${num(t.published)} pubblicati su ${num(t.total)}">${num(t.published)}<span class="dcl-topic-total">/${num(t.total)}</span></span></a>`;
 }
 
 // ── Catalogo dataset ───────────────────────────────────────────────────────
@@ -93,14 +98,14 @@ const pageBadge = (d) => {
   return st.kind === "none" ? `<span class="dcl-nopage" title="Questo dataset non ha ancora una pagina né una scheda nell'Explorer">${st.label}</span>` : "";
 };
 
-function card(d) {
+export function card(d, level = 2) {
   const href = datasetHref(d);
   const title = href ? `<a href="${esc(href)}">${esc(d.name)}</a>` : `<span>${esc(d.name)}</span> ${pageBadge(d)}`;
   return `
     <article class="dcl-card dcl-cat-card">
       <div class="dcl-dataset-body">
         <div class="dcl-dataset-meta"><span class="dcl-accent-text">${esc(d.theme_name || NO_THEME)}</span><span class="dcl-tnum">${esc(periodLabel(d.period))}</span></div>
-        <h2 class="dcl-card-title is-sm">${title}</h2>
+        <h${level} class="dcl-card-title is-sm">${title}</h${level}>
         <div class="dcl-mono-muted">${esc(d.url_slug || d.slug)}</div>
         ${d.description ? `<p class="dcl-card-desc is-plain">${esc(d.description)}</p>` : ""}
       </div>
@@ -154,7 +159,7 @@ export function mountCatalog({ catalog, themes }) {
     if (!list.length) {
       results.innerHTML = `<div class="dcl-state"><div class="dcl-state-title">Nessun risultato</div><p>Nessun dataset corrisponde ai filtri selezionati. Azzera i filtri per consultare tutto il catalogo.</p><button type="button" class="dcl-btn-ghost" data-dcl-reset>Azzera filtri</button></div>`;
     } else if (state.view === "grid") {
-      results.innerHTML = `<div class="dcl-cat-grid">${shown.map(card).join("")}</div>`;
+      results.innerHTML = `<div class="dcl-cat-grid">${shown.map((d) => card(d)).join("")}</div>`;
     } else {
       results.innerHTML = `<div class="dcl-table-frame"><div class="dcl-table-scroll"><table class="dcl-table"><thead><tr><th>Dataset</th><th>Fonte</th><th>Periodo</th><th class="dcl-num">Colonne</th><th class="dcl-num">Licenza</th></tr></thead><tbody>${shown.map(row).join("")}</tbody></table></div></div>`;
     }
@@ -187,4 +192,43 @@ export function mountCatalog({ catalog, themes }) {
     if (e.target.closest("[data-dcl-reset]")) reset();
   });
   render();
+}
+
+// ── Pagine tematiche /temi/<slug> (D-U03-TEMI-01, opzione A) ───────────────
+// Nessuna pagina tema nel prototipo: il corpo usa i componenti del catalogo
+// (schede dataset, riquadri dei temi dell'hub) e gli indicatori della scheda
+// progetto. Contenuti e regole di calcolo invariati rispetto a #311.
+
+/** Dataset con pagina, periodo complessivo e fonti di un tema (logica di #311). */
+export function themeSummary(theme, catalog) {
+  const datasets = (theme.datasets || [])
+    .map((s) => catalog.datasets.find((d) => d.url_slug === s))
+    .filter((d) => d && d.page_url);
+  // Il periodo è quello del catalogo ({start,end}): un dataset senza periodo non produce NaN.
+  const periodi = datasets.map((d) => d.period).filter((p) => p && p.start && p.end);
+  // `source` non è più pubblicato da ACB per la maggior parte dei dataset: si ricade su `source_id`.
+  const sources = [...new Set(datasets.map((d) => d.source || d.source_id).filter(Boolean))];
+  const period = periodi.length
+    ? `${Math.min(...periodi.map((p) => Number(p.start)))}–${Math.max(...periodi.map((p) => Number(p.end)))}`
+    : "—";
+  return { datasets, period, sources };
+}
+
+export function mountTheme({ theme, catalog, themes }) {
+  const { datasets, period, sources } = themeSummary(theme, catalog);
+  const intro = $("#dcl-theme-intro");
+  if (intro) intro.textContent = theme.intro || "";
+  const ind = $("#dcl-theme-indicators");
+  if (ind) ind.innerHTML = [["Dataset", num(datasets.length)], ["Periodo", period], ["Fonti", num(sources.length)]]
+    .map(([k, v]) => `<div class="dcl-ind"><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("");
+  const list = $("#dcl-theme-datasets");
+  if (list) {
+    list.innerHTML = datasets.length
+      ? `<div class="dcl-cat-grid">${datasets.map((d) => card(d, 3)).join("")}</div>`
+      : `<div class="dcl-empty" role="status">${icon("database")}<div><div class="dcl-empty-title">Nessun dataset pubblicato per questo tema</div><p>I dataset compaiono qui quando hanno una pagina nell'Explorer. Il catalogo completo è in <a class="dcl-inline-link" href="/catalogo">Catalogo dataset</a>.</p></div></div>`;
+  }
+  const others = $("#dcl-theme-others");
+  if (others) {
+    others.innerHTML = themeBreakdown(catalog, themes).filter((t) => t.slug !== theme.slug).map(topicLink).join("");
+  }
 }

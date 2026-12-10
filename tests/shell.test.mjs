@@ -20,7 +20,7 @@ import {
 } from "../scripts/shell.mjs";
 import { homeDatasets, homeKpis, projectItaly, selectHomeProjects } from "../src/import/home.js";
 import { buildSearchIndex, flattenPages, searchIndex } from "../scripts/search-index.mjs";
-import { datasetHref, filterCatalog, themeBreakdown } from "../src/import/explorer.js";
+import { card, datasetHref, filterCatalog, themeBreakdown, themeSummary } from "../src/import/explorer.js";
 import { filterProjects, withCatalogState } from "../src/import/projects.js";
 import { buildFrames, readFrontMatter } from "../scripts/frames.mjs";
 import { frameTitle, renderFrameAside, renderFrameBand } from "../scripts/shell.mjs";
@@ -218,6 +218,25 @@ describe("homepage: dati reali o stato di attesa", () => {
     assert.equal(datasetHref({ page_url: null, has_card: true, url_slug: "z" }), "/schede/z");
     assert.equal(datasetHref({ page_url: null, has_card: false }), null);
     assert.deepEqual(themeBreakdown({ datasets: ds }, [{ slug: "sanita", name: "Sanità" }]), [{ slug: "sanita", name: "Sanità", total: 2, published: 1 }]);
+  });
+  it("pagine tematiche (D-U03-TEMI-01): stessi conteggi di #311, schede del catalogo, niente stili legacy", () => {
+    const cat = { datasets: [
+      { url_slug: "a", name: "Alfa", page_url: "/dataset/a", period: { start: 2012, end: 2020 }, source_id: "x", published: true },
+      { url_slug: "b", name: "Beta", page_url: "/dataset/b", period: { start: 2018, end: 2024 }, source: "Fonte B", source_id: "y", published: true },
+      { url_slug: "c", name: "Gamma", page_url: null, period: { start: 1990, end: 2030 }, source_id: "z" },
+      { url_slug: "d", name: "Delta", page_url: "/dataset/d", period: null, source_id: "x", published: true },
+    ] };
+    const t = themeSummary({ datasets: ["a", "b", "c", "d", "missing"] }, cat);
+    assert.deepEqual(t.datasets.map((d) => d.url_slug), ["a", "b", "d"], "solo dataset con pagina, nell'ordine di themes.json");
+    assert.equal(t.period, "2012–2024", "un dataset senza periodo non produce NaN");
+    assert.deepEqual(t.sources, ["x", "Fonte B"]);
+    assert.equal(themeSummary({ datasets: ["c"] }, cat).period, "—");
+    const html = card(cat.datasets[0], 3);
+    assert.match(html, /<h3 class="dcl-card-title is-sm"><a href="\/dataset\/a">Alfa<\/a><\/h3>/);
+    assert.match(card(cat.datasets[0]), /<h2 class="dcl-card-title/, "il catalogo resta a h2");
+    const md = readFileSync(new URL("../src/temi/[slug].md", import.meta.url), "utf-8");
+    assert.doesNotMatch(md, /style=|✅|🔬|class="card"|class="big"|^# /mu, "niente stili inline, emoji di stato, card legacy o H1 doppio");
+    assert.match(md, /FileAttachment\("\.\.\/data\/themes\.json"\)/, "il tema resta letto da themes.json");
   });
   it("proiezione della mappa identica al prototipo", () => {
     assert.deepEqual(projectItaly(6.6, 47.15), [28, 20]);
