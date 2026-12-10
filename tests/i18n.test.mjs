@@ -9,8 +9,8 @@ import { join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { LOCALE_STORAGE_KEY, intlLocale, localeFromPath } from "../src/import/i18n/locale.js";
-import { ROUTE_TABLE, counterpartHref, localizedHref, publishedEnglishPaths, resolveRoute } from "../src/import/i18n/routes.js";
-import { STRINGS, flatKeys, t } from "../src/import/i18n/strings.js";
+import { ROUTE_TABLE, counterpartHref, localizedHref, normalizeRoutePath, publishedEnglishPaths, resolveRoute } from "../src/import/i18n/routes.js";
+import { STRINGS, flatKeys, italianMarker, t } from "../src/import/i18n/strings.js";
 import { ROUTES, languageSwitcher, renderShellFooter, renderShellHeader, routesFor, shellScript } from "../scripts/shell.mjs";
 import { fixDocument, langForFile } from "../scripts/postbuild-html.mjs";
 import { euro, euroCompact, num, numFix, pct } from "../src/import/format-utils.js";
@@ -66,6 +66,22 @@ describe("tabella unica delle rotte", () => {
     assert.deepEqual(files.map(pathOf).sort(), [...published].sort());
     for (const route of ROUTE_TABLE.filter((r) => !r.translated)) {
       assert.ok(!files.some((f) => resolveRoute(pathOf(f))?.route.id === route.id), route.id);
+    }
+  });
+  it("/en, /en/, /en/index e /en/index.html sono la stessa pagina", () => {
+    for (const p of ["/en", "/en/", "/en/index", "/en/index.html", "/en?x=1", "/en/#top"]) {
+      assert.equal(normalizeRoutePath(p), "/en/", p);
+      assert.deepEqual([resolveRoute(p)?.route.id, resolveRoute(p)?.locale], ["home", "en"], p);
+      assert.equal(counterpartHref(p, "it"), "/", p);
+      assert.equal(localeFromPath(p.split(/[?#]/)[0]), "en", p);
+    }
+    for (const p of ["/", "/index", "/index.html"]) {
+      assert.equal(normalizeRoutePath(p), "/", p);
+      assert.equal(counterpartHref(p, "en"), "/en/", p);
+    }
+    assert.equal(normalizeRoutePath("/progetti/index"), "/progetti/");
+    for (const p of ["/en", "/en/index.html"]) {
+      assert.deepEqual(renderShellHeader({ path: p }).match(/<a class="dcl-brand"[^>]*>/)[0], '<a class="dcl-brand" href="/en/" aria-label="DataCivicLab Homepage" aria-current="page">', p);
     }
   });
   it("stessa pagina nell'altra lingua solo se tradotta", () => {
@@ -125,11 +141,29 @@ describe("shell bilingue", () => {
 
   it("lockup e navigazione: home inglese, pagine non tradotte in italiano con hreflang", () => {
     assert.match(enHeader, /<a class="dcl-brand" href="\/en\/" aria-label="DataCivicLab Homepage" aria-current="page">/);
-    assert.match(enHeader, /<a class="dcl-nav-link" href="\/esplora" hreflang="it">Explore<\/a>/);
-    assert.match(enHeader, /<a class="dcl-cta" href="\/contatti" hreflang="it">Ask a question<\/a>/);
+    const it = italianMarker("en").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    assert.match(enHeader, new RegExp(`<a class="dcl-nav-link" href="/esplora" hreflang="it"><span>Explore${it}</span></a>`));
+    assert.match(enHeader, new RegExp(`<a class="dcl-cta" href="/contatti" hreflang="it"><span>Ask a question${it}</span></a>`));
     assert.match(enHeader, /<span class="dcl-pending-label">· coming soon<\/span>/);
     assert.match(enFooter, /<a class="dcl-foot-lockup" href="\/en\/">/);
     assert.doesNotMatch(enShell, /aria-current="page"[^>]*hreflang="it"|hreflang="it"[^>]*aria-current="page"/);
+  });
+
+  it("ogni link verso una pagina italiana ha « · IT» visibile e il testo per gli screen reader", () => {
+    const links = [...enShell.matchAll(/<a [^>]*hreflang="it"[^>]*>[\s\S]*?<\/a>/g)].map((m) => m[0])
+      .filter((a) => !a.includes("dcl-lang-btn"));
+    assert.ok(links.length >= 20, String(links.length));
+    for (const a of links) {
+      assert.match(a, /<span class="dcl-pending-label" aria-hidden="true">· IT<\/span><span class="dcl-sr-only"> \(in Italian\)<\/span>/, a);
+    }
+    assert.equal(italianMarker("it"), "");
+    assert.doesNotMatch(renderShellHeader({ path: "/" }) + renderShellFooter({ path: "/" }), /dcl-sr-only|· IT</);
+  });
+
+  it("selettore: 44×44 px sotto i 1024 px come gli altri target R-06", () => {
+    const css = readFileSync(join(ROOT, "src/shell.css"), "utf-8");
+    const block = css.match(/@media \(max-width: 1023\.98px\) \{\s*\/\* Barra di servizio a 44 px[\s\S]*?\n\}/)[0];
+    assert.match(block, /\.dcl-shell \.dcl-lang-btn \{\s*min-width: 44px;\s*min-height: 44px;/);
   });
 
   it("script della shell inglese valido, salva la preferenza e marca i risultati italiani", () => {
@@ -137,6 +171,10 @@ describe("shell bilingue", () => {
     assert.doesNotThrow(() => new Function(script.replace(/^<script>/, "").replace(/<\/script>$/, "")));
     assert.match(script, /"langKey":"dcl-locale"/);
     assert.match(script, /"contentLang":"it"/);
+    assert.ok(script.includes(JSON.stringify(italianMarker("en")).slice(1, -1)), "marcatore nei risultati");
+    assert.match(script, /'<span lang="'\+UI\.lang\+'">'\+UI\.itMarker\+'<\/span>'/);
+    assert.match(script, /hreflang="'\+UI\.contentLang\+'"/);
+    assert.doesNotMatch(shellScript("it"), /· IT|in Italian/);
     assert.match(script, /localStorage\.setItem\(UI\.langKey,a\.getAttribute\("data-dcl-lang"\)\)/);
     assert.doesNotMatch(script, /location\.(replace|assign|href\s*=)/);
   });
@@ -188,6 +226,19 @@ describe("homepage inglese", () => {
     assert.deepEqual([...it].filter((x) => en.has(x) && !NEUTRAL.has(x)), []);
     const tags = (file) => (readFileSync(join(ROOT, file), "utf-8").match(/<(section|h1|h2|h3)\b/g) || []).join(",");
     assert.equal(tags("src/en/index.md"), tags("src/index.md"));
+  });
+
+  it("link della homepage dalla tabella delle rotte: href statico = localizedHref", () => {
+    const md = readFileSync(join(ROOT, "src/en/index.md"), "utf-8");
+    const links = [...md.matchAll(/<a [^>]*href="(\/[^"]*)"[^>]*>/g)];
+    assert.ok(links.length >= 8);
+    for (const [tag, href] of links) {
+      const id = tag.match(/data-dcl-route="([^"]+)"/)?.[1];
+      assert.ok(id, `link senza data-dcl-route: ${tag}`);
+      const expected = localizedHref(id, "en");
+      assert.equal(href, expected.href, tag);
+      assert.match(tag, new RegExp(`hreflang="${expected.hreflang}"`), tag);
+    }
   });
 
   it("stessi dati e stesso modulo, lingua esplicita, link italiani marcati", () => {

@@ -12,6 +12,8 @@
 /* global document */
 import { icon } from "./icons.js";
 import { num as formatNum } from "./format-utils.js";
+import { localizedHref } from "./i18n/routes.js";
+import { italianMarker } from "./i18n/strings.js";
 
 const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ESC[c]);
@@ -87,6 +89,29 @@ export const HOME_TEXT = {
 const txt = (locale) => HOME_TEXT[locale] || HOME_TEXT.it;
 /** Campo editoriale non ancora tradotto: in inglese resta italiano, marcato. */
 const itAttr = (locale) => (locale === "it" ? "" : ' lang="it"');
+/** « · IT» nella lingua della pagina, anche dentro un blocco `lang="it"`. */
+const itMark = (locale) => (locale === "it" ? "" : `<span lang="${locale}">${italianMarker(locale)}</span>`);
+
+/**
+ * Link della homepage dalla tabella unica delle rotte (U-05, D-G): `href` e
+ * `hreflang` da `localizedHref`, e « · IT» se la pagina non è ancora tradotta.
+ * Quando una rotta diventa `translated`, il link passa da solo alla pagina
+ * inglese. L'`href` statico del Markdown è lo stesso (verificato dai test).
+ */
+export function applyRouteLinks(root, locale = "it") {
+  if (!root) return;
+  root.querySelectorAll("a[data-dcl-route]").forEach((a) => {
+    const link = localizedHref(a.dataset.dclRoute, locale);
+    if (!link) return;
+    a.setAttribute("href", link.href);
+    if (link.hreflang === locale) a.removeAttribute("hreflang");
+    else a.setAttribute("hreflang", link.hreflang);
+    const label = a.querySelector(":scope > span:not(.dcl-pending-label):not(.dcl-sr-only)");
+    const marked = a.querySelector(".dcl-sr-only");
+    if (link.hreflang === "it" && locale !== "it" && label && !marked) label.insertAdjacentHTML("beforeend", italianMarker(locale));
+    if (link.hreflang !== "it" && marked) a.querySelectorAll('[aria-hidden="true"].dcl-pending-label, .dcl-sr-only').forEach((n) => n.remove());
+  });
+}
 
 // ── Mappa delle 20 regioni (ItalyRegionalGeoMap, modalità neutra) ──────────
 
@@ -232,6 +257,9 @@ export function selectHomeProjects(projects, max = 6) {
   return [...featured, ...rest].slice(0, max);
 }
 
+/** Scheda progetto dalla tabella delle rotte (inglese quando sarà tradotta). */
+const projectHref = (slug, locale) => localizedHref("project-detail", locale, { slug: encodeURIComponent(slug) });
+
 const periodLabel = (p) => (p?.start ? (p.end && p.end !== p.start ? `${p.start}–${p.end}` : `${p.start}`) : "—");
 
 export function renderProjects(target, projectsDoc, locale = "it") {
@@ -243,7 +271,7 @@ export function renderProjects(target, projectsDoc, locale = "it") {
   target.innerHTML = items.map((p) => {
     const topics = [p.domain, ...(p.sources || [])].filter(Boolean).slice(0, 2).map((t) => `<span>#${esc(t)}</span>`).join("");
     return `
-    <a class="dcl-card dcl-project" href="/progetti/${encodeURIComponent(p.slug)}"${locale === "it" ? "" : ' hreflang="it"'}>
+    <a class="dcl-card dcl-project" href="${esc(projectHref(p.slug, locale).href)}"${projectHref(p.slug, locale).hreflang === locale ? "" : ` hreflang="${projectHref(p.slug, locale).hreflang}"`}>
       <div class="dcl-project-body">
         <div class="dcl-project-meta"><span class="dcl-chip">${T.projectChip}</span><span class="dcl-status-ok">${T.projectActive}</span></div>
         <div class="dcl-project-text"><h3 class="dcl-card-title"${lang}>${esc(p.name)}</h3><p class="dcl-card-desc"${lang}>${esc(p.description)}</p></div>
@@ -252,7 +280,7 @@ export function renderProjects(target, projectsDoc, locale = "it") {
           <div class="dcl-stat"><div class="dcl-stat-value">${esc(periodLabel(p.period))}</div><div class="dcl-stat-label">${T.projectPeriod}</div></div>
         </div>
       </div>
-      <div class="dcl-card-foot"><div class="dcl-card-tags"${lang}>${topics}</div><span class="dcl-card-go">${T.projectGo}${icon("arrow-right")}</span></div>
+      <div class="dcl-card-foot"><div class="dcl-card-tags"${lang}>${topics}</div><span class="dcl-card-go">${T.projectGo}${itMark(locale)}${icon("arrow-right")}</span></div>
     </a>`;
   }).join("");
   const count = $("#dcl-home-projects-count");
@@ -277,7 +305,7 @@ export function renderDatasets(target, catalog, locale = "it") {
     <div class="dcl-card dcl-dataset">
       <div class="dcl-dataset-body">
         <div class="dcl-dataset-meta"><span class="dcl-accent-text"${lang}>${esc(d.theme_name)}</span><span class="dcl-tnum">${esc(periodLabel(d.period))}</span></div>
-        <h3 class="dcl-card-title is-sm"${lang}><a href="${esc(d.page_url)}"${locale === "it" ? "" : ' hreflang="it"'}>${esc(d.name)}</a></h3>
+        <h3 class="dcl-card-title is-sm"${lang}><a href="${esc(d.page_url)}"${locale === "it" ? "" : ' hreflang="it"'}>${esc(d.name)}${itMark(locale)}</a></h3>
         <p class="dcl-card-desc is-2"${lang}>${esc(d.description)}</p>
       </div>
       <div class="dcl-card-foot"><span class="dcl-mono-muted">${esc((d.source_id || "").toUpperCase())} · ${num((d.columns || []).length)} ${T.columns}</span><span class="dcl-license-pending" title="${T.licensePendingTitle}" aria-label="${T.licensePendingLabel}">${icon("triangle-alert")}<span>${T.licenseShort}</span></span></div>
@@ -291,6 +319,7 @@ export function renderDatasets(target, catalog, locale = "it") {
 
 /** Monta tutti i blocchi dati della homepage. */
 export function mountHome({ catalog, projects, geo, locale = "it" }) {
+  applyRouteLinks(document.querySelector(".dcl-home"), locale);
   renderMap($("#dcl-home-map"), geo, catalog, locale);
   renderKpis($("#dcl-home-kpis"), homeKpis(catalog, projects, locale), locale);
   renderProjects($("#dcl-home-projects"), projects, locale);

@@ -81,6 +81,8 @@ export const STRINGS = {
       en: "English",
       enPending: "English — U-05 (#11)",
       itPending: "Italiano",
+      itShort: "IT",
+      inItalian: "(in italiano)",
     },
     theme: {
       system: "Tema di sistema",
@@ -180,6 +182,8 @@ export const STRINGS = {
       en: "English",
       enPending: "English — U-05 (#11)",
       itPending: "Italiano",
+      itShort: "IT",
+      inItalian: "(in Italian)",
     },
     theme: {
       system: "System theme",
@@ -212,6 +216,18 @@ export const STRINGS = {
     },
   },
 };
+
+/**
+ * Indicazione dei collegamenti che, da una pagina non italiana, portano a un
+ * contenuto in italiano (D-G): « · IT» visibile con lo stile già usato per
+ * «· in arrivo» (`dcl-pending-label`), più il testo per gli screen reader
+ * (`dcl-sr-only`). In italiano non serve: stringa vuota.
+ */
+export function italianMarker(locale) {
+  if (normalizeLocale(locale) === "it") return "";
+  const d = STRINGS[normalizeLocale(locale)];
+  return ` <span class="dcl-pending-label" aria-hidden="true">· ${d.lang.itShort}</span><span class="dcl-sr-only"> ${d.lang.inItalian}</span>`;
+}
 
 /** Dizionario di una lingua (italiano se la lingua non è supportata). */
 export function dict(locale) {

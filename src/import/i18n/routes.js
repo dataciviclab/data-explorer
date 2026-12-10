@@ -12,7 +12,7 @@
  * e i test leggono solo questa tabella.
  */
 
-import { DEFAULT_LOCALE, normalizeLocale } from "./locale.js";
+import { DEFAULT_LOCALE, EN_PREFIX, normalizeLocale } from "./locale.js";
 
 export const ROUTE_TABLE = [
   { id: "home", it: "/", en: "/en/", translated: true },
@@ -38,11 +38,18 @@ export function routeById(id) {
   return byId.get(id) ?? null;
 }
 
-/** Percorso confrontabile: `/index` → `/`, senza `.html`. */
-function normalize(path) {
-  const p = String(path).replace(/\.html$/, "").replace(/\/index$/, "/");
-  return p === "" ? "/" : p;
+/**
+ * Percorso confrontabile, uguale per tutte le forme di una stessa pagina:
+ * senza `.html`, `/index` → `/`, e la radice di una lingua sempre con la barra
+ * finale (`/en`, `/en/`, `/en/index`, `/en/index.html` → `/en/`).
+ */
+export function normalizeRoutePath(path = "/") {
+  let p = String(path).split(/[?#]/)[0].replace(/\.html$/, "").replace(/(^|\/)index$/, "$1");
+  if (p === "") p = "/";
+  if (p === EN_PREFIX) p = `${EN_PREFIX}/`;
+  return p;
 }
+const normalize = normalizeRoutePath;
 
 function match(pattern, path) {
   const ps = pattern.split("/");

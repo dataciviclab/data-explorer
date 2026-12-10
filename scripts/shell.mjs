@@ -17,8 +17,8 @@
 
 import { icon } from "../src/import/icons.js";
 import { LOCALE_STORAGE_KEY, localeFromPath } from "../src/import/i18n/locale.js";
-import { counterpartHref, localizedHref } from "../src/import/i18n/routes.js";
-import { STRINGS, dict } from "../src/import/i18n/strings.js";
+import { counterpartHref, localizedHref, normalizeRoutePath } from "../src/import/i18n/routes.js";
+import { STRINGS, dict, italianMarker } from "../src/import/i18n/strings.js";
 
 /**
  * Pagine su cui la shell è attiva. R-07: verificata prima sulla homepage
@@ -148,6 +148,13 @@ export function isShellPath(path) {
 
 /** Attributo `hreflang` per i link che portano a una pagina in un'altra lingua. */
 const hreflangAttr = (route) => (route.hreflang ? ` hreflang="${route.hreflang}"` : "");
+/** « · IT» visibile e accessibile sui link verso pagine italiane (D-G, U-05). */
+const langMarker = (route, locale) => (route.hreflang === "it" ? italianMarker(locale) : "");
+/** Testo + marcatore in un solo elemento: nei contenitori flex lo spazio resta. */
+const withMarker = (text, route, locale) => {
+  const mark = langMarker(route, locale);
+  return mark ? `<span>${text}${mark}</span>` : text;
+};
 
 function isActive(route, path) {
   const p = normalizeShellPath(path);
@@ -195,7 +202,7 @@ export const PENDING_LABEL = pendingLabel("it");
 export function routeLink(id, path, cls, { label, inner } = {}) {
   const locale = localeFromPath(path);
   const route = routesOf(locale)[id];
-  const text = inner ?? escapeHtml(label ?? route.label);
+  const text = inner ?? withMarker(escapeHtml(label ?? route.label), route, locale);
   if (!route.href) {
     return `<span class="${cls} is-pending" title="${escapeHtml(route.pending)}">${inner ?? `<span><span class="dcl-pending-name">${text}</span>${pendingLabel(locale)}</span>`}</span>`;
   }
@@ -275,7 +282,7 @@ function labDropdown(path) {
   const routes = routesOf(locale);
   const groupActive = ["about", "community", "documentation", "contacts"].some((id) => isActive(routes[id], path));
   const items = LAB_MENU.map(({ id, onlyBelowXl }) => {
-    const inner = `<span class="dcl-lab-title">${escapeHtml(routes[id].label)}${routes[id].href ? "" : pendingLabel(locale)}</span><span class="dcl-lab-sub">${escapeHtml(d.labSub[id])}</span>`;
+    const inner = `<span class="dcl-lab-title">${escapeHtml(routes[id].label)}${routes[id].href ? langMarker(routes[id], locale) : pendingLabel(locale)}</span><span class="dcl-lab-sub">${escapeHtml(d.labSub[id])}</span>`;
     return routeLink(id, path, `dcl-lab-item${onlyBelowXl ? " is-below-xl" : ""}`, { inner });
   }).join("");
   return [
@@ -296,10 +303,10 @@ function mainBar(path) {
   const home = routes.home.href;
   return [
     `<div class="dcl-mainbar"><div class="dcl-container dcl-mainbar-inner">`,
-    `<a class="dcl-brand" href="${home}" aria-label="${d.aria.homepage}"${normalizeShellPath(path) === home ? ' aria-current="page"' : ""}>${brandLockup("md")}</a>`,
+    `<a class="dcl-brand" href="${home}" aria-label="${d.aria.homepage}"${normalizeRoutePath(path) === home ? ' aria-current="page"' : ""}>${brandLockup("md")}</a>`,
     `<nav class="dcl-nav" aria-label="${d.aria.mainNav}">${nav}${labDropdown(path)}</nav>`,
     `<div class="dcl-actions">`,
-    `<a class="dcl-cta" href="${routes.contacts.href}"${hreflangAttr(routes.contacts)}>${d.text.ctaQuestion}</a>`,
+    `<a class="dcl-cta" href="${routes.contacts.href}"${hreflangAttr(routes.contacts)}>${withMarker(d.text.ctaQuestion, routes.contacts, locale)}</a>`,
     `<button type="button" class="dcl-menu-toggle" data-dcl-menu-toggle aria-expanded="false" aria-controls="dcl-mobile-nav" aria-label="${d.text.openMenu}">${icon("menu", "dcl-icon dcl-icon-open")}${icon("x", "dcl-icon dcl-icon-close")}</button>`,
     `</div>`,
     `</div></div>`,
@@ -342,7 +349,7 @@ function mobileNav(path) {
     `<nav class="dcl-mobile-nav" id="dcl-mobile-nav" aria-label="${d.aria.mobileNav}" hidden>`,
     `<div class="dcl-mnav-grid">${items}</div>`,
     `<div class="dcl-mnav-tools">${THEME_TOGGLE ? themeControl("touch", locale) : ""}${githubIconLink("touch", locale)}</div>`,
-    `<a class="dcl-mnav-cta" href="${contacts.href}"${hreflangAttr(contacts)}>${d.text.ctaQuestion}</a>`,
+    `<a class="dcl-mnav-cta" href="${contacts.href}"${hreflangAttr(contacts)}>${withMarker(d.text.ctaQuestion, contacts, locale)}</a>`,
     `</nav>`,
   ].join("");
 }
@@ -376,6 +383,8 @@ function searchUi(locale = "it") {
     noneHint: d.search.noResultsHint,
     links: [[d.search.linkProjects, routes.projects.href], [d.search.linkCatalog, routes.catalog.href]],
     contentLang: locale === "it" ? "" : "it",
+    itMarker: italianMarker(locale),
+    lang: locale,
     langKey: LOCALE_STORAGE_KEY,
   };
 }
@@ -431,12 +440,12 @@ var tags=UI.tags.filter(function(t){var r=find(t,1);return r.projects.length+r.d
 var hint=UI.hint.replace("{projects}",counts.projects).replace("{datasets}",counts.datasets).replace("{pages}",counts.pages);
 var cl=UI.contentLang?' lang="'+UI.contentLang+'"':"";
 qa("[data-dcl-lang]").forEach(function(a){a.addEventListener("click",function(){try{localStorage.setItem(UI.langKey,a.getAttribute("data-dcl-lang"))}catch(e){}})});
-function group(k,list){if(!list.length)return "";return '<div class="dcl-sr-group"><div class="dcl-sr-title">'+esc(UI.groups[k])+" ("+list.length+")</div>"+list.map(function(it){return '<a class="dcl-sr-item" href="'+esc(it[3])+'"><span class="dcl-sr-main">'+UI.icons[k]+'<span class="dcl-sr-text"'+cl+'><span class="dcl-sr-name">'+esc(it[1])+'</span><span class="dcl-sr-sub">'+esc(it[2])+"</span></span></span>"+(k==="pages"?'<span class="dcl-sr-path">'+esc(it[3])+"</span>":UI.icons.arrow)+"</a>"}).join("")+"</div>"}
+function group(k,list){if(!list.length)return "";return '<div class="dcl-sr-group"><div class="dcl-sr-title">'+esc(UI.groups[k])+" ("+list.length+")</div>"+list.map(function(it){return '<a class="dcl-sr-item" href="'+esc(it[3])+'"'+(cl?' hreflang="'+UI.contentLang+'"':'')+'><span class="dcl-sr-main">'+UI.icons[k]+'<span class="dcl-sr-text"'+cl+'><span class="dcl-sr-name">'+esc(it[1])+(cl?'<span lang="'+UI.lang+'">'+UI.itMarker+'</span>':'')+'</span><span class="dcl-sr-sub">'+esc(it[2])+"</span></span></span>"+(k==="pages"?'<span class="dcl-sr-path">'+esc(it[3])+"</span>":UI.icons.arrow)+"</a>"}).join("")+"</div>"}
 qa("[data-dcl-search]").forEach(function(root){var input=q(".dcl-search-input",root),clear=q("[data-dcl-search-clear]",root),out=q(".dcl-search-results",root);if(!input||!out)return;
 function render(){var v=input.value.trim();if(clear)clear.hidden=input.value.length===0;
 if(v.length<2){out.innerHTML='<div class="dcl-sr-box dcl-sr-empty"><p>'+esc(hint)+'</p><div class="dcl-sr-tags">'+tags.map(function(t){return '<button type="button" class="dcl-sr-tag" data-tag="'+esc(t)+'">'+esc(t)+"</button>"}).join("")+"</div></div>";return}
 var r=find(v,6),n=r.projects.length+r.datasets.length+r.pages.length;
-out.innerHTML=n===0?'<div class="dcl-sr-box"><div class="dcl-sr-none">'+esc(UI.none)+' «<span class="dcl-mono">'+esc(v)+'</span>»</div><p>'+esc(UI.noneHint)+'</p><div class="dcl-sr-links">'+UI.links.map(function(l){return '<a href="'+esc(l[1])+'">'+esc(l[0])+UI.icons.arrow+'</a>'}).join("")+"</div></div>":'<div class="dcl-sr-box dcl-sr-list">'+group("projects",r.projects)+group("datasets",r.datasets)+group("pages",r.pages)+"</div>"}
+out.innerHTML=n===0?'<div class="dcl-sr-box"><div class="dcl-sr-none">'+esc(UI.none)+' «<span class="dcl-mono">'+esc(v)+'</span>»</div><p>'+esc(UI.noneHint)+'</p><div class="dcl-sr-links">'+UI.links.map(function(l){return '<a href="'+esc(l[1])+'"'+(cl?' hreflang="'+UI.contentLang+'"':'')+'>'+esc(l[0])+(cl?UI.itMarker:'')+UI.icons.arrow+'</a>'}).join("")+"</div></div>":'<div class="dcl-sr-box dcl-sr-list">'+group("projects",r.projects)+group("datasets",r.datasets)+group("pages",r.pages)+"</div>"}
 input.addEventListener("input",render);if(clear)clear.addEventListener("click",function(){input.value="";render();input.focus()});
 out.addEventListener("click",function(e){var tg=e.target.closest&&e.target.closest("[data-tag]");if(tg){input.value=tg.getAttribute("data-tag");render();input.focus()}});render()});
 })();</script>`;
@@ -469,7 +478,7 @@ export function breadcrumbItems(path, title) {
   const p = normalizeShellPath(path);
   const locale = localeFromPath(path);
   const home = routesOf(locale).home.href;
-  if (p === home) return [];
+  if (normalizeRoutePath(path) === home) return [];
   const items = [[dict(locale).breadcrumb.home, home]];
   const rule = TRAIL.find((r) => p.startsWith(r.prefix) || `${p}/` === r.prefix);
   for (const [label, href] of rule?.trail || []) {

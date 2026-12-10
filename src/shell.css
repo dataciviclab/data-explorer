@@ -4361,6 +4361,11 @@
     min-width: 44px;
     min-height: 44px;
   }
+  /* Selettore di lingua (U-05): it ed en a 44×44 px, testo e separatore invariati. */
+  .dcl-shell .dcl-lang-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
   .dcl-utility .dcl-tooltip:not(.is-top) {
     top: calc(100% + 1px);
   }
