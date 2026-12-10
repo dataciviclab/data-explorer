@@ -11,11 +11,107 @@
 
 /* global document */
 import { icon } from "./icons.js";
-import { num } from "./format-utils.js";
+import { num as formatNum } from "./format-utils.js";
+import { localizedHref } from "./i18n/routes.js";
+import { italianMarker } from "./i18n/strings.js";
 
 const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ESC[c]);
 const $ = (sel) => document.querySelector(sel);
+
+/**
+ * Testi dei blocchi dati (U-05, D-G). Italiano = testi pubblicati; inglese dai
+ * componenti di platform-prototype (`HomePage.tsx`, `Visualizations.tsx`).
+ * I campi editoriali dei dati (nomi e descrizioni di progetti e dataset, temi)
+ * non hanno ancora una versione inglese: restano in italiano con `lang="it"`
+ * e la sezione lo dichiara (fallback esplicito).
+ */
+export const HOME_TEXT = {
+  it: {
+    mapLabel: "Mappa geografica reale delle 20 regioni italiane (GeoJSON semplificato locale), usata come mappa di copertura e orientamento senza valori regionali stimati",
+    mapTitle: "Copertura nazionale",
+    mapSources: (n) => `20 regioni · ${n} fonti nel catalogo`,
+    mapPublished: (n) => `${n} dataset pubblicati`,
+    kpiProjects: "Schede progetto",
+    kpiProjectsPop: (active, ref) => `${active} attive · ${ref} riferimento storico`,
+    kpiRegistry: "Registro dataset-incubator",
+    kpiRadar: "Fonti nel radar",
+    kpiCatalog: "Catalogo Explorer",
+    kpiCatalogPop: (pub, inc, pages) => `${pub} pubblicati · ${inc} in incubazione · ${pages} pagine Explorer`,
+    kpiRepos: "Repository GitHub",
+    kpiAtBuild: "al build",
+    kpiPending: "in attesa",
+    kpiPendingTitle: (p) => `In attesa — ${p}`,
+    kpiSourceTitle: (s) => `Fonte: ${s}`,
+    pendingKpi: "Producer KPI: I-16 (#6)",
+    pendingRadar: "Osservatorio fonti: I-17 (#7)",
+    srcOrg: "organizzazione dataciviclab",
+    projectChip: "Scheda progetto",
+    projectActive: "● Attivo",
+    projectPublished: "dataset pubblicati",
+    projectPeriod: "periodo coperto",
+    projectGo: "Scheda",
+    licensePendingTitle: "Licenza da verificare: la licenza per dataset arriva con I-12 (#14)",
+    licensePendingLabel: "Licenza da verificare",
+    licenseShort: "Licenza ?",
+    columns: "col.",
+  },
+  en: {
+    mapLabel: "Real geographic map of the 20 Italian regions (local simplified GeoJSON), used as a coverage and orientation map with no estimated regional values",
+    mapTitle: "National coverage",
+    mapSources: (n) => `20 regions · ${n} sources in the catalog`,
+    mapPublished: (n) => `${n} published datasets`,
+    kpiProjects: "Project sheets",
+    kpiProjectsPop: (active, ref) => `${active} active · ${ref} historical reference`,
+    kpiRegistry: "dataset-incubator registry",
+    kpiRadar: "Radar sources",
+    kpiCatalog: "Explorer catalog",
+    kpiCatalogPop: (pub, inc, pages) => `${pub} published · ${inc} incubating · ${pages} Explorer pages`,
+    kpiRepos: "GitHub repositories",
+    kpiAtBuild: "at build",
+    kpiPending: "pending",
+    kpiPendingTitle: (p) => `Pending — ${p}`,
+    kpiSourceTitle: (s) => `Source: ${s}`,
+    pendingKpi: "KPI producer: I-16 (#6)",
+    pendingRadar: "Source observatory: I-17 (#7)",
+    srcOrg: "dataciviclab organization",
+    projectChip: "Project sheet",
+    projectActive: "● Active",
+    projectPublished: "published datasets",
+    projectPeriod: "period covered",
+    projectGo: "Sheet",
+    licensePendingTitle: "License to be verified: per-dataset licenses arrive with I-12 (#14)",
+    licensePendingLabel: "License to be verified",
+    licenseShort: "License ?",
+    columns: "col.",
+  },
+};
+const txt = (locale) => HOME_TEXT[locale] || HOME_TEXT.it;
+/** Campo editoriale non ancora tradotto: in inglese resta italiano, marcato. */
+const itAttr = (locale) => (locale === "it" ? "" : ' lang="it"');
+/** « · IT» nella lingua della pagina, anche dentro un blocco `lang="it"`. */
+const itMark = (locale) => (locale === "it" ? "" : `<span lang="${locale}">${italianMarker(locale)}</span>`);
+
+/**
+ * Link della homepage dalla tabella unica delle rotte (U-05, D-G): `href` e
+ * `hreflang` da `localizedHref`, e « · IT» se la pagina non è ancora tradotta.
+ * Quando una rotta diventa `translated`, il link passa da solo alla pagina
+ * inglese. L'`href` statico del Markdown è lo stesso (verificato dai test).
+ */
+export function applyRouteLinks(root, locale = "it") {
+  if (!root) return;
+  root.querySelectorAll("a[data-dcl-route]").forEach((a) => {
+    const link = localizedHref(a.dataset.dclRoute, locale);
+    if (!link) return;
+    a.setAttribute("href", link.href);
+    if (link.hreflang === locale) a.removeAttribute("hreflang");
+    else a.setAttribute("hreflang", link.hreflang);
+    const label = a.querySelector(":scope > span:not(.dcl-pending-label):not(.dcl-sr-only)");
+    const marked = a.querySelector(".dcl-sr-only");
+    if (link.hreflang === "it" && locale !== "it" && label && !marked) label.insertAdjacentHTML("beforeend", italianMarker(locale));
+    if (link.hreflang !== "it" && marked) a.querySelectorAll('[aria-hidden="true"].dcl-pending-label, .dcl-sr-only').forEach((n) => n.remove());
+  });
+}
 
 // ── Mappa delle 20 regioni (ItalyRegionalGeoMap, modalità neutra) ──────────
 
@@ -49,7 +145,10 @@ export function catalogSources(catalog) {
  * gruppo etichettato, non un'immagine, perché `role="img"` rende i figli
  * presentazionali e axe segnala gli interattivi annidati (`nested-interactive`, R-06).
  */
-export function mapSvg(geo, catalog) {
+export function mapSvg(geo, catalog, locale = "it") {
+  const T = txt(locale);
+  const num = (x) => formatNum(x, locale);
+  const macro = (p) => (locale === "en" && p.macro_en ? p.macro_en : p.macro_it);
   const sources = catalogSources(catalog);
   const published = catalog.datasets.filter((d) => d.published).length;
   const ticksLat = [46, 42, 38].map((lat) => {
@@ -62,15 +161,15 @@ export function mapSvg(geo, catalog) {
   }).join("");
   const regions = geo.features.map((f) => {
     const p = f.properties;
-    return `<path class="dcl-map-region" d="${ringToSvgPath(f.geometry.coordinates[0])}" tabindex="0" role="button" aria-pressed="false" data-code="${esc(p.code)}" aria-label="${esc(`${p.name} (${p.nuts2}, ${p.macro_it})`)}"><title>${esc(`${p.name} · ISTAT ${p.code} · ${p.nuts2} (${p.macro_it})`)}</title></path>`;
+    return `<path class="dcl-map-region" d="${ringToSvgPath(f.geometry.coordinates[0])}" tabindex="0" role="button" aria-pressed="false" data-code="${esc(p.code)}" aria-label="${esc(`${p.name} (${p.nuts2}, ${macro(p)})`)}"><title>${esc(`${p.name} · ISTAT ${p.code} · ${p.nuts2} (${macro(p)})`)}</title></path>`;
   }).join("");
   const [rx, ry] = projectItaly(12.49, 41.9);
-  return `<svg viewBox="0 0 340 385" class="dcl-map-svg" role="group" aria-label="Mappa geografica reale delle 20 regioni italiane (GeoJSON semplificato locale), usata come mappa di copertura e orientamento senza valori regionali stimati">${ticksLat}${ticksLon}${regions}<circle cx="${rx}" cy="${ry}" r="2.8" class="dcl-map-rome"/><circle cx="${rx}" cy="${ry}" r="6.5" class="dcl-map-rome-ring"/><g transform="translate(198, 74)" class="dcl-map-label"><text x="0" y="0" class="dcl-map-label-title">Copertura nazionale</text><text x="0" y="12.5" class="dcl-map-label-sub">20 regioni · ${sources.length} fonti nel catalogo</text><text x="0" y="24" class="dcl-map-label-sub">${num(published)} dataset pubblicati</text></g></svg>`;
+  return `<svg viewBox="0 0 340 385" class="dcl-map-svg" role="group" aria-label="${T.mapLabel}">${ticksLat}${ticksLon}${regions}<circle cx="${rx}" cy="${ry}" r="2.8" class="dcl-map-rome"/><circle cx="${rx}" cy="${ry}" r="6.5" class="dcl-map-rome-ring"/><g transform="translate(198, 74)" class="dcl-map-label"><text x="0" y="0" class="dcl-map-label-title">${T.mapTitle}</text><text x="0" y="12.5" class="dcl-map-label-sub">${T.mapSources(sources.length)}</text><text x="0" y="24" class="dcl-map-label-sub">${T.mapPublished(num(published))}</text></g></svg>`;
 }
 
-export function renderMap(target, geo, catalog) {
+export function renderMap(target, geo, catalog, locale = "it") {
   if (!target) return;
-  target.innerHTML = mapSvg(geo, catalog);
+  target.innerHTML = mapSvg(geo, catalog, locale);
 
   const inspector = target.parentElement.querySelector(".dcl-map-inspector");
   const hint = inspector?.innerHTML;
@@ -85,7 +184,7 @@ export function renderMap(target, geo, catalog) {
     if (!inspector) return;
     const p = byCode.get(code);
     inspector.innerHTML = p
-      ? `<span class="dcl-map-inspector-name">${esc(p.name)}</span><span class="dcl-map-inspector-meta">ISTAT ${esc(p.code)} · ${esc(p.nuts2)} · ${esc(p.macro_it)}</span>`
+      ? `<span class="dcl-map-inspector-name">${esc(p.name)}</span><span class="dcl-map-inspector-meta">ISTAT ${esc(p.code)} · ${esc(p.nuts2)} · ${esc(locale === "en" && p.macro_en ? p.macro_en : p.macro_it)}</span>`
       : hint;
   };
   target.querySelectorAll(".dcl-map-region").forEach((el) => {
@@ -105,33 +204,36 @@ export function renderMap(target, geo, catalog) {
 // ── Fascia KPI (popolazioni distinte) ───────────────────────────────────────
 
 /** KPI: solo quelli calcolabili dai dati dell'Explorer; gli altri in attesa. */
-export function homeKpis(catalog, projectsDoc) {
+export function homeKpis(catalog, projectsDoc, locale = "it") {
+  const T = txt(locale);
+  const num = (x) => formatNum(x, locale);
   const projects = projectsDoc.projects;
   const active = projects.filter((p) => p.status === "active").length;
   const pages = catalog.datasets.filter((d) => d.has_page).length;
   return [
     {
-      label: "Schede progetto", status: "al build", value: num(projects.length),
-      population: `${num(active)} attive · ${num(projects.length - active)} riferimento storico`,
+      label: T.kpiProjects, status: T.kpiAtBuild, value: num(projects.length),
+      population: T.kpiProjectsPop(num(active), num(projects.length - active)),
       source: "src/data/projects.json",
     },
-    { label: "Registro dataset-incubator", pending: "Producer KPI: I-16 (#6)", source: "dataset-incubator · registry" },
-    { label: "Fonti nel radar", pending: "Osservatorio fonti: I-17 (#7)", source: "source-observatory" },
+    { label: T.kpiRegistry, pending: T.pendingKpi, source: "dataset-incubator · registry" },
+    { label: T.kpiRadar, pending: T.pendingRadar, source: "source-observatory" },
     {
-      label: "Catalogo Explorer", status: "al build", value: num(catalog.total),
-      population: `${num(catalog.published)} pubblicati · ${num(catalog.incubating)} in incubazione · ${num(pages)} pagine Explorer`,
+      label: T.kpiCatalog, status: T.kpiAtBuild, value: num(catalog.total),
+      population: T.kpiCatalogPop(num(catalog.published), num(catalog.incubating), num(pages)),
       source: "src/data/catalog.json",
     },
-    { label: "Repository GitHub", pending: "Producer KPI: I-16 (#6)", source: "organizzazione dataciviclab" },
+    { label: T.kpiRepos, pending: T.pendingKpi, source: T.srcOrg },
   ];
 }
 
-export function renderKpis(target, kpis) {
+export function renderKpis(target, kpis, locale = "it") {
   if (!target) return;
+  const T = txt(locale);
   target.innerHTML = kpis.map((k) => `
-    <div class="dcl-kpi${k.pending ? " is-pending" : ""}" title="${esc(k.pending ? `In attesa — ${k.pending}` : `Fonte: ${k.source}`)}">
+    <div class="dcl-kpi${k.pending ? " is-pending" : ""}" title="${esc(k.pending ? T.kpiPendingTitle(k.pending) : T.kpiSourceTitle(k.source))}">
       <div class="dcl-kpi-top">
-        <div class="dcl-kpi-head"><span class="dcl-kpi-label">${esc(k.label)}</span><span class="dcl-kpi-badge">${k.pending ? "in attesa" : esc(k.status)}</span></div>
+        <div class="dcl-kpi-head"><span class="dcl-kpi-label">${esc(k.label)}</span><span class="dcl-kpi-badge">${k.pending ? T.kpiPending : esc(k.status)}</span></div>
         <div class="dcl-kpi-value">${k.pending ? "—" : esc(k.value)}</div>
         <p class="dcl-kpi-pop">${esc(k.pending || k.population)}</p>
       </div>
@@ -155,24 +257,30 @@ export function selectHomeProjects(projects, max = 6) {
   return [...featured, ...rest].slice(0, max);
 }
 
+/** Scheda progetto dalla tabella delle rotte (inglese quando sarà tradotta). */
+const projectHref = (slug, locale) => localizedHref("project-detail", locale, { slug: encodeURIComponent(slug) });
+
 const periodLabel = (p) => (p?.start ? (p.end && p.end !== p.start ? `${p.start}–${p.end}` : `${p.start}`) : "—");
 
-export function renderProjects(target, projectsDoc) {
+export function renderProjects(target, projectsDoc, locale = "it") {
   if (!target) return;
+  const T = txt(locale);
+  const num = (x) => formatNum(x, locale);
+  const lang = itAttr(locale);
   const items = selectHomeProjects(projectsDoc.projects);
   target.innerHTML = items.map((p) => {
     const topics = [p.domain, ...(p.sources || [])].filter(Boolean).slice(0, 2).map((t) => `<span>#${esc(t)}</span>`).join("");
     return `
-    <a class="dcl-card dcl-project" href="/progetti/${encodeURIComponent(p.slug)}">
+    <a class="dcl-card dcl-project" href="${esc(projectHref(p.slug, locale).href)}"${projectHref(p.slug, locale).hreflang === locale ? "" : ` hreflang="${projectHref(p.slug, locale).hreflang}"`}>
       <div class="dcl-project-body">
-        <div class="dcl-project-meta"><span class="dcl-chip">Scheda progetto</span><span class="dcl-status-ok">● Attivo</span></div>
-        <div class="dcl-project-text"><h3 class="dcl-card-title">${esc(p.name)}</h3><p class="dcl-card-desc">${esc(p.description)}</p></div>
+        <div class="dcl-project-meta"><span class="dcl-chip">${T.projectChip}</span><span class="dcl-status-ok">${T.projectActive}</span></div>
+        <div class="dcl-project-text"><h3 class="dcl-card-title"${lang}>${esc(p.name)}</h3><p class="dcl-card-desc"${lang}>${esc(p.description)}</p></div>
         <div class="dcl-project-stats">
-          <div class="dcl-stat"><div class="dcl-stat-value">${num(p.n_published || 0)} / ${num(p.n_datasets || 0)}</div><div class="dcl-stat-label">dataset pubblicati</div></div>
-          <div class="dcl-stat"><div class="dcl-stat-value">${esc(periodLabel(p.period))}</div><div class="dcl-stat-label">periodo coperto</div></div>
+          <div class="dcl-stat"><div class="dcl-stat-value">${num(p.n_published || 0)} / ${num(p.n_datasets || 0)}</div><div class="dcl-stat-label">${T.projectPublished}</div></div>
+          <div class="dcl-stat"><div class="dcl-stat-value">${esc(periodLabel(p.period))}</div><div class="dcl-stat-label">${T.projectPeriod}</div></div>
         </div>
       </div>
-      <div class="dcl-card-foot"><div class="dcl-card-tags">${topics}</div><span class="dcl-card-go">Scheda${icon("arrow-right")}</span></div>
+      <div class="dcl-card-foot"><div class="dcl-card-tags"${lang}>${topics}</div><span class="dcl-card-go">${T.projectGo}${itMark(locale)}${icon("arrow-right")}</span></div>
     </a>`;
   }).join("");
   const count = $("#dcl-home-projects-count");
@@ -188,16 +296,19 @@ export function homeDatasets(catalog, max = 6) {
     .slice(0, max);
 }
 
-export function renderDatasets(target, catalog) {
+export function renderDatasets(target, catalog, locale = "it") {
   if (!target) return;
+  const T = txt(locale);
+  const num = (x) => formatNum(x, locale);
+  const lang = itAttr(locale);
   target.innerHTML = homeDatasets(catalog).map((d) => `
     <div class="dcl-card dcl-dataset">
       <div class="dcl-dataset-body">
-        <div class="dcl-dataset-meta"><span class="dcl-accent-text">${esc(d.theme_name)}</span><span class="dcl-tnum">${esc(periodLabel(d.period))}</span></div>
-        <h3 class="dcl-card-title is-sm"><a href="${esc(d.page_url)}">${esc(d.name)}</a></h3>
-        <p class="dcl-card-desc is-2">${esc(d.description)}</p>
+        <div class="dcl-dataset-meta"><span class="dcl-accent-text"${lang}>${esc(d.theme_name)}</span><span class="dcl-tnum">${esc(periodLabel(d.period))}</span></div>
+        <h3 class="dcl-card-title is-sm"${lang}><a href="${esc(d.page_url)}"${locale === "it" ? "" : ' hreflang="it"'}>${esc(d.name)}${itMark(locale)}</a></h3>
+        <p class="dcl-card-desc is-2"${lang}>${esc(d.description)}</p>
       </div>
-      <div class="dcl-card-foot"><span class="dcl-mono-muted">${esc((d.source_id || "").toUpperCase())} · ${num((d.columns || []).length)} col.</span><span class="dcl-license-pending" title="Licenza da verificare: la licenza per dataset arriva con I-12 (#14)" aria-label="Licenza da verificare">${icon("triangle-alert")}<span>Licenza ?</span></span></div>
+      <div class="dcl-card-foot"><span class="dcl-mono-muted">${esc((d.source_id || "").toUpperCase())} · ${num((d.columns || []).length)} ${T.columns}</span><span class="dcl-license-pending" title="${T.licensePendingTitle}" aria-label="${T.licensePendingLabel}">${icon("triangle-alert")}<span>${T.licenseShort}</span></span></div>
     </div>`).join("");
   const count = $("#dcl-home-datasets-count");
   if (count) count.textContent = num(catalog.published);
@@ -207,11 +318,12 @@ export function renderDatasets(target, catalog) {
 // e scripts/search-index.mjs, uguale su tutte le pagine.
 
 /** Monta tutti i blocchi dati della homepage. */
-export function mountHome({ catalog, projects, geo }) {
-  renderMap($("#dcl-home-map"), geo, catalog);
-  renderKpis($("#dcl-home-kpis"), homeKpis(catalog, projects));
-  renderProjects($("#dcl-home-projects"), projects);
-  renderDatasets($("#dcl-home-datasets"), catalog);
+export function mountHome({ catalog, projects, geo, locale = "it" }) {
+  applyRouteLinks(document.querySelector(".dcl-home"), locale);
+  renderMap($("#dcl-home-map"), geo, catalog, locale);
+  renderKpis($("#dcl-home-kpis"), homeKpis(catalog, projects, locale), locale);
+  renderProjects($("#dcl-home-projects"), projects, locale);
+  renderDatasets($("#dcl-home-datasets"), catalog, locale);
   const date = $("#dcl-home-kpi-date");
   if (date) date.textContent = String(catalog.updated_at || "").slice(0, 10);
 }

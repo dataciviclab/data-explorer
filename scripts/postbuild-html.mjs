@@ -4,8 +4,9 @@
  * (`src/render.ts`):
  *
  * - `<html>` senza `lang`: le tecnologie assistive non sanno in che lingua leggere
- *   (axe `html-has-lang`, R-06). Le pagine sono in italiano; una pagina che dichiara
- *   già una lingua resta com'è (U-05 aggiungerà l'inglese).
+ *   (axe `html-has-lang`, R-06). La lingua viene dal percorso (U-05, D-G): `en/…`
+ *   in inglese, il resto in italiano; una pagina che dichiara già una lingua resta
+ *   com'è.
  * - `<meta name="viewport" ... maximum-scale=1>`: impedisce lo zoom su mobile
  *   (axe `meta-viewport`, R-06: «zoom non bloccato»).
  *
@@ -13,7 +14,9 @@
  * non cambia. Vale per il build, non per `observable preview`.
  */
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative, sep } from "node:path";
+
+import { localeFromPath } from "../src/import/i18n/locale.js";
 
 export const DEFAULT_LANG = "it";
 
@@ -35,8 +38,13 @@ export function zoomableViewport(html) {
   });
 }
 
-export function fixDocument(html) {
-  return zoomableViewport(withLang(html));
+export function fixDocument(html, lang = DEFAULT_LANG) {
+  return zoomableViewport(withLang(html, lang));
+}
+
+/** Lingua di un HTML del build dal suo percorso relativo (`en/index.html` → en). */
+export function langForFile(relPath) {
+  return localeFromPath(`/${String(relPath).split(sep).join("/")}`);
 }
 
 function htmlFiles(dir) {
@@ -53,7 +61,7 @@ export function fixDist(dist) {
   const files = htmlFiles(dist);
   for (const file of files) {
     const before = readFileSync(file, "utf-8");
-    const after = fixDocument(before);
+    const after = fixDocument(before, langForFile(relative(dist, file)));
     if (after !== before) {
       writeFileSync(file, after, "utf-8");
       changed += 1;

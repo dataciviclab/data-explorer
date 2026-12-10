@@ -16,6 +16,9 @@
  */
 
 import { icon } from "../src/import/icons.js";
+import { LOCALE_STORAGE_KEY, localeFromPath } from "../src/import/i18n/locale.js";
+import { counterpartHref, localizedHref, normalizeRoutePath } from "../src/import/i18n/routes.js";
+import { STRINGS, dict, italianMarker } from "../src/import/i18n/strings.js";
 
 /**
  * Pagine su cui la shell è attiva. R-07: verificata prima sulla homepage
@@ -43,22 +46,46 @@ const OFFICIAL = {
  * Rotte della piattaforma. `href: null` = pagina non ancora esistente in
  * Explorer: la voce resta nella struttura del prototipo ma non è un link
  * (niente link rotti, niente funzioni simulate). `pending` dice chi la porta.
+ *
+ * U-05 (D-G): percorsi dalla tabella unica `src/import/i18n/routes.js`,
+ * etichette dal dizionario `src/import/i18n/strings.js`. In inglese una voce
+ * la cui pagina non è ancora tradotta porta alla pagina italiana
+ * (`hreflang="it"`); `match` vale solo per le pagine della stessa lingua.
  */
-export const ROUTES = {
-  home: { href: "/", label: "DataCivicLab" },
-  explorer: { href: "/esplora", label: "Esplora", match: ["/esplora", "/catalogo", "/temi", "/dataset", "/schede", "/cross-views"] },
-  catalog: { href: "/catalogo", label: "Catalogo dataset", match: ["/catalogo"] },
-  observatories: { href: null, label: "Osservatori", pending: "Osservatorio fonti: I-17 (#7)" },
-  visualizations: { href: null, label: "Visualizzazioni", pending: "Visualizzazioni: I-13 (#16)" },
-  projects: { href: "/progetti/", label: "Progetti", match: ["/progetti"] },
-  methodology: { href: "/metodo/", label: "Metodo", match: ["/metodo"] },
-  collaborations: { href: "/collaborazioni", label: "Collaborazioni", match: ["/collaborazioni"] },
-  about: { href: "/chi-siamo", label: "Chi siamo e team", match: ["/chi-siamo"] },
-  community: { href: "/community", label: "Community open source", match: ["/community"] },
-  documentation: { href: "/metodo/documentazione/", label: "Documentazione tecnica", match: ["/metodo/documentazione"] },
-  contacts: { href: "/contatti", label: "Contatti e Domanda civica", match: ["/contatti"] },
-  labOps: { href: null, label: "Lab Ops", pending: "Lab Ops: I-20 (#19)" },
+const ROUTE_IDS = ["home", "explorer", "catalog", "observatories", "visualizations", "projects", "methodology", "collaborations", "about", "community", "documentation", "contacts", "labOps"];
+const PENDING_IDS = new Set(["observatories", "visualizations", "labOps"]);
+const ROUTE_MATCH_IT = {
+  explorer: ["/esplora", "/catalogo", "/temi", "/dataset", "/schede", "/cross-views"],
+  catalog: ["/catalogo"],
+  projects: ["/progetti"],
+  methodology: ["/metodo"],
+  collaborations: ["/collaborazioni"],
+  about: ["/chi-siamo"],
+  community: ["/community"],
+  documentation: ["/metodo/documentazione"],
+  contacts: ["/contatti"],
 };
+
+export function routesFor(locale = "it") {
+  const d = dict(locale);
+  const out = {};
+  for (const id of ROUTE_IDS) {
+    if (PENDING_IDS.has(id)) {
+      out[id] = { href: null, label: d.route[id], pending: d.pending[id] };
+      continue;
+    }
+    const link = localizedHref(id, locale);
+    const entry = { href: link.href, label: d.route[id] };
+    if (link.hreflang !== locale) entry.hreflang = link.hreflang;
+    if (ROUTE_MATCH_IT[id]) entry.match = locale === "it" ? ROUTE_MATCH_IT[id] : (entry.hreflang ? [] : [link.href.replace(/\/$/, "")]);
+    out[id] = entry;
+  }
+  return out;
+}
+
+const ROUTES_BY_LOCALE = { it: routesFor("it"), en: routesFor("en") };
+export const ROUTES = ROUTES_BY_LOCALE.it;
+const routesOf = (locale) => ROUTES_BY_LOCALE[locale] || ROUTES;
 
 /** Navigazione desktop (lg+), ordine del prototipo. `xlOnly`: solo da 1280 px. */
 export const NAV = [
@@ -86,26 +113,13 @@ export const MOBILE_NAV = [
 ];
 
 export const FOOTER_COLUMNS = [
-  { title: "Piattaforma", items: ["explorer", "catalog", "observatories", "visualizations", "projects"] },
-  { title: "Partecipa e collabora", items: ["collaborations", "community", "methodology", "about", "contacts"] },
-  { title: "Area tecnica e standard", items: ["labOps", "documentation"], mono: true },
+  { key: "platform", title: "Piattaforma", items: ["explorer", "catalog", "observatories", "visualizations", "projects"] },
+  { key: "participate", title: "Partecipa e collabora", items: ["collaborations", "community", "methodology", "about", "contacts"] },
+  { key: "tech", title: "Area tecnica e standard", items: ["labOps", "documentation"], mono: true },
 ];
 
-/** Testi della shell, da `src/i18n/it.json` del prototipo. */
-export const TEXT = {
-  skipLink: "Salta al contenuto principale",
-  globalSearch: "Ricerca globale",
-  openSearch: "Apri ricerca globale",
-  lab: "Il Lab",
-  ctaQuestion: "Proponi una domanda",
-  openMenu: "Apri menu di navigazione",
-  taglineShort: "Progetto civico open source sui dati pubblici italiani",
-  footerSub: "Laboratorio di competenze sui dati pubblici italiani. Conoscenza come bene comune, trasparenza, indipendenza della ricerca e collaborazione aperta.",
-  footerMeta: "Catalogo aggiornato al",
-  footerOpenNote: "Codice, metodi e standard aperti",
-  footerSnapshot: "Snapshot dei dati",
-  footerStatement: "DataCivicLab è un progetto civico open source.",
-};
+/** Testi della shell: dizionario centralizzato (U-05), qui l'italiano. */
+export const TEXT = STRINGS.it.text;
 
 /** Anchor del contenuto principale: è nella pagina, non nell'header. */
 export const MAIN_ANCHOR = "dcl-main-content";
@@ -115,7 +129,7 @@ export const MAIN_ANCHOR = "dcl-main-content";
  * nel loro Markdown. Sulle altre (template ancora di Framework) lo skip link e
  * l'anchor li crea lo script, così Framework non segnala link rotti.
  */
-export const TEMPLATE_PAGES = ["/", "/esplora", "/catalogo", "/progetti/", "/metodo/", "/chi-siamo", "/collaborazioni", "/community", "/contatti", "/metodo/documentazione/"];
+export const TEMPLATE_PAGES = ["/", "/en/", "/esplora", "/catalogo", "/progetti/", "/metodo/", "/chi-siamo", "/collaborazioni", "/community", "/contatti", "/metodo/documentazione/"];
 
 const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 export function escapeHtml(value) {
@@ -131,6 +145,16 @@ export function normalizeShellPath(path = "/") {
 export function isShellPath(path) {
   return SHELL_PATHS === null || SHELL_PATHS.includes(normalizeShellPath(path));
 }
+
+/** Attributo `hreflang` per i link che portano a una pagina in un'altra lingua. */
+const hreflangAttr = (route) => (route.hreflang ? ` hreflang="${route.hreflang}"` : "");
+/** « · IT» visibile e accessibile sui link verso pagine italiane (D-G, U-05). */
+const langMarker = (route, locale) => (route.hreflang === "it" ? italianMarker(locale) : "");
+/** Testo + marcatore in un solo elemento: nei contenitori flex lo spazio resta. */
+const withMarker = (text, route, locale) => {
+  const mark = langMarker(route, locale);
+  return mark ? `<span>${text}${mark}</span>` : text;
+};
 
 function isActive(route, path) {
   const p = normalizeShellPath(path);
@@ -165,7 +189,8 @@ function tooltip(label, cls = "") {
  * reader. Stesso schema « · in arrivo» della pagina Documentazione. Lo spazio sta
  * fuori dall'etichetta: se manca posto, «· in arrivo» scende a capo intero.
  */
-export const PENDING_LABEL = ` <span class="dcl-pending-label">· in arrivo</span>`;
+export const pendingLabel = (locale = "it") => ` <span class="dcl-pending-label">${dict(locale).pending.label}</span>`;
+export const PENDING_LABEL = pendingLabel("it");
 
 /**
  * Collegamento a una rotta. Se la pagina non esiste ancora, la voce resta
@@ -175,61 +200,95 @@ export const PENDING_LABEL = ` <span class="dcl-pending-label">· in arrivo</spa
  * mette il chiamante.
  */
 export function routeLink(id, path, cls, { label, inner } = {}) {
-  const route = ROUTES[id];
-  const text = inner ?? escapeHtml(label ?? route.label);
+  const locale = localeFromPath(path);
+  const route = routesOf(locale)[id];
+  const text = inner ?? withMarker(escapeHtml(label ?? route.label), route, locale);
   if (!route.href) {
-    return `<span class="${cls} is-pending" title="${escapeHtml(route.pending)}">${inner ?? `<span><span class="dcl-pending-name">${text}</span>${PENDING_LABEL}</span>`}</span>`;
+    return `<span class="${cls} is-pending" title="${escapeHtml(route.pending)}">${inner ?? `<span><span class="dcl-pending-name">${text}</span>${pendingLabel(locale)}</span>`}</span>`;
   }
   const current = isActive(route, path) ? ' aria-current="page"' : "";
-  return `<a class="${cls}" href="${escapeHtml(route.href)}"${current}>${text}</a>`;
+  return `<a class="${cls}" href="${escapeHtml(route.href)}"${hreflangAttr(route)}${current}>${text}</a>`;
 }
 
-function themeControl(size) {
+function themeControl(size, locale = "it") {
+  const d = dict(locale);
   const options = [
-    ["system", "Tema di sistema", "monitor"],
-    ["light", "Tema chiaro", "sun"],
-    ["dark", "Tema scuro", "moon"],
+    ["system", d.theme.system, "monitor"],
+    ["light", d.theme.light, "sun"],
+    ["dark", d.theme.dark, "moon"],
   ];
   const buttons = options
     .map(([id, label, ic]) => `<button type="button" class="dcl-theme-btn" data-theme-choice="${id}" aria-pressed="${id === DEFAULT_THEME}" aria-label="${label}">${icon(ic)}${tooltip(label, size === "touch" ? "is-top" : "")}</button>`)
     .join("");
-  return `<div class="dcl-theme dcl-theme-${size}" role="group" aria-label="Selettore tema">${buttons}</div>`;
+  return `<div class="dcl-theme dcl-theme-${size}" role="group" aria-label="${d.aria.themeGroup}">${buttons}</div>`;
 }
 
-function githubIconLink(variant) {
-  return `<a class="dcl-gh dcl-gh-${variant}" href="${OFFICIAL.githubOrg}" target="_blank" rel="noopener noreferrer" aria-label="DataCivicLab su GitHub">${GITHUB_MARK}${tooltip("DataCivicLab su GitHub", variant === "touch" ? "is-top" : "")}</a>`;
+function githubIconLink(variant, locale = "it") {
+  const label = dict(locale).aria.githubUtility;
+  return `<a class="dcl-gh dcl-gh-${variant}" href="${OFFICIAL.githubOrg}" target="_blank" rel="noopener noreferrer" aria-label="${label}">${GITHUB_MARK}${tooltip(label, variant === "touch" ? "is-top" : "")}</a>`;
+}
+
+/**
+ * Selettore di lingua (U-05, D-G). La lingua corrente resta marcata come
+ * nella shell pubblicata (`aria-current="true"`, stesse misure: 40 px di
+ * altezza, 36/28 px di larghezza). L'altra lingua è un link reale alla stessa
+ * pagina, se esiste; altrimenti resta la voce «in arrivo», senza portare a una
+ * pagina incompleta. Il clic salva la scelta esplicita (`dcl-locale`), che non
+ * cambia mai la lingua di un URL.
+ */
+export function languageSwitcher(path) {
+  const locale = localeFromPath(path);
+  const d = dict(locale);
+  const item = (code) => {
+    if (code === locale) {
+      return `<span class="dcl-lang-btn" aria-current="true" lang="${code}" title="${d.lang[code]}">${code}</span>`;
+    }
+    const href = counterpartHref(path, code);
+    if (href) {
+      return `<a class="dcl-lang-btn" href="${escapeHtml(href)}" hreflang="${code}" lang="${code}" title="${d.lang[code]}" data-dcl-lang="${code}">${code}</a>`;
+    }
+    return `<span class="dcl-lang-btn is-pending" lang="${code}" title="${d.lang[`${code}Pending`]}"><span>${code}<span class="dcl-pending-label" lang="${locale}"> ${d.pending.label}</span></span></span>`;
+  };
+  return [
+    `<div class="dcl-lang" role="group" aria-label="${d.aria.language}">`,
+    item("it"),
+    `<span class="dcl-lang-sep" aria-hidden="true">/</span>`,
+    item("en"),
+    `</div>`,
+  ].join("");
 }
 
 /** Barra di servizio: Ricerca globale · IT/EN · Tema · Lab Ops · GitHub. */
 function utilityBar(path) {
+  const locale = localeFromPath(path);
+  const text = dict(locale).text;
   const sep = `<span class="dcl-util-sep" aria-hidden="true"></span>`;
   return [
     `<div class="dcl-utility"><div class="dcl-container dcl-utility-inner">`,
-    `<button type="button" class="dcl-util-search" data-dcl-search-toggle aria-expanded="false" aria-controls="dcl-search-panel">${icon("search")}<span class="dcl-util-search-label">${TEXT.globalSearch}</span>${tooltip(TEXT.openSearch, "is-left-md")}</button>`,
+    `<button type="button" class="dcl-util-search" data-dcl-search-toggle aria-expanded="false" aria-controls="dcl-search-panel">${icon("search")}<span class="dcl-util-search-label">${text.globalSearch}</span>${tooltip(text.openSearch, "is-left-md")}</button>`,
     sep,
-    `<div class="dcl-lang" role="group" aria-label="Lingua">`,
-    `<span class="dcl-lang-btn" aria-current="true" lang="it" title="Italiano">it</span>`,
-    `<span class="dcl-lang-sep" aria-hidden="true">/</span>`,
-    `<span class="dcl-lang-btn is-pending" lang="en" title="English — U-05 (#11)"><span>en<span class="dcl-pending-label" lang="it"> · in arrivo</span></span></span>`,
-    `</div>`,
+    languageSwitcher(path),
     sep,
-    THEME_TOGGLE ? `<div class="dcl-util-md">${themeControl("compact")}</div>${sep}` : "",
+    THEME_TOGGLE ? `<div class="dcl-util-md">${themeControl("compact", locale)}</div>${sep}` : "",
     routeLink("labOps", path, "dcl-util-labops"),
-    githubIconLink("utility"),
+    githubIconLink("utility", locale),
     `</div></div>`,
   ].join("");
 }
 
 function labDropdown(path) {
-  const groupActive = ["about", "community", "documentation", "contacts"].some((id) => isActive(ROUTES[id], path));
-  const items = LAB_MENU.map(({ id, sub, onlyBelowXl }) => {
-    const inner = `<span class="dcl-lab-title">${escapeHtml(ROUTES[id].label)}${ROUTES[id].href ? "" : PENDING_LABEL}</span><span class="dcl-lab-sub">${escapeHtml(sub)}</span>`;
+  const locale = localeFromPath(path);
+  const d = dict(locale);
+  const routes = routesOf(locale);
+  const groupActive = ["about", "community", "documentation", "contacts"].some((id) => isActive(routes[id], path));
+  const items = LAB_MENU.map(({ id, onlyBelowXl }) => {
+    const inner = `<span class="dcl-lab-title">${escapeHtml(routes[id].label)}${routes[id].href ? langMarker(routes[id], locale) : pendingLabel(locale)}</span><span class="dcl-lab-sub">${escapeHtml(d.labSub[id])}</span>`;
     return routeLink(id, path, `dcl-lab-item${onlyBelowXl ? " is-below-xl" : ""}`, { inner });
   }).join("");
   return [
     `<div class="dcl-lab" data-dcl-lab>`,
     `<button type="button" class="dcl-nav-link dcl-lab-toggle${groupActive ? " is-active" : ""}" aria-expanded="false" aria-haspopup="true" aria-controls="dcl-lab-menu">`,
-    `<span>${TEXT.lab}</span>${icon("chevron-down", "dcl-icon dcl-chevron")}</button>`,
+    `<span>${d.text.lab}</span>${icon("chevron-down", "dcl-icon dcl-chevron")}</button>`,
     `<div class="dcl-lab-menu" id="dcl-lab-menu" hidden>${items}</div>`,
     `</div>`,
   ].join("");
@@ -237,14 +296,18 @@ function labDropdown(path) {
 
 /** Barra principale: lockup · navigazione · CTA · menu mobile. */
 function mainBar(path) {
+  const locale = localeFromPath(path);
+  const d = dict(locale);
+  const routes = routesOf(locale);
   const nav = NAV.map(({ id, xlOnly }) => routeLink(id, path, `dcl-nav-link${xlOnly ? " is-xl" : ""}`)).join("");
+  const home = routes.home.href;
   return [
     `<div class="dcl-mainbar"><div class="dcl-container dcl-mainbar-inner">`,
-    `<a class="dcl-brand" href="/" aria-label="DataCivicLab Homepage"${normalizeShellPath(path) === "/" ? ' aria-current="page"' : ""}>${brandLockup("md")}</a>`,
-    `<nav class="dcl-nav" aria-label="Navigazione principale">${nav}${labDropdown(path)}</nav>`,
+    `<a class="dcl-brand" href="${home}" aria-label="${d.aria.homepage}"${normalizeRoutePath(path) === home ? ' aria-current="page"' : ""}>${brandLockup("md")}</a>`,
+    `<nav class="dcl-nav" aria-label="${d.aria.mainNav}">${nav}${labDropdown(path)}</nav>`,
     `<div class="dcl-actions">`,
-    `<a class="dcl-cta" href="${ROUTES.contacts.href}">${TEXT.ctaQuestion}</a>`,
-    `<button type="button" class="dcl-menu-toggle" data-dcl-menu-toggle aria-expanded="false" aria-controls="dcl-mobile-nav" aria-label="${TEXT.openMenu}">${icon("menu", "dcl-icon dcl-icon-open")}${icon("x", "dcl-icon dcl-icon-close")}</button>`,
+    `<a class="dcl-cta" href="${routes.contacts.href}"${hreflangAttr(routes.contacts)}>${withMarker(d.text.ctaQuestion, routes.contacts, locale)}</a>`,
+    `<button type="button" class="dcl-menu-toggle" data-dcl-menu-toggle aria-expanded="false" aria-controls="dcl-mobile-nav" aria-label="${d.text.openMenu}">${icon("menu", "dcl-icon dcl-icon-open")}${icon("x", "dcl-icon dcl-icon-close")}</button>`,
     `</div>`,
     `</div></div>`,
   ].join("");
@@ -255,34 +318,38 @@ function mainBar(path) {
  * `src/import/shell-search.js` sui dati reali disponibili; finché U-07 (#13)
  * non porta l'indice unico, il gruppo "Fonti" resta dichiaratamente assente.
  */
-export function searchField({ closable = true } = {}) {
+export function searchField({ closable = true, locale = "it" } = {}) {
+  const d = dict(locale);
   return [
     `<div class="dcl-search-box">${icon("search", "dcl-icon dcl-search-icon")}`,
-    `<input type="search" class="dcl-search-input" placeholder="Cerca progetti, dataset, pagine..." aria-label="${TEXT.globalSearch}" autocomplete="off">`,
-    `<button type="button" class="dcl-search-clear" data-dcl-search-clear aria-label="Cancella la ricerca" hidden>${icon("x")}</button>`,
-    closable ? `<button type="button" class="dcl-search-close" data-dcl-search-close>Chiudi</button>` : "",
+    `<input type="search" class="dcl-search-input" placeholder="${d.search.placeholder}" aria-label="${d.text.globalSearch}" autocomplete="off">`,
+    `<button type="button" class="dcl-search-clear" data-dcl-search-clear aria-label="${d.search.clear}" hidden>${icon("x")}</button>`,
+    closable ? `<button type="button" class="dcl-search-close" data-dcl-search-close>${d.search.close}</button>` : "",
     `</div>`,
     `<div class="dcl-search-results" aria-live="polite"></div>`,
   ].join("");
 }
 
 /** Pannello di ricerca globale (si apre dalla barra di servizio). */
-function searchPanel() {
+function searchPanel(locale = "it") {
   return [
     `<div class="dcl-search-panel" id="dcl-search-panel" hidden>`,
     `<div class="dcl-search-panel-inner">`,
-    `<div class="dcl-search" data-dcl-search>${searchField({ closable: true })}</div>`,
+    `<div class="dcl-search" data-dcl-search>${searchField({ closable: true, locale })}</div>`,
     `</div></div>`,
   ].join("");
 }
 
 function mobileNav(path) {
+  const locale = localeFromPath(path);
+  const d = dict(locale);
+  const contacts = routesOf(locale).contacts;
   const items = MOBILE_NAV.map((id) => routeLink(id, path, `dcl-mnav-item${id === "labOps" ? " is-mono" : ""}`)).join("");
   return [
-    `<nav class="dcl-mobile-nav" id="dcl-mobile-nav" aria-label="Navigazione mobile" hidden>`,
+    `<nav class="dcl-mobile-nav" id="dcl-mobile-nav" aria-label="${d.aria.mobileNav}" hidden>`,
     `<div class="dcl-mnav-grid">${items}</div>`,
-    `<div class="dcl-mnav-tools">${THEME_TOGGLE ? themeControl("touch") : ""}${githubIconLink("touch")}</div>`,
-    `<a class="dcl-mnav-cta" href="${ROUTES.contacts.href}">${TEXT.ctaQuestion}</a>`,
+    `<div class="dcl-mnav-tools">${THEME_TOGGLE ? themeControl("touch", locale) : ""}${githubIconLink("touch", locale)}</div>`,
+    `<a class="dcl-mnav-cta" href="${contacts.href}"${hreflangAttr(contacts)}>${withMarker(d.text.ctaQuestion, contacts, locale)}</a>`,
     `</nav>`,
   ].join("");
 }
@@ -294,19 +361,33 @@ function mobileNav(path) {
  * (non sticky, come nel prototipo), skip link sulle pagine non ancora
  * trasposte, "Torna su", tema (scelta salvata; "Sistema" segue il sistema).
  */
-const SEARCH_UI = {
-  icons: { projects: icon("folder-kanban"), datasets: icon("database"), pages: icon("file-text"), arrow: icon("arrow-right") },
-  groups: { projects: "Progetti e analisi", datasets: "Dataset nel catalogo", pages: "Pagine della piattaforma" },
-  tags: ["rifiuti", "ispra", "aifa", "sanita", "ckan", "energia"],
-  skip: TEXT.skipLink,
-  // Nomi accessibili per le caselle di selezione di Inputs.table (axe `label`, R-06).
-  rowsAll: "Seleziona tutte le righe",
-  rowOne: "Seleziona la riga",
-  // Contenitori scorrevoli raggiungibili da tastiera (axe `scrollable-region-focusable`, R-06).
-  scrollCode: "Blocco di codice scorrevole",
-  scrollTable: "Tabella scorrevole",
-  anchor: MAIN_ANCHOR,
-};
+function searchUi(locale = "it") {
+  const d = dict(locale);
+  const routes = routesOf(locale);
+  return {
+    icons: { projects: icon("folder-kanban"), datasets: icon("database"), pages: icon("file-text"), arrow: icon("arrow-right") },
+    groups: { projects: d.search.groupProjects, datasets: d.search.groupDatasets, pages: d.search.groupPages },
+    tags: ["rifiuti", "ispra", "aifa", "sanita", "ckan", "energia"],
+    skip: d.text.skipLink,
+    // Nomi accessibili per le caselle di selezione di Inputs.table (axe `label`, R-06).
+    rowsAll: d.table.rowsAll,
+    rowOne: d.table.rowOne,
+    // Contenitori scorrevoli raggiungibili da tastiera (axe `scrollable-region-focusable`, R-06).
+    scrollCode: d.table.scrollCode,
+    scrollTable: d.table.scrollTable,
+    anchor: MAIN_ANCHOR,
+    // U-05: testi della ricerca dal dizionario; i risultati sono contenuti
+    // italiani (indice per lingua al lotto 5), quindi in inglese portano lang="it".
+    hint: d.search.hint,
+    none: d.search.noResults,
+    noneHint: d.search.noResultsHint,
+    links: [[d.search.linkProjects, routes.projects.href], [d.search.linkCatalog, routes.catalog.href]],
+    contentLang: locale === "it" ? "" : "it",
+    itMarker: italianMarker(locale),
+    lang: locale,
+    langKey: LOCALE_STORAGE_KEY,
+  };
+}
 
 /**
  * Comportamento della shell. Tooltip (R-06, WCAG 1.4.13): il primo Escape chiude
@@ -314,8 +395,9 @@ const SEARCH_UI = {
  * successivo Escape); torna al nuovo hover o focus. Il clic sul
  * tooltip non attiva il controllo che lo contiene.
  */
-export const SHELL_SCRIPT = `<script>(function(){
-var UI=${JSON.stringify(SEARCH_UI)};
+export function shellScript(locale = "it") {
+  return `<script>(function(){
+var UI=${JSON.stringify(searchUi(locale))};
 var d=document.documentElement;
 function q(s,r){return (r||document).querySelector(s)}
 function qa(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))}
@@ -355,16 +437,21 @@ function norm(s){return String(s||"").normalize("NFD").replace(/[\\u0300-\\u036f
 function find(qs,limit){var t=norm(qs).split(/\\s+/).filter(Boolean),o={projects:[],datasets:[],pages:[]};if(!t.length)return o;items.forEach(function(it){var g=o[it[0]];if(g.length<limit&&t.every(function(x){return it[4].indexOf(x)>=0}))g.push(it)});return o}
 var counts={projects:0,datasets:0,pages:0};items.forEach(function(it){counts[it[0]]++});
 var tags=UI.tags.filter(function(t){var r=find(t,1);return r.projects.length+r.datasets.length+r.pages.length>0});
-var hint="Digita almeno 2 caratteri per cercare tra le "+counts.projects+" schede progetto, i "+counts.datasets+" dataset pubblicati e le "+counts.pages+" pagine. Le fonti dell'Osservatorio arrivano con l'indice unico (U-07).";
-function group(k,list){if(!list.length)return "";return '<div class="dcl-sr-group"><div class="dcl-sr-title">'+esc(UI.groups[k])+" ("+list.length+")</div>"+list.map(function(it){return '<a class="dcl-sr-item" href="'+esc(it[3])+'"><span class="dcl-sr-main">'+UI.icons[k]+'<span class="dcl-sr-text"><span class="dcl-sr-name">'+esc(it[1])+'</span><span class="dcl-sr-sub">'+esc(it[2])+"</span></span></span>"+(k==="pages"?'<span class="dcl-sr-path">'+esc(it[3])+"</span>":UI.icons.arrow)+"</a>"}).join("")+"</div>"}
+var hint=UI.hint.replace("{projects}",counts.projects).replace("{datasets}",counts.datasets).replace("{pages}",counts.pages);
+var cl=UI.contentLang?' lang="'+UI.contentLang+'"':"";
+qa("[data-dcl-lang]").forEach(function(a){a.addEventListener("click",function(){try{localStorage.setItem(UI.langKey,a.getAttribute("data-dcl-lang"))}catch(e){}})});
+function group(k,list){if(!list.length)return "";return '<div class="dcl-sr-group"><div class="dcl-sr-title">'+esc(UI.groups[k])+" ("+list.length+")</div>"+list.map(function(it){return '<a class="dcl-sr-item" href="'+esc(it[3])+'"'+(cl?' hreflang="'+UI.contentLang+'"':'')+'><span class="dcl-sr-main">'+UI.icons[k]+'<span class="dcl-sr-text"'+cl+'><span class="dcl-sr-name">'+esc(it[1])+(cl?'<span lang="'+UI.lang+'">'+UI.itMarker+'</span>':'')+'</span><span class="dcl-sr-sub">'+esc(it[2])+"</span></span></span>"+(k==="pages"?'<span class="dcl-sr-path">'+esc(it[3])+"</span>":UI.icons.arrow)+"</a>"}).join("")+"</div>"}
 qa("[data-dcl-search]").forEach(function(root){var input=q(".dcl-search-input",root),clear=q("[data-dcl-search-clear]",root),out=q(".dcl-search-results",root);if(!input||!out)return;
 function render(){var v=input.value.trim();if(clear)clear.hidden=input.value.length===0;
 if(v.length<2){out.innerHTML='<div class="dcl-sr-box dcl-sr-empty"><p>'+esc(hint)+'</p><div class="dcl-sr-tags">'+tags.map(function(t){return '<button type="button" class="dcl-sr-tag" data-tag="'+esc(t)+'">'+esc(t)+"</button>"}).join("")+"</div></div>";return}
 var r=find(v,6),n=r.projects.length+r.datasets.length+r.pages.length;
-out.innerHTML=n===0?'<div class="dcl-sr-box"><div class="dcl-sr-none">Nessun risultato trovato per «<span class="dcl-mono">'+esc(v)+'</span>»</div><p>Prova con un tema (rifiuti, energia, sanita) o uno slug (ispra-emissioni-ghg).</p><div class="dcl-sr-links"><a href="/progetti/">Progetti'+UI.icons.arrow+'</a><a href="/catalogo">Catalogo dataset'+UI.icons.arrow+"</a></div></div>":'<div class="dcl-sr-box dcl-sr-list">'+group("projects",r.projects)+group("datasets",r.datasets)+group("pages",r.pages)+"</div>"}
+out.innerHTML=n===0?'<div class="dcl-sr-box"><div class="dcl-sr-none">'+esc(UI.none)+' «<span class="dcl-mono">'+esc(v)+'</span>»</div><p>'+esc(UI.noneHint)+'</p><div class="dcl-sr-links">'+UI.links.map(function(l){return '<a href="'+esc(l[1])+'"'+(cl?' hreflang="'+UI.contentLang+'"':'')+'>'+esc(l[0])+(cl?UI.itMarker:'')+UI.icons.arrow+'</a>'}).join("")+"</div></div>":'<div class="dcl-sr-box dcl-sr-list">'+group("projects",r.projects)+group("datasets",r.datasets)+group("pages",r.pages)+"</div>"}
 input.addEventListener("input",render);if(clear)clear.addEventListener("click",function(){input.value="";render();input.focus()});
 out.addEventListener("click",function(e){var tg=e.target.closest&&e.target.closest("[data-tag]");if(tg){input.value=tg.getAttribute("data-tag");render();input.focus()}});render()});
 })();</script>`;
+}
+
+export const SHELL_SCRIPT = shellScript("it");
 
 /**
  * Script del tema per l'`head`: applica la scelta prima del paint.
@@ -389,8 +476,10 @@ const TRAIL = [
 /** Percorso: Home › sezioni › pagina corrente. Vuoto sulla homepage. */
 export function breadcrumbItems(path, title) {
   const p = normalizeShellPath(path);
-  if (p === "/") return [];
-  const items = [["Home", "/"]];
+  const locale = localeFromPath(path);
+  const home = routesOf(locale).home.href;
+  if (normalizeRoutePath(path) === home) return [];
+  const items = [[dict(locale).breadcrumb.home, home]];
   const rule = TRAIL.find((r) => p.startsWith(r.prefix) || `${p}/` === r.prefix);
   for (const [label, href] of rule?.trail || []) {
     if (normalizeShellPath(href) !== p && href !== p) items.push([label, href]);
@@ -407,7 +496,7 @@ export function renderBreadcrumbs(path, title) {
     const body = href ? `<a class="dcl-bc-link" href="${escapeHtml(href)}">${escapeHtml(label)}</a>` : `<span class="dcl-bc-current" aria-current="page">${escapeHtml(label)}</span>`;
     return `<li class="dcl-bc-item">${sep}${body}</li>`;
   }).join("");
-  return `<div class="dcl-breadcrumbs" data-dcl-breadcrumbs><div class="dcl-container"><nav aria-label="Percorso di navigazione"><ol>${lis}</ol></nav></div></div>`;
+  return `<div class="dcl-breadcrumbs" data-dcl-breadcrumbs><div class="dcl-container"><nav aria-label="${dict(localeFromPath(path)).aria.breadcrumb}"><ol>${lis}</ol></nav></div></div>`;
 }
 
 /**
@@ -466,15 +555,16 @@ export function frameTitle(frame, pageTitle = "") {
 
 /** Header completo della shell (va nel `header` di Framework). */
 export function renderShellHeader({ path = "/", title = "", frame = null } = {}) {
+  const locale = localeFromPath(path);
   return [
     // Il tema sta in testa all'header e non nell'`head` di Framework: molte
     // pagine ridefiniscono `head` nel front matter e lo perderebbero.
     THEME_SCRIPT,
     `<div class="dcl-shell">`,
-    TEMPLATE_PAGES.includes(normalizeShellPath(path)) ? `<a class="dcl-skip" href="#${MAIN_ANCHOR}">${TEXT.skipLink}</a>` : "",
+    TEMPLATE_PAGES.includes(normalizeShellPath(path)) ? `<a class="dcl-skip" href="#${MAIN_ANCHOR}">${dict(locale).text.skipLink}</a>` : "",
     utilityBar(path),
     mainBar(path),
-    searchPanel(),
+    searchPanel(locale),
     mobileNav(path),
     `</div>`,
     renderBreadcrumbs(path, frameTitle(frame, title)),
@@ -488,16 +578,21 @@ export function renderShellHeader({ path = "/", title = "", frame = null } = {})
  * del commit di `snapshots` pubblicato, con il link al commit. Solo nel build
  * da snapshot; il percorso con i loader non la mostra.
  */
-export function snapshotFooterLine(snapshot) {
+export function snapshotFooterLine(snapshot, locale = "it") {
   const sha = String(snapshot?.sha ?? "");
   if (!/^[0-9a-f]{40}$/.test(sha)) return "";
+  const text = dict(locale).text;
   const href = `${OFFICIAL.githubOrg}/data-explorer/tree/${sha}`;
-  return `<br><span class="dcl-foot-snapshot">${TEXT.footerSnapshot} `
-    + `<a href="${href}" target="_blank" rel="noopener noreferrer" title="${sha}" aria-label="${TEXT.footerSnapshot} ${sha.slice(0, 7)} (si apre in una nuova scheda)">${sha.slice(0, 7)}</a></span>`;
+  return `<br><span class="dcl-foot-snapshot">${text.footerSnapshot} `
+    + `<a href="${href}" target="_blank" rel="noopener noreferrer" title="${sha}" aria-label="${text.footerSnapshot} ${sha.slice(0, 7)} (${text.newTab})">${sha.slice(0, 7)}</a></span>`;
 }
 
 export function renderShellFooter({ path = "/", updatedAt = "", searchItems = null, assistantPreview = false, frame = null, snapshot = null } = {}) {
-  const columns = FOOTER_COLUMNS.map(({ title, items, mono }) => {
+  const locale = localeFromPath(path);
+  const d = dict(locale);
+  const TEXT = d.text;
+  const columns = FOOTER_COLUMNS.map(({ key, items, mono }) => {
+    const title = d.footerColumns[key];
     const links = items
       .map((id) => `<li>${routeLink(id, path, `dcl-foot-link${id === "labOps" ? " is-strong" : ""}`)}</li>`)
       .join("");
@@ -510,24 +605,24 @@ export function renderShellFooter({ path = "/", updatedAt = "", searchItems = nu
     `<div class="dcl-foot-motif" aria-hidden="true">${brandMark(172)}</div>`,
     `<div class="dcl-container dcl-foot-grid">`,
     `<div class="dcl-foot-brand">`,
-    `<a class="dcl-foot-lockup" href="/">${brandLockup("sm")}</a>`,
+    `<a class="dcl-foot-lockup" href="${routesOf(locale).home.href}">${brandLockup("sm")}</a>`,
     `<p class="dcl-foot-tagline">${TEXT.taglineShort}</p>`,
     `<p class="dcl-foot-sub">${TEXT.footerSub}</p>`,
-    `<p class="dcl-foot-meta">${meta}${snapshotFooterLine(snapshot)}</p>`,
+    `<p class="dcl-foot-meta">${meta}${snapshotFooterLine(snapshot, locale)}</p>`,
     `</div>`,
-    `<nav class="dcl-foot-cols" aria-label="Collegamenti del sito">${columns}</nav>`,
+    `<nav class="dcl-foot-cols" aria-label="${d.aria.footerNav}">${columns}</nav>`,
     `</div>`,
     `<div class="dcl-foot-bottom"><div class="dcl-container dcl-foot-bottom-inner">`,
     `<p class="dcl-foot-statement">${TEXT.footerStatement}</p>`,
     `<div class="dcl-foot-actions">`,
-    `<a class="dcl-foot-gh" href="${OFFICIAL.githubOrg}" target="_blank" rel="noopener noreferrer" aria-label="GitHub DataCivicLab (si apre in una nuova scheda)">${GITHUB_MARK}<span>GitHub</span></a>`,
+    `<a class="dcl-foot-gh" href="${OFFICIAL.githubOrg}" target="_blank" rel="noopener noreferrer" aria-label="${d.aria.githubFooter}">${GITHUB_MARK}<span>${d.footer.github}</span></a>`,
     `<span class="dcl-foot-sep" aria-hidden="true"></span>`,
-    `<button type="button" class="dcl-foot-top" data-dcl-top aria-label="Torna su, all’inizio della pagina"><span>Torna su</span><span aria-hidden="true">↑</span></button>`,
+    `<button type="button" class="dcl-foot-top" data-dcl-top aria-label="${d.aria.backToTop}"><span>${d.footer.backToTop}</span><span aria-hidden="true">↑</span></button>`,
     `</div>`,
     `</div></div>`,
     `</div>`,
     searchItems ? `<script type="application/json" id="dcl-search-data">${JSON.stringify(searchItems).replace(/</g, "\\u003c")}</script>` : "",
-    SHELL_SCRIPT,
+    locale === "it" ? SHELL_SCRIPT : shellScript(locale),
     assistantPreview ? `<script type="module" src="/import/assistant-preview.js"></script>` : "",
   ].join("");
 }

@@ -76,7 +76,8 @@ describe("header (PublicShell del prototipo)", () => {
       assert.equal(ROUTES[id].href, null);
       assert.match(routeLink(id, "/", "x"), /^<span class="x is-pending" title="[^"]+"><span><span class="dcl-pending-name">[^<]+<\/span> <span class="dcl-pending-label">· in arrivo<\/span><\/span><\/span>$/);
     }
-    assert.match(header, /lang="en" title="English — U-05 \(#11\)"><span>en<span class="dcl-pending-label" lang="it"> · in arrivo<\/span>/);
+    // U-05: dove la versione inglese non esiste ancora, EN resta «in arrivo».
+    assert.match(renderShellHeader({ path: "/catalogo", title: "Catalogo dataset" }), /lang="en" title="English — U-05 \(#11\)"><span>en<span class="dcl-pending-label" lang="it"> · in arrivo<\/span>/);
   });
   it("R-06: voci in arrivo con etichetta testuale, senza aria-disabled e senza focus", () => {
     const html = header + renderShellFooter({ path: "/" });
