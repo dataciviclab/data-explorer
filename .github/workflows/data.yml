@@ -98,7 +98,7 @@ jobs:
       # consuntivo arriva il giorno dopo dai log GCS (logs_report.py).
       - name: Upload egress pre-flight
         if: always()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: egress-preflight
           path: ${{ runner.temp }}/next.egress-preflight.json
