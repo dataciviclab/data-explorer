@@ -1,47 +1,52 @@
 /**
- * format-utils.js — Formattazione numeri e valute in locale italiano.
+ * format-utils.js — Formattazione numeri e valute per lingua.
  *
  * Centralizza i pattern toLocaleString("it-IT") sparsi in tutte le pagine.
  * Pensate per template literal JS in Observable.
+ *
+ * U-05 (D-G): ultimo argomento facoltativo `locale` ("it" | "en"), predefinito
+ * "it": le pagine italiane restano invariate; l'inglese usa `en-GB`.
  *
  * Uso:
  *   import { num, euro, euroCompact, pct, unit, tableFormat } from "../import/format-utils.js";
  */
 
+import { intlLocale } from "./i18n/locale.js";
+
 /** Formatta un numero intero con separatore migliaia italiano. */
-export function num(x) {
+export function num(x, locale = "it") {
   if (x == null || (typeof x === "number" && !isFinite(x))) return "\u2014";
   // Math.round(-0.03) è -0, e -0 si formatta "-0": un tasso di -0,03 per 1.000
   // diventava "-0" in pagina.
   const arrotondato = Math.round(x);
-  return (Object.is(arrotondato, -0) ? 0 : arrotondato).toLocaleString("it-IT");
+  return (Object.is(arrotondato, -0) ? 0 : arrotondato).toLocaleString(intlLocale(locale));
 }
 
 /** Formatta un numero con decimali fissi. */
-export function numFix(x, dec = 1) {
+export function numFix(x, dec = 1, locale = "it") {
   if (x == null || (typeof x === "number" && !isFinite(x))) return "\u2014";
-  return x.toLocaleString("it-IT", {
+  return x.toLocaleString(intlLocale(locale), {
     minimumFractionDigits: dec,
     maximumFractionDigits: dec,
   });
 }
 
 /** Formatta un valore in euro. */
-export function euro(x) {
+export function euro(x, locale = "it") {
   if (x == null || (typeof x === "number" && !isFinite(x))) return "\u2014";
-  return "\u20AC " + num(x);
+  return (locale === "en" ? "\u20AC" : "\u20AC ") + num(x, locale);
 }
 
 /** Formatta una percentuale (valore gia' in %, es. 75.8). */
-export function pct(x, dec = 1) {
+export function pct(x, dec = 1, locale = "it") {
   if (x == null || (typeof x === "number" && !isFinite(x))) return "\u2014";
-  return numFix(x, dec) + "%";
+  return numFix(x, dec, locale) + "%";
 }
 
 /** Formatta un numero con unita' di misura. */
-export function unit(x, unita) {
+export function unit(x, unita, locale = "it") {
   if (x == null || (typeof x === "number" && !isFinite(x))) return "\u2014";
-  return num(x) + " " + unita;
+  return num(x, locale) + " " + unita;
 }
 
 /**
@@ -89,9 +94,14 @@ const FORMATTERS = {
 /** Formatta un importo in euro con arrotondamento compatto (Mln/Mld).
  * Supporta valori negativi: la soglia Mln/Mld usa il valore assoluto,
  * il segno viene preservato nella formattazione del numero (toLocaleString). */
-export function euroCompact(x) {
+export function euroCompact(x, locale = "it") {
   if (x == null || (typeof x === "number" && !isFinite(x))) return "\u2014";
   const abs = Math.abs(x);
+  if (locale === "en") {
+    if (abs >= 1e9) return "\u20AC" + numFix(x / 1e9, 1, locale) + "bn";
+    if (abs >= 1e6) return "\u20AC" + numFix(x / 1e6, 1, locale) + "m";
+    return euro(x, locale);
+  }
   if (abs >= 1e9) return "\u20AC " + numFix(x / 1e9, 1) + " Mld";
   if (abs >= 1e6) return "\u20AC " + numFix(x / 1e6, 1) + " Mln";
   return "\u20AC " + num(x);

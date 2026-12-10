@@ -1,0 +1,203 @@
+/**
+ * i18n.test.mjs — lotto 1 di U-05 (D-G): dizionario, rotte, lingua dall'URL,
+ * shell bilingue, selettore, `lang` del documento, formattazione, homepage EN.
+ */
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { join, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { LOCALE_STORAGE_KEY, intlLocale, localeFromPath } from "../src/import/i18n/locale.js";
+import { ROUTE_TABLE, counterpartHref, localizedHref, publishedEnglishPaths, resolveRoute } from "../src/import/i18n/routes.js";
+import { STRINGS, flatKeys, t } from "../src/import/i18n/strings.js";
+import { ROUTES, languageSwitcher, renderShellFooter, renderShellHeader, routesFor, shellScript } from "../scripts/shell.mjs";
+import { fixDocument, langForFile } from "../scripts/postbuild-html.mjs";
+import { euro, euroCompact, num, numFix, pct } from "../src/import/format-utils.js";
+import { HOME_TEXT, homeKpis } from "../src/import/home.js";
+
+const ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
+const leaves = (node, prefix = "") => Object.entries(node).flatMap(([k, v]) =>
+  v && typeof v === "object" ? leaves(v, `${prefix}${k}.`) : [[`${prefix}${k}`, v]]);
+
+describe("dizionario IT/EN", () => {
+  it("le due lingue hanno le stesse chiavi", () => {
+    assert.deepEqual(flatKeys(STRINGS.en).sort(), flatKeys(STRINGS.it).sort());
+    assert.deepEqual(Object.keys(HOME_TEXT.en).sort(), Object.keys(HOME_TEXT.it).sort());
+  });
+  it("nessun valore vuoto e chiave mancante = errore", () => {
+    for (const locale of ["it", "en"]) {
+      for (const [key, value] of leaves(STRINGS[locale])) assert.ok(String(value).trim(), `${locale}:${key}`);
+    }
+    assert.throws(() => t("en", "text.nonEsiste"), /chiave mancante/);
+  });
+});
+
+describe("lingua dall'URL", () => {
+  it("solo /en e /en/… sono in inglese", () => {
+    for (const p of ["/en", "/en/", "/en/index", "/en/index.html", "/en/about"]) assert.equal(localeFromPath(p), "en", p);
+    for (const p of ["/", "/index", "/entrate", "/catalogo", "/dataset/en", "/enti"]) assert.equal(localeFromPath(p), "it", p);
+  });
+  it("Intl: it-IT e en-GB, chiave di preferenza del prototipo", () => {
+    assert.equal(intlLocale("it"), "it-IT");
+    assert.equal(intlLocale("en"), "en-GB");
+    assert.equal(intlLocale("fr"), "it-IT");
+    assert.equal(LOCALE_STORAGE_KEY, "dcl-locale");
+  });
+});
+
+describe("tabella unica delle rotte", () => {
+  it("URL italiani invariati, segmenti inglesi del prototipo e di D-G", () => {
+    const by = Object.fromEntries(ROUTE_TABLE.map((r) => [r.id, r]));
+    assert.equal(by.home.it, "/");
+    assert.equal(by.explorer.en, "/en/explore");
+    assert.equal(by.catalog.en, "/en/catalog");
+    assert.equal(by.themes.en, "/en/themes/:slug");
+    assert.equal(by["data-card"].en, "/en/data-cards/:slug");
+    assert.equal(by.dataset.en, null);
+  });
+  it("una pagina EN esiste solo per le rotte tradotte, e ogni rotta tradotta ha la sua pagina", () => {
+    const enDir = join(ROOT, "src/en");
+    const files = existsSync(enDir)
+      ? readdirSync(enDir, { recursive: true }).filter((f) => String(f).endsWith(".md")).map((f) => String(f).split(sep).join("/"))
+      : [];
+    const pathOf = (f) => `/en/${f.replace(/\.md$/, "").replace(/(^|\/)index$/, "$1")}`;
+    const published = publishedEnglishPaths();
+    assert.deepEqual(files.map(pathOf).sort(), [...published].sort());
+    for (const route of ROUTE_TABLE.filter((r) => !r.translated)) {
+      assert.ok(!files.some((f) => resolveRoute(pathOf(f))?.route.id === route.id), route.id);
+    }
+  });
+  it("stessa pagina nell'altra lingua solo se tradotta", () => {
+    assert.equal(counterpartHref("/index", "en"), "/en/");
+    assert.equal(counterpartHref("/en/index", "it"), "/");
+    assert.equal(counterpartHref("/catalogo", "en"), null);
+    assert.equal(counterpartHref("/temi/salute", "en"), null);
+    assert.equal(counterpartHref("/dataset/farmacie", "en"), null);
+    assert.equal(counterpartHref("/pagina-sconosciuta", "en"), null);
+  });
+  it("in inglese le pagine non tradotte sono collegate in italiano con hreflang", () => {
+    assert.deepEqual(localizedHref("catalog", "en"), { href: "/catalogo", hreflang: "it" });
+    assert.deepEqual(localizedHref("home", "en"), { href: "/en/", hreflang: "en" });
+    assert.deepEqual(localizedHref("catalog", "it"), { href: "/catalogo", hreflang: "it" });
+  });
+});
+
+describe("shell bilingue", () => {
+  const enHeader = renderShellHeader({ path: "/en/index", title: "DataCivicLab" });
+  const enFooter = renderShellFooter({ path: "/en/index", updatedAt: "2026-12-01", searchItems: [] });
+  const enShell = enHeader + enFooter;
+
+  it("rotte italiane identiche a quelle pubblicate (U-03)", () => {
+    assert.deepEqual(routesFor("it"), {
+      home: { href: "/", label: "DataCivicLab" },
+      explorer: { href: "/esplora", label: "Esplora", match: ["/esplora", "/catalogo", "/temi", "/dataset", "/schede", "/cross-views"] },
+      catalog: { href: "/catalogo", label: "Catalogo dataset", match: ["/catalogo"] },
+      observatories: { href: null, label: "Osservatori", pending: "Osservatorio fonti: I-17 (#7)" },
+      visualizations: { href: null, label: "Visualizzazioni", pending: "Visualizzazioni: I-13 (#16)" },
+      projects: { href: "/progetti/", label: "Progetti", match: ["/progetti"] },
+      methodology: { href: "/metodo/", label: "Metodo", match: ["/metodo"] },
+      collaborations: { href: "/collaborazioni", label: "Collaborazioni", match: ["/collaborazioni"] },
+      about: { href: "/chi-siamo", label: "Chi siamo e team", match: ["/chi-siamo"] },
+      community: { href: "/community", label: "Community open source", match: ["/community"] },
+      documentation: { href: "/metodo/documentazione/", label: "Documentazione tecnica", match: ["/metodo/documentazione"] },
+      contacts: { href: "/contatti", label: "Contatti e Domanda civica", match: ["/contatti"] },
+      labOps: { href: null, label: "Lab Ops", pending: "Lab Ops: I-20 (#19)" },
+    });
+    assert.deepEqual(ROUTES, routesFor("it"));
+  });
+
+  it("nessuna stringa d'interfaccia italiana nella shell inglese", () => {
+    const en = Object.fromEntries(leaves(STRINGS.en));
+    const leaked = leaves(STRINGS.it)
+      .filter(([key, value]) => value !== en[key] && String(value).length > 3)
+      .filter(([, value]) => enShell.includes(String(value)));
+    assert.deepEqual(leaked, []);
+  });
+
+  it("selettore: link reale alla stessa pagina, lingua corrente marcata, target invariati", () => {
+    assert.match(enHeader, /<a class="dcl-lang-btn" href="\/" hreflang="it" lang="it" title="Italiano" data-dcl-lang="it">it<\/a>/);
+    assert.match(enHeader, /<span class="dcl-lang-btn" aria-current="true" lang="en" title="English">en<\/span>/);
+    assert.match(enHeader, /role="group" aria-label="Language"/);
+    assert.match(languageSwitcher("/index"), /<a class="dcl-lang-btn" href="\/en\/" hreflang="en" lang="en" title="English" data-dcl-lang="en">en<\/a>/);
+    assert.match(languageSwitcher("/catalogo"), /class="dcl-lang-btn is-pending" lang="en"/);
+  });
+
+  it("lockup e navigazione: home inglese, pagine non tradotte in italiano con hreflang", () => {
+    assert.match(enHeader, /<a class="dcl-brand" href="\/en\/" aria-label="DataCivicLab Homepage" aria-current="page">/);
+    assert.match(enHeader, /<a class="dcl-nav-link" href="\/esplora" hreflang="it">Explore<\/a>/);
+    assert.match(enHeader, /<a class="dcl-cta" href="\/contatti" hreflang="it">Ask a question<\/a>/);
+    assert.match(enHeader, /<span class="dcl-pending-label">· coming soon<\/span>/);
+    assert.match(enFooter, /<a class="dcl-foot-lockup" href="\/en\/">/);
+    assert.doesNotMatch(enShell, /aria-current="page"[^>]*hreflang="it"|hreflang="it"[^>]*aria-current="page"/);
+  });
+
+  it("script della shell inglese valido, salva la preferenza e marca i risultati italiani", () => {
+    const script = shellScript("en");
+    assert.doesNotThrow(() => new Function(script.replace(/^<script>/, "").replace(/<\/script>$/, "")));
+    assert.match(script, /"langKey":"dcl-locale"/);
+    assert.match(script, /"contentLang":"it"/);
+    assert.match(script, /localStorage\.setItem\(UI\.langKey,a\.getAttribute\("data-dcl-lang"\)\)/);
+    assert.doesNotMatch(script, /location\.(replace|assign|href\s*=)/);
+  });
+});
+
+describe("lang del documento", () => {
+  it("dal percorso del file del build", () => {
+    assert.equal(langForFile(["en", "index.html"].join(sep)), "en");
+    assert.equal(langForFile("index.html"), "it");
+    assert.equal(langForFile("entrate.html"), "it");
+    assert.match(fixDocument("<html><head></head></html>", "en"), /^<html lang="en">/);
+    assert.match(fixDocument("<html><head></head></html>"), /^<html lang="it">/);
+  });
+});
+
+describe("formattazione per lingua", () => {
+  it("italiano invariato, inglese en-GB", () => {
+    assert.equal(num(1234567), "1.234.567");
+    assert.equal(num(1234567, "en"), "1,234,567");
+    assert.equal(numFix(3.14159, 2, "en"), "3.14");
+    assert.equal(pct(75.8, 1, "en"), "75.8%");
+    assert.equal(euro(12345), "€ 12.345");
+    assert.equal(euro(12345, "en"), "€12,345");
+    assert.equal(euroCompact(2.5e9), "€ 2,5 Mld");
+    assert.equal(euroCompact(2.5e9, "en"), "€2.5bn");
+  });
+  it("KPI della homepage nelle due lingue", () => {
+    const catalog = { total: 1200, published: 45, incubating: 1100, datasets: [{ has_page: true }] };
+    const projects = { projects: [{ status: "active" }, { status: "reference" }] };
+    assert.equal(homeKpis(catalog, projects)[3].population, "45 pubblicati · 1100 in incubazione · 1 pagine Explorer");
+    assert.equal(homeKpis(catalog, projects, "en")[3].population, "45 published · 1,100 incubating · 1 Explorer pages");
+    assert.equal(homeKpis(catalog, projects, "en")[3].value, "1,200");
+  });
+});
+
+describe("homepage inglese", () => {
+  const strip = (s) => s.replace(/^---[\s\S]*?---/, "").replace(/<svg[\s\S]*?<\/svg>/g, "").replace(/```js[\s\S]*?```/g, "").replace(/<!--[\s\S]*?-->/g, "");
+  const segments = (file) => {
+    const s = strip(readFileSync(join(ROOT, file), "utf-8"));
+    const text = s.split(/<[^>]+>/).map((x) => x.trim()).filter(Boolean);
+    const attrs = [...s.matchAll(/(?:title|aria-label|placeholder)="([^"]+)"/g)].map((m) => m[1]);
+    return new Set([...text, ...attrs]);
+  };
+  const NEUTRAL = new Set([")", "01", "02", "03", "04", "·", "Scouting", "core-team", "good first issue", "I-16 (#6)", "Discussion → issue → PR", "· catalog.json, projects.json", "Observable Framework · /dataset/&lt;slug&gt; · /schede/&lt;slug&gt;"]);
+
+  it("stessa struttura della homepage italiana, nessun testo italiano visibile", () => {
+    const it = segments("src/index.md");
+    const en = segments("src/en/index.md");
+    assert.deepEqual([...it].filter((x) => en.has(x) && !NEUTRAL.has(x)), []);
+    const tags = (file) => (readFileSync(join(ROOT, file), "utf-8").match(/<(section|h1|h2|h3)\b/g) || []).join(",");
+    assert.equal(tags("src/en/index.md"), tags("src/index.md"));
+  });
+
+  it("stessi dati e stesso modulo, lingua esplicita, link italiani marcati", () => {
+    const md = readFileSync(join(ROOT, "src/en/index.md"), "utf-8");
+    assert.match(md, /import \{mountHome\} from "\.\.\/import\/home\.js";/);
+    assert.match(md, /mountHome\(\{catalog, projects, geo, locale: "en"\}\);/);
+    for (const href of [...md.matchAll(/<a [^>]*href="(\/[^"]*)"[^>]*>/g)]) {
+      if (!href[1].startsWith("/en")) assert.match(href[0], /hreflang="it"/, href[0]);
+    }
+    assert.match(md, /shown in Italian, their original language/);
+  });
+});
+
