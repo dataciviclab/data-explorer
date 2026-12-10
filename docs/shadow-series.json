@@ -243,7 +243,7 @@
           {"object": "open-elezioni/elezioni_politiche/2022/elezioni_politiche_2022_clean.parquet", "bytes": 17893991},
           {"object": "eurostat/eurostat_crime_nuts3/2026/mart_geo_benchmark.parquet", "bytes": 12716805}
         ],
-        "note": "Il tetto incrementale è conservativo: i byte reali della run sono il 35,5%. Il sito non legge GCS nella finestra (0 byte, 0 righe non valide). I 15,6 MB di altre identità nella stessa finestra non sono attribuibili alla run. Il report integrale è in p5_consuntivo.report; il suo sha256 si ricalcola con json.dumps(report, ensure_ascii=False, indent=1) + \"\\n\". È qui dentro e non in un file separato perché il merge resti neutro rispetto al deploy (deploy.yml ignora solo questo file). Lo script non è su main (squash di #346), quindi se ne conserva lo sha256."
+        "note": "Il tetto incrementale è conservativo: i byte reali della run sono il 35,5%. Il sito non legge GCS nella finestra (0 byte, 0 righe non valide). I 15,6 MB di altre identità nella stessa finestra non sono attribuibili alla run. Il report integrale è in p5_consuntivo.report; il suo sha256 si ricalcola con json.dumps(report, ensure_ascii=False, indent=1) + \"\\n\". È qui dentro e non in un file separato perché il merge resti neutro rispetto al deploy (deploy.yml ignora solo questo file). Lo script è su main in 6405963 (#346) e il file ha lo stesso sha256, verificato dopo il merge."
       },
       "references": [
         "https://github.com/dataciviclab/platform-prototype/issues/4#issuecomment-7485420191",
