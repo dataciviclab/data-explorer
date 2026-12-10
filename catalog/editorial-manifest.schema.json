@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/dataciviclab/data-explorer/main/catalog/editorial-manifest.schema.json",
+  "title": "Editorial manifest DE → ACB",
+  "description": "Contratto editoriale versionato prodotto da scripts/build_editorial_manifest.py e consumato da agent-context-builder. Contiene solo dati editoriali: nessun dato di pipeline (clean_rows, marts, usage). Evoluzione additiva: le chiavi non dichiarate sono ammesse; un cambio incompatibile alza schema_version.",
+  "type": "object",
+  "required": ["schema_version", "themes", "cards", "pages", "provenance"],
+  "additionalProperties": true,
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "description": "Versione del contratto. Alza solo per cambi incompatibili."
+    },
+    "themes": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/theme" }
+    },
+    "cards": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/card" }
+    },
+    "pages": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/page" }
+    },
+    "provenance": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/provenance" }
+    }
+  },
+  "$defs": {
+    "theme": {
+      "type": "object",
+      "required": ["slug", "name", "categories"],
+      "additionalProperties": true,
+      "properties": {
+        "slug": { "type": "string", "minLength": 1 },
+        "name": { "type": "string", "minLength": 1 },
+        "description": { "type": "string" },
+        "icon": { "type": "string" },
+        "categories": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "intro": { "type": "string" }
+      }
+    },
+    "card": {
+      "type": "object",
+      "required": ["slug", "dataset"],
+      "additionalProperties": true,
+      "properties": {
+        "slug": { "type": "string", "minLength": 1 },
+        "dataset": { "type": "string", "minLength": 1 },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "source": { "type": "string" }
+      }
+    },
+    "page": {
+      "type": "object",
+      "required": ["slug", "url_slug", "title", "datasets", "status", "data_driven"],
+      "additionalProperties": true,
+      "properties": {
+        "slug": { "type": "string", "minLength": 1 },
+        "url_slug": { "type": "string", "minLength": 1 },
+        "title": { "type": "string", "minLength": 1 },
+        "description": { "type": "string" },
+        "datasets": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "status": { "type": "string", "minLength": 1 },
+        "data_driven": { "type": "boolean" },
+        "source": { "type": "string" },
+        "period": { "type": ["string", "null"] }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "required": ["path", "sha256"],
+      "additionalProperties": false,
+      "properties": {
+        "path": { "type": "string", "minLength": 1 },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    }
+  }
+}

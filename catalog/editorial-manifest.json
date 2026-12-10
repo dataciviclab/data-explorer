@@ -1,0 +1,910 @@
+{
+ "schema_version": 1,
+ "themes": [
+  {
+   "slug": "territorio-ambiente",
+   "name": "Territorio e ambiente",
+   "icon": "🌍",
+   "description": "Trasformazioni territoriali, ambiente, energia, rifiuti e sicurezza stradale",
+   "categories": [
+    "ambiente",
+    "energia",
+    "trasporti"
+   ],
+   "intro": "Produzione e raccolta differenziata dei rifiuti urbani, capacità di generazione rinnovabile installata e incidentalità stradale a livello nazionale. I dataset di questo tema coprono le trasformazioni ambientali, il mix energetico e la sicurezza stradale in Italia."
+  },
+  {
+   "slug": "finanza-pubblica",
+   "name": "Finanza pubblica",
+   "icon": "💰",
+   "description": "Entrate dello Stato, capacità fiscale, tributi locali, FSC, politiche di coesione, partecipazioni PA e disuguaglianza del reddito",
+   "categories": [
+    "finanza-pubblica",
+    "economia",
+    "appalti"
+   ],
+   "intro": "IRPEF comunale, entrate dello Stato, consumi della PA in convenzione Consip, Fondo di Solidarietà Comunale e disuguaglianza del reddito per regione. I dataset di questo tema coprono la finanza pubblica italiana dal livello locale a quello centrale."
+  },
+  {
+   "slug": "sanita",
+   "name": "Sanità",
+   "icon": "🏥",
+   "description": "Spesa farmaceutica, strutture sanitarie e posti letto ospedalieri",
+   "categories": [
+    "sanita"
+   ],
+   "intro": "Spesa farmaceutica convenzionata e costi dei Livelli Essenziali di Assistenza (LEA) per regione. I dataset di questo tema coprono la spesa sanitaria pubblica italiana, dal farmaco al costo complessivo dei servizi sanitari regionali."
+  },
+  {
+   "slug": "welfare-lavoro",
+   "name": "Welfare e lavoro",
+   "icon": "👥",
+   "description": "Pubblico impiego, pensioni, istruzione e prezzi delle abitazioni",
+   "categories": [
+    "welfare-lavoro",
+    "istruzione"
+   ],
+   "intro": "Dipendenti pubblici, pensioni INPS, alunni per corso/età, popolazione residente e indice dei prezzi delle abitazioni per area geografica. I dataset di questo tema coprono il lavoro pubblico, la previdenza, l'istruzione, la demografia e il mercato immobiliare in Italia."
+  },
+  {
+   "slug": "giustizia",
+   "name": "Giustizia",
+   "icon": "⚖️",
+   "description": "Flussi civili, tempi e carichi dei tribunali",
+   "categories": [
+    "giustizia"
+   ],
+   "intro": "Flussi della giustizia civile: sopravvenuti, definiti e pendenti per distretto. Il dataset di questo tema copre l'andamento del contenzioso civile nei tribunali italiani."
+  },
+  {
+   "slug": "terzo-settore",
+   "name": "Terzo settore",
+   "icon": "🤝",
+   "description": "5x1000, enti non profit, flussi finanziari al terzo settore",
+   "categories": [
+    "terzo-settore"
+   ],
+   "intro": "Enti beneficiari del 5x1000: importi erogabili, numero di scelte e distribuzione per regione e categoria."
+  },
+  {
+   "slug": "politica",
+   "name": "Politica",
+   "icon": "🏛️",
+   "description": "Elezioni, Parlamento, Governo e amministratori locali — i dati della politica italiana",
+   "categories": [
+    "politica"
+   ],
+   "intro": "Elezioni politiche, comunali, europee, regionali e referendum. Composizione del Parlamento, votazioni della Camera, membri del Governo e amministratori locali. I dataset di questo tema coprono la politica italiana dal voto ai rappresentanti."
+  }
+ ],
+ "cards": [
+  {
+   "slug": "cinque-per-mille",
+   "dataset": "ade_cinque_per_mille",
+   "title": "5x1000 — beneficiari e importi",
+   "description": "Come si distribuisce il fondo del 5x1000 tra gli enti beneficiari.",
+   "source": "Agenzia delle Entrate"
+  },
+  {
+   "slug": "anac-bandi-gara",
+   "dataset": "anac_bandi_gara",
+   "title": "Bandi di gara pubblici ANAC",
+   "description": "Lotti, importi e procedure dei bandi pubblicati dalle stazioni appaltanti.",
+   "source": "ANAC — Autorità Nazionale Anticorruzione"
+  },
+  {
+   "slug": "entrate-stato",
+   "dataset": "bdap_entrate_stato",
+   "title": "Entrate dello Stato",
+   "description": "",
+   "source": "MEF — RGS · BDAP"
+  },
+  {
+   "slug": "eurostat-crime-nuts3",
+   "dataset": "eurostat_crime_nuts3",
+   "title": "Furti denunciati in Europa",
+   "description": "",
+   "source": "Eurostat · CRIM_GEN_REG"
+  },
+  {
+   "slug": "istat-pil-territoriale",
+   "dataset": "istat_pil_territoriale",
+   "title": "PIL territoriale",
+   "description": "PIL, valore aggiunto e imposte nette per regione e provincia (ISTAT, prezzi correnti).",
+   "source": "ISTAT — Conti economici territoriali"
+  }
+ ],
+ "pages": [
+  {
+   "slug": "anac-bandi-gara",
+   "url_slug": "anac-bandi-gara",
+   "title": "Bandi di gara pubblici ANAC",
+   "description": "Bandi CIG 2016-2025 — lotti, importi, procedure e stazioni appaltanti (ANAC)",
+   "datasets": [
+    "anac_bandi_gara"
+   ],
+   "status": "published",
+   "data_driven": true,
+   "source": "ANAC - Autorità Nazionale Anticorruzione",
+   "period": "2016–2025"
+  },
+  {
+   "slug": "attivita-aula",
+   "url_slug": "attivita-aula",
+   "title": "Attività in Aula — Camera dei Deputati",
+   "description": "Chi parla e chi relaziona? Interventi, relazioni e partecipazione dei deputati nella XIX legislatura",
+   "datasets": [
+    "camera_interventi"
+   ],
+   "status": "published",
+   "data_driven": true,
+   "source": "Camera dei Deputati — Dati aperti",
+   "period": "2022–2026"
+  },
+  {
+   "slug": "bdap-lea",
+   "url_slug": "bdap-lea",
+   "title": "Spesa sanitaria regionale LEA",
+   "description": "Dati BDAP sui costi dei Livelli Essenziali di Assistenza per regione, macro-area e voce contabile, 2019-2024",
+   "datasets": [
+    "bdap_lea"
+   ],
+   "status": "published",
+   "data_driven": true,
+   "source": "BDAP — Banca Dati delle Amministrazioni Pubbliche (RGS MEF)",
+   "period": "2019–2024"
+  },
+  {
+   "slug": "bdap-spese-stato",
+   "url_slug": "bdap-spese-stato",
+   "title": "Spese dello Stato",
+   "description": "Le previsioni definitive di spesa dello Stato per macroaggregato e missione, 2008-2025 — come si ripartisce la spesa (BDAP RGS MEF)",
+   "datasets": [
+    "bdap_spese_stato"
+   ],
+   "status": "published",
+   "data_driven": true,
+   "source": "MEF — RGS · BDAP",
+   "period": "2008–2025"
+  },
+  {
+   "slug": "camera-deputati",
+   "url_slug": "camera-deputati",
+   "title": "Camera dei Deputati — Legislature e composizione",
+   "description": "165 anni di rappresentanza: deputati, genere e gruppi parlamentari dalla Costituente ad oggi",
+   "datasets": [
+    "camera_deputati_legislature"
+   ],
+   "status": "published",
+   "data_driven": true,
+   "source": "Camera dei Deputati — Dati aperti",
+   "period": "1861–2026"
+  },
+  {
+   "slug": "capacita-rinnovabile",
+   "url_slug": "capacita-rinnovabile",
+   "title": "Capacità rinnovabile per regione",
+   "description": "Dati Terna sulla capacità di generazione rinnovabile installata per regione e fonte (potenza netta), 2015-2024",
+   "datasets": [
+    "terna_capacita_rinnovabile"
+   ],
+   "status": "published",
+   "data_driven": true,
+   "source": "Terna S.p.A.",
+   "period": "2015–2024"
+  },
+  {
+   "slug": "cinque-per-mille",
+   "url_slug": "cinque-per-mille",
+   "title": "5x1000 — beneficiari e importi per ente",
+   "description": "Il 5x1000: come si distribuisce il fondo per territorio, categoria e singolo ente (Agenzia delle Entrate)",
+   "datasets": [
+    "ade_cinque_per_mille"
+   ],
+   "status": "published",
+   "data_driven": true,
+   "source": "Agenzia delle Entrate",
+   "period": null
+  },
+  {
+   "slug": "consip-consumi-convenzione",
+   "url_slug": "consip-consumi-convenzione",
+   "title": "Consumi in convenzione Consip",
+   "description": "Dati Consip sugli acquisti della PA attraverso convenzioni, per regione e tipologia di amministrazione, dal 2024",
+   "datasets": [
+    "consip_consumi_convenzione"
+   ],
+   "status": "published",
+   "data_driven": true,
+   "source": "Consip S.p.A. / MEF",
+   "period": null
+  },
+  {
+   "slug": "dipendenti-pubblici",
+   "url_slug": "dipendenti-pubblici",
+   "title": "Dipendenti pubblici per comparto",
+   "description": "Il pubblico impiego dal 2010 al 2024: declino, svolta e composizione di genere per comparto (BDAP RGS MEF)",
+   "datasets": [
+    "dipendenti_pubblici"
+   ],
+   "status": "published",
+   "data_driven": true,
+   "source": "MEF — RGS · BDAP",
+   "period": "2010–2024"
+  },
+  {
+   "slug": "elezioni-comunali",
+   "url_slug": "elezioni-comunali",
+   "title": "Elezioni Comunali",
+   "description": "Sindaci e liste comunali dal 2016: affluenza, candidati e risultati",
+   "datasets": [
+    "elezioni_comunali"
+   ],
+   "status": "published",
+   "data_driven": true,
+   "source": "open-politica / Ministero dell'Interno",
+   "period": null
+  },
+  {
+   "slug": "elezioni-europee",
+   "url_slug": "elezioni-europee",
+   "title": "Elezioni Europee",
+   "description": "Risultati europei 1979-2024: affluenza, liste e tendenze euroscettiche",
+   "datasets": [
+    "elezioni_europee"
+   ],
+   "status": "published",
+   "data_driven": true,
+   "source": "open-elezioni / Ministero dell'Interno",
+   "period": "1979-2024"
+  },
+  {
+   "slug": "elezioni-politiche",
+   "url_slug": "elezioni-politiche",
+   "title": "Elezioni Politiche Italiane",
+   "description": "Risultati elettorali Camera e Senato 1948-2022: affluenza, liste e candidati",
+   "datasets": [
+    "elezioni_politiche"
+   ],
+   "status": "published",
+   "data_driven": true,
+   "source": "open-politica / Ministero dell'Interno",
+   "period": "1948-2022"
+  },
+  {
+   "slug": "elezioni-referendum",
+   "url_slug": "elezioni-referendum",
+   "title": "Elezioni Referendum",
+   "description": "Referendum italiani dal 1995: affluenza, esiti SI/NO e differenze regionali",
+   "datasets": [
+    "elezioni_referendum"
+   ],
+   "status": "published",
+   "data_driven": true,
+   "source": "open-politica / Ministero dell'Interno",
+   "period": null
+  },
+  {
+   "slug": "elezioni-regionali",
+   "url_slug": "elezioni-regionali",
+   "title": "Elezioni Regionali",
+   "description": "Presidenti e liste regionali dal 1970: affluenza e risultati, ultima tornata per ogni regione",
+   "datasets": [
+    "elezioni_regionali"
+   ],
+   "status": "published",
+   "data_driven": true,
+   "source": "open-elezioni / Ministero dell'Interno",
+   "period": "1970-2025"
+  },
+  {
+   "slug": "entrate-stato",
+   "url_slug": "entrate-stato",
+   "title": "Entrate dello Stato",
+   "description": "Le previsioni definitive di entrata dello Stato per titolo, 2008-2025 — come si finanzia il bilancio (BDAP RGS MEF)",
+   "datasets": [
+    "bdap_entrate_stato"
+   ],
+   "status": "published",
+   "data_driven": true,
+   "source": "MEF — RGS · BDAP",
+   "period": "2008–2025"
+  },
+  {
+   "slug": "farmacie",
+   "url_slug": "farmacie",
+   "title": "Farmacie italiane",
+   "description": "Anagrafica delle farmacie italiane — indirizzo, comune, provincia, coordinate e tipologia, 2026",
+   "datasets": [
+    "farmacie"
+   ],
+   "status": "published",
+   "data_driven": true,
+   "source": "Ministero della Salute",
+   "period": "2026"
+  },
+  {
+   "slug": "flussi-giustizia-civile",
+   "url_slug": "flussi-giustizia-civile",
+   "title": "Flussi della giustizia civile",
+   "description": "Sopravvenuti, definiti e pendenti per distretto — Ministero della Giustizia, 2014-2025",
+   "datasets": [
+    "civile_flussi"
+   ],
+   "status": "published",
+   "data_driven": true,
+   "source": "Ministero della Giustizia — Direzione Generale di Statistica",
+   "period": "2014–2025"
+  },
+  {
+   "slug": "fts-eu-grants",
+   "url_slug": "fts-eu-grants",
+   "title": "FTS EU Grants — Finanziamenti UE in Italia",
+   "description": "Finanziamenti UE a beneficiari italiani dal Financial Transparency System, per anno, programma, territorio e beneficiario",
+   "datasets": [
+    "fts_eu_grants"
+   ],
+   "status": "published",
+   "data_driven": true,
+   "source": "Commissione europea — Financial Transparency System",
+   "period": null
+  },
+  {
+   "slug": "housing-crowding",
+   "url_slug": "housing-crowding",
+   "title": "Densità abitativa",
+   "description": "Indice di densità abitativa per titolo di godimento — ISTAT, 2004-2025",
+   "datasets": [
+    "istat_housing_crowding"
+   ],
+   "status": "published",
+   "data_driven": true,
+   "source": "ISTAT — Dataflow 33_179",
+   "period": "2004–2025"
+  },
+  {
+   "slug": "irpef-comunale",
+   "url_slug": "irpef-comunale",
+   "title": "IRPEF — quanto reddito si dichiara in ogni territorio",
+   "description": "Contribuenti, reddito imponibile e reddito medio IRPEF per regione e capoluogo, dal 2019 (MEF)",
+   "datasets": [
+    "irpef_comunale"
+   ],
+   "status": "published",
+   "data_driven": true,
+   "source": "MEF — Dipartimento delle Finanze",
+   "period": null
+  },
+  {
+   "slug": "ispra-emissioni-ghg",
+   "url_slug": "ispra-emissioni-ghg",
+   "title": "Emissioni GHG da processi energetici",
+   "description": "Emissioni di gas serra da processi energetici per settore — ISPRA Inventario Nazionale UNFCCC/EEA, 1990-2023",
+   "datasets": [
+    "ispra_emissioni_ghg"
+   ],
+   "status": "published",
+   "data_driven": true,
+   "source": "ISPRA — Indicatori Ambientali",
+   "period": "1990–2024"
+  },
+  {
+   "slug": "istat-gini-regionale",
+   "url_slug": "istat-gini-regionale",
+   "title": "Indice di Gini regionale",
+   "description": "Disuguaglianza del reddito netto per regione — indice di Gini ISTAT, 2003-2024",
+   "datasets": [
+    "istat_gini_regionale"
+   ],
+   "status": "published",
+   "data_driven": true,
+   "source": "ISTAT — Dataflow 32_221",
+   "period": "2003–2024"
+  },
+  {
+   "slug": "istat-ipab-aree",
+   "url_slug": "istat-ipab-aree",
+   "title": "Indice prezzi abitazioni (IPAB) per area",
+   "description": "Dati ISTAT sull'indice dei prezzi delle abitazioni (IPAB) per area geografica e trimestre, 2010-2025",
+   "datasets": [
+    "istat_ipab_aree"
+   ],
+   "status": "published",
+   "data_driven": true,
+   "source": "ISTAT",
+   "period": "2010–2025"
+  },
+  {
+   "slug": "mef-partecipazioni",
+   "url_slug": "mef-partecipazioni",
+   "title": "Partecipazioni pubbliche",
+   "description": "Partecipazioni delle PA in società per categoria e settore — MEF, 2020-2023",
+   "datasets": [
+    "mef_partecipazioni"
+   ],
+   "status": "published",
+   "data_driven": true,
+   "source": "MEF — Dipartimento dell'Economia",
+   "period": "2020–2023"
+  },
+  {
+   "slug": "mim-alunni-corso-eta",
+   "url_slug": "mim-alunni-corso-eta",
+   "title": "Alunni per corso ed età",
+   "description": "Alunni delle scuole statali italiane per ordine, regione e anno scolastico — MIM, 2015-2025",
+   "datasets": [
+    "mim_alunni_corso_eta"
+   ],
+   "status": "published",
+   "data_driven": true,
+   "source": "MIM — Ministero dell'Istruzione e del Merito",
+   "period": "2015–2025"
+  },
+  {
+   "slug": "mit-incidentalita",
+   "url_slug": "mit-incidentalita",
+   "title": "Incidenti stradali",
+   "description": "Incidenti stradali, morti e feriti in Italia — serie mensile MIT 2001-2018, con indice di mortalità e stagionalità",
+   "datasets": [
+    "mit_incidentalita_mensile"
+   ],
+   "status": "published",
+   "data_driven": true,
+   "source": "MIT — Ministero delle Infrastrutture e dei Trasporti",
+   "period": "2001–2018"
+  },
+  {
+   "slug": "opencivitas-fsc-2025",
+   "url_slug": "opencivitas-fsc-2025",
+   "title": "Fondo di Solidarietà Comunale",
+   "description": "FSC dal 2017 — capacità fiscale, fondo perequativo e dotazione finale per comune — OpenCivitas",
+   "datasets": [
+    "opencivitas_fsc_rso"
+   ],
+   "status": "published",
+   "data_driven": true,
+   "source": "OpenCivitas / Sogei",
+   "period": null
+  },
+  {
+   "slug": "opencoesione-progetti",
+   "url_slug": "opencoesione-progetti",
+   "title": "OpenCoesione — Progetti delle politiche di coesione",
+   "description": "Progetti finanziati da fondi UE e FSC (2000-2027) - risorse assegnate, impegnate e pagate per ciclo, territorio e tema",
+   "datasets": [
+    "opencoesione_progetti"
+   ],
+   "status": "published",
+   "data_driven": true,
+   "source": "Presidenza del Consiglio dei Ministri — OpenCoesione",
+   "period": "2000–2027"
+  },
+  {
+   "slug": "pensioni-inps",
+   "url_slug": "pensioni-inps",
+   "title": "Pensioni INPS — da quali gestioni arrivano?",
+   "description": "Numero di pensioni INPS per gestione previdenziale, area geografica e anno, 2020-2024",
+   "datasets": [
+    "inps_pensioni_trimestrale"
+   ],
+   "status": "published",
+   "data_driven": true,
+   "source": "INPS — Open Data",
+   "period": "2020–2024"
+  },
+  {
+   "slug": "pensioni-pa-dag",
+   "url_slug": "pensioni-pa-dag",
+   "title": "Pensioni Pubblica Amministrazione — DAG",
+   "description": "Numero e importo delle pensioni della PA per microqualifica, regione e anno, dal 2017",
+   "datasets": [
+    "pensioni_pa_dag"
+   ],
+   "status": "published",
+   "data_driven": true,
+   "source": "MEF — Dipartimento dell'Amministrazione Generale",
+   "period": null
+  },
+  {
+   "slug": "pnrr-gare",
+   "url_slug": "pnrr-gare",
+   "title": "PNRR Gare — Italia Domani",
+   "description": "Gare d'appalto dei progetti PNRR (fonte ReGiS): collegamento CUP→CIG, importi, procedura e submisura",
+   "datasets": [
+    "pnrr_gare"
+   ],
+   "status": "published",
+   "data_driven": true,
+   "source": "MEF — Italia Domani (italiadomani.gov.it)",
+   "period": "2018–2026"
+  },
+  {
+   "slug": "pnrr-pagamenti",
+   "url_slug": "pnrr-pagamenti",
+   "title": "PNRR Pagamenti — Italia Domani",
+   "description": "Pagamenti dei progetti PNRR: finanziamento, erogazioni e fonti di finanziamento",
+   "datasets": [
+    "pnrr_pagamenti"
+   ],
+   "status": "published",
+   "data_driven": true,
+   "source": "MEF — Italia Domani (italiadomani.gov.it)",
+   "period": "2021–2025"
+  },
+  {
+   "slug": "pnrr-progetti",
+   "url_slug": "pnrr-progetti",
+   "title": "PNRR Progetti — Italia Domani",
+   "description": "Progetti PNRR: stato di avanzamento, finanziamento e cronoprogramma",
+   "datasets": [
+    "pnrr_progetti"
+   ],
+   "status": "published",
+   "data_driven": true,
+   "source": "MEF — Italia Domani (italiadomani.gov.it)",
+   "period": "2021–2025"
+  },
+  {
+   "slug": "popolazione-istat",
+   "url_slug": "popolazione-istat",
+   "title": "Popolazione italiana per età",
+   "description": "Popolazione residente italiana per fascia d'età e anno — ISTAT, 2019-2025",
+   "datasets": [
+    "popolazione_istat_comunale_2019_2025"
+   ],
+   "status": "published",
+   "data_driven": true,
+   "source": "ISTAT — POSAS (Popolazione residente per sesso, età e comune)",
+   "period": "2019–2025"
+  },
+  {
+   "slug": "posti-letto-stabilimento",
+   "url_slug": "posti-letto-stabilimento",
+   "title": "Posti letto ospedalieri",
+   "description": "Serie storica dei posti letto ospedalieri italiani per stabilimento, disciplina e regime di degenza, 2020-2023",
+   "datasets": [
+    "posti_letto_stabilimento"
+   ],
+   "status": "published",
+   "data_driven": true,
+   "source": "Ministero della Salute — Banca Dati Posti Letto",
+   "period": "2020–2023"
+  },
+  {
+   "slug": "reparti-ricovero",
+   "url_slug": "reparti-ricovero",
+   "title": "Posti letto per disciplina ospedaliera",
+   "description": "Reparti di ricovero italiani per disciplina — posti letto ordinari, day hospital, day surgery, tasso di utilizzo e degenza media, 2022",
+   "datasets": [
+    "reparti_ricovero"
+   ],
+   "status": "published",
+   "data_driven": true,
+   "source": "Ministero della Salute",
+   "period": "2022"
+  },
+  {
+   "slug": "rifiuti-urbani",
+   "url_slug": "rifiuti-urbani",
+   "title": "Rifiuti urbani nei comuni",
+   "description": "Dati ISPRA su rifiuti urbani, raccolta differenziata e volumi per comune e regione, 2020-2024",
+   "datasets": [
+    "ispra_ru_base"
+   ],
+   "status": "published",
+   "data_driven": true,
+   "source": "ISPRA",
+   "period": "2020–2024"
+  },
+  {
+   "slug": "rna-aiuti-stato",
+   "url_slug": "rna-aiuti-stato",
+   "title": "Aiuti di Stato — Registro Nazionale Aiuti (RNA)",
+   "description": "Oltre 480 miliardi alle imprese italiane in 10 anni: trend, distribuzione regionale, strumenti e beneficiari degli aiuti pubblici (MIMIT)",
+   "datasets": [
+    "rna_aiuti_stato"
+   ],
+   "status": "published",
+   "data_driven": true,
+   "source": "MIMIT — Registro Nazionale Aiuti di Stato",
+   "period": "2017–2026"
+  },
+  {
+   "slug": "silos-infrastrutture",
+   "url_slug": "silos-infrastrutture",
+   "title": "Infrastrutture strategiche SILOS",
+   "description": "Opere strategiche e prioritarie censite da SILOS — costi, disponibilità finanziaria, fabbisogno residuo, sistema infrastrutturale, livello gerarchico e stato di attuazione",
+   "datasets": [
+    "silos_infrastrutture"
+   ],
+   "status": "published",
+   "data_driven": true,
+   "source": "Camera dei Deputati — SILOS",
+   "period": "2004–2024"
+  },
+  {
+   "slug": "spesa-farmaceutica",
+   "url_slug": "spesa-farmaceutica",
+   "title": "Spesa farmaceutica convenzionata",
+   "description": "Dati AIFA su spesa e consumo farmaceutico convenzionato SSN per regione e classe terapeutica ATC, dal 2018",
+   "datasets": [
+    "aifa_spesa_consumo"
+   ],
+   "status": "published",
+   "data_driven": true,
+   "source": "AIFA — Agenzia Italiana del Farmaco",
+   "period": null
+  },
+  {
+   "slug": "strutture-asl",
+   "url_slug": "strutture-asl",
+   "title": "Strutture e attività delle ASL",
+   "description": "Medici di base, pediatri, residenti e spesa farmaceutica per ogni Azienda Sanitaria Locale italiana, 2022",
+   "datasets": [
+    "strutture_asl"
+   ],
+   "status": "published",
+   "data_driven": true,
+   "source": "Ministero della Salute",
+   "period": "2022"
+  },
+  {
+   "slug": "strutture-ricovero-asl",
+   "url_slug": "strutture-ricovero-asl",
+   "title": "Strutture di ricovero del SSN",
+   "description": "Ospedali pubblici, IRCCS e case di cura del Servizio Sanitario Nazionale — personale, posti letto, ricoveri per struttura, 2022",
+   "datasets": [
+    "strutture_ricovero_asl"
+   ],
+   "status": "published",
+   "data_driven": true,
+   "source": "Ministero della Salute",
+   "period": "2022"
+  },
+  {
+   "slug": "terna-elettricita-per-fonte",
+   "url_slug": "terna-elettricita-per-fonte",
+   "title": "Produzione elettrica per fonte",
+   "description": "Produzione netta di energia elettrica per fonte e regione, 2015-2024 — il mix cambia: rinnovabili in salita (Terna)",
+   "datasets": [
+    "terna_elettricita_per_fonte"
+   ],
+   "status": "published",
+   "data_driven": true,
+   "source": "Terna S.p.A. — dati.terna.it",
+   "period": "2015–2024"
+  },
+  {
+   "slug": "votazioni-camera",
+   "url_slug": "votazioni-camera",
+   "title": "Votazioni Camera dei Deputati",
+   "description": "Esito, conteggi e indicatori delle votazioni della Camera — dal 2018",
+   "datasets": [
+    "camera_votazioni_sparql"
+   ],
+   "status": "published",
+   "data_driven": true,
+   "source": "Camera dei Deputati — Dati aperti",
+   "period": null
+  },
+  {
+   "slug": "voti-deputati",
+   "url_slug": "voti-deputati",
+   "title": "Voti dei Deputati — accountability parlamentare",
+   "description": "7,7 milioni di voti individuali: come vota ogni deputato e quanto è coerente con il proprio gruppo",
+   "datasets": [
+    "camera_voti"
+   ],
+   "status": "published",
+   "data_driven": true,
+   "source": "Camera dei Deputati — Dati aperti",
+   "period": "2022–2026"
+  }
+ ],
+ "provenance": [
+  {
+   "path": "catalog/cards/anac-bandi-gara.yml",
+   "sha256": "755ef00f5dfafa066a7d76006aef7d3b398ece3bb153d9116f78066cdc8910b9"
+  },
+  {
+   "path": "catalog/cards/cinque-per-mille.yml",
+   "sha256": "952453ce2fa706fc519d5f9524abdef2f87b0cec6ab8aee78b92c4c4225fd77e"
+  },
+  {
+   "path": "catalog/cards/entrate-stato.yml",
+   "sha256": "00bc40a1c343e814bb29f4b875a5fec3b7b1a56b310998642f02e9776b3a2d9a"
+  },
+  {
+   "path": "catalog/cards/eurostat-crime-nuts3.yml",
+   "sha256": "1e9ac6a831503a482c41427f635bb31daf43204d2580a717eb00b096958e68f2"
+  },
+  {
+   "path": "catalog/cards/istat-pil-territoriale.yml",
+   "sha256": "5ee02e7c7527f4af5bb2deff89b7cdbab1454235b46df34cc888129079c63bf7"
+  },
+  {
+   "path": "catalog/themes.json",
+   "sha256": "e291b77d18f7d3fc07a5aa63337ed0bc29c34db747fd001638d3928a9283f38b"
+  },
+  {
+   "path": "src/dataset/anac-bandi-gara.md",
+   "sha256": "62a535f9b9da3f0c4326e22ed5590f8bf95e9f60169d90d05ab516e593f60748"
+  },
+  {
+   "path": "src/dataset/attivita-aula.md",
+   "sha256": "552caf077df3790e7735aeb991a2cabcb9f0c18bd9f1a837c4cbb000a7acb215"
+  },
+  {
+   "path": "src/dataset/bdap-lea.md",
+   "sha256": "40625ebc33740b4f925f7f2bccb5957e595cf6674a6f636b0e8c68590edcf841"
+  },
+  {
+   "path": "src/dataset/bdap-spese-stato.md",
+   "sha256": "0a26170468e08c066ca00bc09a9555d4ed4754a9693ca5912f1eb1e0c3738b79"
+  },
+  {
+   "path": "src/dataset/camera-deputati.md",
+   "sha256": "f28f75bbaa9d9de3f317cc4f601d7ff506731d8deec6a177050465eba8108d7c"
+  },
+  {
+   "path": "src/dataset/capacita-rinnovabile.md",
+   "sha256": "d74a96b316119c3bda9bb2826dbb9b057a188541319726851e6c4f65109d9274"
+  },
+  {
+   "path": "src/dataset/cinque-per-mille.md",
+   "sha256": "9db759bec4f4c299f80b9c8e709d2ee337f14bcd322a551b5f127fa8872ba992"
+  },
+  {
+   "path": "src/dataset/consip-consumi-convenzione.md",
+   "sha256": "e57251f59087f350f7b2b547f0e6c9c412c1d3a17fbb563ad8f644263d6f5bb0"
+  },
+  {
+   "path": "src/dataset/dipendenti-pubblici.md",
+   "sha256": "c92e71a5a86b054886b9edec572ed68a4bdb1815e79bd181fe3bb1c6c09c7dd4"
+  },
+  {
+   "path": "src/dataset/elezioni-comunali.md",
+   "sha256": "93e425a905eb6e9df2b7fa4aaa38d7006b628453984f548996b8759daad1594f"
+  },
+  {
+   "path": "src/dataset/elezioni-europee.md",
+   "sha256": "6202a6f46739bf4d2d18c7a609d725b685d0041bf9d8717cffb02d00e687315b"
+  },
+  {
+   "path": "src/dataset/elezioni-politiche.md",
+   "sha256": "9c136b178b78e74d718cf6d04b508fb5a502f01f83cb24d9f617d68aed0fdf9d"
+  },
+  {
+   "path": "src/dataset/elezioni-referendum.md",
+   "sha256": "dff331054d2f9ba885be51f3967da84fbd15fcaeb87e9c20a9cc2a3fb5c014b6"
+  },
+  {
+   "path": "src/dataset/elezioni-regionali.md",
+   "sha256": "abdc1fb397a89e81ab8804b1e307bfea9cac6cdb408d379350e8972789df684f"
+  },
+  {
+   "path": "src/dataset/entrate-stato.md",
+   "sha256": "79385a939923ae5d5b1a6948ac7656df5f9bab3bee12314d33d1ee7a8e4f077d"
+  },
+  {
+   "path": "src/dataset/farmacie.md",
+   "sha256": "d387f865121a498755ef586cd6e8eeb33f4a00c0425e20647b55b8559fc25573"
+  },
+  {
+   "path": "src/dataset/flussi-giustizia-civile.md",
+   "sha256": "743e5b22733d74bd0da4d4d5cf907018d26dd3d535bb818d387e7cb841a1d252"
+  },
+  {
+   "path": "src/dataset/fts-eu-grants.md",
+   "sha256": "10b198e72a154921d6e71e0ff62b946f8d8145717031c9a3a91c91216a7dd7b6"
+  },
+  {
+   "path": "src/dataset/housing-crowding.md",
+   "sha256": "0a12c6397c6229b0ce73fafebc4f11a5090cc0b7f9eb94329cab3d3cbd2c1fb9"
+  },
+  {
+   "path": "src/dataset/irpef-comunale.md",
+   "sha256": "7da854b1b1294666305f4ee31d1599327a4d871604a31658f4cd3c8ea491d0f5"
+  },
+  {
+   "path": "src/dataset/ispra-emissioni-ghg.md",
+   "sha256": "bda9b743084b6ef95e0cff8a235a41f45d979731b2647673857a8d714b9ce162"
+  },
+  {
+   "path": "src/dataset/istat-gini-regionale.md",
+   "sha256": "66ca1bfac62c0901dc71bb535a9da812d646c4f63c3cf15dee3f1e82f91026f4"
+  },
+  {
+   "path": "src/dataset/istat-ipab-aree.md",
+   "sha256": "e073c7dafd8604232f482f6e97557b681e97eb9b0fcc3b8b9b24bdadb57d36ac"
+  },
+  {
+   "path": "src/dataset/mef-partecipazioni.md",
+   "sha256": "a06ef0a8498330660880f08a1fe573a3ceb14db6a60c08aa38feaced4c6841e9"
+  },
+  {
+   "path": "src/dataset/mim-alunni-corso-eta.md",
+   "sha256": "e9890103c60f9e6f6aff7260794c9525ef8c16bb250189001448fb1a679674d5"
+  },
+  {
+   "path": "src/dataset/mit-incidentalita.md",
+   "sha256": "b866608a732b5211c6deb3aabbc6aa3e43aa90d2e12266de6a914711925be563"
+  },
+  {
+   "path": "src/dataset/opencivitas-fsc-2025.md",
+   "sha256": "423a4ced3a50aca9187abb4f0a5b390eb6309caaafa5be1e844eb2ce6d8aeb25"
+  },
+  {
+   "path": "src/dataset/opencoesione-progetti.md",
+   "sha256": "6695ac03c91b0775ef78d314c5b822c66c6d9cb68e9ff3416412ff74a10d0ee6"
+  },
+  {
+   "path": "src/dataset/pensioni-inps.md",
+   "sha256": "67406fdee4cf21f0b6d862fb8224f87d2adfbd5858ace2a5c8c154e7f3cd1606"
+  },
+  {
+   "path": "src/dataset/pensioni-pa-dag.md",
+   "sha256": "a8bc9ced07f9f90ff8a8d437c03ba567e3277a9902162e5c49a9f7c539f0c497"
+  },
+  {
+   "path": "src/dataset/pnrr-gare.md",
+   "sha256": "14dc2a2bf32a6af23853d1fdbc4ed3373ace663e493090ab91621cffa5384173"
+  },
+  {
+   "path": "src/dataset/pnrr-pagamenti.md",
+   "sha256": "8120d83a56db2dc43457b495262d1a742da80aa71ca6a8e57abeb2e7d12b3b27"
+  },
+  {
+   "path": "src/dataset/pnrr-progetti.md",
+   "sha256": "27ba881958729f763658edbe8075b04ceadc55eafc8b74aa7bd686b2c61e42c9"
+  },
+  {
+   "path": "src/dataset/popolazione-istat.md",
+   "sha256": "9fb9f6fbadd65a651cf342d4a0e7788d634a2ccf297837ce1ab3946072e65256"
+  },
+  {
+   "path": "src/dataset/posti-letto-stabilimento.md",
+   "sha256": "1bad871ab73cf638d28e9a7701c34f9614e5cdbcee9fb1ab0aea1443b644a9e1"
+  },
+  {
+   "path": "src/dataset/reparti-ricovero.md",
+   "sha256": "4890ba246deec52a5c12438d7830e8f69a3d51a71e9b6a299c04ad9b379d5a54"
+  },
+  {
+   "path": "src/dataset/rifiuti-urbani.md",
+   "sha256": "abbac0b926d0c88d42d75782f2b4f347babcb9e5b353f23833d2f0e3990a7ed9"
+  },
+  {
+   "path": "src/dataset/rna-aiuti-stato.md",
+   "sha256": "421a74f9812f61e18ebd526caf96ef78d837db21cbdc70b0117de88a014e4c07"
+  },
+  {
+   "path": "src/dataset/silos-infrastrutture.md",
+   "sha256": "90d749aac5b21fad9b5d43bfc68408dac340fce4ee1b27d737faa612a597ac67"
+  },
+  {
+   "path": "src/dataset/spesa-farmaceutica.md",
+   "sha256": "0ee3fbb0d4622c1621a5eacded0d8dc51ad70d043c980d8bbf9926698cea3558"
+  },
+  {
+   "path": "src/dataset/strutture-asl.md",
+   "sha256": "a6ffe9d1e47a97c9384b1f651bf3cb9f4346232c594e341f679bbd7c0496ba9e"
+  },
+  {
+   "path": "src/dataset/strutture-ricovero-asl.md",
+   "sha256": "e5644bf7175ac3c8e078d9a333bce880522efaadf985121756200e19c6c7e851"
+  },
+  {
+   "path": "src/dataset/terna-elettricita-per-fonte.md",
+   "sha256": "a344495c7300765c4f72560ba5b6a6d6993a29d29008aff0750ae7d6999bae4d"
+  },
+  {
+   "path": "src/dataset/votazioni-camera.md",
+   "sha256": "9890403869a3919cc84b9184b14c12ee0320fea7e93987751d3df0c086c3726e"
+  },
+  {
+   "path": "src/dataset/voti-deputati.md",
+   "sha256": "3e13cb22e10dba62106fd258dc370cfbf76788fd864cf412c616d02c3b2879f1"
+  }
+ ]
+}
