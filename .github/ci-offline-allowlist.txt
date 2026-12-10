@@ -19,3 +19,4 @@ README.md  # presentazione del repository, fuori da src/: nessuno script del bui
 CONTRIBUTING.md  # guida per chi contribuisce, fuori da src/: nessuno script del build la legge
 .github/ISSUE_TEMPLATE/**  # modelli delle issue GitHub: non partecipano al build
 .github/PULL_REQUEST_TEMPLATE.md  # modello delle PR GitHub: non partecipa al build
+scripts/logs_report.py  # consuntivo P5 dai log GCS: operativo, non entra nel build del sito
