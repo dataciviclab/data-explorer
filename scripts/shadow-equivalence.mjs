@@ -603,15 +603,21 @@ export const OBJECT_CLASSES = Object.freeze(["artifact-deploy", "log-deploy", "r
  * fermano. La sorgente di un INCONCLUSIVO esterno è **causa + classe di
  * oggetto**, non l'id specifico: due artifact scaduti di seguito, con id
  * diversi, fermano la serie. Per SOSPESA-fonte è la fonte (`source`).
- * La serie è completa solo con 7 verdi in 10 giorni, nessuna pendente, non
- * ferma, e tra le verdi almeno una a dati invariati e una con loader rigenerati.
+ * Chiusura (decisione 14/12/2026, platform-prototype#4): U-02 si chiude al
+ * **primo** ciclo con `technical: PASS`, `p5: verde` e consuntivo nel registro —
+ * non a una serie di 7. `complete` è vero con almeno `target` verdi
+ * (predefinito 1), nessuna pendente, nessuna sospensione che fermi la serie,
+ * dentro la finestra. Le evidenze «verde a dati invariati» e «verde con loader
+ * rigenerati» sono in `cutover_evidence`: appartengono alla validazione al
+ * cutover (P3), non alla chiusura di U-02, e non bloccano `complete`.
+ * La finestra (`windowDays`) ha senso per serie con `target` maggiore di 1.
  */
 /** Sorgente di una sospensione: causa + classe di oggetto per gli esterni, la fonte altrimenti. */
 export function suspensionKey(run) {
   return run.technical === OUTCOMES.EXTERNAL ? `esterno:${run.cause}:${run.object_class}` : `fonte:${run.source}`;
 }
 
-export function series(records, { target = 7, windowDays = 10 } = {}) {
+export function series(records, { target = 1, windowDays = 10 } = {}) {
   const errors = [];
   const ids = new Set();
   let previous = -Infinity;
@@ -698,13 +704,16 @@ export function series(records, { target = 7, windowDays = 10 } = {}) {
   const first = green[0] ? time(green[0].date) : null;
   const last = green.at(-1) ? time(green.at(-1).date) : null;
   const withinWindow = first === null || (last - first) / 864e5 <= windowDays - 1;
-  const missing = [];
-  if (!green.some((run) => run.data_changed === false)) missing.push("nessuna verde a dati invariati (data_changed=false)");
-  if (!green.some((run) => Number(run.regenerated) > 0)) missing.push("nessuna verde con loader rigenerati");
-  const complete = green.length >= target && !pending.length && withinWindow && !stopped && !missing.length;
+  // Evidenze della validazione al cutover (P3, una volta): non fanno parte del
+  // criterio di chiusura di U-02 (decisione 14/12/2026).
+  const cutoverEvidence = {
+    data_unchanged: green.some((run) => run.data_changed === false),
+    regenerated: green.some((run) => Number(run.regenerated) > 0),
+  };
+  const complete = green.length >= target && !pending.length && withinWindow && !stopped;
   return {
     valid: true, errors: [], green: green.length, suspended: suspensions.length, pending: pending.length,
-    suspensions_by_cause: byCause, stopped, withinWindow, missing_evidence: missing, complete,
+    suspensions_by_cause: byCause, stopped, withinWindow, cutover_evidence: cutoverEvidence, complete,
     label: `${green.length} verdi, ${suspensions.length} sospese, ${pending.length} pendenti`,
     events,
   };
