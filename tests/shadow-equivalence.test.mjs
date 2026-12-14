@@ -404,6 +404,12 @@ test("decisione 14/12/2026: U-02 si chiude al primo ciclo verde, non a una serie
     "le evidenze del cutover sono riportate, non richieste per la chiusura");
   assert.deepEqual(series([green(1, 8, { data_changed: false, regenerated: 56 })]).cutover_evidence,
     { data_unchanged: true, regenerated: true });
+  // Con target = 1 la finestra non è vincolante: due verdi distanti oltre i
+  // 10 giorni non riaprono la fase ombra (caso del ciclo al cutover).
+  const far = [green(1, 7), green(2, 20)];
+  const distant = series(far);
+  assert.equal(distant.withinWindow, true, "target 1: finestra non vincolante");
+  assert.equal(distant.complete, true, "target 1: due verdi distanti completano");
   // La serie resta possibile per chi passa un target esplicito.
   const seven = Array.from({ length: 7 }, (_, i) => green(i + 1, 8 + i));
   assert.equal(series(seven, { target: 7 }).complete, true);
@@ -538,7 +544,7 @@ test("serie: pendenti, azzeramenti, sospensioni consecutive e finestra", () => {
   const interrupted = series([...base, suspended(3, 10, "scaduto", "artifact 4410"), green(4, 11),
     suspended(5, 12, "scaduto", "artifact 4411")]);
   assert.equal(interrupted.stopped, false, "non consecutive: una verde in mezzo");
-  const late = series(Array.from({ length: 7 }, (_, i) => green(i + 1, 1 + i * 2, { data_changed: i !== 0 })));
+  const late = series(Array.from({ length: 7 }, (_, i) => green(i + 1, 1 + i * 2, { data_changed: i !== 0 })), { target: 7 });
   assert.equal(late.withinWindow, false);
   assert.equal(late.complete, false);
 });
