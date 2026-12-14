@@ -161,7 +161,8 @@ describe("shell bilingue", () => {
       assert.match(a, /<span class="dcl-pending-label" aria-hidden="true">· IT<\/span><span class="dcl-sr-only"> \(in Italian\)<\/span>/, a);
     }
     assert.equal(italianMarker("it"), "");
-    assert.doesNotMatch(renderShellHeader({ path: "/" }) + renderShellFooter({ path: "/" }), /dcl-sr-only|· IT</);
+    // Nessun marcatore «IT» nella shell italiana (la regione di stato della ricerca, B11, usa dcl-sr-only ma non è un marcatore).
+    assert.doesNotMatch(renderShellHeader({ path: "/" }) + renderShellFooter({ path: "/" }), /<span class="dcl-sr-only"> \(in |· IT</);
   });
 
   it("selettore: 44×44 px sotto i 1024 px come gli altri target R-06", () => {

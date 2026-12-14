@@ -104,6 +104,8 @@ export const STRINGS = {
       hint: "Digita almeno 2 caratteri per cercare tra le {projects} schede progetto, i {datasets} dataset pubblicati e le {pages} pagine. Le fonti dell'Osservatorio arrivano con l'indice unico (U-07).",
       noResults: "Nessun risultato trovato per",
       noResultsHint: "Prova con un tema (rifiuti, energia, sanita) o uno slug (ispra-emissioni-ghg).",
+      // B11: riepilogo breve per la regione di stato (letto una volta per pausa di digitazione).
+      status: "Risultati trovati: {n} (progetti {projects}, dataset {datasets}, pagine {pages})",
       linkProjects: "Progetti",
       linkCatalog: "Catalogo dataset",
     },
@@ -205,6 +207,7 @@ export const STRINGS = {
       hint: "Type at least 2 characters to search the {projects} project sheets, {datasets} published datasets and {pages} pages. Observatory sources arrive with the unified index (U-07).",
       noResults: "No results found for",
       noResultsHint: "Try a topic (rifiuti, energia, sanita) or a slug (ispra-emissioni-ghg).",
+      status: "Results found: {n} (projects {projects}, datasets {datasets}, pages {pages})",
       linkProjects: "Projects",
       linkCatalog: "Dataset catalogue",
     },

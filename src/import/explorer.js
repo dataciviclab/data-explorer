@@ -142,8 +142,9 @@ export function mountCatalog({ catalog, themes }) {
   const clear = $("#dcl-cat-search-clear");
   const results = $("#dcl-cat-results");
   const more = $("#dcl-cat-more");
+  const status = $("#dcl-cat-status");
 
-  const render = () => {
+  const render = ({ announce = false } = {}) => {
     const list = filterCatalog(catalog.datasets, state);
     const active = (state.search.trim() ? 1 : 0) + (state.theme !== "all" ? 1 : 0) + (state.state !== "all" ? 1 : 0);
     root.querySelectorAll("[data-dcl-active-count]").forEach((el) => { el.textContent = active ? `(${active})` : ""; });
@@ -167,13 +168,34 @@ export function mountCatalog({ catalog, themes }) {
       more.hidden = list.length <= shown.length;
       more.textContent = `Mostra altri ${num(Math.min(24, list.length - shown.length))}`;
     }
+    // A13: la regione di stato parla solo dopo «Mostra altri»; filtri, ricerca,
+    // ordinamento e vista la svuotano (lo svuotamento non viene annunciato).
+    if (status) status.textContent = announce ? `Mostrati ${num(shown.length)} di ${num(list.length)} dataset` : "";
+    return shown.length;
+  };
+
+  // A13: dopo «Mostra altri» il focus va alla prima voce nuova (titolo della
+  // scheda o prima cella della riga: alcune voci non hanno link), non resta sul
+  // pulsante che scende o scompare. tabindex -1 solo finché la voce ha il focus.
+  const focusItem = (index) => {
+    const target = state.view === "grid"
+      ? results.querySelectorAll(".dcl-cat-card")[index]?.querySelector(".dcl-card-title")
+      : results.querySelectorAll("tbody tr")[index]?.querySelector("td");
+    if (!target) return;
+    target.tabIndex = -1;
+    target.addEventListener("blur", () => target.removeAttribute("tabindex"), { once: true });
+    target.focus();
   };
 
   const reset = () => { state.search = ""; state.theme = "all"; state.state = "all"; state.limit = 24; if (input) input.value = ""; render(); };
   input?.addEventListener("input", () => { state.search = input.value; state.limit = 24; render(); });
   clear?.addEventListener("click", () => { input.value = ""; state.search = ""; render(); input.focus(); });
   $("#dcl-cat-sort")?.addEventListener("change", (e) => { state.sort = e.target.value; render(); });
-  more?.addEventListener("click", () => { state.limit += 24; render(); });
+  more?.addEventListener("click", () => {
+    const prev = Math.min(state.limit, filterCatalog(catalog.datasets, state).length);
+    state.limit += 24;
+    if (render({ announce: true }) > prev) focusItem(prev);
+  });
   const toggle = $("#dcl-cat-filter-toggle");
   toggle?.addEventListener("click", () => {
     const panel = $("#dcl-cat-filters");

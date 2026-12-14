@@ -160,7 +160,8 @@ describe("residui R-06 sulla build combinata U-01/U-03", () => {
   it("grafici Plot e livelli dei titoli: la shell corregge ARIA e gerarchia, anche sui contenuti caricati dopo", () => {
     assert.match(SHELL_SCRIPT, /function plotGroups\(root\)\{qa\("svg g\[aria-label\]:not\(\[role\]\)",root\)/);
     assert.match(SHELL_SCRIPT, /function headingLevels\(root\)/);
-    assert.match(SHELL_SCRIPT, /function a11y\(\)\{labelTables\(main\);plotGroups\(main\);headingLevels\(main\);/);
+    // G-ANAC livello 1: plotNames prima di plotGroups (comportamento in tests/a11y-behavior.test.mjs).
+    assert.match(SHELL_SCRIPT, /function a11y\(\)\{labelTables\(main\);plotNames\(main\);plotGroups\(main\);headingLevels\(main\);/);
   });
 
   it("livelli dei titoli: nessun salto, aria-level solo dove serve e reversibile", () => {
@@ -277,5 +278,34 @@ describe("contenitori scorrevoli e codice evidenziato (scrollable-region-focusab
   it("il blocco raggiunto con Tab mostra l'anello di focus della shell, anche fuori da .dcl-page", () => {
     const css = readFileSync(new URL("../src/shell.css", import.meta.url), "utf-8");
     assert.match(css, /\[data-dcl-scroll\]:focus-visible \{\s*outline: 2px solid var\(--dcl-accent, var\(--theme-foreground-focus\)\);\s*outline-offset: 2px;/);
+  });
+});
+
+describe("verifiche manuali U-03: focus sotto l'header e spaziatura del testo (WCAG 2.4.11, 1.4.12)", () => {
+  const css = () => readFileSync(new URL("../src/shell.css", import.meta.url), "utf-8").replace(/\r\n/g, "\n");
+
+  it("A3: lo scroll-padding deriva dall'altezza dell'header e prevale sulla regola di Framework", () => {
+    const c = css();
+    // Senza #observablehq-header nel selettore vince `:root:has(#observablehq-header)` (40px).
+    assert.match(c, /:root:has\(#observablehq-header \.dcl-shell\) \{\s*scroll-padding-top: calc\(var\(--shell-header-height\) \+ 1rem\);/);
+    assert.match(c, /--shell-header-height: calc\(var\(--shell-utility-height\) \+ var\(--shell-mainbar-height\) \+ 2px\);/);
+    assert.match(c, /\.dcl-utility-inner \{\s*height: var\(--shell-utility-height, 2\.5rem\);/);
+    assert.match(c, /\.dcl-mainbar-inner \{\s*height: var\(--shell-mainbar-height, 4rem\);/);
+    const r06 = c.slice(c.indexOf("R-06: target ≥ 44×44 px"));
+    assert.match(r06, /:root:has\(\.dcl-shell\) \{\s*--shell-utility-height: 2\.75rem;\s*\}/);
+    assert.doesNotMatch(c, /scroll-padding-top: 7rem/);
+    // Regressione: le ancore delle sezioni sommavano 7.5rem allo scroll-padding (242px invece di 160px).
+    assert.doesNotMatch(c, /scroll-margin-top: 7\.5rem/);
+    assert.equal((c.match(/scroll-margin-top: 2\.5rem;/g) || []).length, 3);
+  });
+
+  it("C3: descrizioni delle schede e fonti degli indicatori senza troncamento", () => {
+    const c = css();
+    const desc = c.match(/\n\.dcl-page \.dcl-card-desc \{[^}]*\}/)[0];
+    assert.doesNotMatch(desc, /line-clamp|overflow: hidden/);
+    assert.doesNotMatch(c, /\.dcl-card-desc\.is-2 \{/);
+    const src = c.match(/\n\.dcl-kpi-src span \{[^}]*\}/)[0];
+    assert.doesNotMatch(src, /nowrap|ellipsis|overflow: hidden/);
+    assert.match(src, /overflow-wrap: anywhere;/);
   });
 });
