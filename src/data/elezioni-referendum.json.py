@@ -56,7 +56,7 @@ with safe_connect() as con:
         WHERE EXTRACT(YEAR FROM data_elezione) = (SELECT MAX(EXTRACT(YEAR FROM data_elezione)) FROM ({parquet_refs}))
           AND num_quesito = 1
           AND elettori > 0
-        GROUP BY 1 ORDER BY 2 DESC
+        GROUP BY 1 ORDER BY 2 DESC, 1
     """).fetchall()
 
     per_regione = [

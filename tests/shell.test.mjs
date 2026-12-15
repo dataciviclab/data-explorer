@@ -389,6 +389,10 @@ describe("snapshot dei dati nel footer", () => {
     const html = renderShellFooter({ path: "/", updatedAt: "2026-12-01", snapshot: { sha: SHA } });
     assert.ok(html.includes(`Codice, metodi e standard aperti<br><span class="dcl-foot-snapshot">Snapshot dei dati <a href="https://github.com/dataciviclab/data-explorer/tree/${SHA}" target="_blank" rel="noopener noreferrer" title="${SHA}" aria-label="Snapshot dei dati 0123456 (si apre in una nuova scheda)">0123456</a></span></p>`));
   });
+  it("in inglese usa «Data snapshot» e i testi della lingua (U-05)", () => {
+    const html = renderShellFooter({ path: "/en/about", updatedAt: "2026-12-01", snapshot: { sha: SHA } });
+    assert.ok(html.includes(`<span class="dcl-foot-snapshot">Data snapshot <a href="https://github.com/dataciviclab/data-explorer/tree/${SHA}" target="_blank" rel="noopener noreferrer" title="${SHA}" aria-label="Data snapshot 0123456 (opens in a new tab)">0123456</a></span>`));
+  });
   it("assente nel percorso con i loader o con uno SHA non valido", () => {
     assert.ok(!renderShellFooter({ path: "/" }).includes("dcl-foot-snapshot"));
     assert.equal(snapshotFooterLine({ sha: "main" }), "");
