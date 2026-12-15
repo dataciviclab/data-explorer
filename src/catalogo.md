@@ -38,6 +38,7 @@ Sostituisce "Tutti i dataset" della vecchia homepage con le stesse funzioni. -->
 </div>
 <div id="dcl-cat-results"></div>
 <div class="dcl-cat-morebar"><button type="button" id="dcl-cat-more" class="dcl-btn-ghost" hidden>Mostra altri</button></div>
+<p id="dcl-cat-status" class="dcl-sr-only" role="status"></p>
 </div>
 </div>
 </div>
