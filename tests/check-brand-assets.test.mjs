@@ -10,7 +10,7 @@ import { dirname, join, resolve } from "node:path";
 import { after, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { MANIFEST, sha256, verifica } from "../scripts/check-brand-assets.mjs";
+import { MANIFEST, USO, erroreArgomenti, sha256, verifica } from "../scripts/check-brand-assets.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SCRIPT = join(ROOT, "scripts", "check-brand-assets.mjs");
@@ -89,4 +89,28 @@ describe("check-brand-assets: casi negativi", () => {
     const f = join(ROOT, "src/favicon.svg");
     assert.equal(sha256(f), manifest.file["src/favicon.svg"].sha256);
   });
+});
+
+describe("check-brand-assets: argomenti della CLI", () => {
+  const cli = (args) => spawnSync(process.execPath, [SCRIPT, ...args], { encoding: "utf-8" });
+
+  it("--check è l'unica invocazione ammessa", () => {
+    assert.equal(erroreArgomenti(["--check"]), null);
+  });
+
+  it("senza --check, con argomenti sconosciuti o ripetuti l'invocazione è errata", () => {
+    assert.equal(erroreArgomenti([]), "manca --check");
+    assert.equal(erroreArgomenti(["--chek"]), "argomenti non riconosciuti: --chek");
+    assert.equal(erroreArgomenti(["--check", "--fix"]), "argomenti non riconosciuti: --fix");
+    assert.equal(erroreArgomenti(["--check", "--check"]), "--check ripetuto");
+  });
+
+  for (const args of [[], ["--chek"], ["--CHECK"], ["--check", "--fix"], ["--check", "extra"], ["--check", "--check"]]) {
+    it(`la CLI esce con 2 senza controllare nulla: [${args.join(" ")}]`, () => {
+      const r = cli(args);
+      assert.equal(r.status, 2, r.stdout + r.stderr);
+      assert.equal(r.stdout, "");
+      assert.ok(r.stderr.includes(USO), r.stderr);
+    });
+  }
 });
