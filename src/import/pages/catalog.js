@@ -9,7 +9,7 @@
  */
 
 import { icon } from "../icons.js";
-import { filePrefix, jsBlock, pageText, rootPrefix } from "./page-kit.js";
+import { filePrefix, jsBlock, mountLocale, pageText, rootPrefix } from "./page-kit.js";
 
 export const TEXT = {
   it: {
@@ -32,6 +32,7 @@ export const TEXT = {
     viewGrid: "Vista griglia",
     viewList: "Vista lista",
     more: "Mostra altri",
+    sourceNote: "",
   },
   // Testi inglesi rivisti da Matteo (G3, 15/12/2026; U05_LOTTO3_TESTI_EN.md).
   en: {
@@ -54,6 +55,9 @@ export const TEXT = {
     viewGrid: "Grid view",
     viewList: "List view",
     more: "Show more",
+    // Fallback dichiarato (D-G, scelta §8.3): i nomi dei dataset senza `*_en`
+    // restano in italiano con `lang="it"`. Testo rivisto da Matteo (G3 blocco 1).
+    sourceNote: "Dataset names, themes and descriptions are shown in their original Italian unless an English translation is available.",
   },
 };
 
@@ -105,7 +109,7 @@ Sostituisce "Tutti i dataset" della vecchia homepage con le stesse funzioni. -->
 <div class="dcl-viewtoggle"><button type="button" data-view="grid" aria-label="${T.viewGrid}" aria-pressed="true">${icon("layout-grid")}</button><button type="button" data-view="list" aria-label="${T.viewList}" aria-pressed="false">${icon("list")}</button></div>
 </div>
 </div>
-<div id="dcl-cat-results"></div>
+${T.sourceNote ? `<p class="dcl-source-note">${T.sourceNote}</p>\n` : ""}<div id="dcl-cat-results"></div>
 <div class="dcl-cat-morebar"><button type="button" id="dcl-cat-more" class="dcl-btn-ghost" hidden>${T.more}</button></div>
 <p id="dcl-cat-status" class="dcl-sr-only" role="status"></p>
 </div>
@@ -117,7 +121,7 @@ ${jsBlock([
   `import {mountCatalog} from "${root}import/explorer.js";`,
   `const catalog = await FileAttachment("${files}data/catalog.json").json();`,
   `const themes = await FileAttachment("${files}data/themes.json").json();`,
-  "mountCatalog({catalog, themes});",
+  `mountCatalog({catalog, themes${mountLocale(locale)}});`,
 ])}
 `;
 }

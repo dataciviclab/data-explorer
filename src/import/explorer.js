@@ -10,133 +10,247 @@
 /* global document */
 import { icon } from "./icons.js";
 import { num } from "./format-utils.js";
+import { intlLocale, normalizeLocale } from "./i18n/locale.js";
+import { localizedHref } from "./i18n/routes.js";
 
 const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ESC[c]);
 const $ = (sel, root = document) => root.querySelector(sel);
 const norm = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const periodLabel = (p) => (p?.start ? (p.end && p.end !== p.start ? `${p.start}–${p.end}` : `${p.start}`) : "—");
-const NO_THEME = "Senza tema";
 
-export const STATES = [
-  { id: "all", label: "Tutti gli stati" },
-  { id: "published", label: "Pubblicati in Explorer" },
-  { id: "incubating", label: "In incubazione" },
-];
+/**
+ * Testi dei componenti dinamici di Esplora e Catalogo (U-05 lotto 3, D-G).
+ * Italiano = testi pubblicati; inglese rivisto da Matteo prima della
+ * pubblicazione. I campi editoriali dei dati (nome, descrizione, tema) usano
+ * `<campo>_en` del catalogo se esiste, altrimenti l'italiano con `lang="it"`.
+ */
+export const EXPLORER_TEXT = {
+  it: {
+    noTheme: "Senza tema",
+    states: { all: "Tutti gli stati", published: "Pubblicati in Explorer", incubating: "In incubazione" },
+    sorts: { recent: "Anno più recente", name: "Ordine alfabetico", span: "Serie storica più ampia" },
+    licenseTitle: "Licenza da verificare: la licenza per dataset arriva con I-12 (#14)",
+    licenseLabel: "Licenza da verificare",
+    licenseShort: "Licenza ?",
+    published: "Pubblicato",
+    incubating: "In incubazione",
+    hubThemesCount: (p, t) => `${p} pubblicati su ${t} dataset in catalog.json`,
+    topicTitle: (p, t) => `${p} pubblicati su ${t}`,
+    pagePage: "Pagina dataset",
+    pageCard: "Scheda dataset",
+    pageNone: "Senza scheda",
+    pageNoneTitle: "Questo dataset non ha ancora una pagina né una scheda nell'Explorer",
+    allThemes: (n) => `Tutti i temi (${n})`,
+    shown: (n) => ` · ne vedi ${n}`,
+    emptyTitle: "Nessun risultato",
+    emptyText: "Nessun dataset corrisponde ai filtri selezionati. Azzera i filtri per consultare tutto il catalogo.",
+    reset: "Azzera filtri",
+    thDataset: "Dataset",
+    thSource: "Fonte",
+    thPeriod: "Periodo",
+    thColumns: "Colonne",
+    thLicense: "Licenza",
+    more: (n) => `Mostra altri ${n}`,
+    announce: (shown, total) => `Mostrati ${shown} di ${total} dataset`,
+    countLabel: (_n) => " dataset nel catalogo",
+  },
+  // Testi inglesi rivisti da Matteo (G3 del blocco 1, 15/12/2026; U05_LOTTO3_B1_TESTI_EN.md).
+  en: {
+    noTheme: "No theme",
+    states: { all: "All statuses", published: "Published in Data Explorer", incubating: "Incubating" },
+    sorts: { recent: "Most recent year", name: "Alphabetical order", span: "Longest time series" },
+    licenseTitle: "Licence to be verified: per-dataset licences arrive with I-12 (#14)",
+    licenseLabel: "Licence to be verified",
+    licenseShort: "Licence ?",
+    published: "Published",
+    incubating: "Incubating",
+    hubThemesCount: (p, t) => `${p} of ${t} ${t === "1" ? "dataset" : "datasets"} published in catalog.json`,
+    topicTitle: (p, t) => `${p} of ${t} ${t === "1" ? "dataset" : "datasets"} published`,
+    pagePage: "Dataset page",
+    pageCard: "Dataset sheet",
+    pageNone: "No sheet",
+    pageNoneTitle: "This dataset does not yet have a page or dataset sheet in Data Explorer",
+    allThemes: (n) => `All themes (${n})`,
+    shown: (n) => ` · showing ${n}`,
+    emptyTitle: "No results",
+    emptyText: "No datasets match the selected filters. Reset the filters to browse the full catalogue.",
+    reset: "Reset filters",
+    thDataset: "Dataset",
+    thSource: "Source",
+    thPeriod: "Period",
+    thColumns: "Columns",
+    thLicense: "Licence",
+    more: (n) => `Show ${n} more`,
+    announce: (shown, total) => `Showing ${shown} of ${total} ${total === "1" ? "dataset" : "datasets"}`,
+    // Testo dopo il contatore del catalogo (B1-F01): singolare con 1 risultato.
+    countLabel: (n) => (n === "1" ? " dataset in the catalogue" : " datasets in the catalogue"),
+  },
+};
 
-export const SORTS = [
-  { id: "recent", label: "Anno più recente" },
-  { id: "name", label: "Ordine alfabetico" },
-  { id: "span", label: "Serie storica più ampia" },
-];
+const tx = (locale) => EXPLORER_TEXT[normalizeLocale(locale)];
+
+export const STATES = Object.entries(EXPLORER_TEXT.it.states).map(([id, label]) => ({ id, label }));
+export const SORTS = Object.entries(EXPLORER_TEXT.it.sorts).map(([id, label]) => ({ id, label }));
+
+/**
+ * Campo editoriale nella lingua della pagina: `<campo>_en` se esiste, altrimenti
+ * l'italiano, marcato `lang="it"` fuori dalle pagine italiane (L3-F02: solo il
+ * contenuto italiano, non i controlli inglesi attorno).
+ */
+export function localField(d, key, locale = "it") {
+  const lang = normalizeLocale(locale);
+  const translated = lang !== "it" ? d?.[`${key}_${lang}`] : undefined;
+  if (translated) return { value: translated, lang: "" };
+  return { value: d?.[key] ?? "", lang: lang === "it" ? "" : "it" };
+}
+const langAttr = (f) => (f.lang ? ` lang="${f.lang}"` : "");
+const wrapLang = (f, html) => (f.lang ? `<span lang="${f.lang}">${html}</span>` : html);
 
 /** Destinazione di un dataset: pagina, altrimenti scheda, altrimenti nessuna. */
-export function datasetHref(d) {
+export function datasetHref(d, locale = "it") {
   if (d.page_url) return d.page_url;
-  if (d.has_card && d.url_slug) return `/schede/${d.url_slug}`;
+  if (d.has_card && d.url_slug) return localizedHref("data-card", locale, { slug: d.url_slug }).href;
   return null;
+}
+/** `href` di un dataset con `hreflang` se la destinazione è solo italiana. */
+function datasetLinkAttrs(d, locale) {
+  const href = datasetHref(d, locale);
+  if (!href) return null;
+  const italianOnly = normalizeLocale(locale) !== "it" && !href.startsWith("/en/");
+  return `href="${esc(href)}"${italianOnly ? ' hreflang="it"' : ""}`;
 }
 
 /** Conteggio dataset per tema (tutti e pubblicati), nell'ordine di themes.json. */
 export function themeBreakdown(catalog, themes) {
   return themes.map((t) => {
     const list = catalog.datasets.filter((d) => d.theme === t.slug);
-    return { slug: t.slug, name: t.name, total: list.length, published: list.filter((d) => d.published).length };
+    return { slug: t.slug, name: t.name, ...(t.name_en ? { name_en: t.name_en } : {}), total: list.length, published: list.filter((d) => d.published).length };
   });
 }
 
-/** Filtri e ordinamento del catalogo (CatalogPage del prototipo). */
-export function filterCatalog(datasets, { search = "", theme = "all", state = "all", sort = "recent" } = {}) {
+/**
+ * Filtri e ordinamento del catalogo (CatalogPage del prototipo). In inglese la
+ * ricerca copre anche i campi `*_en` e l'ordine alfabetico segue il nome
+ * mostrato; in italiano il comportamento è quello pubblicato.
+ */
+export function filterCatalog(datasets, { search = "", theme = "all", state = "all", sort = "recent", locale = "it" } = {}) {
+  const lang = normalizeLocale(locale);
   const terms = norm(search).split(/\s+/).filter(Boolean);
+  const extra = (d) => (lang === "it" ? [] : [d.name_en, d.description_en, d.theme_name_en]);
   const list = datasets.filter((d) => {
     if (theme !== "all" && (d.theme || "") !== (theme === "none" ? "" : theme)) return false;
     if (state === "published" && !d.published) return false;
     if (state === "incubating" && d.published) return false;
     if (!terms.length) return true;
-    const text = norm([d.name, d.slug, d.url_slug, d.description, d.source_id, d.theme_name, ...(d.tags || [])].join(" "));
+    const text = norm([d.name, d.slug, d.url_slug, d.description, d.source_id, d.theme_name, ...(d.tags || []), ...extra(d)].join(" "));
     return terms.every((t) => text.includes(t));
   });
   const span = (d) => (d.period?.end || 0) - (d.period?.start || 0);
-  if (sort === "name") return list.sort((a, b) => a.name.localeCompare(b.name, "it"));
-  if (sort === "span") return list.sort((a, b) => span(b) - span(a) || a.name.localeCompare(b.name, "it"));
-  return list.sort((a, b) => (b.period?.end || 0) - (a.period?.end || 0) || Number(b.published) - Number(a.published) || a.name.localeCompare(b.name, "it"));
+  const name = (d) => localField(d, "name", lang).value;
+  // Collazione della lingua mostrata: «it» come pubblicato, «en-GB» in inglese (B1-F03).
+  const collation = lang === "it" ? "it" : intlLocale(lang);
+  const byName = (a, b) => name(a).localeCompare(name(b), collation);
+  if (sort === "name") return list.sort(byName);
+  if (sort === "span") return list.sort((a, b) => span(b) - span(a) || byName(a, b));
+  return list.sort((a, b) => (b.period?.end || 0) - (a.period?.end || 0) || Number(b.published) - Number(a.published) || byName(a, b));
 }
 
-const LICENSE = `<span class="dcl-license-pending" title="Licenza da verificare: la licenza per dataset arriva con I-12 (#14)" aria-label="Licenza da verificare">${icon("triangle-alert")}<span>Licenza ?</span></span>`;
-const stateLabel = (d) => (d.published ? "Pubblicato" : "In incubazione");
+const license = (locale) => {
+  const T = tx(locale);
+  return `<span class="dcl-license-pending" title="${T.licenseTitle}" aria-label="${T.licenseLabel}">${icon("triangle-alert")}<span>${T.licenseShort}</span></span>`;
+};
+const stateLabel = (d, locale = "it") => (d.published ? tx(locale).published : tx(locale).incubating);
 
 // ── Esplora (hub) ───────────────────────────────────────────────────────────
 
-export function mountHub({ catalog, themes }) {
+export function mountHub({ catalog, themes, locale = "it" }) {
+  const T = tx(locale);
+  const n = (x) => num(x, locale);
   const set = (id, v) => { const el = $(`#${id}`); if (el) el.textContent = v; };
   set("dcl-hub-date", String(catalog.updated_at || "").slice(0, 10));
-  set("dcl-hub-total", num(catalog.total));
-  set("dcl-hub-published", num(catalog.published));
-  set("dcl-hub-catalog-kpi", `${num(catalog.published)} / ${num(catalog.total)}`);
-  set("dcl-hub-themes-count", `${num(catalog.published)} pubblicati su ${num(catalog.total)} dataset in catalog.json`);
+  set("dcl-hub-total", n(catalog.total));
+  set("dcl-hub-published", n(catalog.published));
+  set("dcl-hub-catalog-kpi", `${n(catalog.published)} / ${n(catalog.total)}`);
+  set("dcl-hub-themes-count", T.hubThemesCount(n(catalog.published), n(catalog.total)));
   const target = $("#dcl-hub-themes");
   if (!target) return;
-  target.innerHTML = themeBreakdown(catalog, themes).map(topicLink).join("");
+  target.innerHTML = themeBreakdown(catalog, themes).map((t) => topicLink(t, locale)).join("");
 }
 
 /** Riquadro di un tema (hub ed elenco "Esplora per tema" delle pagine tematiche). */
-function topicLink(t) {
+function topicLink(t, locale = "it") {
+  const n = (x) => num(x, locale);
+  const link = localizedHref("themes", locale, { slug: encodeURIComponent(t.slug) });
+  const name = localField(t, "name", locale);
+  const hreflang = normalizeLocale(locale) !== "it" && link.hreflang === "it" ? ' hreflang="it"' : "";
   return `
-    <a class="dcl-topic" href="/temi/${encodeURIComponent(t.slug)}"><span class="dcl-topic-name">${esc(t.name)}</span><span class="dcl-topic-count" title="${num(t.published)} pubblicati su ${num(t.total)}">${num(t.published)}<span class="dcl-topic-total">/${num(t.total)}</span></span></a>`;
+    <a class="dcl-topic" href="${link.href}"${hreflang}><span class="dcl-topic-name"${langAttr(name)}>${esc(name.value)}</span><span class="dcl-topic-count" title="${tx(locale).topicTitle(n(t.published), n(t.total))}">${n(t.published)}<span class="dcl-topic-total">/${n(t.total)}</span></span></a>`;
 }
 
 // ── Catalogo dataset ───────────────────────────────────────────────────────
 
 /** Stato della pagina: pagina dataset, scheda, oppure esplicitamente nessuna. */
-export function pageState(d) {
-  if (d.page_url) return { kind: "page", label: "Pagina dataset" };
-  if (d.has_card && d.url_slug) return { kind: "card", label: "Scheda dataset" };
-  return { kind: "none", label: "Senza scheda" };
+export function pageState(d, locale = "it") {
+  const T = tx(locale);
+  if (d.page_url) return { kind: "page", label: T.pagePage };
+  if (d.has_card && d.url_slug) return { kind: "card", label: T.pageCard };
+  return { kind: "none", label: T.pageNone };
 }
-const pageBadge = (d) => {
-  const st = pageState(d);
-  return st.kind === "none" ? `<span class="dcl-nopage" title="Questo dataset non ha ancora una pagina né una scheda nell'Explorer">${st.label}</span>` : "";
+const pageBadge = (d, locale = "it") => {
+  const st = pageState(d, locale);
+  return st.kind === "none" ? `<span class="dcl-nopage" title="${tx(locale).pageNoneTitle}">${st.label}</span>` : "";
 };
 
-export function card(d, level = 2) {
-  const href = datasetHref(d);
-  const title = href ? `<a href="${esc(href)}">${esc(d.name)}</a>` : `<span>${esc(d.name)}</span> ${pageBadge(d)}`;
+export function card(d, level = 2, locale = "it") {
+  const attrs = datasetLinkAttrs(d, locale);
+  const name = localField(d, "name", locale);
+  const description = localField(d, "description", locale);
+  const theme = d.theme_name ? localField(d, "theme_name", locale) : { value: tx(locale).noTheme, lang: "" };
+  const title = attrs ? `<a ${attrs}>${wrapLang(name, esc(name.value))}</a>` : `<span${langAttr(name)}>${esc(name.value)}</span> ${pageBadge(d, locale)}`;
   return `
     <article class="dcl-card dcl-cat-card">
       <div class="dcl-dataset-body">
-        <div class="dcl-dataset-meta"><span class="dcl-accent-text">${esc(d.theme_name || NO_THEME)}</span><span class="dcl-tnum">${esc(periodLabel(d.period))}</span></div>
+        <div class="dcl-dataset-meta"><span class="dcl-accent-text"${langAttr(theme)}>${esc(theme.value)}</span><span class="dcl-tnum">${esc(periodLabel(d.period))}</span></div>
         <h${level} class="dcl-card-title is-sm">${title}</h${level}>
         <div class="dcl-mono-muted">${esc(d.url_slug || d.slug)}</div>
-        ${d.description ? `<p class="dcl-card-desc is-plain">${esc(d.description)}</p>` : ""}
+        ${description.value ? `<p class="dcl-card-desc is-plain"${langAttr(description)}>${esc(description.value)}</p>` : ""}
       </div>
-      <div class="dcl-card-foot"><span class="dcl-mono-muted">${esc((d.source_id || "—").toUpperCase())} · ${stateLabel(d)}</span>${LICENSE}</div>
+      <div class="dcl-card-foot"><span class="dcl-mono-muted">${esc((d.source_id || "—").toUpperCase())} · ${stateLabel(d, locale)}</span>${license(locale)}</div>
     </article>`;
 }
 
-function row(d) {
-  const href = datasetHref(d);
-  const name = href ? `<a class="dcl-cat-name" href="${esc(href)}">${esc(d.name)}</a>` : `<span class="dcl-cat-name">${esc(d.name)} ${pageBadge(d)}</span>`;
-  return `<tr><td>${name}<div class="dcl-mono-muted">${esc(d.url_slug || d.slug)}</div></td><td>${esc((d.source_id || "—").toUpperCase())}</td><td class="dcl-tnum">${esc(periodLabel(d.period))}</td><td class="dcl-num dcl-tnum">${num((d.columns || []).length)}</td><td class="dcl-num">${LICENSE}</td></tr>`;
+function row(d, locale = "it") {
+  const attrs = datasetLinkAttrs(d, locale);
+  const label = localField(d, "name", locale);
+  const name = attrs ? `<a class="dcl-cat-name" ${attrs}>${wrapLang(label, esc(label.value))}</a>` : `<span class="dcl-cat-name">${wrapLang(label, esc(label.value))} ${pageBadge(d, locale)}</span>`;
+  return `<tr><td>${name}<div class="dcl-mono-muted">${esc(d.url_slug || d.slug)}</div></td><td>${esc((d.source_id || "—").toUpperCase())}</td><td class="dcl-tnum">${esc(periodLabel(d.period))}</td><td class="dcl-num dcl-tnum">${num((d.columns || []).length, locale)}</td><td class="dcl-num">${license(locale)}</td></tr>`;
 }
 
-export function mountCatalog({ catalog, themes }) {
+export function mountCatalog({ catalog, themes, locale = "it" }) {
   const root = $("#dcl-catalog");
   if (!root) return;
-  const state = { search: "", theme: "all", state: "all", sort: "recent", view: "grid", limit: 24 };
+  const T = tx(locale);
+  const n = (x) => num(x, locale);
+  const state = { search: "", theme: "all", state: "all", sort: "recent", view: "grid", limit: 24, locale };
   const set = (id, v) => { const el = $(`#${id}`); if (el) el.textContent = v; };
   set("dcl-cat-date", String(catalog.updated_at || "").slice(0, 10));
-  set("dcl-cat-total", num(catalog.total));
-  set("dcl-cat-published", num(catalog.published));
+  set("dcl-cat-total", n(catalog.total));
+  set("dcl-cat-published", n(catalog.published));
 
   const themeCounts = themeBreakdown(catalog, themes);
   const noTheme = catalog.datasets.filter((d) => !d.theme).length;
+  // Etichette in HTML: il nome di un tema senza `name_en` resta italiano, marcato.
   const themeButtons = [
-    ["all", `Tutti i temi (${num(catalog.total)})`],
-    ...themeCounts.map((t) => [t.slug, `${t.name} (${num(t.total)})`]),
-    ...(noTheme ? [["none", `${NO_THEME} (${num(noTheme)})`]] : []),
+    ["all", esc(T.allThemes(n(catalog.total)))],
+    ...themeCounts.map((t) => {
+      const name = localField(t, "name", locale);
+      return [t.slug, `${wrapLang(name, esc(name.value))} (${n(t.total)})`];
+    }),
+    ...(noTheme ? [["none", esc(`${T.noTheme} (${n(noTheme)})`)]] : []),
   ];
-  $("#dcl-cat-themes").innerHTML = themeButtons.map(([id, label]) => `<button type="button" class="dcl-filter-opt" data-theme-filter="${esc(id)}" aria-pressed="${id === "all"}">${esc(label)}</button>`).join("");
-  $("#dcl-cat-states").innerHTML = STATES.map((s) => `<button type="button" class="dcl-filter-opt" data-state-filter="${s.id}" aria-pressed="${s.id === "all"}">${esc(s.label)}</button>`).join("");
+  $("#dcl-cat-themes").innerHTML = themeButtons.map(([id, label]) => `<button type="button" class="dcl-filter-opt" data-theme-filter="${esc(id)}" aria-pressed="${id === "all"}">${label}</button>`).join("");
+  $("#dcl-cat-states").innerHTML = STATES.map((s) => `<button type="button" class="dcl-filter-opt" data-state-filter="${s.id}" aria-pressed="${s.id === "all"}">${esc(T.states[s.id])}</button>`).join("");
 
   const input = $("#dcl-cat-search");
   const clear = $("#dcl-cat-search-clear");
@@ -155,22 +269,25 @@ export function mountCatalog({ catalog, themes }) {
     root.querySelectorAll("[data-view]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === state.view)));
     if (clear) clear.hidden = state.search.length === 0;
     const shown = list.slice(0, state.limit);
-    set("dcl-cat-count", num(list.length));
-    set("dcl-cat-shown", list.length > shown.length ? ` · ne vedi ${num(shown.length)}` : "");
+    set("dcl-cat-count", n(list.length));
+    // In italiano il testo dopo il contatore resta quello del template.
+    const countText = $("#dcl-cat-count")?.nextSibling;
+    if (normalizeLocale(locale) !== "it" && countText?.nodeType === 3) countText.textContent = T.countLabel(n(list.length));
+    set("dcl-cat-shown", list.length > shown.length ? T.shown(n(shown.length)) : "");
     if (!list.length) {
-      results.innerHTML = `<div class="dcl-state"><div class="dcl-state-title">Nessun risultato</div><p>Nessun dataset corrisponde ai filtri selezionati. Azzera i filtri per consultare tutto il catalogo.</p><button type="button" class="dcl-btn-ghost" data-dcl-reset>Azzera filtri</button></div>`;
+      results.innerHTML = `<div class="dcl-state"><div class="dcl-state-title">${T.emptyTitle}</div><p>${T.emptyText}</p><button type="button" class="dcl-btn-ghost" data-dcl-reset>${T.reset}</button></div>`;
     } else if (state.view === "grid") {
-      results.innerHTML = `<div class="dcl-cat-grid">${shown.map((d) => card(d)).join("")}</div>`;
+      results.innerHTML = `<div class="dcl-cat-grid">${shown.map((d) => card(d, 2, locale)).join("")}</div>`;
     } else {
-      results.innerHTML = `<div class="dcl-table-frame"><div class="dcl-table-scroll"><table class="dcl-table"><thead><tr><th>Dataset</th><th>Fonte</th><th>Periodo</th><th class="dcl-num">Colonne</th><th class="dcl-num">Licenza</th></tr></thead><tbody>${shown.map(row).join("")}</tbody></table></div></div>`;
+      results.innerHTML = `<div class="dcl-table-frame"><div class="dcl-table-scroll"><table class="dcl-table"><thead><tr><th>${T.thDataset}</th><th>${T.thSource}</th><th>${T.thPeriod}</th><th class="dcl-num">${T.thColumns}</th><th class="dcl-num">${T.thLicense}</th></tr></thead><tbody>${shown.map((d) => row(d, locale)).join("")}</tbody></table></div></div>`;
     }
     if (more) {
       more.hidden = list.length <= shown.length;
-      more.textContent = `Mostra altri ${num(Math.min(24, list.length - shown.length))}`;
+      more.textContent = T.more(n(Math.min(24, list.length - shown.length)));
     }
     // A13: la regione di stato parla solo dopo «Mostra altri»; filtri, ricerca,
     // ordinamento e vista la svuotano (lo svuotamento non viene annunciato).
-    if (status) status.textContent = announce ? `Mostrati ${num(shown.length)} di ${num(list.length)} dataset` : "";
+    if (status) status.textContent = announce ? T.announce(n(shown.length), n(list.length)) : "";
     return shown.length;
   };
 
@@ -251,6 +368,6 @@ export function mountTheme({ theme, catalog, themes }) {
   }
   const others = $("#dcl-theme-others");
   if (others) {
-    others.innerHTML = themeBreakdown(catalog, themes).filter((t) => t.slug !== theme.slug).map(topicLink).join("");
+    others.innerHTML = themeBreakdown(catalog, themes).filter((t) => t.slug !== theme.slug).map((t) => topicLink(t)).join("");
   }
 }
