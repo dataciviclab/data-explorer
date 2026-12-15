@@ -61,6 +61,11 @@ ALLOWED_KEYS = {
     "blocks",
     "intro",
     "notes",
+    # Traduzioni inglesi opzionali (U-05, D-G): contratto del manifest editoriale
+    # (`catalog/editorial-manifest.schema.json`), lette dal catalogo. La scheda
+    # generata non le usa ancora: le pagine `/en/data-cards/` arrivano con L3-3.
+    "title_en",
+    "description_en",
 }
 
 # Campi che vivono nel catalogo: copiarli qui crea drift.

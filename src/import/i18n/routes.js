@@ -10,6 +10,13 @@
  * `translated: true` solo quando la pagina inglese esiste ed è completa (D-G:
  * nessuna pagina EN incompleta pubblicata). Il selettore, i link della shell
  * e i test leggono solo questa tabella.
+ *
+ * Copertura: la tabella elenca le rotte che hanno, o avranno, una controparte
+ * nell'altra lingua. Non elenca le viste incrociate (`/cross-views/:slug`) né le
+ * singole guide (`/metodo/documentazione/<doc>`): lì `resolveRoute` restituisce
+ * `null` e il selettore mostra EN «in arrivo», come per ogni pagina senza
+ * versione inglese (review di data-explorer#361). Le guide entrano con il
+ * lotto 4.
  */
 
 import { DEFAULT_LOCALE, EN_PREFIX, normalizeLocale } from "./locale.js";

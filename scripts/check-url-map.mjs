@@ -20,11 +20,15 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const STATUSES = new Set(["unchanged", "migrated", "merged", "decision-needed"]);
 
-/** Una destinazione esiste se c'è src/<path>.md oppure src/<path>/index.md. */
+/**
+ * Una destinazione esiste se c'è src/<path>.md oppure src/<path>/index.md, o il
+ * page loader corrispondente (`.md.js`, template condivisi IT/EN di U-05).
+ */
 export function pageExistsIn(root) {
   return (to) => {
     const rel = to.replace(/^\//, "") || "index";
-    return existsSync(resolve(root, `src/${rel}.md`)) || existsSync(resolve(root, `src/${rel}/index.md`));
+    return [`src/${rel}.md`, `src/${rel}.md.js`, `src/${rel}/index.md`, `src/${rel}/index.md.js`]
+      .some((file) => existsSync(resolve(root, file)));
   };
 }
 

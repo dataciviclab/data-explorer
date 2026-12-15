@@ -19,8 +19,8 @@
  */
 
 import { execFileSync } from "node:child_process";
-import { readFileSync, writeFileSync, existsSync, readdirSync } from "node:fs";
-import { resolve, dirname } from "node:path";
+import { readFileSync, writeFileSync, existsSync, readdirSync, rmSync } from "node:fs";
+import { resolve, dirname, join, relative } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { assistantPreviewEnabled, buildAssistantPreview } from "./build-assistant-preview.mjs";
 import { buildSearchIndex } from "./search-index.mjs";
@@ -223,11 +223,11 @@ function readDocsManifest() {
   }
 }
 
+/** Una pagina esiste come file `.md` o come page loader `.md.js` (U-05 lotto 3). */
 function pageExists(path) {
   const rel = path.replace(/^\//, "");
-  return (
-    existsSync(resolve(ROOT, `src/${rel}.md`)) || existsSync(resolve(ROOT, `src/${rel}/index.md`))
-  );
+  return [`src/${rel}.md`, `src/${rel}.md.js`, `src/${rel}/index.md`, `src/${rel}/index.md.js`]
+    .some((file) => existsSync(resolve(ROOT, file)));
 }
 
 function buildSidebar(themes, catalog) {
@@ -239,15 +239,13 @@ function buildSidebar(themes, catalog) {
       hasCard: (slug) => Boolean(byUrl.get(slug)?.has_card),
       readName: (slug) =>
         byUrl.get(slug)?.has_card ? byUrl.get(slug).name : readPageTitle(slug),
-      hasThemePage: (slug) =>
-        existsSync(resolve(ROOT, `src/temi/${slug}.md`)) ||
-        existsSync(resolve(ROOT, "src/temi/[slug].md")),
+      hasThemePage: (slug) => pageExists(`/temi/${slug}`) || pageExists("/temi/[slug]"),
     }
   );
 
   // Schede dataset generate (indice + route dinamica /schede/[slug]).
   // Una sola voce: la lista cresce senza allungare la sidebar.
-  if (existsSync(resolve(ROOT, "src/schede/index.md"))) {
+  if (pageExists("/schede/index")) {
     pages.push({ name: "Schede dataset", path: "/schede/" });
   }
 
@@ -293,10 +291,54 @@ function buildSidebar(themes, catalog) {
   }
 
   return withInstitutionalSections(
-    withProjectsSection(pages, existsSync(resolve(ROOT, "src/progetti/index.md"))),
+    withProjectsSection(pages, pageExists("/progetti/index")),
     pageExists,
     readDocsManifest().map((d) => ({ title: d.title, path: d.path }))
   );
+}
+
+// ── Page loader (U-05 lotto 3) ──────────────────────────────────────────────
+
+/** Page loader `.md.js` sotto `src/`, come percorsi relativi (`esplora.md.js`). */
+export function pageLoaders(root = ROOT) {
+  const src = resolve(root, "src");
+  const out = [];
+  const walk = (dir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (entry.name.startsWith(".") || entry.name === "node_modules") continue;
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) walk(path);
+      else if (entry.name.endsWith(".md.js")) out.push(relative(src, path).replace(/\\/g, "/"));
+    }
+  };
+  walk(src);
+  return out.sort();
+}
+
+/**
+ * Toglie dalla cache di Framework l'output dei page loader. Framework rigenera
+ * un output solo se il loader è più recente della copia in cache, ma i page
+ * loader sono sottili e il testo sta nei moduli che importano
+ * (`src/import/pages/*`): una cache ripristinata da un'altra esecuzione (CI,
+ * snapshot con le date del commit) potrebbe servire una pagina vecchia. Il
+ * rendering costa millisecondi: si rigenera sempre.
+ */
+export function clearPageLoaderCache(root = ROOT) {
+  const cache = resolve(root, "src/.observablehq/cache");
+  const removed = [];
+  for (const loader of pageLoaders(root)) {
+    const output = loader.replace(/\.js$/, "");
+    // Un page loader parametrico (`temi/[slug].md.js`) ha un output per ogni
+    // valore (`temi/sanita.md`): si tolgono tutti i `.md` della sua cartella.
+    const files = /\[[^\]]+\]/.test(output)
+      ? (existsSync(resolve(cache, dirname(output)))
+        ? readdirSync(resolve(cache, dirname(output))).filter((f) => f.endsWith(".md")).map((f) => resolve(cache, dirname(output), f))
+        : [])
+      : [resolve(cache, output)].filter((f) => existsSync(f));
+    for (const file of files) rmSync(file);
+    if (files.length) removed.push(loader);
+  }
+  return removed;
 }
 
 // ── Entry point ─────────────────────────────────────────────────────────────
@@ -309,6 +351,7 @@ function isMainModule() {
 
 if (isMainModule()) {
   try {
+    clearPageLoaderCache();
     const source = dataSource();
     const readData = source === "snapshot" ? readSnapshotData : readLoaderData;
     const catalog = readData("catalog.json");

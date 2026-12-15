@@ -1,4 +1,6 @@
 repo: bilancio-pubblico
 name: "I conti dello Stato"
+name_en: "Italy's public accounts"
 description: "Spesa corrente, investimenti, entrate tributarie e saldi di bilancio dal 2003 — i dati BDAP trasformati in 16 mart analitici."
+description_en: "Current spending, investment, tax revenue and budget balances since 2003 — BDAP data turned into 16 analytical marts."
 featured: true

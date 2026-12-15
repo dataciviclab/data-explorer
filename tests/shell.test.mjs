@@ -21,6 +21,7 @@ import {
 import { homeDatasets, homeKpis, projectItaly, selectHomeProjects } from "../src/import/home.js";
 import { buildSearchIndex, flattenPages, searchIndex } from "../scripts/search-index.mjs";
 import { card, datasetHref, filterCatalog, themeBreakdown, themeSummary } from "../src/import/explorer.js";
+import { renderThemePage } from "../src/import/pages/theme.js";
 import { filterProjects, withCatalogState } from "../src/import/projects.js";
 import { buildFrames, readFrontMatter } from "../scripts/frames.mjs";
 import { frameTitle, renderFrameAside, renderFrameBand } from "../scripts/shell.mjs";
@@ -235,7 +236,7 @@ describe("homepage: dati reali o stato di attesa", () => {
     const html = card(cat.datasets[0], 3);
     assert.match(html, /<h3 class="dcl-card-title is-sm"><a href="\/dataset\/a">Alfa<\/a><\/h3>/);
     assert.match(card(cat.datasets[0]), /<h2 class="dcl-card-title/, "il catalogo resta a h2");
-    const md = readFileSync(new URL("../src/temi/[slug].md", import.meta.url), "utf-8");
+    const md = renderThemePage("it");
     assert.doesNotMatch(md, /style=|✅|🔬|class="card"|class="big"|^# /mu, "niente stili inline, emoji di stato, card legacy o H1 doppio");
     assert.match(md, /FileAttachment\("\.\.\/data\/themes\.json"\)/, "il tema resta letto da themes.json");
   });

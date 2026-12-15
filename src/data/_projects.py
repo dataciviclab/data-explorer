@@ -48,8 +48,13 @@ ALLOWED_OVERRIDE_KEYS = frozenset(
         "exclude",
         "status",
         "successor",
+        # Traduzioni inglesi opzionali (U-05, D-G): richiedono il campo italiano.
+        "name_en",
+        "hook_en",
+        "description_en",
     }
 )
+EN_OVERRIDE_FIELDS = ("name", "hook", "description")
 PROJECT_STATUSES = frozenset({"active", "reference"})
 REFERENCE_ROLE = "riferimento"
 BOOLEAN_OVERRIDE_KEYS = ("featured", "include", "exclude")
@@ -78,7 +83,20 @@ def parse_overrides(text: str) -> dict[str, Any]:
         )
     if "successor" in data and not isinstance(data["successor"], str):
         raise ValueError("override progetto: `successor` deve essere uno slug")
+    for field in EN_OVERRIDE_FIELDS:
+        key = f"{field}_en"
+        if key not in data:
+            continue
+        if not isinstance(data[key], str) or not data[key].strip():
+            raise ValueError(f"override progetto: `{key}` deve essere un testo non vuoto")
+        if not isinstance(data.get(field), str) or not data[field].strip():
+            raise ValueError(f"override progetto: `{key}` richiede `{field}` in italiano")
     return data
+
+
+def _en_overrides(override: dict[str, Any]) -> dict[str, str]:
+    """Traduzioni inglesi dell'override, solo se scritte (U-05): chiavi additive."""
+    return {f"{f}_en": override[f"{f}_en"] for f in EN_OVERRIDE_FIELDS if override.get(f"{f}_en")}
 
 
 def load_overrides(directory: str) -> dict[str, dict[str, Any]]:
@@ -156,6 +174,7 @@ def build_projects(
                 "name": override.get("name") or meta.get("name") or repo,
                 "description": override.get("description") or meta.get("description") or "",
                 "hook": override.get("hook") or "",
+                **_en_overrides(override),
                 "url": meta.get("url") or f"https://github.com/dataciviclab/{repo}",
                 "role": role,
                 "domain": meta.get("domain"),
@@ -214,6 +233,7 @@ def _reference_projects(
                 "name": override.get("name") or repo,
                 "description": override.get("description") or "",
                 "hook": override.get("hook") or "",
+                **_en_overrides(override),
                 "url": f"https://github.com/dataciviclab/{repo}",
                 "role": REFERENCE_ROLE,
                 "domain": None,

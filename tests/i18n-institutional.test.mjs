@@ -16,6 +16,7 @@ import { languageSwitcher, renderShellHeader } from "../scripts/shell.mjs";
 import { INST_TEXT, civicQuestionMarkdown, collabEvidence, composerState, personCard, profileField } from "../src/import/institutional.js";
 import { STRINGS } from "../src/import/i18n/strings.js";
 import { HOME_TEXT } from "../src/import/home.js";
+import { NEUTRAL_INSTITUTIONAL } from "./i18n-neutral.mjs";
 
 const ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const read = (f) => readFileSync(join(ROOT, f), "utf-8");
@@ -42,14 +43,9 @@ const segments = (file) => {
  * e di file, etichette tecniche di stato, numeri, punteggiatura. Tutto il resto
  * di una pagina inglese deve differire dalla controparte italiana.
  */
-const NEUTRAL = new Set([
-  "→", "·", ")", ".", ";", ",", "(", "01", "02", "03", "04", ":",
-  "GitHub Discussions", "Discord", "LinkedIn", "Discussion", "Issue", "Pull Request", "Maintainer", "Core contributor", "Contributor", "Reviewer",
-  "good first issue", "core-team", "community", "social", "governance", "Scouting",
-  "intake", "incubating", "ready-for-promotion", "promoted", "support dataset",
-  "RAW → CLEAN → MART", "dataset.yml", "sql/clean.sql", "sql/mart.sql", "source-observatory / source-check", "Data Explorer",
-  "Radar", "dataciviclab/dataciviclab · chi-siamo", "progetto-pilota", "rifiuti-urbani", "Observable Framework · /dataset/&lt;slug&gt; · /schede/&lt;slug&gt;", "src/data/projects.json",
-]);
+// Allowlist documentata e condivisa: tests/i18n-neutral.mjs (solo nomi propri,
+// identificatori e termini tecnici, mai prosa).
+const NEUTRAL = NEUTRAL_INSTITUTIONAL;
 
 describe("lotto 2: rotte e pagine", () => {
   it("le cinque pagine istituzionali sono tradotte e hanno la loro pagina", () => {

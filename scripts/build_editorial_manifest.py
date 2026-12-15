@@ -10,8 +10,10 @@ dal sito, e ogni cambio di forma in ``src/dataset/`` li rompe in silenzio.
 Questo script produce un artifact unico, versionato, che ACB può consumare con
 una sola fetch:
 
-- ``themes``: ``catalog/themes.json`` così com'è (schema editoriale stabile);
-- ``cards``: le schede, con ``dataset`` e i metadati editoriali utili;
+- ``themes``: ``catalog/themes.json`` così com'è (schema editoriale stabile),
+  compresi gli eventuali ``name_en``, ``description_en``, ``intro_en`` (U-05);
+- ``cards``: le schede, con ``dataset`` e i metadati editoriali utili, più
+  ``title_en`` e ``description_en`` se la scheda li dichiara (U-05);
 - ``pages``: il frontmatter delle pagine, con ``url_slug`` (nome file) e
   ``datasets`` (``dataset_slug`` dichiarato, fallback sul nome file);
 - ``provenance``: percorso e ``sha256`` di ogni file usato.
@@ -45,6 +47,11 @@ OUTPUT = ROOT / "catalog" / "editorial-manifest.json"
 SCHEMA_PATH = ROOT / "catalog" / "editorial-manifest.schema.json"
 
 SCHEMA_VERSION = 1
+
+# Traduzioni inglesi delle schede (U-05, D-G): opzionali e additive, entrano nel
+# contratto solo se scritte nella scheda. Lo schema ne verifica le regole
+# (stringa non vuota, campo italiano presente, nessun altro campo `*_en`).
+CARD_EN_FIELDS = ("title_en", "description_en")
 
 # Campi del frontmatter che entrano nel contratto. Tutto il resto è corpo
 # editoriale della pagina e non serve ad ACB.
@@ -161,6 +168,7 @@ def build_manifest(
                 "title": _text(spec.get("title")),
                 "description": _text(spec.get("description")),
                 "source": _text(spec.get("source")),
+                **{key: _text(spec[key]) for key in CARD_EN_FIELDS if key in spec},
             }
         )
         provenance.append({"path": _rel(path, root), "sha256": _sha256(path)})

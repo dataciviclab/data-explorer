@@ -10,6 +10,7 @@ import { describe, it } from "node:test";
 import * as Plot from "@observablehq/plot";
 import { JSDOM } from "jsdom";
 import { shellScript, searchField } from "../scripts/shell.mjs";
+import { renderCatalogPage } from "../src/import/pages/catalog.js";
 
 const scriptBody = (locale) => shellScript(locale).replace(/^<script>/, "").replace(/<\/script>$/, "");
 
@@ -377,7 +378,8 @@ describe("A12: candidati non utilizzabili e focus rifiutato", () => {
 
 describe("A13: «Mostra altri» sposta il focus sulla prima voce nuova e annuncia il totale", () => {
   const catalogHtml = () => {
-    const md = readFileSync(new URL("../src/catalogo.md", import.meta.url), "utf8");
+    // La pagina è generata dal template condiviso IT/EN (page loader, U-05 lotto 3).
+    const md = renderCatalogPage("it");
     return md.slice(md.indexOf('<div id="dcl-main-content"'), md.indexOf("```js"));
   };
   const dataset = (i) => ({

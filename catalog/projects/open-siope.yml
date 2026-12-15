@@ -1,4 +1,6 @@
 repo: open-siope
 name: "La spesa pubblica italiana"
+name_en: "Italian public spending"
 description: "Ogni mese, ~18.000 enti pubblici italiani registrano entrate e uscite. open-siope li rende interrogabili da chiunque."
+description_en: "Every month, ~18,000 Italian public bodies record their revenue and expenditure. open-siope makes them queryable by anyone."
 featured: true
