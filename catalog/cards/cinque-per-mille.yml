@@ -1,7 +1,9 @@
 dataset: ade_cinque_per_mille
 
 title: "5x1000 — beneficiari e importi"
+title_en: "5x1000 — beneficiaries and amounts"
 description: "Come si distribuisce il fondo del 5x1000 tra gli enti beneficiari."
+description_en: "How the 5x1000 fund is distributed among beneficiary organisations."
 source: Agenzia delle Entrate
 source_url: https://www.agenziaentrate.gov.it/portale/area-tematica-5x1000
 

@@ -1,6 +1,7 @@
 dataset: bdap_entrate_stato
 
 title: Entrate dello Stato
+title_en: "State revenue"
 source: MEF — RGS · BDAP
 source_url: https://bdap.rgs.mef.gov.it/
 

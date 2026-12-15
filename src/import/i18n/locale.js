@@ -6,6 +6,16 @@
  * non sovrascrive mai la lingua dell'URL richiesto: serve solo a ricordare la
  * scelta esplicita fatta con il selettore. Nessun redirect automatico.
  *
+ * `dcl-locale` oggi viene scritto (clic sul selettore) e **non viene letto** da
+ * nessun codice: è voluto (D-G, nessun redirect automatico). La chiave resta
+ * quella del prototipo perché una funzione futura che la usi, per esempio un
+ * suggerimento non invasivo, non debba migrare dati salvati (review di
+ * data-explorer#361).
+ *
+ * Lingue sconosciute: `normalizeLocale` e `intlLocale` ricadono sull'italiano,
+ * lingua primaria (per esempio `intlLocale("fr")` → `it-IT`). Le lingue
+ * supportate sono solo `LOCALES`.
+ *
  * Modulo senza dipendenze: lo importano sia gli script di build (Node) sia i
  * moduli della pagina (browser).
  */

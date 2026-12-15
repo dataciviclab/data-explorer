@@ -1,7 +1,9 @@
 dataset: anac_bandi_gara
 
 title: Bandi di gara pubblici ANAC
+title_en: "ANAC public tenders"
 description: "Lotti, importi e procedure dei bandi pubblicati dalle stazioni appaltanti."
+description_en: "Lots, amounts and procedures of tenders published by contracting authorities."
 source: ANAC — Autorità Nazionale Anticorruzione
 source_url: https://dati.anticorruzione.it/
 license: CC-BY-SA 4.0

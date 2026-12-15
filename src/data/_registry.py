@@ -26,6 +26,7 @@ import re
 import time
 
 import requests
+import yaml
 from lab_connectors.registry import to_url_slug
 
 # ROOT: repo root, calcolato da __file__ per non dipendere dal cwd
@@ -36,8 +37,38 @@ PAGES_DIR = os.path.join(ROOT, "src", "dataset")
 CARDS_DIR = os.path.join(ROOT, "catalog", "cards")
 
 _CARD_SLUG = re.compile(r"^dataset:\s*([A-Za-z0-9_\-]+)", re.MULTILINE)
-_CARD_TITLE = re.compile(r"^title:\s*(.+)$", re.MULTILINE)
 _CARD_DESCRIPTION = re.compile(r"^description:\s*(.+)$", re.MULTILINE)
+
+# Campi editoriali con traduzione inglese opzionale `<campo>_en` (U-05, D-G):
+# additivi, scritti nelle fonti editoriali dopo la revisione di Matteo, mai
+# tradotti a runtime. Assenti = l'interfaccia inglese mostra l'italiano marcato.
+THEME_EN_FIELDS = ("name", "description", "intro")
+
+
+CARD_EN_FIELDS = ("title", "description")
+
+
+def en_fields(source: dict, fields: tuple[str, ...], where: str = "") -> dict[str, str]:
+    """`<campo>_en` di ``source``, nell'ordine di ``fields``.
+
+    Regola unica del contratto (L3-F07), uguale allo schema del manifest e agli
+    override dei progetti: un `*_en` presente deve essere un testo con almeno un
+    carattere non bianco e richiede il campo italiano non vuoto; altrimenti è
+    un errore, non un campo da ignorare.
+    """
+    out: dict[str, str] = {}
+    for field in fields:
+        key = f"{field}_en"
+        if key not in source:
+            continue
+        value = source[key]
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(f"{where}: `{key}` deve essere un testo non vuoto")
+        italian = source.get(field)
+        if not isinstance(italian, str) or not italian.strip():
+            raise ValueError(f"{where}: `{key}` richiede `{field}` in italiano")
+        out[key] = value
+    return out
 
 # Local cache for topic_index.json — avoids N HTTP requests (one per loader).
 _CACHE_DIR = os.path.join(ROOT, ".observable", "cache")
@@ -208,16 +239,24 @@ def local_cards() -> dict[str, dict[str, str]]:
         slug_match = _CARD_SLUG.search(text)
         if not slug_match:
             continue
-        title_match = _CARD_TITLE.search(text)
-        title = title_match.group(1).strip() if title_match else ""
-        if len(title) >= 2 and title[0] == title[-1] and title[0] in ("'", '"'):
-            title = title[1:-1]
-        description_match = _CARD_DESCRIPTION.search(text)
-        description = description_match.group(1).strip() if description_match else ""
-        if len(description) >= 2 and description[0] == description[-1] and description[0] in ("'", '"'):
-            description = description[1:-1]
-        cards[slug_match.group(1)] = {"title": title, "description": description}
+        # Testi con YAML vero, come build_cards.py e build_editorial_manifest.py
+        # (L3-F08): apostrofi raddoppiati, escape tra virgolette e scalari
+        # multilinea danno lo stesso valore nel catalogo e nel manifest.
+        try:
+            spec = yaml.safe_load(text)
+        except yaml.YAMLError as exc:
+            raise ValueError(f"{name}: YAML non valido ({exc})") from exc
+        if not isinstance(spec, dict):
+            raise ValueError(f"{name}: la scheda non è una mappa")
+        card = {"title": _card_text(spec.get("title")), "description": _card_text(spec.get("description"))}
+        card.update(en_fields(spec, CARD_EN_FIELDS, name))
+        cards[slug_match.group(1)] = card
     return cards
+
+
+def _card_text(value) -> str:
+    """Testo di una scheda: stringa senza spazi ai bordi, vuota se assente."""
+    return "" if value is None else str(value).strip()
 
 
 def local_card_slugs() -> set[str]:
@@ -280,6 +319,12 @@ def build_catalog(registry: dict | None = None) -> dict:
         for theme in load_themes_config()
         for category in theme.get("categories", [])
     }
+    # Nome inglese del tema, se scritto in themes.json (U-05): chiave additiva.
+    theme_name_en = {
+        theme.get("slug", ""): theme["name_en"]
+        for theme in load_themes_config()
+        if en_fields(theme, ("name",), f"themes.json, tema {theme.get('slug', '')}")
+    }
 
     datasets = []
     for ds in registry.get("datasets", []):
@@ -300,6 +345,15 @@ def build_catalog(registry: dict | None = None) -> dict:
         published = has_page or has_card
         theme_slug, theme_name = theme_by_category.get(ds.get("category", ""), ("", ""))
         card = cards.get(slug) or {}
+        # Traduzioni inglesi (U-05): solo se esistono, così il catalogo
+        # italiano resta identico byte per byte quando non ce ne sono.
+        translations = {}
+        if card.get("title_en"):
+            translations["name_en"] = card["title_en"]
+        if card.get("description_en"):
+            translations["description_en"] = card["description_en"][:150]
+        if theme_slug in theme_name_en:
+            translations["theme_name_en"] = theme_name_en[theme_slug]
         datasets.append({
             "slug": slug,
             "url_slug": url_slug,
@@ -320,6 +374,7 @@ def build_catalog(registry: dict | None = None) -> dict:
             ),
             "theme": theme_slug,
             "theme_name": theme_name,
+            **translations,
             "years": f"{period.get('start', '?')}–{period.get('end', '?')}" if period else "?",
             "period": {"start": period.get("start"), "end": period.get("end")},
             "source": ds.get("source", ""),
@@ -402,6 +457,8 @@ def build_themes(registry: dict | None = None, page_exists=None) -> list[dict]:
             "description": theme.get("description", ""),
             # Testo di apertura della pagina /temi/<slug> (editoriale, in themes.json).
             "intro": theme.get("intro", ""),
+            # Traduzioni inglesi opzionali (U-05): presenti solo se scritte.
+            **en_fields(theme, THEME_EN_FIELDS, f"themes.json, tema {theme['slug']}"),
             "datasets": datasets,
         })
     return themes

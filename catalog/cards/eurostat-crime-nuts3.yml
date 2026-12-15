@@ -1,6 +1,7 @@
 dataset: eurostat_crime_nuts3
 
 title: Furti denunciati in Europa
+title_en: "Reported thefts in Europe"
 source: Eurostat · CRIM_GEN_REG
 source_url: https://ec.europa.eu/eurostat/databrowser/view/crim_gen_reg/
 

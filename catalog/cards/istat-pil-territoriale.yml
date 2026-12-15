@@ -1,7 +1,9 @@
 dataset: istat_pil_territoriale
 
 title: PIL territoriale
+title_en: "Territorial GDP"
 description: "PIL, valore aggiunto e imposte nette per regione e provincia (ISTAT, prezzi correnti)."
+description_en: "GDP, value added and net taxes by region and province (ISTAT, current prices)."
 source: ISTAT — Conti economici territoriali
 
 blocks:

@@ -11,7 +11,10 @@
     "energia",
     "trasporti"
    ],
-   "intro": "Produzione e raccolta differenziata dei rifiuti urbani, capacità di generazione rinnovabile installata e incidentalità stradale a livello nazionale. I dataset di questo tema coprono le trasformazioni ambientali, il mix energetico e la sicurezza stradale in Italia."
+   "intro": "Produzione e raccolta differenziata dei rifiuti urbani, capacità di generazione rinnovabile installata e incidentalità stradale a livello nazionale. I dataset di questo tema coprono le trasformazioni ambientali, il mix energetico e la sicurezza stradale in Italia.",
+   "name_en": "Land and environment",
+   "description_en": "Territorial change, environment, energy, waste and road safety",
+   "intro_en": "Municipal waste production and separate collection, installed renewable generation capacity and road accidents at national level. The datasets in this theme cover environmental change, the energy mix and road safety in Italy."
   },
   {
    "slug": "finanza-pubblica",
@@ -23,7 +26,10 @@
     "economia",
     "appalti"
    ],
-   "intro": "IRPEF comunale, entrate dello Stato, consumi della PA in convenzione Consip, Fondo di Solidarietà Comunale e disuguaglianza del reddito per regione. I dataset di questo tema coprono la finanza pubblica italiana dal livello locale a quello centrale."
+   "intro": "IRPEF comunale, entrate dello Stato, consumi della PA in convenzione Consip, Fondo di Solidarietà Comunale e disuguaglianza del reddito per regione. I dataset di questo tema coprono la finanza pubblica italiana dal livello locale a quello centrale.",
+   "name_en": "Public finance",
+   "description_en": "State revenue, fiscal capacity, local taxes, FSC, cohesion policy, public-sector shareholdings and income inequality",
+   "intro_en": "Municipal IRPEF, State revenue, public administration purchases under Consip framework agreements, the Municipal Solidarity Fund (FSC) and income inequality by region. The datasets in this theme cover Italian public finance from local to central government."
   },
   {
    "slug": "sanita",
@@ -33,7 +39,10 @@
    "categories": [
     "sanita"
    ],
-   "intro": "Spesa farmaceutica convenzionata e costi dei Livelli Essenziali di Assistenza (LEA) per regione. I dataset di questo tema coprono la spesa sanitaria pubblica italiana, dal farmaco al costo complessivo dei servizi sanitari regionali."
+   "intro": "Spesa farmaceutica convenzionata e costi dei Livelli Essenziali di Assistenza (LEA) per regione. I dataset di questo tema coprono la spesa sanitaria pubblica italiana, dal farmaco al costo complessivo dei servizi sanitari regionali.",
+   "name_en": "Health",
+   "description_en": "Pharmaceutical spending, healthcare facilities and hospital beds",
+   "intro_en": "Pharmaceutical spending under public healthcare agreements and the costs of the Essential Levels of Care (LEA) by region. The datasets in this theme cover Italian public health spending, from medicines to the overall cost of regional health services."
   },
   {
    "slug": "welfare-lavoro",
@@ -44,7 +53,10 @@
     "welfare-lavoro",
     "istruzione"
    ],
-   "intro": "Dipendenti pubblici, pensioni INPS, alunni per corso/età, popolazione residente e indice dei prezzi delle abitazioni per area geografica. I dataset di questo tema coprono il lavoro pubblico, la previdenza, l'istruzione, la demografia e il mercato immobiliare in Italia."
+   "intro": "Dipendenti pubblici, pensioni INPS, alunni per corso/età, popolazione residente e indice dei prezzi delle abitazioni per area geografica. I dataset di questo tema coprono il lavoro pubblico, la previdenza, l'istruzione, la demografia e il mercato immobiliare in Italia.",
+   "name_en": "Welfare and employment",
+   "description_en": "Public employment, pensions, education and house prices",
+   "intro_en": "Public employees, INPS pensions, pupils by course/age, resident population and house price index by geographical area. The datasets in this theme cover public employment, social security, education, demographics and the housing market in Italy."
   },
   {
    "slug": "giustizia",
@@ -54,7 +66,10 @@
    "categories": [
     "giustizia"
    ],
-   "intro": "Flussi della giustizia civile: sopravvenuti, definiti e pendenti per distretto. Il dataset di questo tema copre l'andamento del contenzioso civile nei tribunali italiani."
+   "intro": "Flussi della giustizia civile: sopravvenuti, definiti e pendenti per distretto. Il dataset di questo tema copre l'andamento del contenzioso civile nei tribunali italiani.",
+   "name_en": "Justice",
+   "description_en": "Civil case flows, case duration and court workloads",
+   "intro_en": "Civil justice flows: new, resolved and pending cases by district. The dataset in this theme covers trends in civil litigation in Italian courts."
   },
   {
    "slug": "terzo-settore",
@@ -64,7 +79,10 @@
    "categories": [
     "terzo-settore"
    ],
-   "intro": "Enti beneficiari del 5x1000: importi erogabili, numero di scelte e distribuzione per regione e categoria."
+   "intro": "Enti beneficiari del 5x1000: importi erogabili, numero di scelte e distribuzione per regione e categoria.",
+   "name_en": "Third sector",
+   "description_en": "5x1000, non-profit organisations, financial flows to the third sector",
+   "intro_en": "Beneficiaries of the 5x1000 scheme: payable amounts, number of taxpayer allocations and distribution by region and category."
   },
   {
    "slug": "politica",
@@ -74,7 +92,10 @@
    "categories": [
     "politica"
    ],
-   "intro": "Elezioni politiche, comunali, europee, regionali e referendum. Composizione del Parlamento, votazioni della Camera, membri del Governo e amministratori locali. I dataset di questo tema coprono la politica italiana dal voto ai rappresentanti."
+   "intro": "Elezioni politiche, comunali, europee, regionali e referendum. Composizione del Parlamento, votazioni della Camera, membri del Governo e amministratori locali. I dataset di questo tema coprono la politica italiana dal voto ai rappresentanti.",
+   "name_en": "Politics",
+   "description_en": "Elections, Parliament, Government and local government officials — data on Italian politics",
+   "intro_en": "General, municipal, European and regional elections and referendums. Composition of Parliament, Chamber of Deputies votes, members of the Government and local government officials. The datasets in this theme cover Italian politics from voting to political representation."
   }
  ],
  "cards": [
@@ -83,35 +104,43 @@
    "dataset": "ade_cinque_per_mille",
    "title": "5x1000 — beneficiari e importi",
    "description": "Come si distribuisce il fondo del 5x1000 tra gli enti beneficiari.",
-   "source": "Agenzia delle Entrate"
+   "source": "Agenzia delle Entrate",
+   "title_en": "5x1000 — beneficiaries and amounts",
+   "description_en": "How the 5x1000 fund is distributed among beneficiary organisations."
   },
   {
    "slug": "anac-bandi-gara",
    "dataset": "anac_bandi_gara",
    "title": "Bandi di gara pubblici ANAC",
    "description": "Lotti, importi e procedure dei bandi pubblicati dalle stazioni appaltanti.",
-   "source": "ANAC — Autorità Nazionale Anticorruzione"
+   "source": "ANAC — Autorità Nazionale Anticorruzione",
+   "title_en": "ANAC public tenders",
+   "description_en": "Lots, amounts and procedures of tenders published by contracting authorities."
   },
   {
    "slug": "entrate-stato",
    "dataset": "bdap_entrate_stato",
    "title": "Entrate dello Stato",
    "description": "",
-   "source": "MEF — RGS · BDAP"
+   "source": "MEF — RGS · BDAP",
+   "title_en": "State revenue"
   },
   {
    "slug": "eurostat-crime-nuts3",
    "dataset": "eurostat_crime_nuts3",
    "title": "Furti denunciati in Europa",
    "description": "",
-   "source": "Eurostat · CRIM_GEN_REG"
+   "source": "Eurostat · CRIM_GEN_REG",
+   "title_en": "Reported thefts in Europe"
   },
   {
    "slug": "istat-pil-territoriale",
    "dataset": "istat_pil_territoriale",
    "title": "PIL territoriale",
    "description": "PIL, valore aggiunto e imposte nette per regione e provincia (ISTAT, prezzi correnti).",
-   "source": "ISTAT — Conti economici territoriali"
+   "source": "ISTAT — Conti economici territoriali",
+   "title_en": "Territorial GDP",
+   "description_en": "GDP, value added and net taxes by region and province (ISTAT, current prices)."
   }
  ],
  "pages": [
@@ -704,27 +733,27 @@
  "provenance": [
   {
    "path": "catalog/cards/anac-bandi-gara.yml",
-   "sha256": "755ef00f5dfafa066a7d76006aef7d3b398ece3bb153d9116f78066cdc8910b9"
+   "sha256": "626ad0875a63111c4410893a5d961ef313d9aec2f57d930aed92c39fdb5a85c6"
   },
   {
    "path": "catalog/cards/cinque-per-mille.yml",
-   "sha256": "952453ce2fa706fc519d5f9524abdef2f87b0cec6ab8aee78b92c4c4225fd77e"
+   "sha256": "79a5d4ffe29312587b38924c18c1f156f8e2f36b616a4536da2f9ddfeea5488b"
   },
   {
    "path": "catalog/cards/entrate-stato.yml",
-   "sha256": "00bc40a1c343e814bb29f4b875a5fec3b7b1a56b310998642f02e9776b3a2d9a"
+   "sha256": "2e2ca6a4d4ff73870a6f67789d4dfcdb8dca7e57c871e5af3174b1a2300e91d0"
   },
   {
    "path": "catalog/cards/eurostat-crime-nuts3.yml",
-   "sha256": "1e9ac6a831503a482c41427f635bb31daf43204d2580a717eb00b096958e68f2"
+   "sha256": "b872575edce48726334217395f828e0aaa0062be82904a423aff4c3fa7a562fb"
   },
   {
    "path": "catalog/cards/istat-pil-territoriale.yml",
-   "sha256": "5ee02e7c7527f4af5bb2deff89b7cdbab1454235b46df34cc888129079c63bf7"
+   "sha256": "7f289f60b9bcaefcf621bd9cb33833ad9d95533033e976a73604f3a8761f790a"
   },
   {
    "path": "catalog/themes.json",
-   "sha256": "e291b77d18f7d3fc07a5aa63337ed0bc29c34db747fd001638d3928a9283f38b"
+   "sha256": "df8ff7d174c1b8e9144dee862e3029efb411691332c7680535c7e98ab1da36da"
   },
   {
    "path": "src/dataset/anac-bandi-gara.md",

@@ -17,6 +17,7 @@ import { ROUTES, languageSwitcher, renderShellFooter, renderShellHeader, routesF
 import { fixDocument, langForFile } from "../scripts/postbuild-html.mjs";
 import { euro, euroCompact, num, numFix, pct } from "../src/import/format-utils.js";
 import { HOME_TEXT, homeKpis } from "../src/import/home.js";
+import { NEUTRAL_HOME } from "./i18n-neutral.mjs";
 
 const ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const leaves = (node, prefix = "") => Object.entries(node).flatMap(([k, v]) =>
@@ -61,9 +62,10 @@ describe("tabella unica delle rotte", () => {
   it("una pagina EN esiste solo per le rotte tradotte, e ogni rotta tradotta ha la sua pagina", () => {
     const enDir = join(ROOT, "src/en");
     const files = existsSync(enDir)
-      ? readdirSync(enDir, { recursive: true }).filter((f) => String(f).endsWith(".md")).map((f) => String(f).split(sep).join("/"))
+      ? readdirSync(enDir, { recursive: true }).filter((f) => /\.md(\.js)?$/.test(String(f))).map((f) => String(f).split(sep).join("/"))
       : [];
-    const pathOf = (f) => `/en/${f.replace(/\.md$/, "").replace(/(^|\/)index$/, "$1")}`;
+    // Anche i page loader (`.md.js`, template condivisi del lotto 3) sono pagine.
+    const pathOf = (f) => `/en/${f.replace(/\.md(\.js)?$/, "").replace(/(^|\/)index$/, "$1")}`;
     const published = publishedEnglishPaths();
     assert.deepEqual(files.map(pathOf).sort(), [...published].sort());
     for (const route of ROUTE_TABLE.filter((r) => !r.translated)) {
@@ -223,7 +225,8 @@ describe("homepage inglese", () => {
     const attrs = [...s.matchAll(/(?:title|aria-label|placeholder)="([^"]+)"/g)].map((m) => m[1]);
     return new Set([...text, ...attrs]);
   };
-  const NEUTRAL = new Set([")", "01", "02", "03", "04", "·", "Scouting", "core-team", "good first issue", "I-16 (#6)", "Discussion → issue → PR", "· catalog.json, projects.json", "Observable Framework · /dataset/&lt;slug&gt; · /schede/&lt;slug&gt;"]);
+  // Allowlist documentata e condivisa: tests/i18n-neutral.mjs.
+  const NEUTRAL = NEUTRAL_HOME;
 
   it("stessa struttura della homepage italiana, nessun testo italiano visibile", () => {
     const it = segments("src/index.md");

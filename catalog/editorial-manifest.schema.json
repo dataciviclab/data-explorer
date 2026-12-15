@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/dataciviclab/data-explorer/main/catalog/editorial-manifest.schema.json",
   "title": "Editorial manifest DE → ACB",
-  "description": "Contratto editoriale versionato prodotto da scripts/build_editorial_manifest.py e consumato da agent-context-builder. Contiene solo dati editoriali: nessun dato di pipeline (clean_rows, marts, usage). Evoluzione additiva: le chiavi non dichiarate sono ammesse; un cambio incompatibile alza schema_version.",
+  "description": "Contratto editoriale versionato prodotto da scripts/build_editorial_manifest.py e consumato da agent-context-builder. Contiene solo dati editoriali: nessun dato di pipeline (clean_rows, marts, usage). Evoluzione additiva: le chiavi non dichiarate sono ammesse; un cambio incompatibile alza schema_version. Campi *_en (U-05, D-G): traduzioni inglesi opzionali e additive, rivedute prima della pubblicazione; devono contenere almeno un carattere non bianco e richiedono il campo italiano corrispondente non vuoto; nessun altro campo *_en è ammesso. Restrizione introdotta con U-05 quando nessun manifest pubblicato conteneva campi *_en: vale per il produttore (data-explorer, --check in CI); ACB non valida con questo schema e ignora i campi *_en, per cui schema_version resta 1.",
   "type": "object",
   "required": ["schema_version", "themes", "cards", "pages", "provenance"],
   "additionalProperties": true,
@@ -42,7 +42,18 @@
           "type": "array",
           "items": { "type": "string" }
         },
-        "intro": { "type": "string" }
+        "intro": { "type": "string" },
+        "name_en": { "type": "string", "pattern": "\\S" },
+        "description_en": { "type": "string", "pattern": "\\S" },
+        "intro_en": { "type": "string", "pattern": "\\S" }
+      },
+      "patternProperties": {
+        "^(?!(?:name_en|description_en|intro_en)$).*_en$": false
+      },
+      "dependentSchemas": {
+        "name_en": { "required": ["name"], "properties": { "name": { "type": "string", "pattern": "\\S" } } },
+        "description_en": { "required": ["description"], "properties": { "description": { "type": "string", "pattern": "\\S" } } },
+        "intro_en": { "required": ["intro"], "properties": { "intro": { "type": "string", "pattern": "\\S" } } }
       }
     },
     "card": {
@@ -54,7 +65,16 @@
         "dataset": { "type": "string", "minLength": 1 },
         "title": { "type": "string" },
         "description": { "type": "string" },
-        "source": { "type": "string" }
+        "source": { "type": "string" },
+        "title_en": { "type": "string", "pattern": "\\S" },
+        "description_en": { "type": "string", "pattern": "\\S" }
+      },
+      "patternProperties": {
+        "^(?!(?:title_en|description_en)$).*_en$": false
+      },
+      "dependentSchemas": {
+        "title_en": { "required": ["title"], "properties": { "title": { "type": "string", "pattern": "\\S" } } },
+        "description_en": { "required": ["description"], "properties": { "description": { "type": "string", "pattern": "\\S" } } }
       }
     },
     "page": {
@@ -75,6 +95,9 @@
         "data_driven": { "type": "boolean" },
         "source": { "type": "string" },
         "period": { "type": ["string", "null"] }
+      },
+      "patternProperties": {
+        "_en$": false
       }
     },
     "provenance": {

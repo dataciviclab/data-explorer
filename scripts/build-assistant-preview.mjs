@@ -50,7 +50,7 @@ export function buildAssistantPreview(root, catalog, projects) {
   const cards = existsSync(cardsPath) ? JSON.parse(readFileSync(cardsPath, 'utf8')) : {};
   const data = assistantData({
     catalog, projects, team,
-    exists: (path) => path.startsWith('/schede/') ? Object.hasOwn(cards, path.slice('/schede/'.length)) : existsSync(resolve(src, `.${path}.md`)),
+    exists: (path) => path.startsWith('/schede/') ? Object.hasOwn(cards, path.slice('/schede/'.length)) : [`.${path}.md`, `.${path}.md.js`].some((file) => existsSync(resolve(src, file))),
   });
   buildSync({
     entryPoints: [resolve(src, 'import/assistant/mount.ts')], bundle: true, format: 'esm',
