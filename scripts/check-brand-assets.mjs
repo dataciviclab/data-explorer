@@ -13,7 +13,9 @@
  * su ogni piattaforma; un checkout con CRLF è una divergenza reale.
  *
  * Uso: `node scripts/check-brand-assets.mjs --check` (invocato da `npm run lint`).
- * Exit 0 se tutte le copie coincidono, 1 altrimenti.
+ * `--check` è l'unico modo e va passato in modo esplicito: senza argomenti, con
+ * argomenti sconosciuti o ripetuti lo script non controlla nulla ed esce con 2.
+ * Exit 0 se tutte le copie coincidono, 1 se divergono, 2 se l'invocazione è errata.
  */
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
@@ -51,7 +53,26 @@ export function verifica(root = ROOT) {
   return errori;
 }
 
+export const USO = "uso: node scripts/check-brand-assets.mjs --check";
+
+/**
+ * Valida gli argomenti della CLI. L'unica invocazione ammessa è `--check`:
+ * restituisce `null` se va bene, altrimenti il messaggio d'errore.
+ */
+export function erroreArgomenti(argv) {
+  if (argv.length === 1 && argv[0] === "--check") return null;
+  if (!argv.length) return "manca --check";
+  const altri = argv.filter((a) => a !== "--check");
+  if (altri.length) return `argomenti non riconosciuti: ${altri.join(" ")}`;
+  return "--check ripetuto";
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const errArg = erroreArgomenti(process.argv.slice(2));
+  if (errArg) {
+    console.error(`✗ ${errArg}\n${USO}`);
+    process.exit(2);
+  }
   const errori = verifica();
   if (errori.length) {
     console.error(`✗ asset di marca non allineati al manifest:\n  ${errori.join("\n  ")}`);
