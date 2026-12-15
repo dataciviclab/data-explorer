@@ -60,9 +60,7 @@ def test_lo_sha_manuale_del_deploy_appartiene_alla_storia_di_snapshots():
 
 
 def test_lo_snapshot_si_pubblica_solo_da_main():
-    data = _workflow("data.yml")
-    assert set(data["on"]) == {"workflow_dispatch"}
-    publish = next(s for s in _steps(data, "snapshot") if s.get("id") == "publish")
+    publish = next(s for s in _steps(_workflow("data.yml"), "snapshot") if s.get("id") == "publish")
     assert 'if [ "${GITHUB_REF:-}" != "refs/heads/main" ]' in publish["run"]
 
 

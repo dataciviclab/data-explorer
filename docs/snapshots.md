@@ -3,12 +3,12 @@
 Specifica: lab-ops, `proposals/platform-redesign/docs/SNAPSHOTS.md` (v3). Qui
 solo come si usa e come si gestisce la pipeline in questo repository.
 
-> **Stato.** Il **deploy da snapshot** è attivo in produzione (cutover U-02,
-> 15/12/2026): `deploy.yml` compila dallo snapshot. `data.yml` resta a **solo
-> avvio manuale**: la giornaliera delle 04:00 UTC e gli eventi
-> `catalog_updated`/`data_updated` arrivano in una PR separata, dopo la verifica
-> del primo deploy (i dispatch cross-repository richiedono l'autorizzazione
-> dell'organizzazione, SNAPSHOTS.md §8). Lo snapshot si pubblica solo da `main`.
+> **Stato.** Pipeline **attiva in produzione** (cutover U-02, 15/12/2026):
+> il **deploy** compila dallo snapshot e il **job dati** gira ogni giorno alle
+> 04:00 UTC (oltre all'avvio manuale). Gli eventi `catalog_updated`/`data_updated`
+> sono dichiarati, ma il trigger cross-repository richiede l'autorizzazione
+> dell'organizzazione indicata in SNAPSHOTS.md §8: nessun token è creato qui e
+> oggi nessun producer li invia. Lo snapshot si pubblica solo da `main`.
 
 ## Due pipeline separate
 
@@ -18,6 +18,10 @@ solo come si usa e come si gestisce la pipeline in questo repository.
 | Scrive | branch orfano `snapshots` (fast-forward) | GitHub Pages |
 | Freschezza | `--stale error`: non pubblica dati stantii | `--stale warn`: avviso, pubblica l'ultimo snapshot valido |
 | Permessi | `contents: write` | `contents: read`, `pages: write`, `id-token: write` |
+
+Inneschi del job dati: `schedule` (04:00 UTC), `workflow_dispatch`,
+`repository_dispatch` `catalog_updated`/`data_updated` (quando il producer avrà
+le credenziali autorizzate).
 
 Inneschi del deploy: push su `main`, `workflow_run` di `data.yml` riuscito
 **sul branch `main`** (nuovo snapshot), `workflow_dispatch` con `sha` opzionale
