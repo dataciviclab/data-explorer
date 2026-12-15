@@ -70,8 +70,13 @@ jobs:
             exit 1
           fi
           sha="${INPUT_SHA:-$tip}"
-          # Uno SHA indicato a mano deve appartenere alla storia di `snapshots`:
-          # il deploy pubblica solo commit di quello branch, non di altri.
+          # Uno SHA indicato a mano deve essere un commit completo e appartenere
+          # alla storia di `snapshots`: il deploy pubblica solo commit di quello
+          # branch, non di altri.
+          if [ -n "$INPUT_SHA" ] && [[ ! "$INPUT_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::sha non valido: attesi 40 caratteri esadecimali"
+            exit 1
+          fi
           if [ -n "$INPUT_SHA" ] && [ "$INPUT_SHA" != "$tip" ]; then
             status="$(gh api "repos/${GITHUB_REPOSITORY}/compare/${INPUT_SHA}...${tip}" --jq .status 2>/dev/null || echo errore)"
             if [ "$status" != "ahead" ] && [ "$status" != "identical" ]; then
