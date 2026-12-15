@@ -3,10 +3,12 @@
 Specifica: lab-ops, `proposals/platform-redesign/docs/SNAPSHOTS.md` (v3). Qui
 solo come si usa e come si gestisce la pipeline in questo repository.
 
-> **Stato.** La pipeline è **attiva in produzione** (cutover U-02, 15/12/2026):
-> `deploy.yml` compila dallo snapshot; `data.yml` gira ogni giorno alle 04:00 UTC
-> e sui `repository_dispatch` `catalog_updated`/`data_updated` (il trigger
-> cross-repository richiede l'autorizzazione dell'organizzazione, SNAPSHOTS.md §8).
+> **Stato.** Il **deploy da snapshot** è attivo in produzione (cutover U-02,
+> 15/12/2026): `deploy.yml` compila dallo snapshot. `data.yml` resta a **solo
+> avvio manuale**: la giornaliera delle 04:00 UTC e gli eventi
+> `catalog_updated`/`data_updated` arrivano in una PR separata, dopo la verifica
+> del primo deploy (i dispatch cross-repository richiedono l'autorizzazione
+> dell'organizzazione, SNAPSHOTS.md §8). Lo snapshot si pubblica solo da `main`.
 
 ## Due pipeline separate
 
@@ -18,7 +20,8 @@ solo come si usa e come si gestisce la pipeline in questo repository.
 | Permessi | `contents: write` | `contents: read`, `pages: write`, `id-token: write` |
 
 Inneschi del deploy: push su `main`, `workflow_run` di `data.yml` riuscito
-(nuovo snapshot), `workflow_dispatch` con `sha` opzionale.
+**sul branch `main`** (nuovo snapshot), `workflow_dispatch` con `sha` opzionale
+che deve appartenere alla storia di `snapshots` (controllo con l'API di compare).
 
 Il sito consuma **uno SHA** di `snapshots`, risolto una volta all'inizio del
 job, e lo dichiara in `_snapshot.json`, nel `<meta name="dcl:snapshot">` di

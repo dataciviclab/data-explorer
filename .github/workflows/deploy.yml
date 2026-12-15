@@ -17,6 +17,7 @@ on:
   workflow_run:
     workflows: ["Data snapshot (U-02)"]
     types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       sha:
@@ -60,12 +61,23 @@ jobs:
       - name: Resolve and install snapshot
         id: snapshot
         env:
+          GH_TOKEN: ${{ github.token }}
           INPUT_SHA: ${{ inputs.sha }}
         run: |
-          sha="${INPUT_SHA:-$(git ls-remote origin refs/heads/snapshots | cut -f1)}"
-          if [ -z "$sha" ]; then
+          tip="$(git ls-remote origin refs/heads/snapshots | cut -f1)"
+          if [ -z "$tip" ]; then
             echo "::error::nessuno snapshot pubblicato (bootstrap: docs/snapshots.md)"
             exit 1
+          fi
+          sha="${INPUT_SHA:-$tip}"
+          # Uno SHA indicato a mano deve appartenere alla storia di `snapshots`:
+          # il deploy pubblica solo commit di quello branch, non di altri.
+          if [ -n "$INPUT_SHA" ] && [ "$INPUT_SHA" != "$tip" ]; then
+            status="$(gh api "repos/${GITHUB_REPOSITORY}/compare/${INPUT_SHA}...${tip}" --jq .status 2>/dev/null || echo errore)"
+            if [ "$status" != "ahead" ] && [ "$status" != "identical" ]; then
+              echo "::error::lo sha ${INPUT_SHA} non appartiene alla storia di snapshots (compare: ${status})"
+              exit 1
+            fi
           fi
           git fetch --depth 1 origin "$sha"
           git worktree add --detach "$RUNNER_TEMP/snapshot" "$sha"
