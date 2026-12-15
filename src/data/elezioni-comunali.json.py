@@ -47,7 +47,7 @@ with safe_connect() as con:
         FROM ({parquet_refs})
         WHERE EXTRACT(YEAR FROM data_elezione) = (SELECT MAX(EXTRACT(YEAR FROM data_elezione)) FROM ({parquet_refs}))
           AND turno = 1 AND elettori > 0
-        GROUP BY 1 ORDER BY 2 DESC
+        GROUP BY 1 ORDER BY 2 DESC, 1
     """).fetchall()
 
     per_regione = [
@@ -60,13 +60,13 @@ with safe_connect() as con:
     # 3. Top sindaci eletti (per voti assoluti, deduplicati)
     sindaci = con.sql(f"""
         SELECT comune, regione, candidato,
-               FIRST(lista ORDER BY voti_lista DESC) AS lista,
+               FIRST(lista ORDER BY voti_lista DESC, lista) AS lista,
                MAX(voti_candidato) AS voti_candidato,
                MAX(elettori) AS elettori
         FROM ({parquet_refs})
         WHERE turno = 1 AND voti_candidato > 0
         GROUP BY 1, 2, 3
-        ORDER BY voti_candidato DESC
+        ORDER BY voti_candidato DESC, comune, regione, candidato
         LIMIT 20
     """).fetchall()
 

@@ -596,6 +596,34 @@ test("primitive: nomi logici, schema della pagina, normalizzazione e classi", ()
   assert.deepEqual(shape([{ a: 1 }, { a: 2 }]), ["list", { a: "number" }]);
 });
 
+test("R-T2/R-T1: forma esatta per lingua, coerente con la pagina (U-05)", () => {
+  const block = (label, tab, href = `https://github.com/dataciviclab/data-explorer/tree/${SHA}`) =>
+    `<br><span class="dcl-foot-snapshot">${label} <a href="${href}" target="_blank" rel="noopener noreferrer" `
+    + `title="${SHA}" aria-label="${label} ${SHA.slice(0, 7)} (${tab})">${SHA.slice(0, 7)}</a></span>`;
+  const enBlock = block("Data snapshot", "opens in a new tab");
+  const enPage = `<p class="dcl-foot-meta">Catalogue updated as of 2026-12-05 · Open code, methods, and standards${enBlock}</p>`;
+  const opts = { catalogDate: "2026-12-05", snapshotSha: SHA, lang: "en" };
+
+  // Forma inglese su pagina inglese: blocco e riga catalogo normalizzati.
+  const ok = normalizeHtml(enPage, opts);
+  assert.ok(!ok.includes("dcl-foot-snapshot"));
+  assert.ok(ok.includes("Catalogue updated as of «R-T1» · "));
+  // La lingua si ricava anche dall'attributo `lang` di `<html>`.
+  assert.ok(!normalizeHtml(`<html lang="en">${enPage}`, { catalogDate: "2026-12-05", snapshotSha: SHA })
+    .includes("dcl-foot-snapshot"));
+
+  // Combinazioni incoerenti o fuori forma: non si normalizzano.
+  const mixed = block("Data snapshot", "si apre in una nuova scheda");
+  assert.ok(normalizeHtml(enPage.replace(enBlock, mixed), opts).includes("dcl-foot-snapshot"), "etichetta EN, nuova scheda IT");
+  assert.ok(normalizeHtml(enPage, { ...opts, lang: "it" }).includes("dcl-foot-snapshot"), "blocco EN su pagina IT");
+  assert.ok(normalizeHtml(enPage.replace("Catalogue updated as of", "Catalogo aggiornato al"), opts)
+    .includes("Catalogo aggiornato al 2026-12-05 · "), "riga catalogo con etichetta IT su pagina EN: non normalizzata");
+  const wrongHref = block("Data snapshot", "opens in a new tab", `https://example.org/tree/${SHA}`);
+  assert.ok(normalizeHtml(enPage.replace(enBlock, wrongHref), opts).includes("dcl-foot-snapshot"), "href sbagliato");
+  const wrongSha = block("Data snapshot", "opens in a new tab").replace(`title="${SHA}"`, `title="${"a".repeat(40)}"`);
+  assert.ok(normalizeHtml(enPage.replace(enBlock, wrongSha), opts).includes("dcl-foot-snapshot"), "title diverso");
+});
+
 // ── Review di Gabri (platform-prototype#4, commento 7465686231) ─────────────
 
 test("precisione: indici precedenti ai secondi contro registry ai microsecondi = non confrontabile, mai «aggiornate»", () => {

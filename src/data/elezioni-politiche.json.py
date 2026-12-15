@@ -58,12 +58,12 @@ with safe_connect() as con:
     liste = con.sql(f"""
         WITH ranked AS (
             SELECT anno, lista, tot_voti_lista,
-                   ROW_NUMBER() OVER (PARTITION BY anno ORDER BY tot_voti_lista DESC) AS rk
+                   ROW_NUMBER() OVER (PARTITION BY anno ORDER BY tot_voti_lista DESC, lista) AS rk
             FROM read_parquet([{mart_liste}])
             WHERE camera_senato = 'C' AND lista IS NOT NULL AND tot_voti_lista > 0
         )
         SELECT anno, lista, tot_voti_lista FROM ranked WHERE rk <= 10
-        ORDER BY anno, tot_voti_lista DESC
+        ORDER BY anno, tot_voti_lista DESC, lista
     """).fetchall()
 
     per_lista = [
@@ -90,7 +90,7 @@ with safe_connect() as con:
         SELECT circoscrizione, SUM(e) AS elettori, SUM(v) AS votanti
         FROM per_comune
         GROUP BY 1
-        ORDER BY 2 DESC
+        ORDER BY 2 DESC, 1
         LIMIT 15
     """).fetchall()
 

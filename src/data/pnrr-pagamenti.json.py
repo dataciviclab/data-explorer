@@ -47,7 +47,7 @@ with safe_connect() as con:
                ROUND(COALESCE(SUM(pagamento_totale), 0) / 1e6, 1) AS pag_mln
         FROM read_parquet('{url}')
         WHERE descrizione_submisura IS NOT NULL
-        GROUP BY 1 ORDER BY 2 DESC LIMIT 10
+        GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 10
     """).fetchall()
 
     per_submisura = [
