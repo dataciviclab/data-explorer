@@ -78,6 +78,8 @@ def run_loader(name: str, monkeypatch: pytest.MonkeyPatch, *, refs: dict[str, li
     monkeypatch.setattr(_util, "_parquet_refs", lambda slug, yrs, location=None: list(refs.get(slug, [])))
     monkeypatch.setattr(_views, "dataset_years", lambda slug, **_: list((years or {}).get(slug, [])))
     monkeypatch.setattr(_views, "latest_partition", lambda slug: (latest or {})[slug])
+    monkeypatch.setattr(_views, "latest_year", lambda slug: (latest or {})[slug])
+    monkeypatch.setattr(_util, "_parquet_exists", lambda *a, **k: True)
     monkeypatch.setattr(_views, "last_complete_year", lambda *a, **k: last_complete)
     monkeypatch.setattr(_views, "mart_urls", lambda ref, years=None: list((marts or {})[ref]))
     monkeypatch.setattr(gcs, "object_exists", lambda *a, **k: False)  # mart di voti-deputati assente
@@ -225,3 +227,199 @@ def test_rna_aiuti_stato(tmp_path, monkeypatch):
         return run_loader("rna-aiuti-stato", monkeypatch, refs={}, marts=paths)
 
     assert_deterministic(build, run)
+
+
+# ── Tie-break nei loader toccati da P3 (15/12/2026) ─────────────────────────
+# Ogni caso ha pareggi sul primo criterio di ordinamento (importo, totale,
+# data) e un secondo criterio che li risolve: permutare l'input non deve
+# cambiare l'output. Senza tie-break, DuckDB ordina i pareggi in modo libero.
+
+
+def test_farmacie(tmp_path, monkeypatch):
+    cols = {"regione": "VARCHAR", "comune": "VARCHAR", "provincia": "VARCHAR",
+            "sigla_provincia": "VARCHAR", "descrizione_tipologia": "VARCHAR"}
+    rows = [(regione, f"Comune {i}", f"Provincia {i % 3}", f"P{i % 3}", tipologia)
+            for i, regione in enumerate(("Lombardia", "Lazio", "Lazio"))
+            for tipologia in ("ordinaria", "Ordinara", "ORDINARIA")]
+
+    def build(seed):
+        return {"farmacie": [write_parquet(tmp_path / f"farmacie-{seed}.parquet", cols, rows, seed)]}
+
+    assert_deterministic(build, lambda refs: run_loader(
+        "farmacie", monkeypatch, refs=refs, latest={"farmacie": 2026}))
+
+
+def test_cinque_per_mille(tmp_path, monkeypatch):
+    cols = {"regione": "VARCHAR", "flag_ets_onlus": "BOOLEAN", "flag_asd": "BOOLEAN",
+            "flag_comune": "BOOLEAN", "flag_ricerca_scientifica": "BOOLEAN",
+            "flag_ricerca_sanitaria": "BOOLEAN", "flag_beni_culturali": "BOOLEAN",
+            "flag_area_protetta": "BOOLEAN", "numero_scelte": "BIGINT",
+            "importo_totale_erogabile": "DOUBLE", "denominazione": "VARCHAR",
+            "sigla_provincia": "VARCHAR", "comune": "VARCHAR"}
+
+    def row(regione, ente, importo, *, asd=False):
+        return (regione, not asd, asd, False, False, False, False, False,
+                10, importo, ente, "P1", "Comune")
+
+    rows = [row("Lombardia", "Ente A", 100.0),
+            row("Lazio", "Ente A", 100.0),
+            row("Toscana", "Ente A", 100.0),
+            row("Umbria", "Ente B", 300.0, asd=True),
+            row("Marche", "Ente C", 300.0)]
+
+    def build(seed):
+        return {"ade_cinque_per_mille": [write_parquet(tmp_path / f"5x1000-{seed}.parquet", cols, rows, seed)]}
+
+    assert_deterministic(build, lambda refs: run_loader(
+        "cinque-per-mille", monkeypatch, refs=refs, latest={"ade_cinque_per_mille": 2025}))
+
+
+def test_elezioni_comunali(tmp_path, monkeypatch):
+    cols = {"data_elezione": "DATE", "turno": "INTEGER", "elettori": "INTEGER", "votanti": "INTEGER",
+            "regione": "VARCHAR", "comune": "VARCHAR", "candidato": "VARCHAR", "lista": "VARCHAR",
+            "voti_lista": "INTEGER", "voti_candidato": "INTEGER"}
+    rows = [
+        ("2024-06-09", 1, 100, 60, "Lombardia", "Milano", "Rossi", "Lista B", 30, 100),
+        ("2024-06-09", 1, 100, 60, "Lombardia", "Milano", "Rossi", "Lista A", 30, 50),
+        ("2024-06-09", 1, 100, 60, "Lazio", "Roma", "Bianchi", "Lista C", 20, 100),
+        ("2024-06-09", 1, 100, 60, "Toscana", "Firenze", "Verdi", "Lista D", 10, 100),
+    ]
+
+    def build(seed):
+        return {"elezioni_comunali": [write_parquet(tmp_path / f"comunali-{seed}.parquet", cols, rows, seed)]}
+
+    assert_deterministic(build, lambda refs: run_loader(
+        "elezioni-comunali", monkeypatch, refs=refs, years={"elezioni_comunali": [2024]}))
+
+
+def test_elezioni_politiche(tmp_path, monkeypatch):
+    clean = {"data_elezione": "DATE", "camera_senato": "VARCHAR", "circoscrizione": "VARCHAR",
+             "comune": "VARCHAR", "elettori_totali": "INTEGER", "votanti_totali": "INTEGER"}
+    clean_rows = [
+        ("2022-09-25", "C", "Circ A", "Comune 1", 100, 60),
+        ("2022-09-25", "C", "Circ B", "Comune 2", 100, 60),
+        ("2022-09-25", "C", "Circ C", "Comune 3", 100, 60),
+    ]
+    mart = {"anno": "INTEGER", "camera_senato": "VARCHAR", "lista": "VARCHAR", "tot_voti_lista": "BIGINT"}
+    mart_rows = [(2022, "C", "Lista B", 100), (2022, "C", "Lista A", 100)]
+
+    def build(seed):
+        return {
+            "elezioni_politiche": [write_parquet(tmp_path / f"politiche-{seed}.parquet", clean, clean_rows, seed)],
+            "elezioni_politiche__mart_voti_per_lista": [
+                write_parquet(tmp_path / f"politiche-mart-{seed}.parquet", mart, mart_rows, seed)],
+        }
+
+    assert_deterministic(build, lambda refs: run_loader(
+        "elezioni-politiche", monkeypatch, refs=refs,
+        marts={"elezioni_politiche__mart_voti_per_lista": refs["elezioni_politiche__mart_voti_per_lista"]}))
+
+
+def test_elezioni_referendum(tmp_path, monkeypatch):
+    cols = {"data_elezione": "DATE", "num_quesito": "INTEGER", "regione": "VARCHAR",
+            "elettori": "INTEGER", "votanti": "INTEGER", "voti_si": "INTEGER", "voti_no": "INTEGER"}
+    rows = [("2022-06-12", 1, regione, 100, 60, 30, 20) for regione in ("Lombardia", "Lazio", "Toscana")]
+
+    def build(seed):
+        return {"elezioni_referendum": [write_parquet(tmp_path / f"referendum-{seed}.parquet", cols, rows, seed)]}
+
+    assert_deterministic(build, lambda refs: run_loader(
+        "elezioni-referendum", monkeypatch, refs=refs, years={"elezioni_referendum": [2022]}))
+
+
+def test_fts_eu_grants(tmp_path, monkeypatch):
+    cols = {"anno": "INTEGER", "beneficiario_nome": "VARCHAR", "beneficiario_citta": "VARCHAR",
+            "nome_programma": "VARCHAR", "flag_no_profit": "VARCHAR", "flag_ong": "VARCHAR",
+            "tipo_beneficiario": "VARCHAR", "importo_contrattato": "DOUBLE"}
+    rows = [
+        (2024, "Ben A", "Roma", "Horizon Europe", "false", "false", "university", 100.0),
+        (2024, "Ben A", "Roma", "LIFE", "false", "false", "university", 100.0),
+        (2024, "Ben B", "Milano", "Erasmus+", "false", "false", "SME", 100.0),
+        (2024, "Ben C", "Roma", "Digital Europe", "false", "false", "public", 100.0),
+    ]
+
+    def build(seed):
+        return {"fts_eu_grants": [write_parquet(tmp_path / f"fts-{seed}.parquet", cols, rows, seed)]}
+
+    assert_deterministic(build, lambda refs: run_loader(
+        "fts-eu-grants", monkeypatch, refs=refs, years={"fts_eu_grants": [2024]}))
+
+
+def test_pnrr_gare(tmp_path, monkeypatch):
+    cols = {"cup": "VARCHAR", "importo_complessivo_gara": "DOUBLE", "importo_aggiudicazione": "DOUBLE",
+            "data_pubblicazione_cig": "DATE", "descrizione_submisura": "VARCHAR",
+            "descrizione_procedura_aggiudicazione": "VARCHAR"}
+    rows = [
+        ("CUP1", 100.0, 50.0, "2024-01-01", "Sub A", "Procedura 1"),
+        ("CUP2", 100.0, 50.0, "2024-01-02", "Sub B", "Procedura 1"),
+        ("CUP3", 100.0, 50.0, "2024-01-03", "Sub A", "Procedura 2"),
+        ("CUP4", 100.0, 50.0, "2024-01-04", "Sub B", "Procedura 2"),
+    ]
+
+    def build(seed):
+        return {"pnrr_gare": [write_parquet(tmp_path / f"pnrr-gare-{seed}.parquet", cols, rows, seed)]}
+
+    assert_deterministic(build, lambda refs: run_loader("pnrr-gare", monkeypatch, refs=refs))
+
+
+def test_pnrr_pagamenti(tmp_path, monkeypatch):
+    cols = {"cup": "VARCHAR", "finanziamento_totale": "DOUBLE", "pagamento_totale": "DOUBLE",
+            "pagamento_pnrr": "DOUBLE", "pagamento_stato": "DOUBLE", "pagamento_ue": "DOUBLE",
+            "pagamento_fpop": "DOUBLE", "pagamento_regione": "DOUBLE", "pagamento_privato": "DOUBLE",
+            "pagamento_comune": "DOUBLE", "pagamento_provincia": "DOUBLE",
+            "pagamento_altro_pubblico": "DOUBLE", "pagamento_pnc": "DOUBLE",
+            "pagamento_altri_fondi": "DOUBLE", "pagamento_da_reperire": "DOUBLE",
+            "descrizione_submisura": "VARCHAR"}
+    rows = [
+        ("CUP1", 100.0, 50.0, 50.0, 10.0, 10.0, 10.0, 10.0, 0.0, 5.0, 5.0, 0.0, 0.0, 0.0, 0.0, "Sub A"),
+        ("CUP2", 100.0, 50.0, 50.0, 10.0, 10.0, 10.0, 10.0, 0.0, 5.0, 5.0, 0.0, 0.0, 0.0, 0.0, "Sub B"),
+    ]
+
+    def build(seed):
+        return {"pnrr_pagamenti": [write_parquet(tmp_path / f"pnrr-pag-{seed}.parquet", cols, rows, seed)]}
+
+    assert_deterministic(build, lambda refs: run_loader("pnrr-pagamenti", monkeypatch, refs=refs))
+
+
+def test_silos_infrastrutture(tmp_path, monkeypatch):
+    cols = {"livello": "VARCHAR", "progressivo": "INTEGER", "cup": "VARCHAR",
+            "denominazione": "VARCHAR", "sistema_infrastrutturale": "VARCHAR",
+            "soggetto_competente": "VARCHAR", "luogo_lavori": "VARCHAR",
+            "stato_attuazione": "VARCHAR", "anno_ultimazione_previsto": "INTEGER",
+            "costi_mln_euro": "DOUBLE", "disponibilita_mln_euro": "DOUBLE",
+            "fabbisogno_mln_euro": "DOUBLE", "link_scheda": "VARCHAR"}
+    rows = [
+        ("Strategica", 1, None, "A", "Stradale", "Soggetto", "Luogo", "In corso", 2030,
+         100.0, 50.0, 10.0, "https://example.org/1"),
+        ("Strategica", 2, None, "B", "Stradale", "Soggetto", "Luogo", "In corso", 2030,
+         100.0, 50.0, 10.0, "https://example.org/2"),
+        ("Strategica", 3, "CUPX", "C", "Stradale", "Soggetto", "Luogo", "In corso", 2030,
+         100.0, 50.0, 10.0, "https://example.org/3"),
+    ]
+
+    def build(seed):
+        # Il loader scrive `meta.source_parquet`: stesso percorso a ogni build,
+        # altrimenti l'hash cambierebbe per il nome del file e non per l'ordine.
+        return {"silos_infrastrutture": [
+            write_parquet(tmp_path / "silos.parquet", cols, rows, seed)]}
+
+    assert_deterministic(build, lambda refs: run_loader(
+        "silos-infrastrutture", monkeypatch, refs=refs, latest={"silos_infrastrutture": 2024}))
+
+
+def test_votazioni_camera(tmp_path, monkeypatch):
+    cols = {"data": "DATE", "titolo": "VARCHAR", "approvato": "BOOLEAN",
+            "richiesta_fiducia": "BOOLEAN", "favorevoli": "INTEGER", "contrari": "INTEGER",
+            "astenuti": "INTEGER", "votanti": "INTEGER", "presenti": "INTEGER"}
+    rows = [
+        ("2024-01-01", "Titolo", True, False, 100, 50, 10, 160, 200),
+        ("2024-01-01", "Titolo", False, False, 100, 50, 20, 170, 200),
+        ("2024-01-01", "Titolo", True, True, 100, 50, 10, 160, 200),
+    ]
+
+    def build(seed):
+        return {"camera_votazioni_sparql": [
+            write_parquet(tmp_path / f"votazioni-{seed}.parquet", cols, rows, seed)]}
+
+    assert_deterministic(build, lambda refs: run_loader(
+        "votazioni-camera", monkeypatch, refs=refs, years={"camera_votazioni_sparql": [2024]}))

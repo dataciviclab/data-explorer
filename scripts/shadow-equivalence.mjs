@@ -175,24 +175,38 @@ export function outline(html) {
  *  - R-T3 (`scripts/frames.mjs:71`): `<dt>Aggiornamento</dt><dd
  *    class="is-mono">DATA</dd>`, con la data del catalogo dello stesso build.
  */
-export function normalizeHtml(html, { catalogDate, snapshotSha = null }) {
+const HTML_LANG = /<html\b[^>]*\blang="([^"]+)"/i;
+const escapeRegExp = (text) => String(text).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** Lingua della pagina: `en` se `lang` (o l'attributo `lang` di `<html>`)
+ *  inizia con `en`, altrimenti italiano. */
+function pageLangOf(html, lang) {
+  const raw = String(lang ?? HTML_LANG.exec(html)?.[1] ?? "it");
+  return /^en\b/i.test(raw) ? "en" : "it";
+}
+
+export function normalizeHtml(html, { catalogDate, snapshotSha = null, lang = null }) {
+  const pageLang = pageLangOf(html, lang);
   let out = html.replace(/<footer id="observablehq-footer">[\s\S]*?<\/footer>/g,
     (footer) => footer.replace(/<a title="[0-9T:.-]+">[^<]*<\/a>/g, ""));
   if (snapshotSha) {
     const short = snapshotSha.slice(0, 7);
-    // R-T2: l'etichetta dipende dalla lingua del sito (U-05): «Snapshot dei
-    // dati» in italiano, «Data snapshot» in inglese; il link resta verificato
-    // su href/target/title e sullo SHA breve.
-    const label = "(?:Snapshot dei dati|Data snapshot)";
-    const tab = "(?:si apre in una nuova scheda|opens in a new tab)";
+    // R-T2: il blocco esiste solo in A e la sua forma dipende dalla lingua
+    // della pagina (U-05): etichetta, aria-label e testo della nuova scheda
+    // devono essere della stessa lingua, e href/target/title/SHA sono esatti.
+    const label = pageLang === "en" ? "Data snapshot" : "Snapshot dei dati";
+    const tab = pageLang === "en" ? "opens in a new tab" : "si apre in una nuova scheda";
+    const href = `https://github.com/dataciviclab/data-explorer/tree/${snapshotSha}`;
     out = out.replace(new RegExp(
-      `<br><span class="dcl-foot-snapshot">${label} <a href="[^"]*" target="_blank" rel="noopener noreferrer" `
-      + `title="${snapshotSha}" aria-label="${label} ${short} \\(${tab}\\)">${short}</a></span>`, "g"), "");
+      `<br><span class="dcl-foot-snapshot">${escapeRegExp(label)} `
+      + `<a href="${escapeRegExp(href)}" target="_blank" rel="noopener noreferrer" title="${escapeRegExp(snapshotSha)}" `
+      + `aria-label="${escapeRegExp(label)} ${escapeRegExp(short)} \\(${escapeRegExp(tab)}\\)">${escapeRegExp(short)}</a></span>`, "g"), "");
   }
   if (catalogDate && DATE.test(catalogDate)) {
-    // R-T1: la riga del catalogo cambia etichetta con la lingua (U-05).
+    // R-T1: anche la riga del catalogo cambia etichetta con la lingua (U-05).
+    const meta = pageLang === "en" ? "Catalogue updated as of" : "Catalogo aggiornato al";
     out = out.replace(new RegExp(
-      `<p class="dcl-foot-meta">(?:Catalogo aggiornato al|Catalogue updated as of) ${catalogDate} · `, "g"),
+      `<p class="dcl-foot-meta">${escapeRegExp(meta)} ${catalogDate} · `, "g"),
       (match) => match.replace(catalogDate, "«R-T1»"));
     out = out.replace(new RegExp(`<dt>Aggiornamento</dt><dd class="is-mono">${catalogDate}</dd>`, "g"),
       '<dt>Aggiornamento</dt><dd class="is-mono">«R-T3»</dd>');
@@ -472,8 +486,10 @@ export function compare({ snapshotDist, deployDist, index, repo, registryDeploy 
       const where = firstDifference(oa.items, ob.items) || { a: oa.files.join(","), b: ob.files.join(",") };
       fail("struttura", `struttura: ${key}: ${where.a} ≠ ${where.b}`);
     }
-    const ta = pageText(htmlA, { catalogDate: dateA, snapshotSha });
-    const tb = pageText(htmlB, { catalogDate: dateB });
+    // Lingua della pagina: `/en/…` è inglese, tutto il resto italiano (U-05).
+    const lang = key.startsWith("en/") ? "en" : "it";
+    const ta = pageText(htmlA, { catalogDate: dateA, snapshotSha, lang });
+    const tb = pageText(htmlB, { catalogDate: dateB, lang });
     const diff = firstDifference(ta, tb);
     if (diff) fail("testo", `testo: ${key}, riga ${diff.index + 1}: «${String(diff.a).slice(0, 80)}» ≠ «${String(diff.b).slice(0, 80)}»`);
   }

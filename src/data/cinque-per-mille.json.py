@@ -63,7 +63,7 @@ with safe_connect() as con:
                numero_scelte,
                ROUND(COALESCE(importo_totale_erogabile, 0), 0) AS importo_totale
         FROM ({parquet_refs})
-        ORDER BY importo_totale_erogabile DESC NULLS LAST, denominazione, regione, sigla_provincia, comune
+        ORDER BY importo_totale_erogabile DESC NULLS LAST, denominazione, regione, sigla_provincia, comune, numero_scelte
         LIMIT 500
     """)
 

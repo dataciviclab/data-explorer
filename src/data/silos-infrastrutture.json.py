@@ -69,7 +69,7 @@ with safe_connect() as con:
               fabbisogno_mln_euro,
               link_scheda
             FROM {table}
-            ORDER BY livello, costi_mln_euro DESC, cup, progressivo
+            ORDER BY livello, costi_mln_euro DESC, cup, progressivo, denominazione, link_scheda
             """,
         ),
     }
