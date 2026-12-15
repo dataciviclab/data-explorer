@@ -10,3 +10,10 @@ catalog/cards/*.yaml text eol=lf
 catalog/themes.json text eol=lf
 catalog/editorial-manifest.json text eol=lf
 catalog/editorial-manifest.schema.json text eol=lf
+
+# Copie byte per byte degli asset canonici di lab-ops (U-01): gli sha256 di
+# catalog/brand/MANIFEST.json valgono per i byte del checkout, quindi LF ovunque.
+catalog/brand/*.svg text eol=lf
+catalog/brand/MANIFEST.json text eol=lf
+src/favicon.svg text eol=lf
+src/favicon-dark.svg text eol=lf
