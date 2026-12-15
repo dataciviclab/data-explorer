@@ -180,13 +180,20 @@ export function normalizeHtml(html, { catalogDate, snapshotSha = null }) {
     (footer) => footer.replace(/<a title="[0-9T:.-]+">[^<]*<\/a>/g, ""));
   if (snapshotSha) {
     const short = snapshotSha.slice(0, 7);
+    // R-T2: l'etichetta dipende dalla lingua del sito (U-05): «Snapshot dei
+    // dati» in italiano, «Data snapshot» in inglese; il link resta verificato
+    // su href/target/title e sullo SHA breve.
+    const label = "(?:Snapshot dei dati|Data snapshot)";
+    const tab = "(?:si apre in una nuova scheda|opens in a new tab)";
     out = out.replace(new RegExp(
-      `<br><span class="dcl-foot-snapshot">Snapshot dei dati <a href="[^"]*" target="_blank" rel="noopener noreferrer" `
-      + `title="${snapshotSha}" aria-label="Snapshot dei dati ${short} \\(si apre in una nuova scheda\\)">${short}</a></span>`, "g"), "");
+      `<br><span class="dcl-foot-snapshot">${label} <a href="[^"]*" target="_blank" rel="noopener noreferrer" `
+      + `title="${snapshotSha}" aria-label="${label} ${short} \\(${tab}\\)">${short}</a></span>`, "g"), "");
   }
   if (catalogDate && DATE.test(catalogDate)) {
-    out = out.replace(new RegExp(`<p class="dcl-foot-meta">Catalogo aggiornato al ${catalogDate} · `, "g"),
-      '<p class="dcl-foot-meta">Catalogo aggiornato al «R-T1» · ');
+    // R-T1: la riga del catalogo cambia etichetta con la lingua (U-05).
+    out = out.replace(new RegExp(
+      `<p class="dcl-foot-meta">(?:Catalogo aggiornato al|Catalogue updated as of) ${catalogDate} · `, "g"),
+      (match) => match.replace(catalogDate, "«R-T1»"));
     out = out.replace(new RegExp(`<dt>Aggiornamento</dt><dd class="is-mono">${catalogDate}</dd>`, "g"),
       '<dt>Aggiornamento</dt><dd class="is-mono">«R-T3»</dd>');
   }

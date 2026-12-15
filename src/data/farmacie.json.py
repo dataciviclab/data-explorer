@@ -34,13 +34,13 @@ with safe_connect() as con:
         SELECT descrizione_tipologia, COUNT(*) AS totale
         FROM ({parquet_refs})
         GROUP BY descrizione_tipologia
-        ORDER BY totale DESC
+        ORDER BY totale DESC, descrizione_tipologia
     """)
     per_provincia = _query(f"""
         SELECT provincia, sigla_provincia, regione, COUNT(*) AS totale
         FROM ({parquet_refs})
         GROUP BY provincia, sigla_provincia, regione
-        ORDER BY totale DESC
+        ORDER BY totale DESC, provincia, sigla_provincia, regione
         LIMIT 30
     """)
 

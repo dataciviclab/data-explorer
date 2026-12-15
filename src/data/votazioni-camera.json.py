@@ -28,7 +28,7 @@ with safe_connect() as con:
             presenti
         FROM ({parquet_refs})
         WHERE approvato IS NOT NULL
-        ORDER BY data DESC
+        ORDER BY data DESC, titolo, favorevoli, contrari
     """).fetchall()
 
 columns = ["data", "titolo", "approvato", "richiesta_fiducia", "favorevoli",

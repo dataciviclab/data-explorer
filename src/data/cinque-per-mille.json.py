@@ -28,7 +28,7 @@ with safe_connect() as con:
         FROM ({parquet_refs})
         WHERE regione IS NOT NULL
         GROUP BY regione
-        ORDER BY importo_totale DESC
+        ORDER BY importo_totale DESC, regione
     """)
 
     per_categoria = _query(f"""
@@ -55,7 +55,7 @@ with safe_connect() as con:
             ROUND(SUM(COALESCE(importo_totale_erogabile, 0)), 0) AS importo_totale
         FROM ({parquet_refs})
         GROUP BY categoria
-        ORDER BY importo_totale DESC
+        ORDER BY importo_totale DESC, categoria
     """)
 
     top_enti = _query(f"""
@@ -63,7 +63,7 @@ with safe_connect() as con:
                numero_scelte,
                ROUND(COALESCE(importo_totale_erogabile, 0), 0) AS importo_totale
         FROM ({parquet_refs})
-        ORDER BY importo_totale_erogabile DESC NULLS LAST
+        ORDER BY importo_totale_erogabile DESC NULLS LAST, denominazione, regione, sigla_provincia, comune
         LIMIT 500
     """)
 

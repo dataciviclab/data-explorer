@@ -69,7 +69,7 @@ with safe_connect() as con:
                ROUND(COALESCE(SUM(importo_aggiudicazione), 0) / 1e6, 1) AS aggiudicato_mln
         FROM read_parquet('{url}')
         WHERE descrizione_submisura IS NOT NULL
-        GROUP BY 1 ORDER BY 3 DESC LIMIT 10
+        GROUP BY 1 ORDER BY 3 DESC, 1 LIMIT 10
     """).fetchall()
 
     per_submisura = [

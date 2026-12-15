@@ -596,6 +596,18 @@ test("primitive: nomi logici, schema della pagina, normalizzazione e classi", ()
   assert.deepEqual(shape([{ a: 1 }, { a: 2 }]), ["list", { a: "number" }]);
 });
 
+test("R-T2/R-T1 in inglese (U-05): «Data snapshot» e «Catalogue updated as of» si normalizzano come l'italiano", () => {
+  const enBlock = snapshotBlock().replace("Snapshot dei dati", "Data snapshot")
+    .replace("(si apre in una nuova scheda)", "(opens in a new tab)");
+  const enPage = `<p class="dcl-foot-meta">Catalogue updated as of 2026-12-05 · Open code, methods, and standards${enBlock}</p>`;
+  const normalized = normalizeHtml(enPage, { catalogDate: "2026-12-05", snapshotSha: SHA });
+  assert.ok(normalized.includes("Catalogue updated as of «R-T1» · "));
+  assert.ok(!normalized.includes("dcl-foot-snapshot"));
+  // Un'etichetta fuori dalle due lingue non si normalizza: resta nel testo.
+  const wrong = enPage.replace("Data snapshot", "Snapshot");
+  assert.ok(normalizeHtml(wrong, { catalogDate: "2026-12-05", snapshotSha: SHA }).includes("dcl-foot-snapshot"));
+});
+
 // ── Review di Gabri (platform-prototype#4, commento 7465686231) ─────────────
 
 test("precisione: indici precedenti ai secondi contro registry ai microsecondi = non confrontabile, mai «aggiornate»", () => {

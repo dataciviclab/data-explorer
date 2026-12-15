@@ -108,7 +108,7 @@ with safe_connect() as con:
             ROUND(SUM(COALESCE(importo_contrattato, 0)), 0) AS importo_totale
         FROM {base}
         GROUP BY anno, categoria_programma
-        ORDER BY anno, importo_totale DESC
+        ORDER BY anno, importo_totale DESC, categoria_programma
         """,
     )
 
@@ -123,7 +123,7 @@ with safe_connect() as con:
             ROUND(SUM(COALESCE(importo_contrattato, 0)), 0) AS importo_totale
         FROM {base}
         GROUP BY anno, tipo_ente
-        ORDER BY anno, importo_totale DESC
+        ORDER BY anno, importo_totale DESC, tipo_ente
         """,
     )
 
