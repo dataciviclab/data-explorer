@@ -1,0 +1,113 @@
+name: Editorial coverage (dry-run)
+
+# Richieste di copertura editoriale da catalog.json (#372). Contratto operativo:
+# docs/editorial-coverage.md.
+#
+# v1 SOLO DRY-RUN: il workflow legge il catalogo e le issue, prepara il piano
+# e lo pubblica nello step summary e come artifact. Non crea issue: nessun job
+# ha permessi di scrittura e `publish` gira senza l'opzione di applicazione.
+# Abilitare le scritture richiede un GO separato e una PR distinta.
+#
+# Nessuna dipendenza da U-02 (né data.yml né il branch degli snapshot), nessun
+# accesso ai bucket dati: il loader del catalogo legge solo topic_index.json di
+# ACB da raw.githubusercontent.com. Nessuna memoria tra le run: la baseline è
+# congelata in docs/ e cambia solo via PR.
+
+on:
+  schedule:
+    - cron: "30 7 * * *"
+  workflow_dispatch:
+    inputs:
+      include_slugs:
+        description: "Slug del backlog da sollevare (massimo 5, separati da virgola). Solo piano."
+        type: string
+        default: ""
+
+permissions: {}
+
+concurrency:
+  group: editorial-coverage
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: read
+    env:
+      OUT: ${{ github.workspace }}/.editorial-coverage
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Python setup
+        uses: dataciviclab/.github/actions/python-setup@main
+        env:
+          PIP_ONLY_BINARY: ":all:"
+
+      # Indice ACB stabile durante la run: SHA del branch `context` prima e dopo
+      # la generazione del catalogo. Nessuna cache ripristinata: il loader legge
+      # l'indice da remoto.
+      - name: Catalog (ACB index, read-only)
+        id: catalog
+        run: |
+          mkdir -p "$OUT"
+          acb="https://github.com/dataciviclab/agent-context-builder.git"
+          before="$(git ls-remote "$acb" refs/heads/context | cut -f1)"
+          python3 src/data/catalog.json.py > "$OUT/catalog.json"
+          after="$(git ls-remote "$acb" refs/heads/context | cut -f1)"
+          echo "before=$before" >> "$GITHUB_OUTPUT"
+          echo "after=$after" >> "$GITHUB_OUTPUT"
+
+      - name: Existing issues (read-only, full pagination)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/editorial_coverage.py fetch-issues --repo "$GITHUB_REPOSITORY" --out "$OUT/issues.json"
+
+      - name: Detect
+        env:
+          BEFORE: ${{ steps.catalog.outputs.before }}
+          AFTER: ${{ steps.catalog.outputs.after }}
+        run: |
+          python3 scripts/editorial_coverage.py detect \
+            --catalog "$OUT/catalog.json" --baseline docs/editorial-coverage-baseline.json \
+            --out "$OUT/findings.json" \
+            --acb-sha-before "$BEFORE" --acb-sha-after "$AFTER" --source-commit "$GITHUB_SHA"
+
+      - name: Plan
+        env:
+          INCLUDE: ${{ inputs.include_slugs }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          python3 scripts/editorial_coverage.py plan \
+            --findings "$OUT/findings.json" --issues "$OUT/issues.json" \
+            --out "$OUT/plan.json" --summary "$OUT/summary.md" \
+            --include-slugs "$INCLUDE" --run-url "$RUN_URL"
+
+      # Dry-run: elenca le voci del piano, nessuna chiamata a GitHub.
+      - name: Publish (dry-run)
+        run: python3 scripts/editorial_coverage.py publish --plan "$OUT/plan.json" --results "$OUT/results.json"
+
+      - name: Summary
+        if: always()
+        run: |
+          if [ -f "$OUT/summary.md" ]; then cat "$OUT/summary.md" >> "$GITHUB_STEP_SUMMARY"; fi
+
+      - name: Upload plan
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: editorial-coverage-plan
+          path: |
+            ${{ env.OUT }}/findings.json
+            ${{ env.OUT }}/plan.json
+            ${{ env.OUT }}/results.json
+            ${{ env.OUT }}/summary.md
+          if-no-files-found: ignore
+          retention-days: 90
+
+      # Job rosso se il piano è bloccato (input mancante, non valido od obsoleto).
+      - name: Check
+        run: python3 scripts/editorial_coverage.py check --plan "$OUT/plan.json" --results "$OUT/results.json"

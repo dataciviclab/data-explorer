@@ -1,0 +1,57 @@
+{
+  "complete": true,
+  "error": "",
+  "issues": [
+    {
+      "body": "## Nuovo/i dataset pubblicato/i\n",
+      "number": 77,
+      "state": "closed",
+      "state_reason": "completed",
+      "title": "follow-up: pagina e tema per theta-pagina"
+    },
+    {
+      "body": "### Da fare\n\n- [x] iota_x: aggiungere tema\n- [ ] kappa_vuota: aggiungere tema\n",
+      "number": 120,
+      "state": "closed",
+      "state_reason": "completed",
+      "title": "follow-up: pagina e tema per 2 nuovi dataset"
+    },
+    {
+      "body": "",
+      "number": 200,
+      "state": "closed",
+      "state_reason": "not_planned",
+      "title": "follow-up: pagina e tema per mu_notplanned"
+    },
+    {
+      "body": "",
+      "number": 210,
+      "state": "closed",
+      "state_reason": "completed",
+      "title": "follow-up: pagina e tema per beta_backlog"
+    },
+    {
+      "body": "",
+      "number": 250,
+      "state": "closed",
+      "state_reason": "completed",
+      "title": "follow-up: pagina e tema per vecchio-slug-sparito"
+    },
+    {
+      "body": "<!-- dcl:editorial-coverage v=1 slug=lambda_marker kind=A -->\n## Copertura editoriale\n",
+      "number": 300,
+      "state": "open",
+      "state_reason": null,
+      "title": "follow-up: pagina e tema per lambda_marker"
+    },
+    {
+      "body": "- [ ] eps_new: non è una richiesta di copertura",
+      "number": 338,
+      "state": "open",
+      "state_reason": null,
+      "title": "editorial-manifest: contratto unico DE→ACB"
+    }
+  ],
+  "pages": 1,
+  "repo": "dataciviclab/data-explorer"
+}

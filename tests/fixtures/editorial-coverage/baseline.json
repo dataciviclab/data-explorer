@@ -1,0 +1,57 @@
+{
+  "acb_context_sha": "d01a72577fb32d5855472eabd3526c7911a782c8",
+  "acb_updated_at": "2026-12-15T00:45:01Z",
+  "datasets": [
+    {
+      "has_card": false,
+      "has_page": true,
+      "published": true,
+      "registry_source": "repo-a",
+      "slug": "alpha_covered",
+      "url_slug": "alpha-covered"
+    },
+    {
+      "has_card": false,
+      "has_page": false,
+      "published": false,
+      "registry_source": "repo-a",
+      "slug": "beta_backlog",
+      "url_slug": "beta-backlog"
+    },
+    {
+      "has_card": true,
+      "has_page": true,
+      "published": true,
+      "registry_source": "repo-a",
+      "slug": "delta_regressed",
+      "url_slug": "delta-regressed"
+    },
+    {
+      "has_card": false,
+      "has_page": false,
+      "published": false,
+      "registry_source": "repo-a",
+      "slug": "eta_promoted",
+      "url_slug": "eta-promoted"
+    },
+    {
+      "has_card": true,
+      "has_page": false,
+      "published": true,
+      "registry_source": "repo-a",
+      "slug": "gamma_card_backlog",
+      "url_slug": "gamma-card-backlog"
+    },
+    {
+      "has_card": false,
+      "has_page": false,
+      "published": false,
+      "registry_source": "repo-a",
+      "slug": "omega_gone",
+      "url_slug": "omega-gone"
+    }
+  ],
+  "frozen_at": "2026-12-15T10:00:00Z",
+  "schema_version": 1,
+  "source_commit": "e92c1f00028a0024bdff3ffd587c609978b792f4"
+}
