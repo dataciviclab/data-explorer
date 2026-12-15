@@ -1,0 +1,22 @@
+{
+  "nota": "Copie verificate degli asset canonici di lab-ops; non modificare qui. Si aggiornano solo ricopiando il canonico byte per byte e riscrivendo lo sha256. Controllo: node scripts/check-brand-assets.mjs --check (in npm run lint).",
+  "canonico": {
+    "repo": "dataciviclab/lab-ops",
+    "percorso": "standards/assets/logo",
+    "commit": "e894d55ae10042fe972e3923fa0b872d1c3a0798"
+  },
+  "file": {
+    "catalog/brand/symbol.svg": {
+      "sorgente": "standards/assets/logo/symbol.svg",
+      "sha256": "97e2f6f66a1b8993c08c88ba4226df8d874291be8ee42c784e5577a7f76062a5"
+    },
+    "src/favicon.svg": {
+      "sorgente": "standards/assets/logo/favicon.svg",
+      "sha256": "298408d98e6e0cedc45574d6889f55245280457810a39cdfb88b98380841ddfe"
+    },
+    "src/favicon-dark.svg": {
+      "sorgente": "standards/assets/logo/favicon-dark.svg",
+      "sha256": "a7c28aa3c19d44b7de44bcf3c6ee161d019005cc170a5813df2799b90a5daaf3"
+    }
+  }
+}
