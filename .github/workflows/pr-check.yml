@@ -151,6 +151,9 @@ jobs:
       - name: Lint
         run: python3 scripts/ci_offline.py run -- npm run lint
 
+      - name: Check editorial manifest (no network)
+        run: python3 scripts/ci_offline.py run -- npm run editorial:manifest:check
+
       - name: Unit tests (no network)
         run: python3 scripts/ci_offline.py run -- npm test
 
