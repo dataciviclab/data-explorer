@@ -395,15 +395,27 @@ test("decisione 4: INCONCLUSIVO esterno senza classe di oggetto rende il registr
   assert.equal(series([fonte]).valid, true);
 });
 
-test("decisione 4: le condizioni di chiusura della serie restano tutte", () => {
-  const ok = [green(1, 8, { data_changed: false, regenerated: 0 }), ...Array.from({ length: 6 }, (_, i) => green(i + 2, 9 + i))];
-  assert.equal(series(ok).complete, true);
-  assert.equal(series([...ok, { ...green(9, 15), p5: "pendente" }]).complete, false, "nessuna pendente");
-  assert.equal(series(ok.slice(0, 6)).complete, false, "7 verdi");
-  assert.equal(series(ok.map((r) => ({ ...r, regenerated: 0 }))).complete, false, "almeno una con loader rigenerati");
-  assert.equal(series(ok.map((r) => ({ ...r, data_changed: true }))).complete, false, "almeno una a dati invariati");
-  const stretched = ok.map((r, i) => ({ ...r, date: `2026-12-${String(1 + i * 2).padStart(2, "0")}T05:00:00Z` }));
-  assert.equal(series(stretched).complete, false, "10 giorni");
+test("decisione 14/12/2026: U-02 si chiude al primo ciclo verde, non a una serie di 7", () => {
+  const one = [green(1, 8, { data_changed: true, regenerated: 0 })];
+  assert.equal(series(one).complete, true, "un ciclo verde con consuntivo basta");
+  assert.equal(series([...one, { ...green(2, 9), p5: "pendente" }]).complete, false, "nessuna pendente");
+  assert.equal(series([...one, { ...green(2, 9), technical: OUTCOMES.FAIL }]).green, 0, "un FAIL azzera");
+  assert.deepEqual(series(one).cutover_evidence, { data_unchanged: false, regenerated: false },
+    "le evidenze del cutover sono riportate, non richieste per la chiusura");
+  assert.deepEqual(series([green(1, 8, { data_changed: false, regenerated: 56 })]).cutover_evidence,
+    { data_unchanged: true, regenerated: true });
+  // Con target = 1 la finestra non è vincolante: due verdi distanti oltre i
+  // 10 giorni non riaprono la fase ombra (caso del ciclo al cutover).
+  const far = [green(1, 7), green(2, 20)];
+  const distant = series(far);
+  assert.equal(distant.withinWindow, true, "target 1: finestra non vincolante");
+  assert.equal(distant.complete, true, "target 1: due verdi distanti completano");
+  // La serie resta possibile per chi passa un target esplicito.
+  const seven = Array.from({ length: 7 }, (_, i) => green(i + 1, 8 + i));
+  assert.equal(series(seven, { target: 7 }).complete, true);
+  assert.equal(series(seven.slice(0, 6), { target: 7 }).complete, false, "target 7: sei verdi non bastano");
+  const stretched = seven.map((r, i) => ({ ...r, date: `2026-12-${String(1 + i * 2).padStart(2, "0")}T05:00:00Z` }));
+  assert.equal(series(stretched, { target: 7 }).complete, false, "10 giorni");
 });
 
 test("dati: una forma JSON diversa è FAIL anche se spiegabile", () => withFixture({ dataA: [{ n: 3 }], dataB: [{ n: "3" }] }, (fx) => {
@@ -492,27 +504,28 @@ const day = (d) => `2026-12-${String(d).padStart(2, "0")}T05:00:00Z`;
 const green = (id, d, extra = {}) => ({ id, date: day(d), technical: OUTCOMES.PASS, p5: "verde", data_changed: true, regenerated: 2, ...extra });
 const suspended = (id, d, cause, source) => ({ id, date: day(d), technical: OUTCOMES.EXTERNAL, p5: "verde", data_changed: true, regenerated: 0, cause, source, object_class: "artifact-deploy" });
 
-test("serie completa: 7 verdi in 10 giorni, con una a dati invariati e una con loader rigenerati", () => {
+test("serie: conteggi, sospensioni e azzeramenti con target esplicito", () => {
   const runs = [
     green(1, 8, { data_changed: false, regenerated: 0 }), green(2, 9),
     suspended(3, 10, "scaduto", "artifact 4410"),
     green(4, 11), green(5, 12), green(6, 13), green(7, 14), green(8, 15),
   ];
-  const result = series(runs);
+  const result = series(runs, { target: 7 });
   assert.equal(result.valid, true);
   assert.equal(result.label, "7 verdi, 1 sospese, 0 pendenti");
   assert.deepEqual(result.suspensions_by_cause, { scaduto: { "artifact 4410": 1 } });
   assert.equal(result.complete, true);
 });
 
-test("serie: senza evidenze obbligatorie non si completa", () => {
+test("serie: le evidenze del cutover sono riportate ma non bloccano la chiusura", () => {
   const allChanged = Array.from({ length: 7 }, (_, i) => green(i + 1, 8 + i));
   const noUnchanged = series(allChanged);
-  assert.equal(noUnchanged.complete, false);
-  assert.deepEqual(noUnchanged.missing_evidence, ["nessuna verde a dati invariati (data_changed=false)"]);
+  assert.equal(noUnchanged.complete, true);
+  assert.equal(noUnchanged.cutover_evidence.data_unchanged, false);
+  assert.equal(noUnchanged.cutover_evidence.regenerated, true);
   const noRegenerated = series(allChanged.map((r) => ({ ...r, regenerated: 0, data_changed: r.id !== 1 })));
-  assert.deepEqual(noRegenerated.missing_evidence, ["nessuna verde con loader rigenerati"]);
-  assert.equal(noRegenerated.complete, false);
+  assert.equal(noRegenerated.complete, true);
+  assert.deepEqual(noRegenerated.cutover_evidence, { data_unchanged: true, regenerated: false });
 });
 
 test("serie: pendenti, azzeramenti, sospensioni consecutive e finestra", () => {
@@ -531,7 +544,7 @@ test("serie: pendenti, azzeramenti, sospensioni consecutive e finestra", () => {
   const interrupted = series([...base, suspended(3, 10, "scaduto", "artifact 4410"), green(4, 11),
     suspended(5, 12, "scaduto", "artifact 4411")]);
   assert.equal(interrupted.stopped, false, "non consecutive: una verde in mezzo");
-  const late = series(Array.from({ length: 7 }, (_, i) => green(i + 1, 1 + i * 2, { data_changed: i !== 0 })));
+  const late = series(Array.from({ length: 7 }, (_, i) => green(i + 1, 1 + i * 2, { data_changed: i !== 0 })), { target: 7 });
   assert.equal(late.withinWindow, false);
   assert.equal(late.complete, false);
 });
