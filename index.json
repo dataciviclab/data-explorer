@@ -1,80 +1,24 @@
 {
  "schema_version": 1,
- "snapshot_id": "2026-12-15T14:24:59Z-49562468774",
- "generated_at": "2026-12-15T14:24:59Z",
+ "snapshot_id": "2026-12-15T16:05:22Z-49584468549",
+ "generated_at": "2026-12-15T16:05:22Z",
  "producer": {
   "repository": "dataciviclab/data-explorer",
   "workflow": "Data snapshot (U-02)",
-  "run_id": 49562468774,
+  "run_id": 49584468549,
   "run_attempt": 1,
   "trigger": "workflow_dispatch",
   "full_refresh": false,
-  "datasets": [
-   "akn_act_meta",
-   "akn_relations",
-   "atti_api",
-   "atti_index",
-   "ccnl_applicazione",
-   "ccnl_registro",
-   "ccnl_territorio",
-   "debt_service",
-   "direttive_ue",
-   "durata_civile",
-   "eurostat_debito_pil",
-   "eurostat_hicp_prezzi_consumo",
-   "eurostat_prezzi_agricoli",
-   "eurostat_rendimento_10y",
-   "eurostat_tassi_breve",
-   "fpi_debito_pa",
-   "giustizia_civile_indicatori",
-   "giustizia_penale_indicatori",
-   "gu_atti",
-   "inpa_bandi_open",
-   "inpa_comunicazioni",
-   "ispra_rs_export",
-   "ispra_rs_gestione",
-   "ispra_rs_gestione_regionale",
-   "ispra_rs_impianti",
-   "ispra_rs_impianti_regionali",
-   "ispra_rs_import",
-   "ispra_rs_produzione",
-   "ispra_rs_produzione_regionale",
-   "ispra_ru_base",
-   "ispra_ru_costi_kg",
-   "ispra_ru_costi_procapite",
-   "ispra_ru_export",
-   "ispra_ru_flussi",
-   "ispra_ru_gestione",
-   "ispra_ru_gestione_impianti",
-   "ispra_ru_gestione_regionale",
-   "ispra_ru_import",
-   "istat_bes_territorio",
-   "istat_nic_prezzi_consumo",
-   "istat_prezzi_agricoli",
-   "legal_graph",
-   "legal_index",
-   "legal_texts",
-   "mef_composizione",
-   "mef_riepilogo_emissioni_scadenze",
-   "mef_scadenze_isin",
-   "mef_titoli_12m",
-   "mef_vita_media",
-   "normativa",
-   "ocpi_serie_storiche",
-   "riferimenti",
-   "rifiuti_regioni",
-   "rifiuti_urbani_unified",
-   "testi"
-  ]
+  "datasets": []
  },
- "source_commit": "5e84d3b1265b33975266b474cc7303ec5eeda7c6",
- "parent_snapshot": "4f57fa96fb0bd8a2bb4caf3580e611f130a7dd65",
+ "source_commit": "d60c1a9909f32344c0c0c2d86e0a285f899aefb7",
+ "parent_snapshot": "f07a5ab356d0e2383ace4bae6f70ade1be92671d",
  "inputs": [
   {
    "id": "acb_topic_index",
    "url": "https://raw.githubusercontent.com/dataciviclab/agent-context-builder/context/topic_index.json",
    "source_updated_at": "2026-12-15T00:45:01.518378",
-   "fetched_at": "2026-12-15T14:24:59Z",
+   "fetched_at": "2026-12-15T16:05:23Z",
    "sha256": "3a76a2d8ac22e11ce2829cda7bfb0035b09b21a945545d70d46e918116c8db8e",
    "freshness": "fresh",
    "dataset_last_runs": {
@@ -655,7 +599,7 @@
    "rows": null,
    "producer": "scripts/build_cards.py",
    "produced_at": "2026-12-15T14:24:59Z",
-   "reused_from": null,
+   "reused_from": "f07a5ab356d0e2383ace4bae6f70ade1be92671d",
    "source_updated_at": "2026-12-15T00:45:01.518378"
   },
   {
@@ -759,7 +703,7 @@
    "rows": null,
    "producer": "src/data/catalog.json.py",
    "produced_at": "2026-12-15T14:24:59Z",
-   "reused_from": null,
+   "reused_from": "f07a5ab356d0e2383ace4bae6f70ade1be92671d",
    "source_updated_at": "2026-12-15T00:45:01.518378"
   },
   {
@@ -945,11 +889,11 @@
   {
    "path": "data/farmacie.json",
    "kind": "loader",
-   "sha256": "7f4c783def631badb400d29f4852d320c023412095d6f9b1dfe8eb25679b58f8",
+   "sha256": "2721c7a154210846d4511963ec751deb264825c15ad935a29707417e976c77c3",
    "bytes": 4928,
    "rows": null,
    "producer": "src/data/farmacie.json.py",
-   "produced_at": "2026-12-15T14:24:59Z",
+   "produced_at": "2026-12-15T16:05:22Z",
    "reused_from": null,
    "source_updated_at": "2026-11-26T10:09:46.193764+00:00"
   },
@@ -1043,7 +987,7 @@
    "rows": 100,
    "producer": "src/data/ispra-regioni.json.py",
    "produced_at": "2026-12-15T14:24:59Z",
-   "reused_from": null,
+   "reused_from": "f07a5ab356d0e2383ace4bae6f70ade1be92671d",
    "source_updated_at": "2026-12-07T17:05:06.527626+00:00",
    "last_complete_year": 2025
   },
@@ -1242,12 +1186,12 @@
   {
    "path": "data/silos-infrastrutture.json",
    "kind": "loader",
-   "sha256": "345642b3eb58399ab3f0b1936353a02f6192693fd01b6e7f5bb11f8c9bdaa4d3",
+   "sha256": "6469845c9cc5e38e3c0ae2e0677feba80b5b482e06c3cf4a3d2526367b3a1bc0",
    "bytes": 1739929,
    "rows": null,
    "producer": "src/data/silos-infrastrutture.json.py",
-   "produced_at": "2026-12-05T20:16:52Z",
-   "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
+   "produced_at": "2026-12-15T16:05:22Z",
+   "reused_from": null,
    "source_updated_at": "2026-12-02T14:44:48.913188+00:00"
   },
   {
@@ -1292,18 +1236,18 @@
    "rows": 7,
    "producer": "src/data/themes.json.py",
    "produced_at": "2026-12-15T14:24:59Z",
-   "reused_from": null,
+   "reused_from": "f07a5ab356d0e2383ace4bae6f70ade1be92671d",
    "source_updated_at": "2026-12-15T00:45:01.518378"
   },
   {
    "path": "data/votazioni-camera.json",
    "kind": "loader",
-   "sha256": "e4c271ca2ae71d235f5dedf9c7ee46501a00aec153da843e4169d71b5c7cb777",
+   "sha256": "ad07a4724e454c82775796f7b5194a754c46f71c1af75cb510f19b0686c472a8",
    "bytes": 5591503,
    "rows": 26942,
    "producer": "src/data/votazioni-camera.json.py",
-   "produced_at": "2026-12-05T20:16:52Z",
-   "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
+   "produced_at": "2026-12-15T16:05:22Z",
+   "reused_from": null,
    "source_updated_at": "2026-12-03T12:37:44.486315+00:00",
    "last_complete_year": 2025
   },
@@ -1810,7 +1754,7 @@
    "rows": null,
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-15T14:24:59Z",
-   "reused_from": null,
+   "reused_from": "f07a5ab356d0e2383ace4bae6f70ade1be92671d",
    "source_updated_at": "2026-12-15T00:45:01.518378"
   }
  ],
@@ -1825,11 +1769,11 @@
    "freschezza",
    "report"
   ],
-  "validated_at": "2026-12-15T14:30:23Z"
+  "validated_at": "2026-12-15T16:06:52Z"
  },
  "last_run": {
-  "at": "2026-12-15T14:30:23Z",
-  "run_id": 49562468774,
+  "at": "2026-12-15T16:06:52Z",
+  "run_id": 49584468549,
   "run_attempt": 1,
   "trigger": "workflow_dispatch",
   "data_changed": true
