@@ -29,7 +29,7 @@ def test_la_giornaliera_e_gli_eventi_sono_attivi():
     on = _workflow(DATA)["on"]
     assert on["schedule"] == [{"cron": "0 4 * * *"}]
     assert set(on["repository_dispatch"]["types"]) == {"catalog_updated", "data_updated"}
-    assert "workflow_dispatch" in on
+    assert set(on) == {"schedule", "repository_dispatch", "workflow_dispatch"}
     build = next(step for step in _steps(DATA) if step.get("id") == "build")
     assert build["env"]["DATASETS"] == "${{ inputs.datasets || github.event.client_payload.datasets }}"
 
@@ -46,4 +46,4 @@ def test_il_job_dati_si_ferma_fuori_da_main_a_inizio_job():
 def test_il_deploy_valida_lo_sha_manuale_prima_di_confrontarlo():
     deploy = _workflow(DEPLOY)["jobs"]["build"]["steps"]
     step = next(s for s in deploy if s.get("id") == "snapshot")
-    assert "grep -Eq '^[0-9a-f]{40}$'" in step["run"]
+    assert '[[ ! "$INPUT_SHA" =~ ^[0-9a-f]{40}$ ]]' in step["run"]

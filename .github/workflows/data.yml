@@ -7,9 +7,11 @@ name: Data snapshot (U-02)
 #
 # ATTIVO (dopo il cutover U-02): esecuzione giornaliera alle 04:00 UTC, oltre
 # all'avvio manuale. Gli eventi `catalog_updated`/`data_updated` sono dichiarati
-# ma il loro trigger cross-repository richiede l'autorizzazione
-# dell'organizzazione indicata in SNAPSHOTS.md §8: nessun token è creato qui e
-# oggi nessun producer li invia. Lo snapshot si pubblica solo da `main`.
+# ma non esistono producer automatici: un dispatch manuale e' tecnicamente
+# possibile per chi ha permessi di scrittura e richiede un GO preventivo.
+# Credenziali e attivazione dei producer richiedono un'autorizzazione separata
+# (SNAPSHOTS.md §8): nessun token è creato qui. Lo snapshot si pubblica solo da
+# `main`.
 #
 # Bootstrap (prima esecuzione, docs/snapshots.md): finché il branch `snapshots`
 # non esiste, l'unica esecuzione ammessa è quella manuale con `full_refresh`.

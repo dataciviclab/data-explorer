@@ -6,9 +6,11 @@ solo come si usa e come si gestisce la pipeline in questo repository.
 > **Stato.** Pipeline **attiva in produzione** (cutover U-02, 15/12/2026):
 > il **deploy** compila dallo snapshot e il **job dati** gira ogni giorno alle
 > 04:00 UTC (oltre all'avvio manuale). Gli eventi `catalog_updated`/`data_updated`
-> sono dichiarati, ma il trigger cross-repository richiede l'autorizzazione
-> dell'organizzazione indicata in SNAPSHOTS.md §8: nessun token è creato qui e
-> oggi nessun producer li invia. Lo snapshot si pubblica solo da `main`.
+> sono dichiarati ma **non esistono producer automatici**: un dispatch manuale è
+> tecnicamente possibile per chi ha permessi di scrittura e richiede un **GO
+> preventivo**. Credenziali e attivazione dei producer richiedono
+> un'autorizzazione separata (SNAPSHOTS.md §8): nessun token è creato qui. Lo
+> snapshot si pubblica solo da `main`.
 
 ## Due pipeline separate
 
