@@ -191,7 +191,7 @@ def local_cards() -> dict[str, dict[str, str]]:
     """Schede editoriali in ``catalog/cards/*.yml``: slug DI → {title, description}.
 
     Una scheda è una superficie pubblica esplicita: il dataset va contato come
-    pubblicato anche se ACB (v7/v8) non lo sa, e il ``title`` editoriale è il
+    pubblicato (come per una pagina curata), e il ``title`` editoriale è il
     nome pubblico (catalogo, temi, home), non lo slug del registry.
     """
     cards: dict[str, dict[str, str]] = {}
@@ -274,7 +274,6 @@ def build_catalog(registry: dict | None = None) -> dict:
         registry = load_registry()
 
     signals = registry.get("signals_by_id", {})
-    analyses = registry.get("analyses_by_dataset") or {}
     cards = local_cards()
     theme_by_category = {
         category: (theme.get("slug", ""), theme.get("name", ""))
@@ -291,15 +290,14 @@ def build_catalog(registry: dict | None = None) -> dict:
         clean_rows = run.get("output_rows", {}).get("clean")
         has_page = has_explorer_page(url_slug)
         has_card = slug in cards
-        # Pubblicato se: c'è una scheda editoriale in DE (superficie esplicita),
-        # oppure ACB v8 lo dice, oppure c'è una pagina (v7), oppure lo stage
-        # storico (v1).
-        if has_card:
-            published = True
-        elif "published" in ds:
-            published = bool(ds["published"])
-        else:
-            published = (slug in analyses) or ds.get("stage") == "published"
+        # Pubblicato se il dataset ha una superficie pubblica in DE: pagina
+        # curata (src/dataset/) o scheda (catalog/cards/). Fonte locale e
+        # autorevole (DE#338): il `published` di ACB è derivato dallo stesso
+        # manifest editoriale DE e non viene riletto, così non c'è il giro
+        # DE → ACB → DE. `stage` e `analyses_by_dataset` non incidono, e un
+        # valore ACB mancante o discordante non cambia il risultato.
+        # Invariante: published ⇔ page_url non nullo.
+        published = has_page or has_card
         theme_slug, theme_name = theme_by_category.get(ds.get("category", ""), ("", ""))
         card = cards.get(slug) or {}
         datasets.append({
