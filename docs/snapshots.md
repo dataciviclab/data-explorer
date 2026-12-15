@@ -3,19 +3,22 @@
 Specifica: lab-ops, `proposals/platform-redesign/docs/SNAPSHOTS.md` (v3). Qui
 solo come si usa e come si gestisce la pipeline in questo repository.
 
-> **Stato.** La pipeline non è attiva in produzione. `deploy.yml` resta il
-> deploy (percorso con i loader, `npm run build:loaders`) fino al cutover.
-> `data.yml` parte solo a mano; esecuzione giornaliera, eventi e cutover
-> richiedono i gate della specifica (§9) e l'autorizzazione di Matteo.
+> **Stato.** La pipeline è **attiva in produzione** (cutover U-02, 15/12/2026):
+> `deploy.yml` compila dallo snapshot; `data.yml` gira ogni giorno alle 04:00 UTC
+> e sui `repository_dispatch` `catalog_updated`/`data_updated` (il trigger
+> cross-repository richiede l'autorizzazione dell'organizzazione, SNAPSHOTS.md §8).
 
 ## Due pipeline separate
 
-| | Job dati (`data.yml`) | Job sito (`site-from-snapshot.yml`) |
+| | Job dati (`data.yml`) | Job sito (`deploy.yml`) |
 |---|---|---|
 | Esegue | loader Python, `build_cards.py`, `build_projects.py` | solo Node: `npm run build` |
-| Scrive | branch orfano `snapshots` (fast-forward) | artifact del sito (nessun deploy in fase di verifica) |
+| Scrive | branch orfano `snapshots` (fast-forward) | GitHub Pages |
 | Freschezza | `--stale error`: non pubblica dati stantii | `--stale warn`: avviso, pubblica l'ultimo snapshot valido |
-| Permessi | `contents: write` | `contents: read`, `actions: read` |
+| Permessi | `contents: write` | `contents: read`, `pages: write`, `id-token: write` |
+
+Inneschi del deploy: push su `main`, `workflow_run` di `data.yml` riuscito
+(nuovo snapshot), `workflow_dispatch` con `sha` opzionale.
 
 Il sito consuma **uno SHA** di `snapshots`, risolto una volta all'inizio del
 job, e lo dichiara in `_snapshot.json`, nel `<meta name="dcl:snapshot">` di
@@ -27,11 +30,11 @@ commit di `snapshots`).
 | Comando | Dati | Prerequisiti |
 |---|---|---|
 | `npm run build`, `npm run dev`, `npm run preview` (predefiniti) | snapshot installato in `src/data/` | snapshot installato (sotto); nessun Python, nessun loader |
-| `npm run build:loaders`, `npm run dev:loaders` (transizione) | loader Python e generatori, come il deploy attuale | `pip install -r requirements.txt`, accesso ai parquet; `PYTHON3` se `python3` non esiste (Windows: `PYTHON3=python`) |
+| `npm run build:loaders`, `npm run dev:loaders` | loader Python e generatori (job `integration` di `pr-check.yml` e sviluppo locale) | `pip install -r requirements.txt`, accesso ai parquet; `PYTHON3` se `python3` non esiste (Windows: `PYTHON3=python`) |
 
-Le varianti `:loaders` restano finché `deploy.yml` non passa allo snapshot
-(cutover, SNAPSHOTS.md §9); poi si tolgono insieme a `ensure-cards` ed
-`ensure-projects`.
+Le varianti `:loaders` non sono più usate dal deploy: restano per il job
+`integration` di `pr-check.yml`, che valida i loader toccati da una PR contro
+GCS, e per lo sviluppo locale.
 
 ## Build del sito da snapshot
 
@@ -52,8 +55,8 @@ sito, ma è identico tra i job e i rilanci dello stesso commit: è voluto. Senza
 `.git` (tarball, uso locale) serve `--mtime <epoch>` in secondi, altrimenti
 `install` si ferma. `stamp` rifiuta un output con un `lastModified` fuori
 dall'insieme ammesso (`produced_at` degli artefatti ∪ ora di HEAD). Il deploy
-attuale (`build:loaders`) non passa da `install` e resta non deterministico fino
-al cutover.
+(`deploy.yml`) passa da `install` e `stamp`: è deterministico a parità di
+snapshot e commit.
 
 `npm run build` (e `dev`, `preview`):
 
@@ -124,7 +127,7 @@ snapshot stesso, qualunque workflow costruisca il sito: il job sito avvisa
 
 Finché `snapshots` non esiste:
 
-- `site-from-snapshot.yml` fallisce con «nessuno snapshot pubblicato»;
+- `deploy.yml` fallisce con «nessuno snapshot pubblicato»;
 - `data.yml` rifiuta ogni esecuzione tranne quella **manuale con
   `full_refresh`** (`snapshot.py build` senza base esige `--full`);
 - prima del bootstrap va mergiato l'emendamento dello schema dell'indice in
@@ -135,8 +138,8 @@ Procedura (solo con autorizzazione di Matteo, egress fino a ~9,1 GB):
 
 1. Actions → «Data snapshot (U-02)» → Run workflow su `main`, `full_refresh` = true.
 2. Verificare nel riepilogo: snapshot pubblicato, numero di file, freschezza delle fonti.
-3. Il job sito parte da solo (`workflow_run`): verificare l'artifact
-   `site-from-snapshot` e il job `broken-loader` (R-01).
+3. Il deploy parte da solo (`workflow_run` di `data.yml`): verificare che
+   pubblichi dallo snapshot (meta `dcl:snapshot` uguale allo SHA).
 4. Le esecuzioni successive sono incrementali dalla base.
 
 ## Invalidazione incrementale (R-10)

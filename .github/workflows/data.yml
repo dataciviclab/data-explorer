@@ -2,19 +2,13 @@ name: Data snapshot (U-02)
 
 # Job dati (U-02, R-01): produce, valida e pubblica lo snapshot dei dati sul
 # branch orfano `snapshots`. Il sito lo consuma come file statici senza
-# eseguire loader (vedi site-from-snapshot.yml). Specifica: lab-ops,
+# eseguire loader (deploy.yml). Specifica: lab-ops,
 # proposals/platform-redesign/docs/SNAPSHOTS.md.
 #
-# FASE OMBRA: solo avvio manuale. deploy.yml resta il deploy di produzione.
-# L'esecuzione giornaliera (04:00 UTC, con controllo di prontezza dei producer
-# a monte) e gli eventi `catalog_updated`/`data_updated` si attivano solo dopo
-# la chiusura di dataciviclab/data-explorer#325 (loader non deterministici) e
-# con l'approvazione di Matteo:
-#
-#   schedule:
-#     - cron: "0 4 * * *"
-#   repository_dispatch:
-#     types: [catalog_updated, data_updated]
+# ATTIVO (cutover U-02, 2026-12-15): esecuzione giornaliera alle 04:00 UTC;
+# `catalog_updated`/`data_updated` restano eventi cross-repository e il loro
+# trigger richiede l'autorizzazione dell'organizzazione (SNAPSHOTS.md §8):
+# il tipo è dichiarato, nessun token è creato qui.
 #
 # Bootstrap (prima esecuzione, docs/snapshots.md): finché il branch `snapshots`
 # non esiste, l'unica esecuzione ammessa è quella manuale con `full_refresh`.
@@ -22,6 +16,10 @@ name: Data snapshot (U-02)
 # un refresh completo (SNAPSHOTS.md §4.3).
 
 on:
+  schedule:
+    - cron: "0 4 * * *"
+  repository_dispatch:
+    types: [catalog_updated, data_updated]
   workflow_dispatch:
     inputs:
       full_refresh:
@@ -76,7 +74,7 @@ jobs:
         env:
           BASE_SHA: ${{ steps.base.outputs.sha }}
           FULL: ${{ inputs.full_refresh }}
-          DATASETS: ${{ inputs.datasets }}
+          DATASETS: ${{ inputs.datasets || github.event.client_payload.datasets }}
           TRIGGER: ${{ github.event_name }}
         run: |
           args=(--out "$RUNNER_TEMP/next" --trigger "$TRIGGER" --source-commit "$GITHUB_SHA")

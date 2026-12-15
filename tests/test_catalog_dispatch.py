@@ -1,33 +1,37 @@
-"""Contratto del consumer catalog_updated, verificato senza inviare eventi."""
+"""Contratto dei dispatch catalog_updated/data_updated (U-02, dopo il cutover).
+
+Dopo il cutover i dispatch cross-repository non rifanno più il sito: rigenerano
+lo snapshot dati (`data.yml`). Il deploy (`deploy.yml`) compila solo dallo
+snapshot, senza loader.
+"""
 
 from pathlib import Path
 
 import yaml
 
 
-WORKFLOW = Path(__file__).resolve().parents[1] / ".github/workflows/deploy.yml"
+ROOT = Path(__file__).resolve().parents[1]
+DATA = ROOT / ".github" / "workflows" / "data.yml"
+DEPLOY = ROOT / ".github" / "workflows" / "deploy.yml"
 
 
-def test_catalog_dispatch_refreshes_metadata_before_the_build():
+def _workflow(path):
     # BaseLoader preserva la chiave YAML "on" come stringa.
-    workflow = yaml.load(WORKFLOW.read_text(encoding="utf-8"), Loader=yaml.BaseLoader)
-    assert "catalog_updated" in workflow["on"]["repository_dispatch"]["types"]
+    return yaml.load(path.read_text(encoding="utf-8"), Loader=yaml.BaseLoader)
 
-    commands = [
-        step["run"] for step in workflow["jobs"]["build"]["steps"] if "run" in step
-    ]
-    refresh = next(
-        index for index, command in enumerate(commands)
-        if "cache/data/catalog.json" in command
-        and "cache/data/themes.json" in command
-        and "for name in catalog themes" in command
-        and '>> "$REPORT"' in command
+
+def test_catalog_dispatch_rigenera_lo_snapshot_dati():
+    workflow = _workflow(DATA)
+    assert set(workflow["on"]["repository_dispatch"]["types"]) == {"catalog_updated", "data_updated"}
+    build = next(s for s in workflow["jobs"]["snapshot"]["steps"] if s.get("id") == "build")
+    assert build["env"]["DATASETS"] == "${{ inputs.datasets || github.event.client_payload.datasets }}"
+
+
+def test_il_deploy_compila_solo_dallo_snapshot():
+    workflow = _workflow(DEPLOY)
+    assert "repository_dispatch" not in workflow["on"]
+    build = next(
+        s for s in workflow["jobs"]["build"]["steps"]
+        if s.get("name") == "Build site from snapshot (no loaders)"
     )
-    prefetch = next(
-        index for index, command in enumerate(commands)
-        if 'scripts/prefetch.py --report "$REPORT"' in command
-    )
-    cards = next(index for index, command in enumerate(commands) if "npm run cards" in command)
-    # Fino al cutover U-02 il deploy usa il percorso con i loader (docs/snapshots.md).
-    build = commands.index("npm run build:loaders")
-    assert refresh < prefetch < cards < build
+    assert "npm run build" in build["run"] and "build:loaders" not in build["run"]
