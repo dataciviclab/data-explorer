@@ -106,7 +106,7 @@ jobs:
 
       - run: npm ci --legacy-peer-deps
 
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v8
         with:
           name: site-from-snapshot
           path: ${{ runner.temp }}/reference
@@ -177,7 +177,7 @@ jobs:
           echo "commit compilato $SHA, deploy di riferimento del commit $ref"
           echo "sha=$ref" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v8
         with:
           name: site-from-snapshot
           path: ${{ runner.temp }}/a
