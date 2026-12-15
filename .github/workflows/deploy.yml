@@ -1,29 +1,27 @@
 name: Deploy to GitHub Pages (Observable Framework)
 
+# Deploy di produzione da snapshot dei dati (U-02, fase 3 del cutover;
+# SNAPSHOTS.md §9). Il sito si compila da uno snapshot pubblicato sul branch
+# orfano `snapshots` (data.yml), senza loader, senza Python e senza cache
+# Observable Framework. Specifica: lab-ops, proposals/platform-redesign/docs/SNAPSHOTS.md.
+
 on:
   push:
     branches:
       - main
     # Il registro della serie in ombra non entra nel sito: un commit che tocca
-    # solo quel file non rifà il deploy. Il job `equivalence` usa come
-    # riferimento il deploy dell'ultimo commit che ha toccato altro
-    # (site-from-snapshot.yml, «Deploy reference commit»). Stesso elenco in
-    # entrambi i workflow (tests/test_shadow_workflows.py).
+    # solo quel file non rifà il deploy.
     paths-ignore:
       - "docs/shadow-series.json"
-  repository_dispatch:
-    # `catalog_updated`: solo metadati (ACB ha rigenerato l'indice).
-    # `data_updated`: rinfresca i dataset indicati in `client_payload.datasets`
-    # (slug DI o url_slug separati da virgola).
-    types: [catalog_updated, data_updated]
+  # Nuovo snapshot pubblicato dal job dati: il sito si ricompila e si pubblica.
+  workflow_run:
+    workflows: ["Data snapshot (U-02)"]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
-      full_refresh:
-        description: "Rilegge tutti i parquet (egress GCS). Default: solo metadati."
-        type: boolean
-        default: false
-      datasets:
-        description: "Dataset da rinfrescare (slug o url_slug, separati da virgola). Vuoto = solo metadati."
+      sha:
+        description: "SHA del commit di snapshots da compilare (vuoto: l'ultimo)."
         type: string
         default: ""
 
@@ -38,16 +36,11 @@ concurrency:
 
 jobs:
   build:
+    # Con `workflow_run` si prosegue solo se il job dati è riuscito.
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
-    env:
-      # Identità nei usage log GCS: i loader e le schede leggono i parquet via
-      # DuckDB (`safe_connect`), quindi il token finisce nell'header. Senza,
-      # il build risulta `dcl-unknown/0` e non si distingue dalle altre build.
-      DCL_CLIENT_NAME: dcl-data-explorer-build/${{ github.run_id }}
     steps:
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0  # serve a git diff per invalidare solo i loader cambiati
 
       - uses: actions/setup-node@v7
         with:
@@ -60,166 +53,69 @@ jobs:
       - name: Install Node dependencies
         run: npm ci --legacy-peer-deps
 
-      - name: Python setup
-        uses: dataciviclab/.github/actions/python-setup@main
-
-      - name: Restore Observable Framework cache
-        uses: actions/cache@v6
-        with:
-          path: src/.observablehq/cache
-          key: observable-cache-${{ github.run_id }}
-          restore-keys: |
-            observable-cache-
-
-      # Le schede sono incrementali: il file precedente è la base del riuso.
-      - name: Restore dataset cards cache
-        uses: actions/cache@v6
-        with:
-          path: src/data/cards.json
-          key: cards-${{ github.run_id }}
-          restore-keys: |
-            cards-
-
-      - name: Resolve refresh scope
-        id: scope
+      # Uno SHA immutabile, risolto una sola volta: tutto il build usa quello.
+      # La freschezza (fonti e ultima run riuscita del job dati) si legge
+      # dall'indice dello snapshot, non da questo workflow. Avviso, non errore
+      # (lo snapshot è già stato validato dal job dati con --stale error,
+      # SNAPSHOTS.md §6.6).
+      - name: Resolve and install snapshot
+        id: snapshot
         env:
-          INPUT_DATASETS: ${{ inputs.datasets }}
-          PAYLOAD_DATASETS: ${{ github.event.client_payload.datasets }}
-          FULL_REFRESH: ${{ inputs.full_refresh }}
+          GH_TOKEN: ${{ github.token }}
+          INPUT_SHA: ${{ inputs.sha }}
         run: |
-          datasets="${INPUT_DATASETS:-$PAYLOAD_DATASETS}"
-          datasets="$(printf '%s' "$datasets" | tr -d '[:space:]')"
-          echo "datasets=$datasets" >> "$GITHUB_OUTPUT"
-          if [ "$FULL_REFRESH" = "true" ]; then
-            echo "full=1" >> "$GITHUB_OUTPUT"
-          else
-            echo "full=" >> "$GITHUB_OUTPUT"
+          tip="$(git ls-remote origin refs/heads/snapshots | cut -f1)"
+          if [ -z "$tip" ]; then
+            echo "::error::nessuno snapshot pubblicato (bootstrap: docs/snapshots.md)"
+            exit 1
           fi
-          echo "scope: datasets='$datasets' full='$FULL_REFRESH'"
-
-      # `observable build` usa `useStale: true`: senza invalidazione servirebbe
-      # dati vecchi. Qui si toglie dalla cache solo ciò che è cambiato.
-      # - diff base..HEAD: loader modificati (contratto condiviso → full)
-      # - `datasets` da dispatch: i loader che leggono quei mart
-      - name: Invalidate stale loader cache
-        env:
-          BASE_SHA: ${{ github.event.before }}
-          DATASETS: ${{ steps.scope.outputs.datasets }}
-          FULL: ${{ steps.scope.outputs.full }}
-          REPORT: ${{ runner.temp }}/invalidated-loaders.txt
-        run: |
-          if [ "$FULL" = "1" ]; then
-            python3 scripts/invalidate_cache.py --full --report "$REPORT"
-          else
-            python3 scripts/invalidate_cache.py \
-              --base "${BASE_SHA:-}" \
-              --datasets "$DATASETS" \
-              --on-shared full \
-              --report "$REPORT"
-          fi
-
-      # I metadati si rifanno a ogni deploy: vanno inseriti nel report **prima**
-      # del prefetch, altrimenti restano in sequenza dentro il build (themes
-      # costava 24 s in CI, misurato sul deploy del 29/11).
-      - name: Refresh metadata cache (catalog/themes)
-        env:
-          REPORT: ${{ runner.temp }}/invalidated-loaders.txt
-        run: |
-          rm -f src/.observablehq/cache/data/catalog.json src/.observablehq/cache/data/themes.json
-          for name in catalog themes; do
-            grep -qx "$name" "$REPORT" || echo "$name" >> "$REPORT"
-          done
-
-      # `observable build` esegue i data loader in sequenza: 58 loader = ~694 s
-      # misurati in CI. Qui girano in parallelo e scrivono la cache che il
-      # build riusa (verificato: "[fresh] ... in 0ms").
-      - name: Prefetch loader cache (parallel)
-        env:
-          REPORT: ${{ runner.temp }}/invalidated-loaders.txt
-        run: python3 scripts/prefetch.py --report "$REPORT" --workers 4
-
-      - name: Check data loaders exist
-        run: echo "data loader check bypassed — i loader sono manuali e tracciati in git"
-
-      # `full_refresh` riguarda anche le schede: se i mart sono cambiati senza
-      # un nuovo `last_run`, i fingerprint non si muovono e le schede restano
-      # vecchie mentre le pagine sono fresche. Qui si forza tutto.
-      - name: Generate dataset cards (incremental)
-        env:
-          DATASETS: ${{ steps.scope.outputs.datasets }}
-          FULL: ${{ steps.scope.outputs.full }}
-        run: |
-          if [ "$FULL" = "1" ]; then
-            npm run cards -- --force
-          elif [ -n "$DATASETS" ]; then
-            npm run cards -- --only "$DATASETS"
-          else
-            npm run cards
-          fi
-
-      # Percorso con i loader (produzione fino al cutover U-02, SNAPSHOTS.md §9):
-      # ensure-cards/ensure-projects, config dalla cache OF, loader Python.
-      # `npm run build` è il build da snapshot (lotto C) e qui non si usa ancora.
-      - name: Build Observable Framework
-        run: npm run build:loaders
-
-      # Se un loader invalidi non ha riscritto il suo output, il build ha
-      # servito lo stale (o è fallito): meglio rompere qui che pubblicare
-      # numeri vecchi. Vale anche per `full_refresh`.
-      - name: Audit dati (loader vuoti, mappe, superficie)
-        run: npm run audit
-
-      - name: Smoke — i loader invalidati sono girati
-        run: |
-          report="${{ runner.temp }}/invalidated-loaders.txt"
-          [ -f "$report" ] || exit 0
-          failed=0
-          while read -r name; do
-            [ -z "$name" ] && continue
-            if [ ! -f "src/.observablehq/cache/data/${name}.json" ]; then
-              echo "✗ ${name}: output non riscritto dopo l'invalidazione"
-              failed=1
+          sha="${INPUT_SHA:-$tip}"
+          # Uno SHA indicato a mano deve appartenere alla storia di `snapshots`:
+          # il deploy pubblica solo commit di quello branch, non di altri.
+          if [ -n "$INPUT_SHA" ] && [ "$INPUT_SHA" != "$tip" ]; then
+            status="$(gh api "repos/${GITHUB_REPOSITORY}/compare/${INPUT_SHA}...${tip}" --jq .status 2>/dev/null || echo errore)"
+            if [ "$status" != "ahead" ] && [ "$status" != "identical" ]; then
+              echo "::error::lo sha ${INPUT_SHA} non appartiene alla storia di snapshots (compare: ${status})"
+              exit 1
             fi
-          done < "$report"
-          exit $failed
+          fi
+          git fetch --depth 1 origin "$sha"
+          git worktree add --detach "$RUNNER_TEMP/snapshot" "$sha"
+          node scripts/snapshot-site.mjs install "$RUNNER_TEMP/snapshot" --sha "$sha" --stale warn
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
 
-      - name: Smoke — catalogo fresco
+      # PYTHON3=false: se il build provasse a eseguire un loader o un
+      # generatore Python, fallirebbe (prova che il sito non li esegue, R-01).
+      # `npm run build`: prebuild = snapshot-site.mjs check (nessun ensure-*),
+      # config dai file dello snapshot, interpreters ".py": null, import npm:
+      # alle versioni bloccate (R-11).
+      - name: Build site from snapshot (no loaders)
+        env:
+          PYTHON3: "false"
         run: |
-          node - <<'NODE'
-          const fs = require("node:fs");
-          const path = require("node:path");
-          const dir = "dist/observable/_file/data";
-          const file = fs.readdirSync(dir).find((f) => /^catalog\.[0-9a-f]+\.json$/.test(f));
-          if (!file) {
-            console.error("catalog.json non trovato nel build");
-            process.exit(1);
-          }
-          const catalog = JSON.parse(fs.readFileSync(path.join(dir, file), "utf-8"));
-          const ageHours = (Date.now() - Date.parse(catalog.updated_at)) / 36e5;
-          console.log(`catalog updated_at=${catalog.updated_at} age=${ageHours.toFixed(1)}h total=${catalog.total}`);
-          if (ageHours > 26) {
-            console.error("catalogo stantio (>26h): cache dei metadati non invalidata?");
-            process.exit(1);
-          }
-          NODE
+          test ! -e src/.observablehq || { echo "::error::cache Observable presente nel checkout"; exit 1; }
+          start=$(date +%s)
+          npm run build
+          node scripts/snapshot-site.mjs stamp dist/observable
+          echo "build: $(( $(date +%s) - start )) s, dist $(du -sh dist/observable | cut -f1)"
 
-      - name: Smoke — le pagine standard devono esistere nel build
+      - name: Smoke — pagine standard
         run: |
+          test -f dist/observable/_snapshot.json
           test -f dist/observable/dataset/entrate-stato.html
           test -f dist/observable/dataset/cinque-per-mille.html
           test -f dist/observable/dataset/dipendenti-pubblici.html
           test -f dist/observable/schede/index.html
           test -f dist/observable/schede/anac-bandi-gara.html
+          test -f dist/observable/progetti/index.html
+          grep -q '<meta name="dcl:snapshot" content="${{ steps.snapshot.outputs.sha }}">' dist/observable/index.html
 
       - name: Copy CNAME for custom domain
         run: cp static/CNAME dist/observable/
 
-      # 14 giorni (predefinito: 1): il job `equivalence` dei cicli in ombra
-      # confronta con questo artifact il build da snapshot dello stesso commit.
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist/observable
-          retention-days: 14
 
   deploy:
     needs: build

@@ -2,19 +2,14 @@ name: Data snapshot (U-02)
 
 # Job dati (U-02, R-01): produce, valida e pubblica lo snapshot dei dati sul
 # branch orfano `snapshots`. Il sito lo consuma come file statici senza
-# eseguire loader (vedi site-from-snapshot.yml). Specifica: lab-ops,
+# eseguire loader (deploy.yml). Specifica: lab-ops,
 # proposals/platform-redesign/docs/SNAPSHOTS.md.
 #
-# FASE OMBRA: solo avvio manuale. deploy.yml resta il deploy di produzione.
-# L'esecuzione giornaliera (04:00 UTC, con controllo di prontezza dei producer
-# a monte) e gli eventi `catalog_updated`/`data_updated` si attivano solo dopo
-# la chiusura di dataciviclab/data-explorer#325 (loader non deterministici) e
-# con l'approvazione di Matteo:
-#
-#   schedule:
-#     - cron: "0 4 * * *"
-#   repository_dispatch:
-#     types: [catalog_updated, data_updated]
+# Cutover U-02: solo avvio manuale in questa PR. Esecuzione giornaliera
+# (04:00 UTC) e eventi `catalog_updated`/`data_updated` arrivano in una PR
+# separata, dopo la verifica del primo deploy da snapshot (i dispatch
+# cross-repository richiedono l'autorizzazione dell'organizzazione,
+# SNAPSHOTS.md §8). Lo snapshot si pubblica solo da `main`.
 #
 # Bootstrap (prima esecuzione, docs/snapshots.md): finché il branch `snapshots`
 # non esiste, l'unica esecuzione ammessa è quella manuale con `full_refresh`.
@@ -112,6 +107,11 @@ jobs:
         env:
           BASE_SHA: ${{ steps.base.outputs.sha }}
         run: |
+          # Lo snapshot va in produzione: si pubblica solo da `main`.
+          if [ "${GITHUB_REF:-}" != "refs/heads/main" ]; then
+            echo "::error::lo snapshot si pubblica solo da main (ref ${GITHUB_REF:-vuoto})"
+            exit 1
+          fi
           dir="$RUNNER_TEMP/publish"
           if [ -n "$BASE_SHA" ]; then
             git worktree add --detach "$dir" "$BASE_SHA"

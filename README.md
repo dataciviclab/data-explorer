@@ -35,7 +35,7 @@ poche righe, nessuna query a GCS durante il build. Le pagine curate restano su
 ```bash
 npm install --legacy-peer-deps
 pip install -r requirements.txt
-npm run dev:loaders   # loader Python e generatori, come il deploy attuale
+npm run dev:loaders   # loader Python e generatori (sviluppo locale)
 ```
 
 `npm run dev` e `npm run build` compilano il sito **da uno snapshot dei dati**
@@ -48,7 +48,7 @@ Apri http://localhost:3000
 
 - **Data loader**: script Python in `src/data/` leggono i parquet da GCS via DuckDB a build time e producono JSON aggregato
 - **Schede dataset** (`/schede/<slug>`): un produttore fuori build (`npm run cards`) legge i mart e scrive un JSON statico; il build non interroga GCS. L'editoriale vive in `catalog/cards/*.yml`
-- **Deploy**: GitHub Pages via CI (`npm run build:loaders` → `observable build` → `explorer.dataciviclab.org`); dopo il cutover di U-02 il sito si compila da uno snapshot dei dati (`npm run build`, [`docs/snapshots.md`](docs/snapshots.md))
+- **Deploy**: GitHub Pages via CI — il sito si compila da uno snapshot dei dati (`npm run build` → `explorer.dataciviclab.org`), senza loader né GCS ([`docs/snapshots.md`](docs/snapshots.md))
 
 ## Stack
 

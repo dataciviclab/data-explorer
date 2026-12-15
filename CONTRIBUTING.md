@@ -24,7 +24,7 @@ Qui **non** stanno:
 ```bash
 npm install --legacy-peer-deps
 pip install -r requirements.txt
-npm run dev:loaders   # loader Python e generatori, come il deploy attuale
+npm run dev:loaders   # loader Python e generatori (sviluppo locale)
 ```
 
 `npm run dev` e `npm run build` compilano il sito **da uno snapshot dei dati**

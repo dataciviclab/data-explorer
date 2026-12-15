@@ -388,9 +388,9 @@ def _workflows():
 
 
 def test_ogni_passo_che_legge_gcs_ha_un_identita_valida():
-    """deploy.yml, data.yml e pr-check.yml: ogni passo che invoca uno script
-    che ora esige DCL_CLIENT_NAME lo riceve, valido, dal job o dal workflow.
-    Così il deploy ordinario non regredisce."""
+    """data.yml e pr-check.yml: ogni passo che invoca uno script che ora esige
+    DCL_CLIENT_NAME lo riceve, valido, dal job o dal workflow. Dopo il cutover
+    il deploy non legge GCS (compila dallo snapshot)."""
     seen = {}
     for name, workflow in _workflows():
         for job_name, job in workflow["jobs"].items():
@@ -410,13 +410,12 @@ def test_ogni_passo_che_legge_gcs_ha_un_identita_valida():
                 seen.setdefault(name, set()).add(value)
     assert seen == {
         "data.yml": {"dcl-data-explorer-snapshot/12345678901"},
-        "deploy.yml": {"dcl-data-explorer-build/12345678901"},
         "pr-check.yml": {"dcl-data-explorer-pr/12345678901"},
     }
 
 
-def test_site_from_snapshot_non_invoca_script_che_leggono_gcs():
-    workflow = dict(_workflows())["site-from-snapshot.yml"]
+def test_il_deploy_non_invoca_script_che_leggono_gcs():
+    workflow = dict(_workflows())["deploy.yml"]
     for job in workflow["jobs"].values():
         for step in job.get("steps", []):
             assert not any(g in step.get("run", "") for g in _GUARDED), step
