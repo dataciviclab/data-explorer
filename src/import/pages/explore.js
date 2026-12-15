@@ -9,7 +9,7 @@
  */
 
 import { icon } from "../icons.js";
-import { filePrefix, jsBlock, pageText, rootPrefix, routeLink } from "./page-kit.js";
+import { filePrefix, jsBlock, mountLocale, pageText, rootPrefix, routeLink } from "./page-kit.js";
 
 export const TEXT = {
   it: {
@@ -122,7 +122,7 @@ ${jsBlock([
   `import {mountHub} from "${root}import/explorer.js";`,
   `const catalog = await FileAttachment("${files}data/catalog.json").json();`,
   `const themes = await FileAttachment("${files}data/themes.json").json();`,
-  "mountHub({catalog, themes});",
+  `mountHub({catalog, themes${mountLocale(locale)}});`,
 ])}
 `;
 }

@@ -23,8 +23,8 @@ import { DEFAULT_LOCALE, EN_PREFIX, normalizeLocale } from "./locale.js";
 
 export const ROUTE_TABLE = [
   { id: "home", it: "/", en: "/en/", translated: true },
-  { id: "explorer", it: "/esplora", en: "/en/explore", translated: false },
-  { id: "catalog", it: "/catalogo", en: "/en/catalog", translated: false },
+  { id: "explorer", it: "/esplora", en: "/en/explore", translated: true },
+  { id: "catalog", it: "/catalogo", en: "/en/catalog", translated: true },
   { id: "projects", it: "/progetti/", en: "/en/projects/", translated: false },
   { id: "project-detail", it: "/progetti/:slug", en: "/en/projects/:slug", translated: false },
   { id: "themes", it: "/temi/:slug", en: "/en/themes/:slug", translated: false },

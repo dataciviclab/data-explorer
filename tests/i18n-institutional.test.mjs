@@ -57,11 +57,14 @@ describe("lotto 2: rotte e pagine", () => {
       assert.ok(existsSync(join(ROOT, p.en)), p.en);
       assert.ok(publishedEnglishPaths().includes(p.enPath), p.enPath);
     }
-    // Restano non tradotte, e quindi fuori dalla sitemap, tutte le altre rotte con parte inglese.
-    const others = ROUTE_TABLE.filter((r) => r.id !== "home" && !PAGES.some((p) => p.id === r.id));
-    assert.ok(others.length >= 8);
+    // Restano non tradotte, e quindi fuori dalla sitemap, tutte le altre rotte con
+    // parte inglese, salvo quelle dei lotti successivi (lotto 3, blocco 1:
+    // Esplora e Catalogo, verificate in tests/i18n-lotto3-b1.test.mjs).
+    const LATER = new Set(["explorer", "catalog"]);
+    const others = ROUTE_TABLE.filter((r) => r.id !== "home" && !PAGES.some((p) => p.id === r.id) && !LATER.has(r.id));
+    assert.ok(others.length >= 6);
     for (const r of others) assert.equal(r.translated, false, r.id);
-    assert.deepEqual([...publishedEnglishPaths()].sort(), ["/en/", ...PAGES.map((p) => p.enPath)].sort());
+    assert.deepEqual([...publishedEnglishPaths()].sort(), ["/en/", "/en/explore", "/en/catalog", ...PAGES.map((p) => p.enPath)].sort());
   });
 
   it("corrispondenza IT/EN in entrambe le direzioni, anche con slash e index", () => {

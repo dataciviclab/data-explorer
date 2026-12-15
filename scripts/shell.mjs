@@ -17,7 +17,7 @@
 
 import { icon } from "../src/import/icons.js";
 import { LOCALE_STORAGE_KEY, localeFromPath } from "../src/import/i18n/locale.js";
-import { counterpartHref, localizedHref, normalizeRoutePath } from "../src/import/i18n/routes.js";
+import { counterpartHref, localizedHref, normalizeRoutePath, routeById } from "../src/import/i18n/routes.js";
 import { STRINGS, dict, italianMarker } from "../src/import/i18n/strings.js";
 
 /**
@@ -77,7 +77,13 @@ export function routesFor(locale = "it") {
     const link = localizedHref(id, locale);
     const entry = { href: link.href, label: d.route[id] };
     if (link.hreflang !== locale) entry.hreflang = link.hreflang;
-    if (ROUTE_MATCH_IT[id]) entry.match = locale === "it" ? ROUTE_MATCH_IT[id] : (entry.hreflang ? [] : [link.href.replace(/\/$/, "")]);
+    // In inglese una voce è attiva sulle controparti tradotte dei suoi percorsi
+    // italiani (per esempio Explore anche su /en/catalog, U-05 lotto 3).
+    if (ROUTE_MATCH_IT[id]) {
+      entry.match = locale === "it"
+        ? ROUTE_MATCH_IT[id]
+        : (entry.hreflang ? [] : [...new Set([link.href, ...ROUTE_MATCH_IT[id].map((p) => counterpartHref(p, locale))].filter(Boolean).map((p) => p.replace(/\/$/, "")))]);
+    }
     out[id] = entry;
   }
   return out;
@@ -130,7 +136,7 @@ export const MAIN_ANCHOR = "dcl-main-content";
  * l'anchor li crea lo script, così Framework non segnala link rotti.
  */
 export const TEMPLATE_PAGES = ["/", "/en/", "/esplora", "/catalogo", "/progetti/", "/metodo/", "/chi-siamo", "/collaborazioni", "/community", "/contatti", "/metodo/documentazione/",
-  "/en/about", "/en/collaborations", "/en/community", "/en/contacts", "/en/methodology/"];
+  "/en/about", "/en/collaborations", "/en/community", "/en/contacts", "/en/methodology/", "/en/explore", "/en/catalog"];
 
 const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 export function escapeHtml(value) {
@@ -513,6 +519,23 @@ const TRAIL = [
   { prefix: "/metodo/", trail: [["Metodo", "/metodo/"]] },
 ];
 
+/**
+ * Percorso delle pagine inglesi tradotte, per id di rotta: etichette dal
+ * dizionario e indirizzi dalla tabella delle rotte (U-05 lotto 3). Una regola
+ * vale solo quando la pagina e le sezioni del percorso sono tradotte.
+ */
+const TRAIL_BY_ID = [{ id: "catalog", trail: ["explorer"] }];
+
+function localizedTrail(p, locale) {
+  for (const rule of TRAIL_BY_ID) {
+    const route = routeById(rule.id);
+    if (!route?.translated || !route[locale] || normalizeShellPath(route[locale]) !== p) continue;
+    if (!rule.trail.every((id) => routeById(id)?.translated)) continue;
+    return rule.trail.map((id) => [dict(locale).route[id], localizedHref(id, locale).href]);
+  }
+  return [];
+}
+
 /** Percorso: Home › sezioni › pagina corrente. Vuoto sulla homepage. */
 export function breadcrumbItems(path, title) {
   const p = normalizeShellPath(path);
@@ -520,7 +543,7 @@ export function breadcrumbItems(path, title) {
   const home = routesOf(locale).home.href;
   if (normalizeRoutePath(path) === home) return [];
   const items = [[dict(locale).breadcrumb.home, home]];
-  const rule = TRAIL.find((r) => p.startsWith(r.prefix) || `${p}/` === r.prefix);
+  const rule = locale === "it" ? TRAIL.find((r) => p.startsWith(r.prefix) || `${p}/` === r.prefix) : { trail: localizedTrail(p, locale) };
   for (const [label, href] of rule?.trail || []) {
     if (normalizeShellPath(href) !== p && href !== p) items.push([label, href]);
   }

@@ -58,7 +58,8 @@ function assertParallel(it, en, where) {
 
 describe("lotto 3: page loader e template condivisi", () => {
   it("ogni page loader di src/ è un template condiviso censito qui", () => {
-    assert.deepEqual(pageLoaders(), PAGES.map((p) => p.loader).sort());
+    const published = PAGES.filter((p) => resolveRoute(p.path).route.translated).map((p) => `${p.enLoader}.md.js`);
+    assert.deepEqual(pageLoaders(), [...PAGES.map((p) => p.loader), ...published].sort());
   });
 
   for (const page of PAGES) {
@@ -96,12 +97,12 @@ describe("lotto 3: page loader e template condivisi", () => {
       for (const file of page.files) assert.ok(en.includes(`FileAttachment("${filePrefix(page.enDir)}data/${file}")`), file);
     });
 
-    it(`${page.path}: la versione inglese non è ancora pubblicata (L3-3)`, () => {
+    it(`${page.path}: la versione inglese esiste solo se la rotta è tradotta`, () => {
       const route = resolveRoute(page.path).route;
-      assert.equal(route.translated, false, route.id);
-      for (const ext of [".md", ".md.js"]) {
-        assert.ok(!existsSync(join(ROOT, "src", `${page.enLoader}${ext}`)), `${page.enLoader}${ext}`);
-      }
+      // Blocco 1 di L3-3: Esplora e Catalogo; gli altri restano ai blocchi 2 e 3.
+      assert.equal(route.translated, ["explorer", "catalog"].includes(route.id), route.id);
+      assert.ok(!existsSync(join(ROOT, "src", `${page.enLoader}.md`)), `${page.enLoader}.md`);
+      assert.equal(existsSync(join(ROOT, "src", `${page.enLoader}.md.js`)), route.translated, `${page.enLoader}.md.js`);
     });
 
     it(`${page.path}: la pagina resta raggiungibile per check-url-map`, () => {

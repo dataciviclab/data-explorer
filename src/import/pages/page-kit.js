@@ -59,6 +59,12 @@ export function routeLink(id, locale = "it", params = {}) {
   };
 }
 
+/** Argomento `locale` per le funzioni `mount*`: assente in italiano (HTML invariato). */
+export function mountLocale(locale = "it") {
+  const lang = normalizeLocale(locale);
+  return lang === "it" ? "" : `, locale: "${lang}"`;
+}
+
 /** Blocco di codice JavaScript di Framework (le righe restano come scritte). */
 export function jsBlock(lines) {
   return ["```js", ...lines, "```"].join("\n");
