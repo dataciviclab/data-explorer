@@ -621,6 +621,7 @@ export function renderFrameAside(frame, locale = "it") {
  * curato nel Markdown), per le pagine dinamiche con titolo generico quello
  * dei metadati.
  */
+// Titoli segnaposto dei template (IT ed EN): servono a riconoscerli, non sono testo mostrato.
 const GENERIC_TITLES = new Set(["", "Tema", "Scheda dataset", "Theme", "Dataset sheet"]);
 export function frameTitle(frame, pageTitle = "") {
   if (!frame) return pageTitle;

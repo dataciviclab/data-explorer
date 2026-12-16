@@ -101,6 +101,49 @@ Default: l'ultimo anno del ranking, altrimenti l'ultimo della serie.
 blocco `kpi` (y e y2) + un blocco `series`. Non si possono usare `view` e
 `blocks` nello stesso file.
 
+### Testi in inglese (`*_en`, opzionali)
+
+Per la versione inglese del sito (U-05) ogni testo editoriale può avere una
+traduzione accanto al campo italiano, con lo stesso nome più `_en`. Sono
+**solo additivi**: non cambiano query, filtri, calcoli né l'uscita italiana, e
+il producer li copia in `cards.json` solo se scritti nella scheda.
+
+| Dove | Campi `*_en` ammessi |
+|---|---|
+| scheda | `title_en` (esce come `name_en`), `description_en`, `intro_en`, `notes_en` |
+| `kpi` | `label_en` in ogni voce di `measures` |
+| `series` | `title_en`, `note_en`, `x_label_en`, `y_label_en`, `secondary_label_en` |
+| `composition` | `title_en`, `note_en`, `x_label_en`, `y_label_en`, `by_label_en` |
+| `map` | `title_en`, `note_en`, `dimension_label_en`, `measure_label_en` |
+| `ranking` | `title_en`, `note_en`, `dimension_label_en`, `measure_label_en` |
+
+Regole (il producer fallisce se non sono rispettate):
+
+- un `*_en` è testo non vuoto e richiede il campo italiano corrispondente;
+- `notes_en` è una lista con **una voce per ogni nota** di `notes`, nello
+  stesso ordine;
+- i valori dei dati e le descrizioni delle colonne restano in lingua originale.
+
+```yaml
+title: PIL territoriale
+title_en: "Territorial GDP"
+notes:
+  - "Valori in milioni di euro, prezzi correnti."
+notes_en:
+  - "Values in millions of euros, current prices."
+```
+
+In uscita il producer aggiunge anche:
+
+- `x_label_en: "Year"` a `series` e `composition` che usano l'asse X
+  predefinito («Anno»), anche se la scheda non ha altri testi inglesi;
+- `theme_name_en`, preso dal catalogo dei temi;
+- `warning_codes`: codici stabili e indipendenti dalla lingua, nello stesso
+  ordine di `warnings` (che resta in italiano). Valori: `missing_description`,
+  `missing_source`, `missing_license`, `missing_title`, `no_blocks`,
+  `missing_parquet`. Chi legge `cards.json` deve ignorare un codice che non
+  conosce.
+
 ### Campi vietati
 
 Vivono nel catalogo, copiarli crea drift: `name`, `period`, `rows`,

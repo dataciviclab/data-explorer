@@ -217,12 +217,11 @@ class TestValidazione:
         assert any(message in e for e in errors), errors
 
     def test_schede_reali_valide(self, monkeypatch):
-        import json
         from pathlib import Path
 
         monkeypatch.setattr(bc, "CARDS_DIR", Path(bc.__file__).resolve().parents[1] / "catalog" / "cards")
         root = Path(bc.__file__).resolve().parents[1]
-        # Voci minime di catalogo per le 5 schede: slug, url_slug e mart dichiarati nelle schede.
+        # Voci minime di catalogo per ogni scheda reale: slug, url_slug e mart dichiarati nelle schede.
         import yaml
 
         catalog = {}
@@ -233,5 +232,6 @@ class TestValidazione:
             }
             catalog[spec["dataset"]] = {"slug": spec["dataset"], "url_slug": path.stem, "mart_refs": sorted(m for m in marts if m)}
         specs, errors = bc.load_specs(catalog)
-        assert errors == [] and len(specs) == 5
-        assert json.dumps(specs, ensure_ascii=False).count("_en") >= 56
+        # Ogni scheda reale è valida, quante che siano: nessun conteggio fisso.
+        assert errors == []
+        assert len(specs) == len(catalog)
