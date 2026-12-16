@@ -2,6 +2,10 @@ dataset: eurostat_crime_nuts3
 
 title: Furti denunciati in Europa
 title_en: "Reported thefts in Europe"
+# La descrizione del registry è già in inglese (Eurostat): stesso testo nei due
+# campi, così la pagina inglese non la marca come italiana (U-05 B2.2, D-G).
+description: "Police-recorded offences by NUTS 3 region"
+description_en: "Police-recorded offences by NUTS 3 region"
 source: Eurostat · CRIM_GEN_REG
 source_url: https://ec.europa.eu/eurostat/databrowser/view/crim_gen_reg/
 
@@ -46,6 +50,8 @@ blocks:
     view: bars
     mart: eurostat_crime_nuts3__mart_geo_benchmark
     dimension: geo_label_en
+    # Nomi delle aree NUTS 3 già in inglese (Eurostat): non marcati come italiano.
+    dimension_lang: en
     measure: value
     x: year
     where: {iccs: ICCS0502, unit: P_HTHAB, nuts_level: NUTS3}
@@ -76,6 +82,8 @@ blocks:
   - type: ranking
     mart: eurostat_crime_nuts3__mart_trend
     dimension: geo_label_en
+    # Nomi delle aree NUTS 3 già in inglese (Eurostat): non marcati come italiano.
+    dimension_lang: en
     # `delta_pct` non è utilizzabile: su regioni che partivano da valori vicini a
     # zero dà +12.582%. La variazione assoluta (punti per 100.000) è robusta.
     measure: delta_abs

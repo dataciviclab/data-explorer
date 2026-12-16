@@ -67,7 +67,8 @@ describe("pagina tematica inglese (mountTheme)", () => {
     assert.equal(intro.hasAttribute("lang"), false);
     const titles = [...doc.querySelectorAll(".dcl-card-title")].map((e) => e.innerHTML);
     assert.match(titles[0], /<a href="\/dataset\/ds-a" hreflang="it">Pharmaceutical spending<\/a>/);
-    assert.match(titles[1], /<a href="\/schede\/ds-b" hreflang="it"><span lang="it">Posti letto<\/span><\/a>/, "scheda non ancora tradotta (B2.2): italiano marcato");
+    // Dal blocco 2.2 la scheda ha la pagina inglese: link alla controparte, nome senza traduzione marcato.
+    assert.match(titles[1], /<a href="\/en\/data-cards\/ds-b"><span lang="it">Posti letto<\/span><\/a>/);
     const others = doc.getElementById("dcl-theme-others").innerHTML;
     assert.match(others, /href="\/en\/themes\/giustizia"/);
     assert.match(others, /<span class="dcl-topic-name" lang="it">Giustizia<\/span>/);
@@ -102,7 +103,6 @@ describe("cornice, shell e rotte (B2.1)", () => {
     assert.deepEqual(en.aside.related, [["Explore", "/en/explore"], ["Dataset catalogue", "/en/catalog"]]);
     assert.equal(frames["/en/themes/giustizia"].title, "Giustizia", "senza name_en resta l'italiano");
     assert.deepEqual(frames["/temi/sanita"], { kind: "theme", eyebrow: "Data Explorer · tema", title: "Sanità", lead: "Salute", aside: { related: [["Esplora", "/esplora"], ["Catalogo dataset", "/catalogo"]] } });
-    assert.equal(frames["/en/data-cards/ds-b"], undefined, "schede inglesi solo con B2.2");
   });
 
   it("etichette della cornice nel dizionario: italiano invariato, inglese tradotto", () => {
@@ -115,7 +115,7 @@ describe("cornice, shell e rotte (B2.1)", () => {
 
   it("rotta dei temi tradotta, selettore nei due sensi, percorso e voce attiva", () => {
     assert.equal(routeById("themes").translated, true);
-    assert.equal(routeById("data-card").translated, false);
+    assert.equal(routeById("data-card").translated, true, "dal blocco 2.2");
     assert.equal(counterpartHref("/temi/sanita", "en"), "/en/themes/sanita");
     assert.equal(counterpartHref("/en/themes/sanita", "it"), "/temi/sanita");
     assert.match(languageSwitcher("/temi/sanita"), /href="\/en\/themes\/sanita" hreflang="en"/);

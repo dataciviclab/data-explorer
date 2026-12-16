@@ -60,11 +60,11 @@ describe("lotto 2: rotte e pagine", () => {
     // Restano non tradotte, e quindi fuori dalla sitemap, tutte le altre rotte con
     // parte inglese, salvo quelle dei lotti successivi (lotto 3, blocco 1:
     // Esplora e Catalogo, verificate in tests/i18n-lotto3-b1.test.mjs).
-    const LATER = new Set(["explorer", "catalog", "themes"]);
+    const LATER = new Set(["explorer", "catalog", "themes", "data-cards", "data-card"]);
     const others = ROUTE_TABLE.filter((r) => r.id !== "home" && !PAGES.some((p) => p.id === r.id) && !LATER.has(r.id));
-    assert.ok(others.length >= 6);
+    assert.ok(others.length >= 4);
     for (const r of others) assert.equal(r.translated, false, r.id);
-    assert.deepEqual([...publishedEnglishPaths()].sort(), ["/en/", "/en/explore", "/en/catalog", ...PAGES.map((p) => p.enPath)].sort());
+    assert.deepEqual([...publishedEnglishPaths()].sort(), ["/en/", "/en/explore", "/en/catalog", "/en/data-cards/", ...PAGES.map((p) => p.enPath)].sort());
   });
 
   it("corrispondenza IT/EN in entrambe le direzioni, anche con slash e index", () => {
@@ -226,7 +226,7 @@ describe("lotto 2: profili, en-GB e categoria «Domanda» (GO di Matteo)", () =>
   it("testi inglesi visibili in en-GB (shell, homepage, pagine istituzionali)", () => {
     const US = /\b(catalogs?|visualizations?|organizations?|organized|licenses?|labeled|colors?|centers?|prioritiz\w*|normaliz\w*|recogniz\w*|centraliz\w*|analyz\w*)\b/i;
     const values = (node) => Object.values(node).flatMap((v) => (v && typeof v === "object" ? values(v) : typeof v === "function" ? [v(1, 2, 3)] : [String(v)]));
-    for (const v of [...values(STRINGS.en), ...values(HOME_TEXT.en), ...values(INST_TEXT.en)]) assert.doesNotMatch(v, US, v);
+    for (const v of [...values(STRINGS.en), ...values(HOME_TEXT.en), ...values(INST_TEXT.en)]) assert.doesNotMatch(v.replace(/\bcatalog\.json\b/g, ""), US, v);
     const visible = (file) => strip(read(file)).replace(/<[^>]*\b(?:href|data-dcl-route|id|class)="[^"]*"[^>]*>/g, " ").split(/<[^>]+>/).join(" ");
     for (const f of ["src/en/index.md", ...PAGES.map((p) => p.en)]) {
       const text = visible(f).replace(/\bcatalog\.json\b|\bLICENSE\b/g, "");

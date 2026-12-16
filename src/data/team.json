@@ -1,5 +1,5 @@
 {
-  "_source": "Team GitHub dell'organizzazione dataciviclab (maintainers, core-contributors, reviewers), consultato il 2026-11-30 durante la prototipazione (platform-prototype, src/data/team.json). I ruoli sono operativi, non qualifiche professionali. Foto, qualifiche e competenze solo con il consenso delle persone: fino ad allora avatar con iniziali.",
+  "_source": "Team GitHub dell'organizzazione dataciviclab (maintainers, core-contributors, reviewers), consultato il 2026-11-30 durante la prototipazione (platform-prototype, src/data/team.json); ruoli di Matteo Cavo riallineati ai team il 2026-12-16. I ruoli sono operativi, non qualifiche professionali. Foto, qualifiche e competenze solo con il consenso delle persone: fino ad allora avatar con iniziali.",
   "members": [
     {
       "id": "zio-gabber",
@@ -19,7 +19,7 @@
       "id": "matteo-cavo",
       "fullName": "Matteo Cavo",
       "displayName": "Matteo",
-      "roles": ["core-contributor"],
+      "roles": ["maintainer", "core-contributor", "reviewer"],
       "public": true,
       "links": { "github": "https://github.com/matteocavo" }
     },

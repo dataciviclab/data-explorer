@@ -11,6 +11,7 @@ import { describe, it } from "node:test";
 import { fixDist, fixDocument, withLang, zoomableViewport } from "../scripts/postbuild-html.mjs";
 import { SHELL_SCRIPT, renderShellFooter } from "../scripts/shell.mjs";
 import { mapSvg } from "../src/import/home.js";
+import { renderDataCardPage } from "../src/import/pages/data-card.js";
 
 const OF_HEAD = '<!DOCTYPE html>\n<html>\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">\n';
 
@@ -183,7 +184,8 @@ describe("residui R-06 sulla build combinata U-01/U-03", () => {
 
 describe("scheda dataset: riga di contesto (color-contrast)", () => {
   it("niente opacity sul paragrafo: il link al tema conserva il colore pieno", () => {
-    const md = readFileSync(new URL("../src/schede/[slug].md", import.meta.url), "utf-8");
+    // Dal blocco 2.2 di U-05 la pagina è il template condiviso IT/EN.
+    const md = renderDataCardPage("it");
     const line = md.split(/\r?\n/).find((l) => l.includes('display(html`<p style="margin-top:-0.4rem;'));
     assert.ok(line, "riga di contesto");
     assert.doesNotMatch(line, /opacity/);

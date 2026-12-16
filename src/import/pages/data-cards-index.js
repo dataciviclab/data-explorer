@@ -31,9 +31,17 @@ export const TEXT = {
   },
 };
 
+// Nome della scheda: in inglese `name_en` se scritto, altrimenti l'italiano con `lang="it"` (D-G).
 const PAGE = {
-  it: { dir: "schede", cards: "/schede/", collator: "it" },
-  en: { dir: "en/data-cards", cards: "/en/data-cards/", collator: "en" },
+  it: { dir: "schede", cards: "/schede/", collator: "it", sortName: "a.name", sortOther: "b.name", name: "${card.name}" },
+  en: {
+    dir: "en/data-cards",
+    cards: "/en/data-cards/",
+    collator: "en",
+    sortName: "(a.name_en || a.name)",
+    sortOther: "(b.name_en || b.name)",
+    name: '${card.name_en || html`<span lang="it">${card.name}</span>`}',
+  },
 };
 
 /** Markdown dell'indice delle schede nella lingua richiesta. */
@@ -48,7 +56,7 @@ toc: false
 
 ${jsBlock([
   `const cards = await FileAttachment("${files}data/cards.json").json();`,
-  `const list = Object.values(cards).sort((a, b) => a.name.localeCompare(b.name, "${P.collator}"));`,
+  `const list = Object.values(cards).sort((a, b) => ${P.sortName}.localeCompare(${P.sortOther}, "${P.collator}"));`,
   "",
   T.spanComment,
   "const span = (card) => {",
@@ -67,7 +75,7 @@ ${jsBlock([
   "  list.length",
   "    ? html`<ul>${list.map(",
   "        (card) => html`<li>",
-  `          <a href="${P.cards}\${card.url_slug}">\${card.name}</a>`,
+  `          <a href="${P.cards}\${card.url_slug}">${P.name}</a>`,
   `          \${card.published ? "" : "${T.incubating}"}\${span(card)}`,
   "        </li>`",
   "      )}</ul>`",

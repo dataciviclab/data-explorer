@@ -183,8 +183,13 @@ BLOCK_KEYS: dict[str, set[str]] = {
         "where",
         # "table" (default) o "bars"
         "view",
+        # Lingua dei valori della dimensione (U-05 B2.2, P2): "it" (default) o
+        # "en" quando la colonna è già in inglese (es. `geo_label_en` Eurostat).
+        "dimension_lang",
     },
 }
+# Lingue ammesse per `dimension_lang` dei blocchi ranking (default "it").
+DIMENSION_LANGS = ("it", "en")
 for _kind, _fields in BLOCK_TEXT_EN.items():
     BLOCK_KEYS[_kind] |= {f"{field}_en" for field in _fields}
 
@@ -296,6 +301,8 @@ def _validate_block(path: Path, block: dict, entry: dict, errors: list[str]) -> 
     if unknown:
         errors.append(f"{path.name}: blocco {kind} ha campi non ammessi {sorted(unknown)}")
     _validate_en(path, block, BLOCK_TEXT_EN[kind], errors, f"blocco {kind}, ")
+    if "dimension_lang" in block and block["dimension_lang"] not in DIMENSION_LANGS:
+        errors.append(f"{path.name}: blocco {kind}, `dimension_lang` deve essere uno di {list(DIMENSION_LANGS)}")
     _validate_where(path, block.get("where"), errors)
     if kind == "kpi":
         measures = block.get("measures")
@@ -653,10 +660,13 @@ def _marts_used(spec: dict) -> list[str]:
 
 
 def _block_en(block: dict) -> dict:
-    """Testi inglesi di un blocco, solo se scritti (più l'asse X predefinito)."""
+    """Testi inglesi di un blocco, solo se scritti (più l'asse X predefinito), e lingua dei valori."""
     out = {f"{field}_en": block[f"{field}_en"] for field in BLOCK_TEXT_EN.get(block["type"], ()) if block.get(f"{field}_en")}
     if block["type"] in ("series", "composition") and not block.get("x_label"):
         out["x_label_en"] = DEFAULT_X_LABEL_EN
+    # Lingua dei valori della dimensione: solo se dichiarata (assente = "it").
+    if block["type"] == "ranking" and block.get("dimension_lang"):
+        out["dimension_lang"] = block["dimension_lang"]
     return out
 
 

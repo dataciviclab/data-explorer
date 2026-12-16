@@ -103,7 +103,8 @@ describe("tabella unica delle rotte", () => {
     assert.equal(counterpartHref("/progetti/", "en"), null);
     // Blocco 2.1: pagine tematiche tradotte (slug invariato).
     assert.equal(counterpartHref("/temi/salute", "en"), "/en/themes/salute");
-    assert.equal(counterpartHref("/schede/entrate-stato", "en"), null);
+    // Blocco 2.2: schede dataset tradotte.
+    assert.equal(counterpartHref("/schede/entrate-stato", "en"), "/en/data-cards/entrate-stato");
     assert.equal(counterpartHref("/dataset/farmacie", "en"), null);
     assert.equal(counterpartHref("/pagina-sconosciuta", "en"), null);
   });

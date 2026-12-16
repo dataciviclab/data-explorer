@@ -18,16 +18,90 @@ import { categorical, scheme, sequential } from "./palette.js";
 // L'accento di marca non è un colore di serie (lab-ops#114).
 const series = (index = 0) => categorical[scheme()][index % categorical[scheme()].length];
 
-function sectionTitle(html, title) {
-  return title ? html`<h2>${title}</h2>` : "";
+/**
+ * Testi dei blocchi per lingua (U-05 lotto 3, B2.2). L'italiano è quello
+ * pubblicato; l'inglese è stato rivisto da Matteo (G3, 16/12/2026;
+ * U05_LOTTO3_B2_TESTI_EN.md §7). La pagina italiana non passa `locale`.
+ */
+export const BLOCK_TEXT = {
+  it: {
+    empty: (label) => `${label}: nessun dato disponibile.`,
+    emptySuffix: ": nessun dato disponibile.",
+    fallback: { bars: "Barre", series: "Serie", composition: "Composizione", map: "Mappa", ranking: "Classifica" },
+    mapNoData: "nessun dato",
+    rankingYear: (year) => `Anno ${year} · `,
+    compositionBy: "Composizione per ",
+    mapCoverage: (n, m) => `${n} regioni con dato su ${m} · `,
+    mapLatest: " · ultimo anno disponibile",
+    unsupported: "Blocco non supportato: ",
+  },
+  en: {
+    empty: (label) => `${label}: no data available.`,
+    emptySuffix: ": no data available.",
+    fallback: { bars: "Bars", series: "Series", composition: "Composition", map: "Map", ranking: "Ranking" },
+    mapNoData: "no data",
+    rankingYear: (year) => `Year ${year} · `,
+    compositionBy: "Composition by ",
+    mapCoverage: (n, m) => `${n} of ${m} NUTS 3 regions with data · `,
+    mapLatest: " · latest available year",
+    unsupported: "Unsupported block: ",
+  },
+};
+
+// Testi editoriali dei blocchi con versione `<campo>_en` (build_cards.py).
+const BLOCK_TEXT_FIELDS = ["title", "note", "x_label", "y_label", "secondary_label", "by_label", "dimension_label", "measure_label"];
+
+/** Testi della lingua del blocco (impostata da `renderBlock`), italiano di default. */
+const textOf = (block) => block._text || BLOCK_TEXT.it;
+/** `"it"` se il campo del blocco è rimasto italiano in una pagina inglese. */
+const langOf = (block, key) => (block._it && block._it.has(key) ? "it" : "");
+/** Testo di un campo, con `lang` solo se è italiano dentro una pagina in un'altra lingua. */
+function inLang(html, text, lang) {
+  return lang && text ? html`<span lang="${lang}">${text}</span>` : text;
 }
 
-function note(html, text) {
-  return text ? html`<p style="opacity:0.75">${text}</p>` : "";
+/**
+ * Blocco nella lingua della pagina: `<campo>_en` dove esiste, altrimenti il
+ * campo italiano, annotato in `_it` (il testo HTML lo marca `lang="it"`; nei
+ * grafici SVG lo copre la nota della pagina, P2). `_values`: `lang` dei valori
+ * della dimensione nelle tabelle, da `dimension_lang` del blocco (default
+ * `"it"`, P2); vuoto se è già la lingua della pagina.
+ */
+export function localizeBlock(block, locale = "it") {
+  if (!locale || locale === "it" || !BLOCK_TEXT[locale]) return block;
+  const values = block.dimension_lang || "it";
+  const out = { ...block, _text: BLOCK_TEXT[locale], _it: new Set(), _values: values === locale ? "" : values };
+  for (const key of BLOCK_TEXT_FIELDS) {
+    const translated = block[`${key}_${locale}`];
+    if (translated) out[key] = translated;
+    else if (block[key]) out._it.add(key);
+  }
+  if (Array.isArray(block.items)) {
+    // Etichetta KPI senza traduzione: resta italiana, marcata nella card.
+    out.items = block.items.map((item) => (item[`label_${locale}`] ? { ...item, label: item[`label_${locale}`] } : { ...item, _labelLang: item.label ? "it" : "" }));
+  }
+  return out;
 }
 
-function emptyBlock(html, label) {
-  return html`<p><em>${label}: nessun dato disponibile.</em></p>`;
+function sectionTitle(html, title, lang = "") {
+  if (!title) return "";
+  return lang ? html`<h2 lang="${lang}">${title}</h2>` : html`<h2>${title}</h2>`;
+}
+
+function note(html, text, lang = "") {
+  if (!text) return "";
+  return lang ? html`<p style="opacity:0.75" lang="${lang}">${text}</p>` : html`<p style="opacity:0.75">${text}</p>`;
+}
+
+/** Titolo e nota di un blocco. */
+function blockHead(html, block) {
+  return html`${sectionTitle(html, block.title, langOf(block, "title"))}${note(html, block.note, langOf(block, "note"))}`;
+}
+
+/** Messaggio di blocco vuoto; `lang`: lingua del titolo se è rimasto italiano in una pagina inglese. */
+function emptyBlock(html, label, block = {}, lang = "") {
+  if (lang) return html`<p><em>${inLang(html, label, lang)}${textOf(block).emptySuffix}</em></p>`;
+  return html`<p><em>${textOf(block).empty(label)}</em></p>`;
 }
 
 /**
@@ -69,9 +143,9 @@ export function troncaEtichetta(testo, caratteriMax) {
  * "category" = una tinta per categoria, assente = tinta unica.
  */
 function renderBars(block, { html, plot, width, fmt }) {
-  const head = html`${sectionTitle(html, block.title)}${note(html, block.note)}`;
+  const head = blockHead(html, block);
   if (!block.data || !block.data.length) {
-    return html`${head}${emptyBlock(html, block.title || "Barre")}`;
+    return html`${head}${emptyBlock(html, block.title || textOf(block).fallback.bars, block, block.title ? langOf(block, "title") : "")}`;
   }
   const xf = block.x ?? "value";
   const yf = block.y ?? "label";
@@ -157,8 +231,13 @@ export function annoKpi(serie, anno) {
  * serie del blocco e il delta si ricalcola sul punto iniziale.
  */
 function renderKpi(block, { html, fmt, anno }) {
-  if (!block.items.length) return emptyBlock(html, "KPI");
-  const card = (label, value, format) => html`<div class="card">
+  if (!block.items.length) return emptyBlock(html, "KPI", block);
+  const card = (label, value, format, lang = "") => lang
+    ? html`<div class="card">
+    <h3 lang="${lang}">${label}</h3>
+    <span class="big">${fmt(value, format)}</span>
+  </div>`
+    : html`<div class="card">
     <h3>${label}</h3>
     <span class="big">${fmt(value, format)}</span>
   </div>`;
@@ -172,7 +251,7 @@ function renderKpi(block, { html, fmt, anno }) {
       // della classifica) il valore è di un altro anno: dirlo nell'etichetta
       // invece di mostrarlo come se fosse l'anno selezionato.
       const etichetta = disallineato ? `${item.label} · ${sel}` : item.label;
-      const celle = [card(etichetta, valore, item.format)];
+      const celle = [card(etichetta, valore, item.format, item._labelLang)];
       // Una variazione percentuale da una base nulla o negativa non significa
       // niente: il build aveva il guard, il render no (bug visto sulla scheda
       // demo-balance: base ~0 → «Δ −100,0%»).
@@ -191,9 +270,9 @@ function renderKpi(block, { html, fmt, anno }) {
 }
 
 function renderSeries(block, { html, plot, width, fmt }) {
-  const head = html`${sectionTitle(html, block.title)}${note(html, block.note)}`;
+  const head = blockHead(html, block);
   if (block.data.length < 2) {
-    return html`${head}${emptyBlock(html, block.title || "Serie")}`;
+    return html`${head}${emptyBlock(html, block.title || textOf(block).fallback.series, block, block.title ? langOf(block, "title") : "")}`;
   }
   const first = block.data[0].x;
   const last = block.data[block.data.length - 1].x;
@@ -233,18 +312,18 @@ function renderSeries(block, { html, plot, width, fmt }) {
   const legenda =
     block.secondary_label && block.data.some((d) => d.s != null)
       ? html`<p style="opacity:0.8; font-size:0.85rem; margin:0.2rem 0 0">
-          <span style="color:${series(0)}">━</span> ${block.y_label}
+          <span style="color:${series(0)}">━</span> ${inLang(html, block.y_label, langOf(block, "y_label"))}
           &nbsp;·&nbsp;
-          <span style="color:#9aa5b1">┄</span> ${block.secondary_label}, ${first}–${last}
+          <span style="color:#9aa5b1">┄</span> ${inLang(html, block.secondary_label, langOf(block, "secondary_label"))}, ${first}–${last}
         </p>`
-      : html`<p style="opacity:0.7; font-size:0.9rem">${block.y_label}, ${first}–${last}</p>`;
+      : html`<p style="opacity:0.7; font-size:0.9rem">${inLang(html, block.y_label, langOf(block, "y_label"))}, ${first}–${last}</p>`;
   return html`${head}${legenda}${chart}`;
 }
 
 function renderComposition(block, { html, plot, width, fmt }) {
-  const head = html`${sectionTitle(html, block.title)}${note(html, block.note)}`;
+  const head = blockHead(html, block);
   if (!block.data.length) {
-    return html`${head}${emptyBlock(html, block.title || "Composizione")}`;
+    return html`${head}${emptyBlock(html, block.title || textOf(block).fallback.composition, block, block.title ? langOf(block, "title") : "")}`;
   }
   const chart = plot.plot({
     width,
@@ -281,7 +360,7 @@ function renderComposition(block, { html, plot, width, fmt }) {
       }),
     ],
   });
-  return html`${head}<p style="opacity:0.7; font-size:0.9rem">Composizione per ${block.by_label}</p>${chart}`;
+  return html`${head}<p style="opacity:0.7; font-size:0.9rem">${textOf(block).compositionBy}${inLang(html, block.by_label, langOf(block, "by_label"))}</p>${chart}`;
 }
 
 // Le fonti dividono spesso le due P.A. (Bolzano/Trento): il TopoJSON ha una
@@ -310,9 +389,9 @@ export function aggregateMapRows(rows) {
  * Svalbard allargano il riquadro fino a rendere l'Europa illeggibile).
  */
 function renderNuts3Map(block, { html, plot, width, fmt, geo, d3 }) {
-  const head = html`${sectionTitle(html, block.title)}${note(html, block.note)}`;
+  const head = blockHead(html, block);
   if (!geo?.nuts3 || !block.data?.length) {
-    return html`${head}${emptyBlock(html, block.title || "Mappa")}`;
+    return html`${head}${emptyBlock(html, block.title || textOf(block).fallback.map, block, block.title ? langOf(block, "title") : "")}`;
   }
   const byCode = new Map(block.data.map((row) => [String(row.region), row.value]));
   const dentro = (f) => {
@@ -361,21 +440,21 @@ function renderNuts3Map(block, { html, plot, width, fmt, geo, d3 }) {
         tip: true,
         title: (f) =>
           `${f.properties.na} (${f.properties.id}): ${
-            byCode.has(f.properties.id) ? fmt(byCode.get(f.properties.id), block.measure_format) : "nessun dato"
+            byCode.has(f.properties.id) ? fmt(byCode.get(f.properties.id), block.measure_format) : textOf(block).mapNoData
           }`,
       }),
     ],
   });
-  return html`${head}<p style="opacity:0.7; font-size:0.9rem">${valori.length} regioni con dato su ${features.length} · ${block.dimension_label || "NUTS3"}</p>${chart}`;
+  return html`${head}<p style="opacity:0.7; font-size:0.9rem">${textOf(block).mapCoverage(valori.length, features.length)}${inLang(html, block.dimension_label || "NUTS3", langOf(block, "dimension_label"))}</p>${chart}`;
 }
 
 function renderMap(block, { html, plot, width, fmt, geo, d3 }) {
   if ((block.level || "regioni") === "nuts3") {
     return renderNuts3Map(block, { html, plot, width, fmt, geo, d3 });
   }
-  const head = html`${sectionTitle(html, block.title)}${note(html, block.note)}`;
+  const head = blockHead(html, block);
   if (!geo || !block.data.length) {
-    return html`${head}${emptyBlock(html, block.title || "Mappa")}`;
+    return html`${head}${emptyBlock(html, block.title || textOf(block).fallback.map, block, block.title ? langOf(block, "title") : "")}`;
   }
   const rows = aggregateMapRows(block.data);
   const lookup = buildMapLookup(rows, geo.regioniGeo, "region", "value");
@@ -413,17 +492,17 @@ function renderMap(block, { html, plot, width, fmt, geo, d3 }) {
       plot.geo(geo.confiniReg, { stroke: "#555", strokeWidth: 0.5 }),
     ],
   });
-  return html`${head}<p style="opacity:0.7; font-size:0.9rem">${block.dimension_label} · ultimo anno disponibile</p>${chart}`;
+  return html`${head}<p style="opacity:0.7; font-size:0.9rem">${inLang(html, block.dimension_label, langOf(block, "dimension_label"))}${textOf(block).mapLatest}</p>${chart}`;
 }
 
 function renderRanking(block, { html, plot, width, fmt, anno }) {
-  const head = html`${sectionTitle(html, block.title)}${note(html, block.note)}`;
+  const head = blockHead(html, block);
   // Con il selettore anno la classifica si filtra sul blocco; il `top` è già
   // calcolato per anno lato build.
   const conAnno = Array.isArray(block.data) && block.data.some((r) => r.year != null);
   const righe = anno != null && conAnno ? block.data.filter((r) => r.year === anno) : block.data;
   if (!righe.length) {
-    return html`${head}${emptyBlock(html, block.title || "Classifica")}`;
+    return html`${head}${emptyBlock(html, block.title || textOf(block).fallback.ranking, block, block.title ? langOf(block, "title") : "")}`;
   }
   const annoMostrato = anno != null && conAnno ? anno : block.year;
   if (block.view === "bars") {
@@ -435,14 +514,14 @@ function renderRanking(block, { html, plot, width, fmt, anno }) {
       { html, plot, width, fmt }
     );
   }
-  const subtitle = annoMostrato ? `Anno ${annoMostrato} · ` : "";
-  return html`${head}<p style="opacity:0.7; font-size:0.9rem">${subtitle}${block.measure_label}</p>
+  const subtitle = annoMostrato ? textOf(block).rankingYear(annoMostrato) : "";
+  return html`${head}<p style="opacity:0.7; font-size:0.9rem">${subtitle}${inLang(html, block.measure_label, langOf(block, "measure_label"))}</p>
     <table>
-      <thead><tr><th>#</th><th>${block.dimension_label}</th><th>${block.measure_label}</th></tr></thead>
+      <thead><tr><th>#</th><th>${inLang(html, block.dimension_label, langOf(block, "dimension_label"))}</th><th>${inLang(html, block.measure_label, langOf(block, "measure_label"))}</th></tr></thead>
       <tbody>${righe.map(
         (row, index) => html`<tr>
           <td>${index + 1}</td>
-          <td>${row.label}</td>
+          <td>${inLang(html, row.label, block._values)}</td>
           <td>${fmt(row.value, block.measure_format)}</td>
         </tr>`
       )}</tbody>
@@ -459,8 +538,9 @@ const RENDERERS = {
 
 export function renderBlock(block, ctx) {
   const render = RENDERERS[block.type];
-  if (!render) return ctx.html`<p><em>Blocco non supportato: ${block.type}</em></p>`;
-  return render(block, ctx);
+  const local = localizeBlock(block, ctx.locale);
+  if (!render) return ctx.html`<p><em>${textOf(local).unsupported}${block.type}</em></p>`;
+  return render(local, ctx);
 }
 
 export function renderBlocks(blocks, ctx) {

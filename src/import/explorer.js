@@ -11,7 +11,7 @@
 import { icon } from "./icons.js";
 import { num } from "./format-utils.js";
 import { intlLocale, normalizeLocale } from "./i18n/locale.js";
-import { localizedHref } from "./i18n/routes.js";
+import { counterpartHref, localizedHref } from "./i18n/routes.js";
 
 const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ESC[c]);
@@ -115,9 +115,13 @@ export function localField(d, key, locale = "it") {
 const langAttr = (f) => (f.lang ? ` lang="${f.lang}"` : "");
 const wrapLang = (f, html) => (f.lang ? `<span lang="${f.lang}">${html}</span>` : html);
 
-/** Destinazione di un dataset: pagina, altrimenti scheda, altrimenti nessuna. */
+/**
+ * Destinazione di un dataset: pagina, altrimenti scheda, altrimenti nessuna.
+ * In un'altra lingua la pagina va alla controparte tradotta se esiste (per
+ * esempio una scheda `/schede/x` → `/en/data-cards/x`, U-05 B2.2).
+ */
 export function datasetHref(d, locale = "it") {
-  if (d.page_url) return d.page_url;
+  if (d.page_url) return (normalizeLocale(locale) !== "it" && counterpartHref(d.page_url, locale)) || d.page_url;
   if (d.has_card && d.url_slug) return localizedHref("data-card", locale, { slug: d.url_slug }).href;
   return null;
 }

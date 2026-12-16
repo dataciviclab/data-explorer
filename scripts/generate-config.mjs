@@ -437,6 +437,10 @@ export default {
       const { readFileSync } = await import("node:fs");
       const cards = JSON.parse(readFileSync(new URL("./src/data/cards.json", import.meta.url), "utf-8"));
       for (const slug of Object.keys(cards)) yield \`/schede/\${slug}\`;
+      // Schede inglesi (U-05 lotto 3, B2.2): solo se la rotta è tradotta.
+      if (${JSON.stringify(Boolean(routeById("data-card")?.translated))}) {
+        for (const slug of Object.keys(cards)) yield \`/en/data-cards/\${slug}\`;
+      }
     } catch {
       // Nessuna scheda generata: il sito resta valido, solo senza /schede/*
     }

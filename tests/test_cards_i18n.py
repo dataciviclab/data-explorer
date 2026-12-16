@@ -188,6 +188,38 @@ class TestWarningCodes:
         assert bc._warnings(card, {"dataset": "anac_bandi_gara"}) == card["warnings"]
 
 
+class TestDimensionLang:
+    """`dimension_lang` dei blocchi ranking (U-05 B2.2, P2): lingua dei valori della dimensione."""
+
+    RANKING = (
+        "dataset: anac_bandi_gara\nblocks:\n  - type: ranking\n    mart: m_top\n    x: anno\n"
+        "    dimension: ente\n    measure: importo\n"
+    )
+
+    def test_assente_nessuna_chiave(self, cards_dir, entry):
+        card = _build(cards_dir, entry, self.RANKING)
+        assert "dimension_lang" not in card["blocks"][0], "default implicito «it»: cards.json invariato"
+
+    @pytest.mark.parametrize("lang", ["it", "en"])
+    def test_valori_validi_emessi(self, cards_dir, entry, lang):
+        card = _build(cards_dir, entry, self.RANKING + f"    dimension_lang: {lang}\n")
+        ranking = card["blocks"][0]
+        assert ranking["dimension_lang"] == lang
+        senza = _build(cards_dir, entry, self.RANKING)["blocks"][0]
+        assert {k: v for k, v in ranking.items() if k != "dimension_lang"} == senza, "nessun effetto su dati e testi"
+
+    @pytest.mark.parametrize("value", ["fr", "EN", "''", "[en]"])
+    def test_valori_non_validi(self, cards_dir, entry, value):
+        _write(cards_dir, self.RANKING + f"    dimension_lang: {value}\n")
+        _, errors = bc.load_specs({entry["slug"]: entry})
+        assert any("`dimension_lang` deve essere uno di ['it', 'en']" in e for e in errors), errors
+
+    def test_solo_nei_ranking(self, cards_dir, entry):
+        _write(cards_dir, "dataset: anac_bandi_gara\nblocks:\n  - type: map\n    mart: m_top\n    dimension: d\n    measure: v\n    dimension_lang: en\n")
+        _, errors = bc.load_specs({entry["slug"]: entry})
+        assert any("campi non ammessi ['dimension_lang']" in e for e in errors), errors
+
+
 class TestValidazione:
     @pytest.mark.parametrize(
         "text, message",

@@ -537,14 +537,21 @@ const TRAIL = [
  * dizionario e indirizzi dalla tabella delle rotte (U-05 lotto 3). Una regola
  * vale solo quando la pagina e le sezioni del percorso sono tradotte.
  */
-const TRAIL_BY_ID = [{ id: "catalog", trail: ["explorer"] }, { id: "themes", trail: ["explorer"] }];
+const TRAIL_BY_ID = [
+  { id: "catalog", trail: ["explorer"] },
+  { id: "themes", trail: ["explorer"] },
+  { id: "data-cards", trail: ["explorer"] },
+  { id: "data-card", trail: ["explorer", "data-cards"] },
+];
 
 function localizedTrail(p, locale) {
   const found = resolveRoute(p);
   if (!found || found.locale !== locale || !found.route.translated) return [];
   const rule = TRAIL_BY_ID.find((r) => r.id === found.route.id);
   if (!rule || !rule.trail.every((id) => routeById(id)?.translated)) return [];
-  return rule.trail.map((id) => [dict(locale).route[id], localizedHref(id, locale).href]);
+  // Le etichette del dizionario usano camelCase dove l'id della rotta ha il trattino.
+  const label = (id) => dict(locale).route[id.replace(/-([a-z])/g, (_, c) => c.toUpperCase())];
+  return rule.trail.map((id) => [label(id), localizedHref(id, locale).href]);
 }
 
 /** Percorso: Home › sezioni › pagina corrente. Vuoto sulla homepage. */
@@ -578,15 +585,21 @@ export function renderBreadcrumbs(path, title) {
  * laterale attorno al contenuto esistente. Lo script la monta attorno al
  * contenuto di Framework senza spostarne grafici e filtri.
  */
+/** Attributo `lang` di un testo della cornice rimasto in un'altra lingua (D-G). */
+const langAttr = (lang) => (lang ? ` lang="${escapeHtml(lang)}"` : "");
+/** Testo della cornice: stringa, oppure `{text, lang}` se la lingua è diversa da quella della pagina. */
+const frameText = (v) => (v && typeof v === "object" ? `<span${langAttr(v.lang)}>${escapeHtml(v.text)}</span>` : escapeHtml(v));
+
 export function renderFrameBand(frame) {
   if (!frame) return "";
   const top = frame.badge || frame.eyebrow
     ? `<div class="dcl-pagehead-top${frame.badge && !frame.eyebrow ? " is-end" : ""}">${frame.eyebrow ? `<div class="dcl-eyebrow-text">${escapeHtml(frame.eyebrow)}</div>` : ""}${frame.badge ? `<span class="dcl-badge is-icon">${icon("database")}<span>${escapeHtml(frame.badge)}</span></span>` : ""}</div>`
     : "";
   const meta = frame.meta?.length
-    ? `<div class="dcl-frame-meta">${frame.meta.map((m, i) => `${i ? '<span class="dcl-frame-dot" aria-hidden="true">·</span>' : ""}<span class="${i === 0 ? "is-accent" : i === frame.meta.length - 1 ? "is-strong" : ""}">${escapeHtml(m)}</span>`).join("")}</div>`
+    ? `<div class="dcl-frame-meta">${frame.meta.map((m, i) => `${i ? '<span class="dcl-frame-dot" aria-hidden="true">·</span>' : ""}<span class="${i === 0 ? "is-accent" : i === frame.meta.length - 1 ? "is-strong" : ""}">${frameText(m)}</span>`).join("")}</div>`
     : "";
-  const tags = frame.tags?.length ? `<div class="dcl-frame-tags">${frame.tags.map((t) => `<span>#${escapeHtml(t)}</span>`).join("")}</div>` : "";
+  const tags = frame.tags?.length ? `<div class="dcl-frame-tags"${langAttr(frame.tagsLang)}>${frame.tags.map((t) => `<span>#${escapeHtml(t)}</span>`).join("")}</div>` : "";
+  const h1 = frame.titleParts ? frame.titleParts.map(([text, lang]) => (lang ? `<span${langAttr(lang)}>${escapeHtml(text)}</span>` : escapeHtml(text))).join("") : escapeHtml(frame.title);
   const notice = frame.notice
     ? `<div class="dcl-frame-notice" data-dcl-frame-notice>${icon("triangle-alert")}<div><div class="dcl-frame-notice-title">${escapeHtml(frame.notice.title)}</div><p>${escapeHtml(frame.notice.text)}</p></div></div>`
     : "";
@@ -594,7 +607,7 @@ export function renderFrameBand(frame) {
     `<div data-dcl-frame-band${frame.prose ? ' data-dcl-prose' : ""}>`,
     `<section class="dcl-pagehead dcl-page"><div class="dcl-container dcl-pagehead-inner">`,
     top,
-    `<div class="dcl-frame-head">${meta}<h1 class="dcl-h1">${escapeHtml(frame.title)}</h1>${frame.lead ? `<p class="dcl-lead">${escapeHtml(frame.lead)}</p>` : ""}${tags}</div>`,
+    `<div class="dcl-frame-head">${meta}<h1 class="dcl-h1">${h1}</h1>${frame.lead ? `<p class="dcl-lead"${langAttr(frame.leadLang)}>${escapeHtml(frame.lead)}</p>` : ""}${tags}</div>`,
     `</div></section>`,
     notice,
     `</div>`,
@@ -610,8 +623,8 @@ export function renderFrameAside(frame, locale = "it") {
   if (a.pending) parts.push(`<div class="dcl-aside-card is-pending"><div class="dcl-aside-title">${escapeHtml(a.pending.title)}</div><p class="dcl-aside-text">${escapeHtml(a.pending.text)}</p></div>`);
   if (a.toc) parts.push(`<nav class="dcl-aside-card" aria-label="${L.tocAria}"><div class="dcl-aside-title">${L.toc}</div><ul class="dcl-toc" data-dcl-toc></ul></nav>`);
   if (a.metadata) parts.push(`<div class="dcl-aside-card"><h2 class="dcl-aside-h">${L.metadata}</h2><dl class="dcl-meta-list">${a.metadata.map(([k, v, mono]) => `<div><dt>${escapeHtml(k)}</dt><dd${mono ? ' class="is-mono"' : ""}>${escapeHtml(v)}</dd></div>`).join("")}</dl></div>`);
-  if (a.links?.length) parts.push(card(L.links, `<div class="dcl-aside-links">${a.links.map(([t, u]) => `<a class="dcl-aside-link" href="${escapeHtml(u)}"><span>${escapeHtml(t)}</span>${icon("arrow-right")}</a>`).join("")}</div>`));
-  if (a.list) parts.push(`<div class="dcl-aside-card"><h2 class="dcl-aside-h">${escapeHtml(a.list.title)}</h2><div class="dcl-aside-links">${a.list.items.map((it) => `<a class="dcl-rel" href="${escapeHtml(it.href)}"><span class="dcl-rel-text"><span class="dcl-rel-name">${escapeHtml(it.title)}</span><span class="dcl-rel-sub">${escapeHtml(it.sub)}</span></span>${icon("arrow-right")}</a>`).join("")}</div></div>`);
+  if (a.links?.length) parts.push(card(L.links, `<div class="dcl-aside-links">${a.links.map(([t, u, hreflang, lang]) => `<a class="dcl-aside-link" href="${escapeHtml(u)}"${hreflang ? ` hreflang="${escapeHtml(hreflang)}"` : ""}><span${langAttr(lang)}>${escapeHtml(t)}</span>${icon("arrow-right")}</a>`).join("")}</div>`));
+  if (a.list) parts.push(`<div class="dcl-aside-card"><h2 class="dcl-aside-h">${escapeHtml(a.list.title)}</h2><div class="dcl-aside-links">${a.list.items.map((it) => `<a class="dcl-rel" href="${escapeHtml(it.href)}"${it.hreflang ? ` hreflang="${escapeHtml(it.hreflang)}"` : ""}><span class="dcl-rel-text"><span class="dcl-rel-name"${langAttr(it.titleLang)}>${escapeHtml(it.title)}</span><span class="dcl-rel-sub">${escapeHtml(it.sub)}</span></span>${icon("arrow-right")}</a>`).join("")}</div></div>`);
   if (a.related?.length) parts.push(card(L.related, `<div class="dcl-aside-links">${a.related.map(([t, u]) => `<a class="dcl-aside-link" href="${escapeHtml(u)}"><span>${escapeHtml(t)}</span>${icon("arrow-right")}</a>`).join("")}</div>`));
   return `<aside class="dcl-inst-aside dcl-page" data-dcl-frame-aside>${parts.join("")}</aside>`;
 }
