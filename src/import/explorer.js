@@ -54,6 +54,10 @@ export const EXPLORER_TEXT = {
     more: (n) => `Mostra altri ${n}`,
     announce: (shown, total) => `Mostrati ${shown} di ${total} dataset`,
     countLabel: (_n) => " dataset nel catalogo",
+    // Pagina tematica (U-05 lotto 3, B2).
+    themeIndicators: { datasets: "Dataset", period: "Periodo", sources: "Fonti" },
+    themeEmptyTitle: "Nessun dataset pubblicato per questo tema",
+    themeEmptyText: (link) => `I dataset compaiono qui quando hanno una pagina nell'Explorer. Il catalogo completo è in ${link}.`,
   },
   // Testi inglesi rivisti da Matteo (G3 del blocco 1, 15/12/2026; U05_LOTTO3_B1_TESTI_EN.md).
   en: {
@@ -85,6 +89,10 @@ export const EXPLORER_TEXT = {
     announce: (shown, total) => `Showing ${shown} of ${total} ${total === "1" ? "dataset" : "datasets"}`,
     // Testo dopo il contatore del catalogo (B1-F01): singolare con 1 risultato.
     countLabel: (n) => (n === "1" ? " dataset in the catalogue" : " datasets in the catalogue"),
+    // Pagina tematica (U-05 lotto 3, B2; G3 del 16/12/2026).
+    themeIndicators: { datasets: "Datasets", period: "Period", sources: "Sources" },
+    themeEmptyTitle: "No published datasets in this theme",
+    themeEmptyText: (link) => `Datasets appear here once they have a page in Data Explorer. Browse the complete ${link}.`,
   },
 };
 
@@ -353,21 +361,32 @@ export function themeSummary(theme, catalog) {
   return { datasets, period, sources };
 }
 
-export function mountTheme({ theme, catalog, themes }) {
+export function mountTheme({ theme, catalog, themes, locale = "it" }) {
+  const T = tx(locale);
+  const lang = normalizeLocale(locale);
+  const n = (x) => num(x, locale);
   const { datasets, period, sources } = themeSummary(theme, catalog);
   const intro = $("#dcl-theme-intro");
-  if (intro) intro.textContent = theme.intro || "";
+  if (intro) {
+    // Testo di apertura: `intro_en` se esiste, altrimenti italiano marcato (D-G).
+    const text = localField(theme, "intro", locale);
+    intro.textContent = text.value || "";
+    if (text.lang && text.value) intro.setAttribute("lang", text.lang);
+  }
   const ind = $("#dcl-theme-indicators");
-  if (ind) ind.innerHTML = [["Dataset", num(datasets.length)], ["Periodo", period], ["Fonti", num(sources.length)]]
+  if (ind) ind.innerHTML = [[T.themeIndicators.datasets, n(datasets.length)], [T.themeIndicators.period, period], [T.themeIndicators.sources, n(sources.length)]]
     .map(([k, v]) => `<div class="dcl-ind"><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("");
   const list = $("#dcl-theme-datasets");
   if (list) {
+    const catalogLink = localizedHref("catalog", locale);
+    const linkLabel = lang === "it" ? "Catalogo dataset" : "dataset catalogue";
+    const link = `<a class="dcl-inline-link" href="${catalogLink.href}"${lang !== "it" && catalogLink.hreflang === "it" ? ' hreflang="it"' : ""}>${linkLabel}</a>`;
     list.innerHTML = datasets.length
-      ? `<div class="dcl-cat-grid">${datasets.map((d) => card(d, 3)).join("")}</div>`
-      : `<div class="dcl-empty" role="status">${icon("database")}<div><div class="dcl-empty-title">Nessun dataset pubblicato per questo tema</div><p>I dataset compaiono qui quando hanno una pagina nell'Explorer. Il catalogo completo è in <a class="dcl-inline-link" href="/catalogo">Catalogo dataset</a>.</p></div></div>`;
+      ? `<div class="dcl-cat-grid">${datasets.map((d) => card(d, 3, locale)).join("")}</div>`
+      : `<div class="dcl-empty" role="status">${icon("database")}<div><div class="dcl-empty-title">${T.themeEmptyTitle}</div><p>${T.themeEmptyText(link)}</p></div></div>`;
   }
   const others = $("#dcl-theme-others");
   if (others) {
-    others.innerHTML = themeBreakdown(catalog, themes).filter((t) => t.slug !== theme.slug).map((t) => topicLink(t)).join("");
+    others.innerHTML = themeBreakdown(catalog, themes).filter((t) => t.slug !== theme.slug).map((t) => topicLink(t, locale)).join("");
   }
 }

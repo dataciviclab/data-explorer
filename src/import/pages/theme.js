@@ -8,12 +8,13 @@
  * temi e un solo template per le due lingue (U-05 lotto 3).
  */
 
-import { filePrefix, jsBlock, pageText, rootPrefix } from "./page-kit.js";
+import { filePrefix, jsBlock, mountLocale, pageText, rootPrefix } from "./page-kit.js";
 
 export const TEXT = {
   it: {
     title: "Tema",
     datasets: "Dataset del tema",
+    sourceNote: "",
     others: "Esplora per tema",
     notFound: "Tema non trovato",
     titleComment: "// Il frontmatter è statico: il titolo del tab si imposta qui (SEO/tab).",
@@ -23,6 +24,8 @@ export const TEXT = {
   en: {
     title: "Theme",
     datasets: "Datasets in this theme",
+    // Fallback dichiarato (D-G): stessa nota approvata per il catalogo inglese (B1).
+    sourceNote: "Dataset names, themes and descriptions are shown in their original Italian unless an English translation is available.",
     others: "Explore by theme",
     notFound: "Theme not found",
     titleComment: "// Static front matter: the tab title is set here (SEO/tab).",
@@ -53,7 +56,7 @@ un tema = una voce in themes.json, nessun file da scrivere. -->
 <div class="dcl-page dcl-inst-main is-8">
 <p id="dcl-theme-intro" class="dcl-text-sm dcl-measure"></p>
 <dl id="dcl-theme-indicators" class="dcl-ind-grid"></dl>
-<div class="dcl-sec is-tight"><h2 class="dcl-h3-lg">${T.datasets}</h2><div id="dcl-theme-datasets"></div></div>
+<div class="dcl-sec is-tight"><h2 class="dcl-h3-lg">${T.datasets}</h2>${T.sourceNote ? `<p class="dcl-source-note">${T.sourceNote}</p>` : ""}<div id="dcl-theme-datasets"></div></div>
 <div class="dcl-sec is-tight"><h2 class="dcl-h3-lg">${T.others}</h2><div id="dcl-theme-others" class="dcl-topic-grid"></div></div>
 </div>
 
@@ -67,7 +70,7 @@ ${jsBlock([
   "",
   T.titleComment,
   `document.title = ${T.tabTitle};`,
-  "mountTheme({theme, catalog, themes});",
+  `mountTheme({theme, catalog, themes${mountLocale(locale)}});`,
 ])}
 `;
 }

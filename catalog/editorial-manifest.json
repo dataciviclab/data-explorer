@@ -733,23 +733,23 @@
  "provenance": [
   {
    "path": "catalog/cards/anac-bandi-gara.yml",
-   "sha256": "626ad0875a63111c4410893a5d961ef313d9aec2f57d930aed92c39fdb5a85c6"
+   "sha256": "0fbd4f399f5a57297bbcce5d638f187a981f26e35cf32eda43bbe049d916c147"
   },
   {
    "path": "catalog/cards/cinque-per-mille.yml",
-   "sha256": "79a5d4ffe29312587b38924c18c1f156f8e2f36b616a4536da2f9ddfeea5488b"
+   "sha256": "671af38ec76f1856808bea89f43b05908fa5d7bd3de34982b66873493370d7e5"
   },
   {
    "path": "catalog/cards/entrate-stato.yml",
-   "sha256": "2e2ca6a4d4ff73870a6f67789d4dfcdb8dca7e57c871e5af3174b1a2300e91d0"
+   "sha256": "558f4dc164b667400a52e828c6e1d2fa66fd9f16b2499b896c284171aa2b7341"
   },
   {
    "path": "catalog/cards/eurostat-crime-nuts3.yml",
-   "sha256": "b872575edce48726334217395f828e0aaa0062be82904a423aff4c3fa7a562fb"
+   "sha256": "c50faf6d4de2416ba7e12d42fddd80bcf8e58c35e82a1d256d37c15ebaf739a9"
   },
   {
    "path": "catalog/cards/istat-pil-territoriale.yml",
-   "sha256": "7f289f60b9bcaefcf621bd9cb33833ad9d95533033e976a73604f3a8761f790a"
+   "sha256": "c1660e62c37d1e17ebc2804f9fdebf85b2d08e46f4a87e359a0a501561a1e64b"
   },
   {
    "path": "catalog/themes.json",

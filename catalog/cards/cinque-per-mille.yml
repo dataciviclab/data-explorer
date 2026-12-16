@@ -14,6 +14,7 @@ blocks:
         x: anno
         y: importo_totale
         label: Importo erogato
+        label_en: "Amount paid"
         format: euroCompact
         delta: true
 
@@ -22,22 +23,31 @@ blocks:
     x: anno
     dimension: regione
     dimension_label: Regione
+    dimension_label_en: "Region"
     measure: importo_totale_erogabile
     measure_label: Importo erogabile
+    measure_label_en: "Payable amount"
     measure_format: euroCompact
     title: Importo erogabile per regione
+    title_en: "Payable amount by region"
     note: "Ultimo anno completo."
+    note_en: "Last complete year."
 
   - type: ranking
     mart: ade_cinque_per_mille__five_per_mille_top_enti
     x: anno
     dimension: denominazione
     dimension_label: Ente
+    dimension_label_en: "Organisation"
     measure: importo
     measure_label: Importo
+    measure_label_en: "Amount"
     measure_format: euroCompact
     top: 10
     title: Top 10 enti beneficiari
+    title_en: "Top 10 beneficiary organisations"
 
 notes:
   - "Il mart aggrega gli enti beneficiari per anno."
+notes_en:
+  - "The mart aggregates beneficiary organisations by year."

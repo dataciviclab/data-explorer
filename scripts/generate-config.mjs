@@ -25,6 +25,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { assistantPreviewEnabled, buildAssistantPreview } from "./build-assistant-preview.mjs";
 import { buildSearchIndex } from "./search-index.mjs";
 import { buildFrames, readFrontMatter } from "./frames.mjs";
+import { routeById } from "../src/import/i18n/routes.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..");
@@ -427,6 +428,10 @@ export default {
   dynamicPaths: async function* () {
     for (const slug of ${JSON.stringify(themes.map((t) => t.slug))}) {
       yield \`/temi/\${slug}\`;
+    }
+    // Pagine tematiche inglesi (U-05 lotto 3, B2): solo se la rotta è tradotta.
+    for (const slug of ${JSON.stringify(routeById("themes")?.translated ? themes.map((t) => t.slug) : [])}) {
+      yield \`/en/themes/\${slug}\`;
     }
     try {
       const { readFileSync } = await import("node:fs");

@@ -99,8 +99,8 @@ describe("lotto 3: page loader e template condivisi", () => {
 
     it(`${page.path}: la versione inglese esiste solo se la rotta è tradotta`, () => {
       const route = resolveRoute(page.path).route;
-      // Blocco 1 di L3-3: Esplora e Catalogo; gli altri restano ai blocchi 2 e 3.
-      assert.equal(route.translated, ["explorer", "catalog"].includes(route.id), route.id);
+      // L3-3: blocco 1 Esplora e Catalogo, blocco 2.1 Temi; il resto ai blocchi 2.2 e 3.
+      assert.equal(route.translated, ["explorer", "catalog", "themes"].includes(route.id), route.id);
       assert.ok(!existsSync(join(ROOT, "src", `${page.enLoader}.md`)), `${page.enLoader}.md`);
       assert.equal(existsSync(join(ROOT, "src", `${page.enLoader}.md.js`)), route.translated, `${page.enLoader}.md.js`);
     });
@@ -184,7 +184,7 @@ describe("tabella delle rotte: copertura dichiarata (review di DE#361)", () => {
   });
 
   it("rotte parametriche non ancora tradotte: nessuna controparte, link EN verso l'italiano", () => {
-    for (const path of ["/temi/sanita", "/schede/entrate-stato", "/progetti/open-inps"]) {
+    for (const path of ["/schede/entrate-stato", "/progetti/open-inps"]) {
       assert.equal(counterpartHref(path, "en"), null, path);
     }
     assert.deepEqual(localizedHref("project-detail", "en", { slug: "open-inps" }), { href: "/progetti/open-inps", hreflang: "it" });

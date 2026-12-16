@@ -15,12 +15,14 @@ blocks:
         x: anno
         y: n_lotti
         label: Lotti pubblicati
+        label_en: "Published lots"
         format: num
         delta: true
       - mart: anac_bandi_gara__mart_annuale
         x: anno
         y: importo_totale
         label: Importo stimato
+        label_en: "Estimated amount"
         format: euroCompact
 
   - type: series
@@ -28,22 +30,32 @@ blocks:
     x: anno
     y: n_lotti
     y_label: Lotti pubblicati
+    y_label_en: "Published lots"
     y_format: num
     title: Lotti pubblicati per anno
+    title_en: "Published lots per year"
     note: "Serie dal 2007 all'ultimo anno completo."
+    note_en: "Series from 2007 to the last complete year."
 
   - type: ranking
     mart: anac_bandi_gara__mart_top_stazioni
     x: anno
     dimension: denominazione_amministrazione_appaltante
     dimension_label: Stazione appaltante
+    dimension_label_en: "Contracting authority"
     measure: importo_totale
     measure_label: Importo dei lotti
+    measure_label_en: "Lot amount"
     measure_format: euroCompact
     top: 20
     title: Top 20 stazioni appaltanti
+    title_en: "Top 20 contracting authorities"
     note: "Per importo dei lotti pubblicati nell'ultimo anno completo."
+    note_en: "By amount of lots published in the last complete year."
 
 notes:
   - "Gli importi escludono i lotti con importo sospetto (flag_importo_sospetto); i lotti restano nel conteggio."
   - "Il mart copre dal 2007 all'ultimo anno completo: il periodo dichiarato nel registry può essere più stretto dei file pubblicati."
+notes_en:
+  - "Amounts exclude lots flagged for suspicious amounts (flag_importo_sospetto); those lots are still counted."
+  - "The mart covers 2007 to the last complete year: the period declared in the registry may be narrower than the published files."

@@ -17,7 +17,7 @@
 
 import { icon } from "../src/import/icons.js";
 import { LOCALE_STORAGE_KEY, localeFromPath } from "../src/import/i18n/locale.js";
-import { counterpartHref, localizedHref, normalizeRoutePath, routeById } from "../src/import/i18n/routes.js";
+import { ROUTE_TABLE, counterpartHref, localizedHref, normalizeRoutePath, resolveRoute, routeById } from "../src/import/i18n/routes.js";
 import { STRINGS, dict, italianMarker } from "../src/import/i18n/strings.js";
 
 /**
@@ -66,6 +66,19 @@ const ROUTE_MATCH_IT = {
   contacts: ["/contatti"],
 };
 
+/**
+ * Prefissi tradotti di un prefisso italiano: la controparte esatta (per
+ * esempio /catalogo → /en/catalog) e le sezioni parametriche tradotte che lo
+ * condividono (/temi → /en/themes per /temi/:slug). Solo rotte tradotte.
+ */
+function localizedPrefixes(prefix, locale) {
+  const exact = counterpartHref(prefix, locale);
+  const params = ROUTE_TABLE
+    .filter((r) => r.translated && r[locale] && r.it.includes("/:") && r.it.startsWith(`${prefix}/`))
+    .map((r) => r[locale].slice(0, r[locale].indexOf("/:")));
+  return [exact, ...params];
+}
+
 export function routesFor(locale = "it") {
   const d = dict(locale);
   const out = {};
@@ -82,7 +95,7 @@ export function routesFor(locale = "it") {
     if (ROUTE_MATCH_IT[id]) {
       entry.match = locale === "it"
         ? ROUTE_MATCH_IT[id]
-        : (entry.hreflang ? [] : [...new Set([link.href, ...ROUTE_MATCH_IT[id].map((p) => counterpartHref(p, locale))].filter(Boolean).map((p) => p.replace(/\/$/, "")))]);
+        : (entry.hreflang ? [] : [...new Set([link.href, ...ROUTE_MATCH_IT[id].flatMap((p) => localizedPrefixes(p, locale))].filter(Boolean).map((p) => p.replace(/\/$/, "")))]);
     }
     out[id] = entry;
   }
@@ -524,16 +537,14 @@ const TRAIL = [
  * dizionario e indirizzi dalla tabella delle rotte (U-05 lotto 3). Una regola
  * vale solo quando la pagina e le sezioni del percorso sono tradotte.
  */
-const TRAIL_BY_ID = [{ id: "catalog", trail: ["explorer"] }];
+const TRAIL_BY_ID = [{ id: "catalog", trail: ["explorer"] }, { id: "themes", trail: ["explorer"] }];
 
 function localizedTrail(p, locale) {
-  for (const rule of TRAIL_BY_ID) {
-    const route = routeById(rule.id);
-    if (!route?.translated || !route[locale] || normalizeShellPath(route[locale]) !== p) continue;
-    if (!rule.trail.every((id) => routeById(id)?.translated)) continue;
-    return rule.trail.map((id) => [dict(locale).route[id], localizedHref(id, locale).href]);
-  }
-  return [];
+  const found = resolveRoute(p);
+  if (!found || found.locale !== locale || !found.route.translated) return [];
+  const rule = TRAIL_BY_ID.find((r) => r.id === found.route.id);
+  if (!rule || !rule.trail.every((id) => routeById(id)?.translated)) return [];
+  return rule.trail.map((id) => [dict(locale).route[id], localizedHref(id, locale).href]);
 }
 
 /** Percorso: Home › sezioni › pagina corrente. Vuoto sulla homepage. */
@@ -590,17 +601,18 @@ export function renderFrameBand(frame) {
   ].join("");
 }
 
-export function renderFrameAside(frame) {
+export function renderFrameAside(frame, locale = "it") {
   if (!frame?.aside) return "";
   const a = frame.aside;
+  const L = dict(locale).frame;
   const card = (title, body) => `<div class="dcl-aside-card"><div class="dcl-aside-title">${escapeHtml(title)}</div>${body}</div>`;
   const parts = [];
   if (a.pending) parts.push(`<div class="dcl-aside-card is-pending"><div class="dcl-aside-title">${escapeHtml(a.pending.title)}</div><p class="dcl-aside-text">${escapeHtml(a.pending.text)}</p></div>`);
-  if (a.toc) parts.push(`<nav class="dcl-aside-card" aria-label="Indice della pagina"><div class="dcl-aside-title">In questa pagina</div><ul class="dcl-toc" data-dcl-toc></ul></nav>`);
-  if (a.metadata) parts.push(`<div class="dcl-aside-card"><h2 class="dcl-aside-h">Scheda metadati</h2><dl class="dcl-meta-list">${a.metadata.map(([k, v, mono]) => `<div><dt>${escapeHtml(k)}</dt><dd${mono ? ' class="is-mono"' : ""}>${escapeHtml(v)}</dd></div>`).join("")}</dl></div>`);
-  if (a.links?.length) parts.push(card("Collegamenti", `<div class="dcl-aside-links">${a.links.map(([t, u]) => `<a class="dcl-aside-link" href="${escapeHtml(u)}"><span>${escapeHtml(t)}</span>${icon("arrow-right")}</a>`).join("")}</div>`));
+  if (a.toc) parts.push(`<nav class="dcl-aside-card" aria-label="${L.tocAria}"><div class="dcl-aside-title">${L.toc}</div><ul class="dcl-toc" data-dcl-toc></ul></nav>`);
+  if (a.metadata) parts.push(`<div class="dcl-aside-card"><h2 class="dcl-aside-h">${L.metadata}</h2><dl class="dcl-meta-list">${a.metadata.map(([k, v, mono]) => `<div><dt>${escapeHtml(k)}</dt><dd${mono ? ' class="is-mono"' : ""}>${escapeHtml(v)}</dd></div>`).join("")}</dl></div>`);
+  if (a.links?.length) parts.push(card(L.links, `<div class="dcl-aside-links">${a.links.map(([t, u]) => `<a class="dcl-aside-link" href="${escapeHtml(u)}"><span>${escapeHtml(t)}</span>${icon("arrow-right")}</a>`).join("")}</div>`));
   if (a.list) parts.push(`<div class="dcl-aside-card"><h2 class="dcl-aside-h">${escapeHtml(a.list.title)}</h2><div class="dcl-aside-links">${a.list.items.map((it) => `<a class="dcl-rel" href="${escapeHtml(it.href)}"><span class="dcl-rel-text"><span class="dcl-rel-name">${escapeHtml(it.title)}</span><span class="dcl-rel-sub">${escapeHtml(it.sub)}</span></span>${icon("arrow-right")}</a>`).join("")}</div></div>`);
-  if (a.related?.length) parts.push(card("Approfondimenti collegati", `<div class="dcl-aside-links">${a.related.map(([t, u]) => `<a class="dcl-aside-link" href="${escapeHtml(u)}"><span>${escapeHtml(t)}</span>${icon("arrow-right")}</a>`).join("")}</div>`));
+  if (a.related?.length) parts.push(card(L.related, `<div class="dcl-aside-links">${a.related.map(([t, u]) => `<a class="dcl-aside-link" href="${escapeHtml(u)}"><span>${escapeHtml(t)}</span>${icon("arrow-right")}</a>`).join("")}</div>`));
   return `<aside class="dcl-inst-aside dcl-page" data-dcl-frame-aside>${parts.join("")}</aside>`;
 }
 
@@ -609,7 +621,7 @@ export function renderFrameAside(frame) {
  * curato nel Markdown), per le pagine dinamiche con titolo generico quello
  * dei metadati.
  */
-const GENERIC_TITLES = new Set(["", "Tema", "Scheda dataset"]);
+const GENERIC_TITLES = new Set(["", "Tema", "Scheda dataset", "Theme", "Dataset sheet"]);
 export function frameTitle(frame, pageTitle = "") {
   if (!frame) return pageTitle;
   if (frame.kind === "dataset" && !GENERIC_TITLES.has(String(pageTitle).trim())) return pageTitle;
@@ -663,7 +675,7 @@ export function renderShellFooter({ path = "/", updatedAt = "", searchItems = nu
   }).join("");
   const meta = updatedAt ? `${TEXT.footerMeta} ${escapeHtml(updatedAt)} · ${TEXT.footerOpenNote}` : TEXT.footerOpenNote;
   return [
-    renderFrameAside(frame),
+    renderFrameAside(frame, localeFromPath(path)),
     `<div class="dcl-footer">`,
     `<div class="dcl-foot-motif" aria-hidden="true">${brandMark(172)}</div>`,
     `<div class="dcl-container dcl-foot-grid">`,
