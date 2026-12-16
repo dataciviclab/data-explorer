@@ -15,6 +15,7 @@ blocks:
         y: value
         where: {iccs: ICCS0502, unit: P_HTHAB, nuts_level: country, country: IT}
         label: Furti denunciati in Italia (per 100.000 ab.)
+        label_en: "Reported thefts in Italy (per 100,000 inhabitants)"
         format: num
         delta: true
       - mart: eurostat_crime_nuts3__mart_geo_benchmark
@@ -22,6 +23,7 @@ blocks:
         y: distanza_media_eu_pct
         where: {iccs: ICCS0502, unit: P_HTHAB, nuts_level: country, country: IT}
         label: Distanza dalla media UE (%)
+        label_en: "Distance from the EU average (%)"
         format: num
 
   - type: series
@@ -31,10 +33,14 @@ blocks:
     where: {iccs: ICCS0502, unit: P_HTHAB, nuts_level: country, country: IT}
     secondary: media_eu_value
     secondary_label: Media UE
+    secondary_label_en: "EU average"
     y_label: Furti per 100.000 abitanti
+    y_label_en: "Thefts per 100,000 inhabitants"
     y_format: num
     title: Italia, furti denunciati per 100.000 abitanti
+    title_en: "Italy, reported thefts per 100,000 inhabitants"
     note: Valori autocertificati dalle forze di polizia; confronti fra paesi da prendere con cautela.
+    note_en: "Values self-reported by police forces; treat comparisons between countries with caution."
 
   - type: ranking
     view: bars
@@ -45,9 +51,12 @@ blocks:
     where: {iccs: ICCS0502, unit: P_HTHAB, nuts_level: NUTS3}
     top: 10
     dimension_label: Regione
+    dimension_label_en: "NUTS 3 region"
     measure_label: Furti per 100.000 abitanti
+    measure_label_en: "Thefts per 100,000 inhabitants"
     measure_format: num
     title: Le dieci regioni con più furti denunciati
+    title_en: "The ten NUTS 3 regions with the highest reported theft rates"
 
   - type: map
     level: nuts3
@@ -57,9 +66,12 @@ blocks:
     x: year
     where: {iccs: ICCS0502, unit: P_HTHAB, nuts_level: NUTS3}
     dimension_label: NUTS3
+    dimension_label_en: "NUTS 3"
     measure_label: Furti per 100.000 abitanti
+    measure_label_en: "Thefts per 100,000 inhabitants"
     measure_format: num
     title: Furti denunciati per regione
+    title_en: "Reported thefts per 100,000 inhabitants by NUTS 3 region"
 
   - type: ranking
     mart: eurostat_crime_nuts3__mart_trend
@@ -70,6 +82,9 @@ blocks:
     where: {iccs: ICCS0502, nuts_level: NUTS3}
     top: 10
     dimension_label: Regione
+    dimension_label_en: "NUTS 3 region"
     measure_label: Variazione in punti per 100.000
+    measure_label_en: "Change in points per 100,000 inhabitants"
     measure_format: num
     title: Dove i furti sono cresciuti di più (punti per 100.000)
+    title_en: "Largest increases in reported thefts (points per 100,000 inhabitants)"

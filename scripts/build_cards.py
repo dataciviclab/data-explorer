@@ -66,6 +66,8 @@ ALLOWED_KEYS = {
     # generata non le usa ancora: le pagine `/en/data-cards/` arrivano con L3-3.
     "title_en",
     "description_en",
+    "intro_en",
+    "notes_en",
 }
 
 # Campi che vivono nel catalogo: copiarli qui crea drift.
@@ -99,7 +101,25 @@ VIEW_KEYS = {
 }
 VIEW_REQUIRED = {"mart", "x", "y"}
 
-MEASURE_KEYS = {"mart", "x", "y", "label", "format", "delta", "where"}
+MEASURE_KEYS = {"mart", "x", "y", "label", "format", "delta", "where", "label_en"}
+
+# ── Traduzioni inglesi (U-05 lotto 3, B2) ───────────────────────────────────
+# Testi editoriali con versione inglese opzionale `<campo>_en`, per tipo di
+# blocco. Additivi: la scheda italiana resta identica, `cards.json` guadagna
+# le chiavi `*_en` solo se scritte nella scheda. Nessun effetto su query,
+# calcoli o mart. Regola unica del contratto (L3-F07): testo non bianco e
+# campo italiano obbligatorio.
+CARD_TEXT_EN = ("title", "description", "intro")
+BLOCK_TEXT_EN: dict[str, tuple[str, ...]] = {
+    "kpi": ("title",),
+    "series": ("title", "note", "x_label", "y_label", "secondary_label"),
+    "composition": ("title", "note", "x_label", "y_label", "by_label"),
+    "map": ("title", "note", "dimension_label", "measure_label"),
+    "ranking": ("title", "note", "dimension_label", "measure_label"),
+}
+# Etichetta inglese dell'asse X quando la scheda non ne dichiara una (vedi
+# DEFAULT_X_LABEL): stesso default, nell'altra lingua.
+DEFAULT_X_LABEL_EN = "Year"
 
 BLOCK_KEYS: dict[str, set[str]] = {
     "kpi": {"type", "title", "measures"},
@@ -165,6 +185,9 @@ BLOCK_KEYS: dict[str, set[str]] = {
         "view",
     },
 }
+for _kind, _fields in BLOCK_TEXT_EN.items():
+    BLOCK_KEYS[_kind] |= {f"{field}_en" for field in _fields}
+
 BLOCK_REQUIRED: dict[str, set[str]] = {
     "kpi": {"measures"},
     "series": {"mart", "x", "y"},
@@ -234,6 +257,30 @@ def _validate_where(path: Path, where: object, errors: list[str]) -> None:
             errors.append(f"{path.name}: where[{key!r}] deve essere uno scalare")
 
 
+def _validate_en(path: Path, source: dict, fields: tuple[str, ...], errors: list[str], where: str) -> None:
+    """Regola unica dei campi `*_en` (L3-F07): testo non bianco, italiano presente."""
+    for field in fields:
+        key = f"{field}_en"
+        if key not in source:
+            continue
+        value, italian = source[key], source.get(field)
+        if not isinstance(value, str) or not value.strip():
+            errors.append(f"{path.name}: {where}`{key}` deve essere un testo non vuoto")
+        if not isinstance(italian, str) or not italian.strip():
+            errors.append(f"{path.name}: {where}`{key}` richiede `{field}` in italiano")
+
+
+def _validate_notes_en(path: Path, raw: dict, errors: list[str]) -> None:
+    """`notes_en`: una traduzione per ogni nota italiana, nello stesso ordine."""
+    if "notes_en" not in raw:
+        return
+    notes, notes_en = raw.get("notes"), raw["notes_en"]
+    if not isinstance(notes_en, list) or not all(isinstance(n, str) and n.strip() for n in notes_en):
+        errors.append(f"{path.name}: `notes_en` deve essere una lista di testi non vuoti")
+    elif not isinstance(notes, list) or len(notes) != len(notes_en):
+        errors.append(f"{path.name}: `notes_en` deve avere una voce per ogni nota italiana")
+
+
 def _validate_block(path: Path, block: dict, entry: dict, errors: list[str]) -> None:
     if not isinstance(block, dict):
         errors.append(f"{path.name}: ogni blocco deve essere una mappa")
@@ -248,6 +295,7 @@ def _validate_block(path: Path, block: dict, entry: dict, errors: list[str]) -> 
     unknown = set(block) - BLOCK_KEYS[kind]
     if unknown:
         errors.append(f"{path.name}: blocco {kind} ha campi non ammessi {sorted(unknown)}")
+    _validate_en(path, block, BLOCK_TEXT_EN[kind], errors, f"blocco {kind}, ")
     _validate_where(path, block.get("where"), errors)
     if kind == "kpi":
         measures = block.get("measures")
@@ -261,6 +309,7 @@ def _validate_block(path: Path, block: dict, entry: dict, errors: list[str]) -> 
             unknown = set(measure) - MEASURE_KEYS
             if unknown:
                 errors.append(f"{path.name}: misura kpi ha campi non ammessi {sorted(unknown)}")
+            _validate_en(path, measure, ("label",), errors, "misura kpi, ")
             _validate_where(path, measure.get("where"), errors)
             _validate_mart(path, measure.get("mart"), entry, errors)
         return
@@ -283,6 +332,8 @@ def load_specs(catalog_by_slug: dict[str, dict]) -> tuple[dict[str, dict], list[
         unknown = set(raw) - ALLOWED_KEYS
         if unknown:
             errors.append(f"{path.name}: campi non ammessi {sorted(unknown)}")
+        _validate_en(path, raw, CARD_TEXT_EN, errors, "")
+        _validate_notes_en(path, raw, errors)
         duplicated = set(raw) & CATALOG_KEYS
         if duplicated:
             errors.append(
@@ -371,6 +422,8 @@ def _kpi_block(block: dict, fetch: Fetch) -> dict:
         }
         if measure.get("delta"):
             voce["delta"] = True
+        if measure.get("label_en"):
+            voce["label_en"] = measure["label_en"]
         items.append(voce)
     return {"type": "kpi", "title": block.get("title", ""), "items": items}
 
@@ -599,6 +652,14 @@ def _marts_used(spec: dict) -> list[str]:
     return sorted(marts)
 
 
+def _block_en(block: dict) -> dict:
+    """Testi inglesi di un blocco, solo se scritti (più l'asse X predefinito)."""
+    out = {f"{field}_en": block[f"{field}_en"] for field in BLOCK_TEXT_EN.get(block["type"], ()) if block.get(f"{field}_en")}
+    if block["type"] in ("series", "composition") and not block.get("x_label"):
+        out["x_label_en"] = DEFAULT_X_LABEL_EN
+    return out
+
+
 def _build_blocks(spec: dict, fetch: Fetch) -> list[dict]:
     built = []
     for block in _spec_blocks(spec):
@@ -613,6 +674,9 @@ def _build_blocks(spec: dict, fetch: Fetch) -> list[dict]:
             built.append(_map_block(block, fetch))
         elif kind == "ranking":
             built.append(_ranking_block(block, fetch))
+        else:
+            continue
+        built[-1].update(_block_en(block))
     return built
 
 
@@ -629,21 +693,28 @@ def _links(entry: dict) -> dict:
     }
 
 
-def _warnings(card: dict, spec: dict) -> list[str]:
-    warnings = []
+# Avvisi della scheda (U-05 lotto 3, B2, P3): codice stabile e indipendente
+# dalla lingua, testo italiano invariato. La pagina inglese traduce i codici
+# noti e mostra il testo italiano marcato per quelli sconosciuti.
+def _warning_items(card: dict, spec: dict) -> list[tuple[str, str]]:
+    items = []
     if not card["description"]:
-        warnings.append("Descrizione del dataset non disponibile.")
+        items.append(("missing_description", "Descrizione del dataset non disponibile."))
     if not card["source"]:
-        warnings.append(f"Nome della fonte non disponibile (source_id: {card['source_id']}).")
+        items.append(("missing_source", f"Nome della fonte non disponibile (source_id: {card['source_id']})."))
     if not card["license"]:
-        warnings.append("Licenza non dichiarata.")
+        items.append(("missing_license", "Licenza non dichiarata."))
     if not spec.get("title"):
-        warnings.append("Titolo editoriale non dichiarato: uso il nome del catalogo.")
+        items.append(("missing_title", "Titolo editoriale non dichiarato: uso il nome del catalogo."))
     if not card["blocks"]:
-        warnings.append("Nessun blocco dichiarato: scheda senza grafici.")
+        items.append(("no_blocks", "Nessun blocco dichiarato: scheda senza grafici."))
     if not card["links"]["parquet"]:
-        warnings.append("Percorso del parquet clean non disponibile.")
-    return warnings
+        items.append(("missing_parquet", "Percorso del parquet clean non disponibile."))
+    return items
+
+
+def _warnings(card: dict, spec: dict) -> list[str]:
+    return [text for _, text in _warning_items(card, spec)]
 
 
 def build_card(entry: dict, spec: dict, fetch: Fetch, *, fingerprint: str = "") -> dict:
@@ -674,7 +745,18 @@ def build_card(entry: dict, spec: dict, fetch: Fetch, *, fingerprint: str = "") 
         "links": _links(entry),
         "run": latest_run(entry["slug"]) or None,
     }
-    card["warnings"] = _warnings(card, spec)
+    items = _warning_items(card, spec)
+    card["warnings"] = [text for _, text in items]
+    # Additivi (U-05 lotto 3, B2): codici degli avvisi e testi inglesi scritti
+    # nella scheda; il resto della scheda italiana non cambia.
+    card["warning_codes"] = [code for code, _ in items]
+    for field in CARD_TEXT_EN:
+        if spec.get(f"{field}_en"):
+            card[f"{'name' if field == 'title' else field}_en"] = spec[f"{field}_en"]
+    if spec.get("notes_en"):
+        card["notes_en"] = [str(note) for note in spec["notes_en"]]
+    if entry.get("theme_name_en"):
+        card["theme_name_en"] = entry["theme_name_en"]
     return card
 
 

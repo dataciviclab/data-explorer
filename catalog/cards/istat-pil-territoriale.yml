@@ -13,6 +13,7 @@ blocks:
         x: anno
         y: pil_mln_eu
         label: PIL Italia (mln €)
+        label_en: "Italy's GDP (€ m)"
         format: mlnEur
         delta: true
         where: {livello: nazionale, territorio_codice: IT}
@@ -22,35 +23,48 @@ blocks:
     x: anno
     dimension: territorio_nome
     dimension_label: Regione
+    dimension_label_en: "Region"
     measure: pil_mln_eu
     measure_label: PIL (mln €)
+    measure_label_en: "GDP (€ m)"
     measure_format: mlnEur
     where: {livello: regione}
     title: PIL per regione
+    title_en: "GDP by region"
     note: "Prezzi correnti, ultimo anno disponibile."
+    note_en: "Current prices, latest available year."
 
   - type: ranking
     mart: istat_pil_territoriale__pil_territoriale
     x: anno
     dimension: territorio_nome
     dimension_label: Provincia
+    dimension_label_en: "Province"
     measure: pil_mln_eu
     measure_label: PIL (mln €)
+    measure_label_en: "GDP (€ m)"
     measure_format: mlnEur
     where: {livello: provincia}
     top: 10
     title: Top 10 province per PIL
+    title_en: "Top 10 provinces by GDP"
     note: "Le province hanno una copertura più corta di nazione e regioni."
+    note_en: "Provinces have shorter coverage than the national and regional figures."
 
   - type: series
     mart: istat_pil_territoriale__pil_territoriale
     x: anno
     y: pil_mln_eu
     y_label: PIL Italia (mln €)
+    y_label_en: "Italy's GDP (€ m)"
     y_format: mlnEur
     where: {livello: nazionale, territorio_codice: IT}
     title: PIL Italia per anno
+    title_en: "Italy's annual GDP"
 
 notes:
   - "Valori in milioni di euro, prezzi correnti."
   - "Nazione e regioni hanno la serie più lunga; le province si fermano prima."
+notes_en:
+  - "Values in millions of euros, current prices."
+  - "National and regional figures have the longest series; provincial figures end earlier."

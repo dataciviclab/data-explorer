@@ -10,6 +10,9 @@
  * sono. Download e licenze non verificati non compaiono: restano a I-12 (#14).
  */
 
+import { localizedHref, routeById } from "../src/import/i18n/routes.js";
+import { dict } from "../src/import/i18n/strings.js";
+
 const periodLabel = (p) => (p?.start ? (p.end && p.end !== p.start ? `${p.start}–${p.end}` : `${p.start}`) : "—");
 
 const DOC_RELATED = [
@@ -21,6 +24,13 @@ const EXPLORE_RELATED = [
   ["Esplora", "/esplora"],
   ["Catalogo dataset", "/catalogo"],
 ];
+
+/**
+ * Cornici delle pagine inglesi (U-05 lotto 3, B2): stessi campi delle cornici
+ * italiane, testi per lingua dal dizionario (`frame`), percorsi dalla tabella
+ * delle rotte. Si generano solo per le rotte tradotte.
+ */
+const relatedFor = (locale) => ["explorer", "catalog"].map((id) => [dict(locale).route[id], localizedHref(id, locale).href]);
 
 /** Front matter minimale (chiave: valore e liste "- x") di un file Markdown. */
 export function readFrontMatter(text) {
@@ -102,10 +112,18 @@ export function buildFrames({ catalog, themes = [], manifest = { pages: [] }, cr
       .filter((d) => d && d.page_url)
       .map((d) => ({ title: d.name, sub: `${(d.source_id || "").toUpperCase()} · ${periodLabel(d.period)}`, href: d.page_url }));
     frames[`/temi/${t.slug}`] = {
-      kind: "theme", eyebrow: "Data Explorer · tema", title: t.name, lead: t.description || "",
+      kind: "theme", eyebrow: dict("it").frame.themeEyebrow, title: t.name, lead: t.description || "",
       // L'elenco dei dataset è già nella pagina del tema: qui solo i collegamenti.
       aside: { related: [...EXPLORE_RELATED, ...(items.length ? [] : [])] },
     };
+    if (routeById("themes")?.translated) {
+      // Nome e descrizione inglesi del tema (`*_en` di themes.json); senza
+      // traduzione la cornice resta italiana, come i campi del catalogo.
+      frames[localizedHref("themes", "en", { slug: t.slug }).href] = {
+        kind: "theme", eyebrow: dict("en").frame.themeEyebrow, title: t.name_en || t.name, lead: t.description_en || t.description || "",
+        aside: { related: relatedFor("en") },
+      };
+    }
   }
   for (const v of crossViews) {
     const items = (v.datasets || [])

@@ -27,7 +27,7 @@ export const ROUTE_TABLE = [
   { id: "catalog", it: "/catalogo", en: "/en/catalog", translated: true },
   { id: "projects", it: "/progetti/", en: "/en/projects/", translated: false },
   { id: "project-detail", it: "/progetti/:slug", en: "/en/projects/:slug", translated: false },
-  { id: "themes", it: "/temi/:slug", en: "/en/themes/:slug", translated: false },
+  { id: "themes", it: "/temi/:slug", en: "/en/themes/:slug", translated: true },
   { id: "data-cards", it: "/schede/", en: "/en/data-cards/", translated: false },
   { id: "data-card", it: "/schede/:slug", en: "/en/data-cards/:slug", translated: false },
   { id: "dataset", it: "/dataset/:slug", en: null, translated: false },

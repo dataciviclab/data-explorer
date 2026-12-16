@@ -179,11 +179,11 @@ describe("ordinamento alfabetico en-GB (B1-F03)", () => {
 });
 
 describe("rotte e shell del blocco 1", () => {
-  it("solo Esplora e Catalogo si aggiungono alle pagine inglesi pubblicate", () => {
+  it("Esplora e Catalogo pubblicati; Progetti, Schede e documentazione no", () => {
     assert.ok(publishedEnglishPaths().includes("/en/explore"));
     assert.ok(publishedEnglishPaths().includes("/en/catalog"));
-    for (const id of ["projects", "project-detail", "themes", "data-cards", "data-card", "documentation"]) {
-      assert.equal(resolveRoute(id === "projects" ? "/progetti/" : id === "themes" ? "/temi/x" : id === "data-cards" ? "/schede/" : id === "data-card" ? "/schede/x" : id === "documentation" ? "/metodo/documentazione/" : "/progetti/x").route.translated, false, id);
+    for (const id of ["projects", "project-detail", "data-cards", "data-card", "documentation"]) {
+      assert.equal(resolveRoute(id === "projects" ? "/progetti/" : id === "data-cards" ? "/schede/" : id === "data-card" ? "/schede/x" : id === "documentation" ? "/metodo/documentazione/" : "/progetti/x").route.translated, false, id);
     }
   });
   it("selettore nei due sensi", () => {
@@ -192,7 +192,8 @@ describe("rotte e shell del blocco 1", () => {
     assert.match(languageSwitcher("/en/explore"), /href="\/esplora" hreflang="it"/);
   });
   it("navigazione: Explore attiva anche sul catalogo inglese", () => {
-    assert.deepEqual(routesFor("en").explorer.match, ["/en/explore", "/en/catalog"]);
+    // Dal blocco 2.1 anche le pagine tematiche inglesi.
+    assert.deepEqual(routesFor("en").explorer.match, ["/en/explore", "/en/catalog", "/en/themes"]);
     assert.match(renderShellHeader({ path: "/en/catalog", title: "Dataset catalogue" }), /<a class="dcl-nav-link" href="\/en\/explore" aria-current="(page|true)">Explore<\/a>/);
   });
   it("percorso: Home › Explore › Dataset catalogue", () => {

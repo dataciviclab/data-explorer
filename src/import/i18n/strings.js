@@ -94,6 +94,7 @@ export const STRINGS = {
       backToTop: "Torna su",
     },
     breadcrumb: { home: "Home" },
+    frame: { tocAria: "Indice della pagina", toc: "In questa pagina", metadata: "Scheda metadati", links: "Collegamenti", related: "Approfondimenti collegati", themeEyebrow: "Data Explorer · tema" },
     search: {
       placeholder: "Cerca progetti, dataset, pagine...",
       clear: "Cancella la ricerca",
@@ -197,6 +198,8 @@ export const STRINGS = {
       backToTop: "Back to top",
     },
     breadcrumb: { home: "Home" },
+    // Etichette delle cornici di pagina (U-05 lotto 3, B2; G3 del 16/12/2026).
+    frame: { tocAria: "Page contents", toc: "On this page", metadata: "Metadata", links: "Links", related: "Related content", themeEyebrow: "Data Explorer · theme" },
     search: {
       placeholder: "Search projects, datasets, pages...",
       clear: "Clear search",

@@ -67,9 +67,15 @@ describe("tabella unica delle rotte", () => {
     // Anche i page loader (`.md.js`, template condivisi del lotto 3) sono pagine.
     const pathOf = (f) => `/en/${f.replace(/\.md(\.js)?$/, "").replace(/(^|\/)index$/, "$1")}`;
     const published = publishedEnglishPaths();
-    assert.deepEqual(files.map(pathOf).sort(), [...published].sort());
+    // Le pagine parametriche (`[slug]`) stanno nella tabella come `:slug` e
+    // non sono in `publishedEnglishPaths`: si confrontano a parte.
+    const isParam = (f) => /\[[^\]]+\]/.test(f);
+    assert.deepEqual(files.filter((f) => !isParam(f)).map(pathOf).sort(), [...published].sort());
+    const paramRoutes = files.filter(isParam).map((f) => pathOf(f).replace(/\[([^\]]+)\]/g, ":$1"));
+    const translatedParam = ROUTE_TABLE.filter((r) => r.translated && r.en?.includes("/:")).map((r) => r.en);
+    assert.deepEqual(paramRoutes.sort(), translatedParam.sort());
     for (const route of ROUTE_TABLE.filter((r) => !r.translated)) {
-      assert.ok(!files.some((f) => resolveRoute(pathOf(f))?.route.id === route.id), route.id);
+      assert.ok(!files.some((f) => !isParam(f) && resolveRoute(pathOf(f))?.route.id === route.id), route.id);
     }
   });
   it("/en, /en/, /en/index e /en/index.html sono la stessa pagina", () => {
@@ -95,7 +101,9 @@ describe("tabella unica delle rotte", () => {
     assert.equal(counterpartHref("/catalogo", "en"), "/en/catalog");
     assert.equal(counterpartHref("/en/explore", "it"), "/esplora");
     assert.equal(counterpartHref("/progetti/", "en"), null);
-    assert.equal(counterpartHref("/temi/salute", "en"), null);
+    // Blocco 2.1: pagine tematiche tradotte (slug invariato).
+    assert.equal(counterpartHref("/temi/salute", "en"), "/en/themes/salute");
+    assert.equal(counterpartHref("/schede/entrate-stato", "en"), null);
     assert.equal(counterpartHref("/dataset/farmacie", "en"), null);
     assert.equal(counterpartHref("/pagina-sconosciuta", "en"), null);
   });
