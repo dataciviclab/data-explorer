@@ -68,8 +68,18 @@ async function load(root) {
   return { renderBlocks, fu, htl, plot };
 }
 
+// I render impostano i globali di JSDOM per tutta la loro durata: uno alla volta,
+// altrimenti un render concorrente li ripristina mentre l'altro disegna.
+let queue = Promise.resolve();
+
 /** HTML dei blocchi per ogni stato. `extra`: argomenti aggiuntivi del contesto (lingua); `blocks`: varianti della scheda di prova. */
-export async function render(root, extra = {}, blocks = BLOCKS) {
+export function render(root, extra = {}, blocks = BLOCKS) {
+  const run = queue.then(() => renderOnce(root, extra, blocks));
+  queue = run.catch(() => {});
+  return run;
+}
+
+async function renderOnce(root, extra, blocks) {
   const dom = new JSDOM("<!DOCTYPE html><html><body></body></html>", { pretendToBeVisual: true });
   const keys = ["window", "document", "Node", "Element", "HTMLElement", "SVGElement", "DocumentFragment", "Text", "NodeList", "HTMLCollection", "Event", "CustomEvent"];
   const prev = Object.fromEntries(keys.map((k) => [k, globalThis[k]]));
