@@ -22,8 +22,8 @@
   "source_id": "ade",
   "registry_source": "terzo-settore",
   "rows_clean": 338706,
-  "generated_at": "2026-12-15T14:29:27+00:00",
-  "fingerprint": "067ec1f499d83476ec017d77c8399209",
+  "generated_at": "2026-12-16T14:59:11+00:00",
+  "fingerprint": "fafb449b36049a55f772bae533b8658f",
   "marts": [
    "ade_cinque_per_mille__ade_cinque_per_mille",
    "ade_cinque_per_mille__five_per_mille_top_enti",
@@ -56,7 +56,8 @@
         "y": 601377394.0
        }
       ],
-      "delta": true
+      "delta": true,
+      "label_en": "Amount paid"
      }
     ]
    },
@@ -150,7 +151,11 @@
       "region": "VENETO",
       "value": 35842903.68
      }
-    ]
+    ],
+    "title_en": "Payable amount by region",
+    "note_en": "Last complete year.",
+    "dimension_label_en": "Region",
+    "measure_label_en": "Payable amount"
    },
    {
     "type": "ranking",
@@ -362,7 +367,10 @@
       "value": 5994572.0,
       "year": 2025
      }
-    ]
+    ],
+    "title_en": "Top 10 beneficiary organisations",
+    "dimension_label_en": "Organisation",
+    "measure_label_en": "Amount"
    }
   ],
   "dictionary": [
@@ -514,7 +522,16 @@
   },
   "warnings": [
    "Licenza non dichiarata."
-  ]
+  ],
+  "warning_codes": [
+   "missing_license"
+  ],
+  "name_en": "5x1000 — beneficiaries and amounts",
+  "description_en": "How the 5x1000 fund is distributed among beneficiary organisations.",
+  "notes_en": [
+   "The mart aggregates beneficiary organisations by year."
+  ],
+  "theme_name_en": "Third sector"
  },
  "anac-bandi-gara": {
   "slug": "anac_bandi_gara",
@@ -540,8 +557,8 @@
   "source_id": "anac",
   "registry_source": "appalti-pubblici",
   "rows_clean": 12080809,
-  "generated_at": "2026-12-15T14:29:32+00:00",
-  "fingerprint": "24c5a77ae3a42835283cb3a3f7f43573",
+  "generated_at": "2026-12-16T14:59:16+00:00",
+  "fingerprint": "cdf7eb18106284e6c0309f7aea008edf",
   "marts": [
    "anac_bandi_gara__mart_annuale",
    "anac_bandi_gara__mart_top_stazioni"
@@ -633,7 +650,8 @@
         "y": 1453920
        }
       ],
-      "delta": true
+      "delta": true,
+      "label_en": "Published lots"
      },
      {
       "label": "Importo stimato",
@@ -716,7 +734,8 @@
         "x": 2025,
         "y": 454151849216.0
        }
-      ]
+      ],
+      "label_en": "Estimated amount"
      }
     ]
    },
@@ -805,7 +824,11 @@
       "x": 2025,
       "y": 1453920
      }
-    ]
+    ],
+    "title_en": "Published lots per year",
+    "note_en": "Series from 2007 to the last complete year.",
+    "y_label_en": "Published lots",
+    "x_label_en": "Year"
    },
    {
     "type": "ranking",
@@ -2717,7 +2740,11 @@
       "value": 3026565802.0,
       "year": 2025
      }
-    ]
+    ],
+    "title_en": "Top 20 contracting authorities",
+    "note_en": "By amount of lots published in the last complete year.",
+    "dimension_label_en": "Contracting authority",
+    "measure_label_en": "Lot amount"
    }
   ],
   "dictionary": [
@@ -3140,7 +3167,15 @@
    "quality": {},
    "rows": {}
   },
-  "warnings": []
+  "warnings": [],
+  "warning_codes": [],
+  "name_en": "ANAC public tenders",
+  "description_en": "Lots, amounts and procedures of tenders published by contracting authorities.",
+  "notes_en": [
+   "Amounts exclude lots flagged for suspicious amounts (flag_importo_sospetto); those lots are still counted.",
+   "The mart covers 2007 to the last complete year: the period declared in the registry may be narrower than the published files."
+  ],
+  "theme_name_en": "Public finance"
  },
  "entrate-stato": {
   "slug": "bdap_entrate_stato",
@@ -3165,8 +3200,8 @@
   "source_id": "openbdap",
   "registry_source": "bilancio-pubblico",
   "rows_clean": 1490,
-  "generated_at": "2026-12-15T14:29:49+00:00",
-  "fingerprint": "72a461f032204b71aeaad94df4f1fad9",
+  "generated_at": "2026-12-16T14:59:29+00:00",
+  "fingerprint": "e2bfe75c7d98a418db1662583acf9ece",
   "marts": [
    "bdap_entrate_stato__mart_entrate_anno",
    "bdap_entrate_stato__mart_entrate_titolo_natura_anno"
@@ -3254,7 +3289,8 @@
         "y": 1228171821789.0
        }
       ],
-      "delta": true
+      "delta": true,
+      "label_en": "Total revenue (competence basis)"
      }
     ]
    },
@@ -3634,7 +3670,12 @@
       "group": "ENTRATE TRIBUTARIE",
       "y": 651975240057.0
      }
-    ]
+    ],
+    "title_en": "Breakdown by revenue category (budget «titolo»)",
+    "note_en": "Percentage shares of revenue by category («titolo» of the Italian State budget), per year.",
+    "y_label_en": "Share of total",
+    "by_label_en": "revenue category",
+    "x_label_en": "Year"
    },
    {
     "type": "series",
@@ -3717,7 +3758,10 @@
       "x": 2025,
       "y": 1228171821789.0
      }
-    ]
+    ],
+    "title_en": "Total revenue per year",
+    "y_label_en": "Total revenue (competence basis)",
+    "x_label_en": "Year"
    }
   ],
   "dictionary": [
@@ -3813,7 +3857,15 @@
   },
   "warnings": [
    "Licenza non dichiarata."
-  ]
+  ],
+  "warning_codes": [
+   "missing_license"
+  ],
+  "name_en": "State revenue",
+  "notes_en": [
+   "Final competence-basis forecasts (amounts assigned to the financial year): revenue only; expenditure is in another dataset."
+  ],
+  "theme_name_en": "Public finance"
  },
  "eurostat-crime-nuts3": {
   "slug": "eurostat_crime_nuts3",
@@ -3836,8 +3888,8 @@
   "source_id": "eurostat",
   "registry_source": "eurostat",
   "rows_clean": 436118,
-  "generated_at": "2026-12-15T14:29:51+00:00",
-  "fingerprint": "7478d75887cf8dbd91b244fab7bc7e27",
+  "generated_at": "2026-12-16T14:59:31+00:00",
+  "fingerprint": "12184111cec85a9f923a41d64d3cab29",
   "marts": [
    "eurostat_crime_nuts3__mart_geo_benchmark",
    "eurostat_crime_nuts3__mart_trend"
@@ -3909,7 +3961,8 @@
         "y": 1524.49
        }
       ],
-      "delta": true
+      "delta": true,
+      "label_en": "Reported thefts in Italy (per 100,000 inhabitants)"
      },
      {
       "label": "Distanza dalla media UE (%)",
@@ -3972,7 +4025,8 @@
         "x": 2024,
         "y": 50.1
        }
-      ]
+      ],
+      "label_en": "Distance from the EU average (%)"
      }
     ]
    },
@@ -4055,7 +4109,12 @@
       "y": 1524.49,
       "s": 1015.57
      }
-    ]
+    ],
+    "title_en": "Italy, reported thefts per 100,000 inhabitants",
+    "note_en": "Values self-reported by police forces; treat comparisons between countries with caution.",
+    "y_label_en": "Thefts per 100,000 inhabitants",
+    "secondary_label_en": "EU average",
+    "x_label_en": "Year"
    },
    {
     "type": "ranking",
@@ -4917,7 +4976,10 @@
       "value": 4906.15,
       "year": 2008
      }
-    ]
+    ],
+    "title_en": "The ten NUTS 3 regions with the highest reported theft rates",
+    "dimension_label_en": "NUTS 3 region",
+    "measure_label_en": "Thefts per 100,000 inhabitants"
    },
    {
     "type": "map",
@@ -9981,7 +10043,10 @@
       "region": "TRC34",
       "value": 54.11
      }
-    ]
+    ],
+    "title_en": "Reported thefts per 100,000 inhabitants by NUTS 3 region",
+    "dimension_label_en": "NUTS 3",
+    "measure_label_en": "Thefts per 100,000 inhabitants"
    },
    {
     "type": "ranking",
@@ -10033,7 +10098,10 @@
       "label": "Neumünster, Kreisfreie Stadt",
       "value": 674.73
      }
-    ]
+    ],
+    "title_en": "Largest increases in reported thefts (points per 100,000 inhabitants)",
+    "dimension_label_en": "NUTS 3 region",
+    "measure_label_en": "Change in points per 100,000 inhabitants"
    }
   ],
   "dictionary": [
@@ -10162,7 +10230,10 @@
    "quality": {},
    "rows": {}
   },
-  "warnings": []
+  "warnings": [],
+  "warning_codes": [],
+  "name_en": "Reported thefts in Europe",
+  "theme_name_en": "Justice"
  },
  "istat-pil-territoriale": {
   "slug": "istat_pil_territoriale",
@@ -10188,8 +10259,8 @@
   "source_id": "istat_sdmx",
   "registry_source": "dataset-incubator",
   "rows_clean": 10584,
-  "generated_at": "2026-12-15T14:30:14+00:00",
-  "fingerprint": "065b59a51b26f1e9612aeacb11647915",
+  "generated_at": "2026-12-16T14:59:50+00:00",
+  "fingerprint": "854e36c9684bd89a65388a780427fa0a",
   "marts": [
    "istat_pil_territoriale__pil_territoriale"
   ],
@@ -10324,7 +10395,8 @@
         "y": 2199619.4
        }
       ],
-      "delta": true
+      "delta": true,
+      "label_en": "Italy's GDP (€ m)"
      }
     ]
    },
@@ -10422,7 +10494,11 @@
       "region": "Veneto",
       "value": 201373.3
      }
-    ]
+    ],
+    "title_en": "GDP by region",
+    "note_en": "Current prices, latest available year.",
+    "dimension_label_en": "Region",
+    "measure_label_en": "GDP (€ m)"
    },
    {
     "type": "ranking",
@@ -11634,7 +11710,11 @@
       "value": 38483.0,
       "year": 2023
      }
-    ]
+    ],
+    "title_en": "Top 10 provinces by GDP",
+    "note_en": "Provinces have shorter coverage than the national and regional figures.",
+    "dimension_label_en": "Province",
+    "measure_label_en": "GDP (€ m)"
    },
    {
     "type": "series",
@@ -11765,7 +11845,10 @@
       "x": 2024,
       "y": 2199619.4
      }
-    ]
+    ],
+    "title_en": "Italy's annual GDP",
+    "y_label_en": "Italy's GDP (€ m)",
+    "x_label_en": "Year"
    }
   ],
   "dictionary": [
@@ -11847,6 +11930,16 @@
   },
   "warnings": [
    "Licenza non dichiarata."
-  ]
+  ],
+  "warning_codes": [
+   "missing_license"
+  ],
+  "name_en": "Territorial GDP",
+  "description_en": "GDP, value added and net taxes by region and province (ISTAT, current prices).",
+  "notes_en": [
+   "Values in millions of euros, current prices.",
+   "National and regional figures have the longest series; provincial figures end earlier."
+  ],
+  "theme_name_en": "Public finance"
  }
 }

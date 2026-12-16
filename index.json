@@ -1,25 +1,29 @@
 {
  "schema_version": 1,
- "snapshot_id": "2026-12-15T16:05:22Z-49584468549",
- "generated_at": "2026-12-15T16:05:22Z",
+ "snapshot_id": "2026-12-16T14:58:35Z-49826360065",
+ "generated_at": "2026-12-16T14:58:35Z",
  "producer": {
   "repository": "dataciviclab/data-explorer",
   "workflow": "Data snapshot (U-02)",
-  "run_id": 49584468549,
+  "run_id": 49826360065,
   "run_attempt": 1,
-  "trigger": "workflow_dispatch",
+  "trigger": "schedule",
   "full_refresh": false,
-  "datasets": []
+  "datasets": [
+   "legal_graph",
+   "legal_index",
+   "legal_texts"
+  ]
  },
- "source_commit": "d60c1a9909f32344c0c0c2d86e0a285f899aefb7",
- "parent_snapshot": "f07a5ab356d0e2383ace4bae6f70ade1be92671d",
+ "source_commit": "ba331a60a1fa09cb0a184abb74c2968d10eafb6e",
+ "parent_snapshot": "b311b3840ce9519835c814bf04a2faa2cb7476b7",
  "inputs": [
   {
    "id": "acb_topic_index",
    "url": "https://raw.githubusercontent.com/dataciviclab/agent-context-builder/context/topic_index.json",
-   "source_updated_at": "2026-12-15T00:45:01.518378",
-   "fetched_at": "2026-12-15T16:05:23Z",
-   "sha256": "3a76a2d8ac22e11ce2829cda7bfb0035b09b21a945545d70d46e918116c8db8e",
+   "source_updated_at": "2026-12-16T01:58:14.123847",
+   "fetched_at": "2026-12-16T14:58:36Z",
+   "sha256": "d4c3127d51052a104bf7a724bea67354e09667f113b063d665d8ab30cac2b263",
    "freshness": "fresh",
    "dataset_last_runs": {
     "abpf_titolari_piva_regione": "2026-12-02T00:40:15.048227+00:00",
@@ -383,9 +387,9 @@
     "iva_regionale": "2026-12-02T00:48:39.171552+00:00",
     "iva_sez_attivita": "2026-12-02T00:49:05.225275+00:00",
     "lavori_pubblici": "2026-12-02T00:55:04.823409+00:00",
-    "legal_graph": "2026-12-07T18:56:10.725066+00:00",
-    "legal_index": "2026-12-07T18:57:11.732029+00:00",
-    "legal_texts": "2026-12-07T18:56:57.869948+00:00",
+    "legal_graph": "2026-12-15T01:11:10.212203+00:00",
+    "legal_index": "2026-12-15T01:11:57.605301+00:00",
+    "legal_texts": "2026-12-15T01:11:47.579134+00:00",
     "malasanita_compose": "2026-11-29T21:32:05.568749+00:00",
     "mase_consumi_petroliferi": "2026-11-29T21:36:26.068881+00:00",
     "mase_gas_consumi": "2026-11-29T21:37:03.466567+00:00",
@@ -594,13 +598,13 @@
   {
    "path": "cards/cards.json",
    "kind": "cards",
-   "sha256": "6db420bb5c3fa7e4a21d334ad138758877e141d43455496fb6d2848074c68348",
-   "bytes": 214601,
+   "sha256": "ae033704846a2deb8287b77e8044e59f0ca971f42c9ef44aa8e50dcd974bfc4a",
+   "bytes": 218831,
    "rows": null,
    "producer": "scripts/build_cards.py",
-   "produced_at": "2026-12-15T14:24:59Z",
-   "reused_from": "f07a5ab356d0e2383ace4bae6f70ade1be92671d",
-   "source_updated_at": "2026-12-15T00:45:01.518378"
+   "produced_at": "2026-12-16T14:58:35Z",
+   "reused_from": null,
+   "source_updated_at": "2026-12-16T01:58:14.123847"
   },
   {
    "path": "data/aifa-spesa.json",
@@ -698,13 +702,13 @@
   {
    "path": "data/catalog.json",
    "kind": "loader",
-   "sha256": "993d6148ef26f0348ebf47e76faab96df3ebd7b8e24d53de82c28c7216ace5c2",
-   "bytes": 1517313,
+   "sha256": "d1c633dc9d19dfd92615dbaa289886a16e7ba7828ec589041a55203a05b40d5e",
+   "bytes": 1514530,
    "rows": null,
    "producer": "src/data/catalog.json.py",
-   "produced_at": "2026-12-15T14:24:59Z",
-   "reused_from": "f07a5ab356d0e2383ace4bae6f70ade1be92671d",
-   "source_updated_at": "2026-12-15T00:45:01.518378"
+   "produced_at": "2026-12-16T14:58:35Z",
+   "reused_from": null,
+   "source_updated_at": "2026-12-16T01:58:14.123847"
   },
   {
    "path": "data/chi-cattura-la-crescita-cuneo.json",
@@ -894,7 +898,7 @@
    "rows": null,
    "producer": "src/data/farmacie.json.py",
    "produced_at": "2026-12-15T16:05:22Z",
-   "reused_from": null,
+   "reused_from": "b311b3840ce9519835c814bf04a2faa2cb7476b7",
    "source_updated_at": "2026-11-26T10:09:46.193764+00:00"
   },
   {
@@ -1191,7 +1195,7 @@
    "rows": null,
    "producer": "src/data/silos-infrastrutture.json.py",
    "produced_at": "2026-12-15T16:05:22Z",
-   "reused_from": null,
+   "reused_from": "b311b3840ce9519835c814bf04a2faa2cb7476b7",
    "source_updated_at": "2026-12-02T14:44:48.913188+00:00"
   },
   {
@@ -1237,7 +1241,7 @@
    "producer": "src/data/themes.json.py",
    "produced_at": "2026-12-15T14:24:59Z",
    "reused_from": "f07a5ab356d0e2383ace4bae6f70ade1be92671d",
-   "source_updated_at": "2026-12-15T00:45:01.518378"
+   "source_updated_at": "2026-12-16T01:58:14.123847"
   },
   {
    "path": "data/votazioni-camera.json",
@@ -1247,7 +1251,7 @@
    "rows": 26942,
    "producer": "src/data/votazioni-camera.json.py",
    "produced_at": "2026-12-15T16:05:22Z",
-   "reused_from": null,
+   "reused_from": "b311b3840ce9519835c814bf04a2faa2cb7476b7",
    "source_updated_at": "2026-12-03T12:37:44.486315+00:00",
    "last_complete_year": 2025
   },
@@ -1271,7 +1275,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-15T00:45:01.518378"
+   "source_updated_at": "2026-12-16T01:58:14.123847"
   },
   {
    "path": "projects/pages/bilancio-pubblico.md",
@@ -1282,7 +1286,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-15T00:45:01.518378"
+   "source_updated_at": "2026-12-16T01:58:14.123847"
   },
   {
    "path": "projects/pages/costituzione-italiana.md",
@@ -1293,7 +1297,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-15T00:45:01.518378"
+   "source_updated_at": "2026-12-16T01:58:14.123847"
   },
   {
    "path": "projects/pages/dcl-bologna.md",
@@ -1304,7 +1308,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-15T00:45:01.518378"
+   "source_updated_at": "2026-12-16T01:58:14.123847"
   },
   {
    "path": "projects/pages/debito-pubblico-intelligence.md",
@@ -1315,7 +1319,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-15T00:45:01.518378"
+   "source_updated_at": "2026-12-16T01:58:14.123847"
   },
   {
    "path": "projects/pages/dichiarazioni-italia.md",
@@ -1326,7 +1330,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-15T00:45:01.518378"
+   "source_updated_at": "2026-12-16T01:58:14.123847"
   },
   {
    "path": "projects/pages/energia-italia.md",
@@ -1337,7 +1341,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-15T00:45:01.518378"
+   "source_updated_at": "2026-12-16T01:58:14.123847"
   },
   {
    "path": "projects/pages/eurostat.md",
@@ -1348,7 +1352,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-15T00:45:01.518378"
+   "source_updated_at": "2026-12-16T01:58:14.123847"
   },
   {
    "path": "projects/pages/filiere-agroalimentari.md",
@@ -1359,7 +1363,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-15T00:45:01.518378"
+   "source_updated_at": "2026-12-16T01:58:14.123847"
   },
   {
    "path": "projects/pages/giustizia-amministrativa.md",
@@ -1370,7 +1374,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-15T00:45:01.518378"
+   "source_updated_at": "2026-12-16T01:58:14.123847"
   },
   {
    "path": "projects/pages/giustizia-statistiche.md",
@@ -1381,7 +1385,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-15T00:45:01.518378"
+   "source_updated_at": "2026-12-16T01:58:14.123847"
   },
   {
    "path": "projects/pages/gu-monitor.md",
@@ -1392,7 +1396,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-15T00:45:01.518378"
+   "source_updated_at": "2026-12-16T01:58:14.123847"
   },
   {
    "path": "projects/pages/imprese-italia.md",
@@ -1403,7 +1407,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-15T00:45:01.518378"
+   "source_updated_at": "2026-12-16T01:58:14.123847"
   },
   {
    "path": "projects/pages/indice-pa.md",
@@ -1414,7 +1418,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-15T00:45:01.518378"
+   "source_updated_at": "2026-12-16T01:58:14.123847"
   },
   {
    "path": "projects/pages/inpa-reclutamento.md",
@@ -1425,7 +1429,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-15T00:45:01.518378"
+   "source_updated_at": "2026-12-16T01:58:14.123847"
   },
   {
    "path": "projects/pages/italia-corpus.md",
@@ -1436,7 +1440,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-15T00:45:01.518378"
+   "source_updated_at": "2026-12-16T01:58:14.123847"
   },
   {
    "path": "projects/pages/italia-dipendenze.md",
@@ -1447,7 +1451,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-15T00:45:01.518378"
+   "source_updated_at": "2026-12-16T01:58:14.123847"
   },
   {
    "path": "projects/pages/legal-graph.md",
@@ -1458,7 +1462,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-15T00:45:01.518378"
+   "source_updated_at": "2026-12-16T01:58:14.123847"
   },
   {
    "path": "projects/pages/oecd-benchmark.md",
@@ -1469,7 +1473,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-15T00:45:01.518378"
+   "source_updated_at": "2026-12-16T01:58:14.123847"
   },
   {
    "path": "projects/pages/open-aci.md",
@@ -1480,7 +1484,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-15T00:45:01.518378"
+   "source_updated_at": "2026-12-16T01:58:14.123847"
   },
   {
    "path": "projects/pages/open-ccnl.md",
@@ -1491,7 +1495,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-15T00:45:01.518378"
+   "source_updated_at": "2026-12-16T01:58:14.123847"
   },
   {
    "path": "projects/pages/open-coesione.md",
@@ -1502,7 +1506,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-15T00:45:01.518378"
+   "source_updated_at": "2026-12-16T01:58:14.123847"
   },
   {
    "path": "projects/pages/open-consip.md",
@@ -1513,7 +1517,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-15T00:45:01.518378"
+   "source_updated_at": "2026-12-16T01:58:14.123847"
   },
   {
    "path": "projects/pages/open-conto-annuale.md",
@@ -1524,7 +1528,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-15T00:45:01.518378"
+   "source_updated_at": "2026-12-16T01:58:14.123847"
   },
   {
    "path": "projects/pages/open-elezioni.md",
@@ -1535,7 +1539,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-15T00:45:01.518378"
+   "source_updated_at": "2026-12-16T01:58:14.123847"
   },
   {
    "path": "projects/pages/open-inps.md",
@@ -1546,7 +1550,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-15T00:45:01.518378"
+   "source_updated_at": "2026-12-16T01:58:14.123847"
   },
   {
    "path": "projects/pages/open-ispra.md",
@@ -1557,7 +1561,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-15T00:45:01.518378"
+   "source_updated_at": "2026-12-16T01:58:14.123847"
   },
   {
    "path": "projects/pages/open-mim.md",
@@ -1568,7 +1572,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-15T00:45:01.518378"
+   "source_updated_at": "2026-12-16T01:58:14.123847"
   },
   {
    "path": "projects/pages/open-mur.md",
@@ -1579,7 +1583,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-15T00:45:01.518378"
+   "source_updated_at": "2026-12-16T01:58:14.123847"
   },
   {
    "path": "projects/pages/open-noipa.md",
@@ -1590,7 +1594,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-15T00:45:01.518378"
+   "source_updated_at": "2026-12-16T01:58:14.123847"
   },
   {
    "path": "projects/pages/open-pnrr.md",
@@ -1601,7 +1605,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-15T00:45:01.518378"
+   "source_updated_at": "2026-12-16T01:58:14.123847"
   },
   {
    "path": "projects/pages/open-politica.md",
@@ -1612,7 +1616,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-15T00:45:01.518378"
+   "source_updated_at": "2026-12-16T01:58:14.123847"
   },
   {
    "path": "projects/pages/open-siope.md",
@@ -1623,7 +1627,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-15T00:45:01.518378"
+   "source_updated_at": "2026-12-16T01:58:14.123847"
   },
   {
    "path": "projects/pages/opencivitas.md",
@@ -1634,7 +1638,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-15T00:45:01.518378"
+   "source_updated_at": "2026-12-16T01:58:14.123847"
   },
   {
    "path": "projects/pages/opere-pubbliche.md",
@@ -1645,7 +1649,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-15T00:45:01.518378"
+   "source_updated_at": "2026-12-16T01:58:14.123847"
   },
   {
    "path": "projects/pages/partecipate-monitor.md",
@@ -1656,7 +1660,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-15T00:45:01.518378"
+   "source_updated_at": "2026-12-16T01:58:14.123847"
   },
   {
    "path": "projects/pages/patrimonio-territorio.md",
@@ -1667,7 +1671,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-15T00:45:01.518378"
+   "source_updated_at": "2026-12-16T01:58:14.123847"
   },
   {
    "path": "projects/pages/pil-intelligence.md",
@@ -1678,7 +1682,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-15T00:45:01.518378"
+   "source_updated_at": "2026-12-16T01:58:14.123847"
   },
   {
    "path": "projects/pages/progetto-pilota.md",
@@ -1689,7 +1693,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-15T00:45:01.518378"
+   "source_updated_at": "2026-12-16T01:58:14.123847"
   },
   {
    "path": "projects/pages/rifiuti-urbani.md",
@@ -1700,7 +1704,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-15T00:45:01.518378"
+   "source_updated_at": "2026-12-16T01:58:14.123847"
   },
   {
    "path": "projects/pages/rna-aiuti-stato.md",
@@ -1711,7 +1715,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-15T00:45:01.518378"
+   "source_updated_at": "2026-12-16T01:58:14.123847"
   },
   {
    "path": "projects/pages/senato-akn.md",
@@ -1722,7 +1726,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-15T00:45:01.518378"
+   "source_updated_at": "2026-12-16T01:58:14.123847"
   },
   {
    "path": "projects/pages/sistema-bancario.md",
@@ -1733,7 +1737,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-15T00:45:01.518378"
+   "source_updated_at": "2026-12-16T01:58:14.123847"
   },
   {
    "path": "projects/pages/terzo-settore.md",
@@ -1744,18 +1748,18 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-15T00:45:01.518378"
+   "source_updated_at": "2026-12-16T01:58:14.123847"
   },
   {
    "path": "projects/projects.json",
    "kind": "projects",
-   "sha256": "d570aa0900a6e2cf08757426a80105cf51a23f7769d3d30315b222ed09c90501",
-   "bytes": 115268,
+   "sha256": "ebeb27a13fd612d45e838951b162773ae59c31c11dddee3be7cb4b7c6fd0060c",
+   "bytes": 115104,
    "rows": null,
    "producer": "scripts/build_projects.py",
-   "produced_at": "2026-12-15T14:24:59Z",
-   "reused_from": "f07a5ab356d0e2383ace4bae6f70ade1be92671d",
-   "source_updated_at": "2026-12-15T00:45:01.518378"
+   "produced_at": "2026-12-16T14:58:35Z",
+   "reused_from": null,
+   "source_updated_at": "2026-12-16T01:58:14.123847"
   }
  ],
  "validation": {
@@ -1769,13 +1773,13 @@
    "freschezza",
    "report"
   ],
-  "validated_at": "2026-12-15T16:06:52Z"
+  "validated_at": "2026-12-16T14:59:58Z"
  },
  "last_run": {
-  "at": "2026-12-15T16:06:52Z",
-  "run_id": 49584468549,
+  "at": "2026-12-16T14:59:58Z",
+  "run_id": 49826360065,
   "run_attempt": 1,
-  "trigger": "workflow_dispatch",
+  "trigger": "schedule",
   "data_changed": true
  }
 }
