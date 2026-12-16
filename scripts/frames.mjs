@@ -10,7 +10,7 @@
  * sono. Download e licenze non verificati non compaiono: restano a I-12 (#14).
  */
 
-import { localizedHref, routeById } from "../src/import/i18n/routes.js";
+import { counterpartHref, localizedHref, routeById } from "../src/import/i18n/routes.js";
 import { dict } from "../src/import/i18n/strings.js";
 
 const periodLabel = (p) => (p?.start ? (p.end && p.end !== p.start ? `${p.start}–${p.end}` : `${p.start}`) : "—");
@@ -49,41 +49,81 @@ export function readFrontMatter(text) {
   return data;
 }
 
-function datasetFrame(d, catalog, kind) {
+/**
+ * Campo editoriale nella lingua della cornice: `<campo>_en` se esiste,
+ * altrimenti l'italiano con `lang="it"`. In italiano solo la stringa
+ * (cornice invariata).
+ */
+function localText(d, key, locale) {
+  if (locale === "it") return { text: d[key] || "", lang: "" };
+  if (d[`${key}_${locale}`]) return { text: d[`${key}_${locale}`], lang: "" };
+  return { text: d[key] || "", lang: d[key] ? "it" : "" };
+}
+/** Destinazione nella lingua della cornice: controparte tradotta, altrimenti l'italiano con `hreflang`. */
+function localHref(href, locale) {
+  if (locale === "it" || !href) return { href, hreflang: "" };
+  const en = counterpartHref(href, locale);
+  return en ? { href: en, hreflang: "" } : { href, hreflang: "it" };
+}
+
+function datasetFrame(d, catalog, kind, locale = "it") {
+  const F = dict(locale).datasetFrame;
+  const en = locale !== "it";
   const related = catalog.datasets
     .filter((x) => x !== d && x.published && x.page_url && x.theme && x.theme === d.theme)
     .slice(0, 3)
-    .map((x) => ({ title: x.name, sub: `${(x.source_id || "").toUpperCase()} · ${periodLabel(x.period)}`, href: x.page_url }));
+    .map((x) => {
+      const item = { title: x.name, sub: `${(x.source_id || "").toUpperCase()} · ${periodLabel(x.period)}`, href: x.page_url };
+      if (!en) return item;
+      const name = localText(x, "name", locale);
+      const target = localHref(x.page_url, locale);
+      return { ...item, title: name.text, titleLang: name.lang, href: target.href, hreflang: target.hreflang };
+    });
   const links = [];
   if (kind === "dataset" && d.has_card) links.push(["Scheda dataset (dizionario delle colonne)", `/schede/${d.url_slug}`]);
-  if (kind === "scheda" && d.page_url) links.push(["Pagina del dataset", d.page_url]);
-  if (d.theme) links.push([`Tema: ${d.theme_name}`, `/temi/${d.theme}`]);
-  return {
+  if (kind === "scheda" && d.page_url) {
+    const target = localHref(d.page_url, locale);
+    links.push(en ? [F.datasetPage, target.href, target.hreflang] : [F.datasetPage, d.page_url]);
+  }
+  if (d.theme) {
+    const theme = localText(d, "theme_name", locale);
+    links.push(en
+      ? [`${F.themePrefix}${theme.text}`, localizedHref("themes", locale, { slug: d.theme }).href, "", theme.lang]
+      : [`${F.themePrefix}${d.theme_name}`, `/temi/${d.theme}`]);
+  }
+  const themeName = localText(d, "theme_name", locale);
+  const name = localText(d, "name", locale);
+  const lead = localText(d, "description", locale);
+  const frame = {
     kind,
-    badge: "Generato dal catalogo · catalog.json",
-    meta: [d.theme_name || "Senza tema", d.url_slug || d.slug, periodLabel(d.period)],
+    badge: F.badge,
+    meta: [en && themeName.text ? { text: themeName.text, lang: themeName.lang } : d.theme_name || F.noTheme, d.url_slug || d.slug, periodLabel(d.period)],
     eyebrow: null,
-    title: kind === "scheda" ? `Scheda · ${d.name}` : d.name,
-    lead: d.description || "",
+    title: kind === "scheda" ? `${F.cardTitle}${name.text}` : name.text,
+    lead: lead.text,
     tags: (d.tags || []).slice(0, 6),
-    notice: {
-      title: "Licenza: da verificare",
-      text: "La licenza di questo dataset non è ancora registrata nel catalogo. Prima di riutilizzare o ridistribuire i dati verifica i termini d'uso presso la fonte istituzionale originale.",
-    },
+    notice: { title: F.noticeTitle, text: F.noticeText },
     aside: {
-      pending: { title: "Download e licenza", text: "I file scaricabili e la licenza verificata di questo dataset arrivano con I-12 (#14): qui non si pubblicano download non verificati." },
+      pending: { title: F.pendingTitle, text: F.pendingText },
       metadata: [
         ["Slug", d.url_slug || d.slug, true],
-        ["Fonte", (d.source || d.source_id || "—").toUpperCase(), false],
-        ["Copertura", periodLabel(d.period), true],
-        ["Stato", d.published ? "Pubblicato in Explorer" : "In incubazione", false],
-        ["Licenza", "Da verificare", false],
-        ["Aggiornamento", String(catalog.updated_at || "").slice(0, 10), true],
+        [F.source, (d.source || d.source_id || "—").toUpperCase(), false],
+        [F.coverage, periodLabel(d.period), true],
+        [F.status, d.published ? F.published : F.incubating, false],
+        [F.license, F.licenseToVerify, false],
+        [F.updated, String(catalog.updated_at || "").slice(0, 10), true],
       ],
       links,
-      list: related.length ? { title: "Altri dataset nel catalogo", items: related } : null,
+      list: related.length ? { title: F.listTitle, items: related } : null,
     },
   };
+  if (en) {
+    // Testi rimasti italiani nella cornice inglese: lingua dichiarata (D-G).
+    if (name.lang) frame.titleParts = kind === "scheda" ? [[F.cardTitle, ""], [name.text, name.lang]] : [[name.text, name.lang]];
+    if (lead.lang) frame.leadLang = lead.lang;
+    if (frame.tags.length) frame.tagsLang = "it";
+  }
+  return frame;
 }
 
 /** Mappa path → cornice. */
@@ -102,10 +142,19 @@ export function buildFrames({ catalog, themes = [], manifest = { pages: [] }, cr
     const own = d.page_url && d.page_url === `/dataset/${d.url_slug}`;
     if (d.page_url && (own || !frames[d.page_url])) frames[d.page_url] = datasetFrame(d, catalog, "dataset");
     if (d.has_card && d.url_slug) frames[`/schede/${d.url_slug}`] = datasetFrame(d, catalog, "scheda");
+    // Schede inglesi (U-05 lotto 3, B2.2): solo se la rotta è tradotta.
+    if (d.has_card && d.url_slug && routeById("data-card")?.translated) {
+      frames[localizedHref("data-card", "en", { slug: d.url_slug }).href] = datasetFrame(d, catalog, "scheda", "en");
+    }
   }
   frames["/schede/"] = {
-    kind: "explore", eyebrow: "Data Explorer · schede dataset", title: "Schede dataset", lead: "", aside: { related: EXPLORE_RELATED },
+    kind: "explore", eyebrow: dict("it").datasetFrame.cardsEyebrow, title: "Schede dataset", lead: "", aside: { related: EXPLORE_RELATED },
   };
+  if (routeById("data-cards")?.translated) {
+    frames[localizedHref("data-cards", "en").href] = {
+      kind: "explore", eyebrow: dict("en").datasetFrame.cardsEyebrow, title: dict("en").route.dataCards, lead: "", aside: { related: relatedFor("en") },
+    };
+  }
   for (const t of themes) {
     const items = (t.datasets || [])
       .map((s) => catalog.datasets.find((d) => d.url_slug === s))

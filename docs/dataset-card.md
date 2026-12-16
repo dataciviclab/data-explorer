@@ -71,7 +71,7 @@ notes:
 | `series` | `mart,x,y,x_label,y_label,y_format,secondary,secondary_label,title,note` | linea + punti, anno corrente escluso; `secondary` = seconda linea già presente nel mart (media UE, media paese) |
 | `composition` | `mart,x,y,by,by_label,y_label,normalize,title,note` | barre stacked per anno; `normalize: true` (default) = quote 100% |
 | `map` | `mart,x,dimension,dimension_label,measure,measure_label,measure_format,level,title,note` | coropletica; `level: regioni` (default, Italia) o `level: nuts3` (regioni europee, join sul codice NUTS) |
-| `ranking` | `mart,x,dimension,dimension_label,measure,measure_label,measure_format,top,view,title,note` | top N **per anno**; `view: table` (default) o `view: bars` — stesso contratto dati, due renderer |
+| `ranking` | `mart,x,dimension,dimension_label,dimension_lang,measure,measure_label,measure_format,top,view,title,note` | top N **per anno**; `view: table` (default) o `view: bars` — stesso contratto dati, due renderer |
 
 Tutti i blocchi dati accettano:
 
@@ -115,7 +115,7 @@ il producer li copia in `cards.json` solo se scritti nella scheda.
 | `series` | `title_en`, `note_en`, `x_label_en`, `y_label_en`, `secondary_label_en` |
 | `composition` | `title_en`, `note_en`, `x_label_en`, `y_label_en`, `by_label_en` |
 | `map` | `title_en`, `note_en`, `dimension_label_en`, `measure_label_en` |
-| `ranking` | `title_en`, `note_en`, `dimension_label_en`, `measure_label_en` |
+| `ranking` | `title_en`, `note_en`, `dimension_label_en`, `measure_label_en` (più `dimension_lang`, sotto) |
 
 Regole (il producer fallisce se non sono rispettate):
 
@@ -143,6 +143,28 @@ In uscita il producer aggiunge anche:
   `missing_source`, `missing_license`, `missing_title`, `no_blocks`,
   `missing_parquet`. Chi legge `cards.json` deve ignorare un codice che non
   conosce.
+
+Un testo originale già in inglese (per esempio una descrizione del registry
+Eurostat) si dichiara come `description` più `description_en` con lo stesso
+testo: la pagina inglese non lo marca come italiano.
+
+#### Lingua dei valori di una classifica (`dimension_lang`)
+
+Nella pagina inglese i valori della dimensione di un `ranking` (nomi di enti,
+province, regioni) restano nella lingua originale e la tabella li marca
+`lang="it"`. Se la colonna è già in inglese, il blocco lo dichiara:
+
+```yaml
+  - type: ranking
+    dimension: geo_label_en
+    dimension_lang: en      # opzionale: "it" (default) o "en"
+```
+
+- ammesso solo nei blocchi `ranking`, con i valori `it` ed `en`: il producer
+  rifiuta qualunque altro valore;
+- assente = `it`: il producer lo copia in `cards.json` solo se scritto, quindi
+  le schede che non lo dichiarano restano identiche;
+- non cambia query, dati né la pagina italiana.
 
 ### Campi vietati
 

@@ -129,9 +129,10 @@
    "slug": "eurostat-crime-nuts3",
    "dataset": "eurostat_crime_nuts3",
    "title": "Furti denunciati in Europa",
-   "description": "",
+   "description": "Police-recorded offences by NUTS 3 region",
    "source": "Eurostat · CRIM_GEN_REG",
-   "title_en": "Reported thefts in Europe"
+   "title_en": "Reported thefts in Europe",
+   "description_en": "Police-recorded offences by NUTS 3 region"
   },
   {
    "slug": "istat-pil-territoriale",
@@ -745,7 +746,7 @@
   },
   {
    "path": "catalog/cards/eurostat-crime-nuts3.yml",
-   "sha256": "c50faf6d4de2416ba7e12d42fddd80bcf8e58c35e82a1d256d37c15ebaf739a9"
+   "sha256": "0a0f5e1e27ef362e9265a41293af26f819638c15929cbe0b7f5ebb273799be7d"
   },
   {
    "path": "catalog/cards/istat-pil-territoriale.yml",

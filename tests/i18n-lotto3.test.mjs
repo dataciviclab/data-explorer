@@ -15,6 +15,7 @@ import { renderCatalogPage, TEXT as CATALOG } from "../src/import/pages/catalog.
 import { renderProjectsIndexPage, TEXT as PROJECTS } from "../src/import/pages/projects-index.js";
 import { renderDataCardsIndexPage, TEXT as CARDS } from "../src/import/pages/data-cards-index.js";
 import { renderThemePage, TEXT as THEME } from "../src/import/pages/theme.js";
+import { renderDataCardPage, TEXT as DATA_CARD } from "../src/import/pages/data-card.js";
 import { filePrefix, pageText, rootPrefix } from "../src/import/pages/page-kit.js";
 import { clearPageLoaderCache, pageLoaders } from "../scripts/generate-config.mjs";
 import { pageExistsIn } from "../scripts/check-url-map.mjs";
@@ -28,6 +29,7 @@ const PAGES = [
   { loader: "progetti/index.md.js", path: "/progetti/", enLoader: "en/projects/index", enDir: "en/projects", render: renderProjectsIndexPage, text: PROJECTS, imports: ["import/projects.js"], files: ["projects.json", "catalog.json"] },
   { loader: "schede/index.md.js", path: "/schede/", enLoader: "en/data-cards/index", enDir: "en/data-cards", render: renderDataCardsIndexPage, text: CARDS, imports: [], files: ["cards.json"] },
   { loader: "temi/[slug].md.js", path: "/temi/sanita", enLoader: "en/themes/[slug]", enDir: "en/themes", render: renderThemePage, text: THEME, imports: ["import/explorer.js"], files: ["catalog.json", "themes.json"] },
+  { loader: "schede/[slug].md.js", path: "/schede/entrate-stato", enLoader: "en/data-cards/[slug]", enDir: "en/data-cards", render: renderDataCardPage, text: DATA_CARD, imports: ["import/format-utils.js", "import/geo-utils.js", "import/blocks.js"], files: ["cards.json", "regioni.topojson", "nuts3-2021-60M.geojson"] },
 ];
 
 /** Testi uguali nelle due lingue ammessi: solo identificatori (regola NEUTRAL). */
@@ -99,14 +101,14 @@ describe("lotto 3: page loader e template condivisi", () => {
 
     it(`${page.path}: la versione inglese esiste solo se la rotta è tradotta`, () => {
       const route = resolveRoute(page.path).route;
-      // L3-3: blocco 1 Esplora e Catalogo, blocco 2.1 Temi; il resto ai blocchi 2.2 e 3.
-      assert.equal(route.translated, ["explorer", "catalog", "themes"].includes(route.id), route.id);
+      // L3-3: blocco 1 Esplora e Catalogo, blocco 2.1 Temi, blocco 2.2 Schede; Progetti al blocco 3.
+      assert.equal(route.translated, ["explorer", "catalog", "themes", "data-cards", "data-card"].includes(route.id), route.id);
       assert.ok(!existsSync(join(ROOT, "src", `${page.enLoader}.md`)), `${page.enLoader}.md`);
       assert.equal(existsSync(join(ROOT, "src", `${page.enLoader}.md.js`)), route.translated, `${page.enLoader}.md.js`);
     });
 
     it(`${page.path}: la pagina resta raggiungibile per check-url-map`, () => {
-      const rel = page.path === "/temi/sanita" ? "/temi/[slug]" : page.path.replace(/\/$/, "/index");
+      const rel = page.path === "/temi/sanita" ? "/temi/[slug]" : page.path === "/schede/entrate-stato" ? "/schede/[slug]" : page.path.replace(/\/$/, "/index");
       assert.ok(pageExistsIn(ROOT)(rel), rel);
     });
   }
@@ -184,7 +186,7 @@ describe("tabella delle rotte: copertura dichiarata (review di DE#361)", () => {
   });
 
   it("rotte parametriche non ancora tradotte: nessuna controparte, link EN verso l'italiano", () => {
-    for (const path of ["/schede/entrate-stato", "/progetti/open-inps"]) {
+    for (const path of ["/progetti/open-inps"]) {
       assert.equal(counterpartHref(path, "en"), null, path);
     }
     assert.deepEqual(localizedHref("project-detail", "en", { slug: "open-inps" }), { href: "/progetti/open-inps", hreflang: "it" });
