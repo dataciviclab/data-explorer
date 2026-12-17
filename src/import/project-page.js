@@ -8,6 +8,7 @@
  * `html` arriva dalla pagina: nei moduli OF non è un globale.
  */
 import { num } from "./format-utils.js";
+import { normalizeLocale } from "./i18n/locale.js";
 
 const compact = (value) => {
   if (value == null) return "\u2014";
@@ -20,11 +21,24 @@ const compact = (value) => {
 const period = (p) => (p && p.start && p.end ? `${p.start}\u2013${p.end}` : "\u2014");
 
 /**
+ * Nome di una riga in inglese (U-05 lotto 3, B3): `name_en` della scheda se
+ * esiste, altrimenti il nome originale, marcato `lang="it"` salvo che sia lo
+ * slug (identificatore, mai marcato).
+ */
+function englishName(d, card) {
+  if (card?.name_en) return { name: card.name_en, name_lang: "" };
+  const name = card?.name || d.name;
+  return { name, name_lang: name === d.slug || name === d.url_slug ? "" : "it" };
+}
+
+/**
  * Righe dei dataset di un progetto, con stato e pagina secondo il catalogo
  * Explorer. Esportata per la scheda progetto della shell (U-03), così la logica
- * resta una sola.
+ * resta una sola. In inglese il nome viene da `name_en` della scheda, con
+ * `name_lang` per il fallback, e l'ordinamento segue la lingua.
  */
-export function projectRows({ project, catalog, cards = {} }) {
+export function projectRows({ project, catalog, cards = {}, locale = "it" }) {
+  const lang = normalizeLocale(locale);
   const byUrl = new Map((catalog.datasets || []).map((d) => [d.url_slug, d]));
   return project.datasets
     .map((d) => {
@@ -32,7 +46,7 @@ export function projectRows({ project, catalog, cards = {} }) {
       return {
         ...d,
         // Il titolo editoriale della scheda vince sul nome tecnico del catalogo.
-        name: cards[d.url_slug]?.name || d.name,
+        ...(lang === "it" ? { name: cards[d.url_slug]?.name || d.name } : englishName(d, cards[d.url_slug])),
         // Lo stato pubblico è quello del catalogo Explorer: include le schede
         // generate da `catalog/cards/*.yml`, non solo i dataset pubblicati in ACB.
         published:
@@ -40,7 +54,7 @@ export function projectRows({ project, catalog, cards = {} }) {
         page_url: entry && (entry.has_page || entry.has_card) ? entry.page_url : null,
       };
     })
-    .sort((a, b) => Number(b.published) - Number(a.published) || a.name.localeCompare(b.name, "it"));
+    .sort((a, b) => Number(b.published) - Number(a.published) || a.name.localeCompare(b.name, lang));
 }
 
 export function projectPage({ html, project, catalog, cards = {} }) {

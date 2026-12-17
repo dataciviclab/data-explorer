@@ -1,0 +1,7 @@
+repo: eurostat
+# U-05 lotto 3, B3 (P6, decisione di Matteo del 16/12/2026): la descrizione del
+# registry ACB è già in inglese. Override dichiarativo, come per la scheda
+# eurostat-crime-nuts3 in B2.2: `description` riporta senza modifiche il testo
+# pubblicato oggi, `description_en` lo dichiara inglese. Nessun testo italiano nuovo.
+description: "European regional data at your fingertips — GDP, population, crime and more at NUTS2/NUTS3 level."
+description_en: "European regional data at your fingertips — GDP, population, crime and more at NUTS2/NUTS3 level."

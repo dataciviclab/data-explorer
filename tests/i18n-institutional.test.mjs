@@ -60,11 +60,11 @@ describe("lotto 2: rotte e pagine", () => {
     // Restano non tradotte, e quindi fuori dalla sitemap, tutte le altre rotte con
     // parte inglese, salvo quelle dei lotti successivi (lotto 3, blocco 1:
     // Esplora e Catalogo, verificate in tests/i18n-lotto3-b1.test.mjs).
-    const LATER = new Set(["explorer", "catalog", "themes", "data-cards", "data-card"]);
+    const LATER = new Set(["explorer", "catalog", "themes", "data-cards", "data-card", "projects", "project-detail"]);
     const others = ROUTE_TABLE.filter((r) => r.id !== "home" && !PAGES.some((p) => p.id === r.id) && !LATER.has(r.id));
-    assert.ok(others.length >= 4);
+    assert.ok(others.length >= 3);
     for (const r of others) assert.equal(r.translated, false, r.id);
-    assert.deepEqual([...publishedEnglishPaths()].sort(), ["/en/", "/en/explore", "/en/catalog", "/en/data-cards/", ...PAGES.map((p) => p.enPath)].sort());
+    assert.deepEqual([...publishedEnglishPaths()].sort(), ["/en/", "/en/explore", "/en/catalog", "/en/data-cards/", "/en/projects/", ...PAGES.map((p) => p.enPath)].sort());
   });
 
   it("corrispondenza IT/EN in entrambe le direzioni, anche con slash e index", () => {

@@ -1,0 +1,20 @@
+{
+ "_note": "Dati sintetici per i test della homepage (DE#382): progetti e dataset con e senza traduzione, nome uguale allo slug, scheda /schede/x.",
+ "projects": {
+  "projects": [
+   {"slug": "conti-tradotti", "name": "I conti tradotti", "name_en": "Translated accounts", "description": "Descrizione italiana tradotta.", "description_en": "Translated description.", "status": "active", "featured": true, "n_published": 3, "n_datasets": 5, "period": {"start": 2003, "end": 2024}, "domain": "finanza-pubblica", "sources": ["bdap"]},
+   {"slug": "solo-nome", "name": "Solo il nome tradotto", "name_en": "Only the name translated", "description": "Descrizione solo italiana.", "status": "active", "n_published": 2, "n_datasets": 2, "period": {"start": 2020}, "domain": "politica", "sources": []},
+   {"slug": "open-slug", "name": "open-slug", "description": "Descrizione con nome uguale allo slug.", "status": "active", "n_published": 1, "n_datasets": 1, "period": null, "domain": "giustizia", "sources": ["istat", "mef"]},
+   {"slug": "storico", "name": "Progetto storico", "description": "Non attivo.", "status": "reference", "n_published": 0, "n_datasets": 1, "domain": "welfare-lavoro", "sources": []}
+  ]
+ },
+ "catalog": {
+  "published": 3,
+  "datasets": [
+   {"slug": "ds_tradotto", "url_slug": "ds-tradotto", "name": "Dataset tradotto", "name_en": "Translated dataset", "description": "Descrizione del dataset.", "description_en": "Dataset description.", "theme_name": "Finanza pubblica", "theme_name_en": "Public finance", "published": true, "page_url": "/dataset/ds-tradotto", "period": {"start": 2015, "end": 2024}, "source_id": "anac", "columns": [{"name": "a"}, {"name": "b"}]},
+   {"slug": "ds_italiano", "url_slug": "ds-italiano", "name": "Dataset italiano", "description": "Solo italiano.", "theme_name": "Politica", "published": true, "page_url": "/dataset/ds-italiano", "period": {"start": 2018, "end": 2023}, "source_id": "camera", "columns": [{"name": "a"}]},
+   {"slug": "ds_scheda", "url_slug": "ds-scheda", "name": "Scheda Eurostat", "name_en": "Eurostat sheet", "description": "Descrizione della scheda.", "description_en": "Sheet description.", "theme_name": "Territorio", "theme_name_en": "Territory and environment", "published": true, "has_card": true, "page_url": "/schede/ds-scheda", "period": {"start": 2010, "end": 2022}, "source_id": "eurostat", "columns": []},
+   {"slug": "ds_non_pubblicato", "name": "Non pubblicato", "theme_name": "Welfare", "published": false, "page_url": "/dataset/x", "period": {"end": 2025}, "columns": []}
+  ]
+ }
+}

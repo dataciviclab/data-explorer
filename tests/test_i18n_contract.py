@@ -296,7 +296,15 @@ class TestFontiReali:
         from src.data._projects import load_overrides
 
         overrides = load_overrides(str(bem.ROOT / "catalog" / "projects"))
-        assert overrides and all(o.get("name_en", "").strip() for o in overrides.values())
+        # Ogni campo editoriale scritto nell'override ha la sua traduzione. Dal
+        # blocco 3 (P6) un override può non rinominare il progetto: `eurostat`
+        # dichiara solo la descrizione, già inglese nel registry, e il nome
+        # resta lo slug (identificatore, P3).
+        assert overrides
+        for repo, override in overrides.items():
+            written = [f for f in ("name", "hook", "description") if f in override]
+            assert written, repo
+            assert all(str(override.get(f"{f}_en", "")).strip() for f in written), repo
 
     def test_schede_e_temi_letti_dal_catalogo(self, monkeypatch):
         monkeypatch.setattr(reg, "CARDS_DIR", str(bem.ROOT / "catalog" / "cards"))

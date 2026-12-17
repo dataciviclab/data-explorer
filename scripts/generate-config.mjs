@@ -444,6 +444,20 @@ export default {
     } catch {
       // Nessuna scheda generata: il sito resta valido, solo senza /schede/*
     }
+    // Schede progetto inglesi (U-05 lotto 3, B3): solo se la rotta è tradotta.
+    // L'italiano resta fatto di file statici (src/progetti/<slug>.md); le
+    // pagine sorgente (indice, segnaposto ecosistema) non hanno controparte.
+    if (${JSON.stringify(Boolean(routeById("project-detail")?.translated))}) {
+      try {
+        const { readFileSync } = await import("node:fs");
+        const doc = JSON.parse(readFileSync(new URL("./src/data/projects.json", import.meta.url), "utf-8"));
+        for (const { slug } of doc.projects || []) {
+          if (slug && !["index", "ecosistema"].includes(slug)) yield \`/en/projects/\${slug}\`;
+        }
+      } catch {
+        // Nessun projects.json: il sito resta valido, solo senza /en/projects/<slug>
+      }
+    }
   },
   pages: ${JSON.stringify(pages, null, 2)},
 };

@@ -149,7 +149,7 @@ export const MAIN_ANCHOR = "dcl-main-content";
  * l'anchor li crea lo script, così Framework non segnala link rotti.
  */
 export const TEMPLATE_PAGES = ["/", "/en/", "/esplora", "/catalogo", "/progetti/", "/metodo/", "/chi-siamo", "/collaborazioni", "/community", "/contatti", "/metodo/documentazione/",
-  "/en/about", "/en/collaborations", "/en/community", "/en/contacts", "/en/methodology/", "/en/explore", "/en/catalog"];
+  "/en/about", "/en/collaborations", "/en/community", "/en/contacts", "/en/methodology/", "/en/explore", "/en/catalog", "/en/projects/"];
 
 const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 export function escapeHtml(value) {
@@ -542,6 +542,8 @@ const TRAIL_BY_ID = [
   { id: "themes", trail: ["explorer"] },
   { id: "data-cards", trail: ["explorer"] },
   { id: "data-card", trail: ["explorer", "data-cards"] },
+  // U-05 lotto 3, B3 (P8): «Home › Projects › <progetto>», come in italiano.
+  { id: "project-detail", trail: ["projects"] },
 ];
 
 function localizedTrail(p, locale) {
