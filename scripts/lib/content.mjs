@@ -10,6 +10,9 @@
 import MarkdownIt from "markdown-it";
 import { HTML_TAG_RE } from "markdown-it/lib/common/html_re.mjs";
 import { Tokenizer, TokenizerMode } from "parse5";
+import { counterpartHref } from "../../src/import/i18n/routes.js";
+import { italianMarker } from "../../src/import/i18n/strings.js";
+import { TEXT as DOC_TEXT } from "../../src/import/pages/documentation.js";
 
 /**
  * Modello di minaccia (sintesi). Il contenuto e' di repository dell'organizzazione ma
@@ -488,13 +491,31 @@ function assertRenderedSafe(markdown) {
  *  - link ad altre pagine ospitate → percorso della nuova piattaforma (linkMap)
  *  - altri link relativi → URL assoluto sul repository di origine (mai link rotti)
  *  - immagini relative → URL raw del repository di origine, o nota testuale se mancante
+ * In inglese (U-05 lotto 4) una pagina ospitata porta alla controparte inglese
+ * se è tradotta (tabella delle rotte), altrimenti resta italiana con « · IT»;
+ * « · IT» anche sui documenti Markdown del repository di origine (D-L4-9), non
+ * sulle pagine dell'interfaccia GitHub.
  * Restituisce { text, warnings }.
  */
 export function rewriteLinks(
   body,
-  { sourcePath, repo, ref, linkMap = {}, pageByPath = {}, hasFile = () => true }
+  { sourcePath, repo, ref, linkMap = {}, pageByPath = {}, hasFile = () => true, locale = "it" }
 ) {
   const warnings = [];
+  const en = locale === "en";
+  const T = DOC_TEXT[en ? "en" : "it"];
+  const escText = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const escHref = (s) => escText(s).replace(/"/g, "&quot;");
+  // Link verso un contenuto italiano da una pagina inglese: HTML con lingua e marcatore.
+  const italian = (label, href, title) => {
+    const t = title ? ` title="${escHref(title.trim().slice(1, -1))}"` : "";
+    return `<a href="${escHref(href)}" hreflang="it"${t}>${escText(label)}${italianMarker("en")}</a>`;
+  };
+  const site = (label, path, hash, title) => {
+    if (!en) return `[${label}](${path}${hash}${title})`;
+    const target = counterpartHref(path, "en");
+    return target ? `[${label}](${target}${hash}${title})` : italian(label, `${path}${hash}`, title);
+  };
   const baseDir = sourcePath.split("/").slice(0, -1);
   const resolveRel = (href) => {
     const parts = href.startsWith("/") ? [] : [...baseDir];
@@ -513,36 +534,44 @@ export function rewriteLinks(
       if (isExternal(href)) return all;
       const hash = (href.match(/#.*$/) || [""])[0];
       const key = normalize(href);
-      if (!bang && linkMap[key]) return `[${label}](${linkMap[key]}${hash}${title})`;
+      if (!bang && linkMap[key]) return site(label, linkMap[key], hash, title);
       const project = !bang && key.match(/^\/progetti\/([a-z0-9-]+)\/$/);
-      if (project) return `[${label}](/progetti/${project[1]}${hash}${title})`;
+      if (project) return site(label, `/progetti/${project[1]}`, hash, title);
       const rel = resolveRel(href.replace(/[?#].*$/, ""));
-      if (!bang && pageByPath[rel]) return `[${label}](${pageByPath[rel]}${hash}${title})`;
+      if (!bang && pageByPath[rel]) return site(label, pageByPath[rel], hash, title);
       if (bang) {
         if (!hasFile(rel)) {
           warnings.push(`immagine mancante: ${rel}`);
-          return label ? `_(immagine non disponibile: ${label})_` : "_(immagine non disponibile)_";
+          return T.imageMissing(label);
         }
         return `![${label}](https://raw.githubusercontent.com/${repo}/${ref}/${rel}${title})`;
       }
       if (!hasFile(rel)) warnings.push(`link a file non trovato: ${rel}`);
-      return `[${label}](https://github.com/${repo}/blob/${ref}/${rel}${hash}${title})`;
+      const blob = `https://github.com/${repo}/blob/${ref}/${rel}${hash}`;
+      if (en && /\.md$/i.test(rel)) return italian(label, blob, title);
+      return `[${label}](${blob}${title})`;
     })
   );
   return { text, warnings };
 }
 
-/** Blocco di attribuzione mostrato in coda a ogni pagina renderizzata. */
-export function attributionBlock({ repo, ref, path, license }) {
+/**
+ * Blocco di attribuzione mostrato in coda a ogni pagina renderizzata. In
+ * inglese dichiara la traduzione e il commit dell'originale italiano (D-L4-6).
+ */
+export function attributionBlock({ repo, ref, path, license, locale = "it", commit = "" }) {
   const url = `https://github.com/${repo}/blob/${ref}/${path}`;
-  const lic = license ? ` Licenza: <a href="${license.url}">${license.label}</a>.` : "";
-  return `\n\n---\n\n<p class="dcl-attribution"><small>Fonte: <a href="${url}">${repo}/${path}</a>.${lic} Il contenuto è mostrato come nel repository di origine, con i link adattati alla nuova piattaforma.</small></p>\n`;
+  const en = locale === "en";
+  const body = DOC_TEXT[en ? "en" : "it"].attribution({
+    url, label: `${repo}/${path}`, licence: license, commit: String(commit).slice(0, 7), marker: en ? italianMarker("en") : "",
+  });
+  return `\n\n---\n\n<p class="dcl-attribution"><small>${body}</small></p>\n`;
 }
 
 const yamlString = (s) => `'${String(s).replace(/'/g, "''")}'`;
 
 /** Assembla la pagina Observable Framework a partire da un file sorgente. */
-export function renderPage({ raw, source, linkMap, pageByPath, hasFile, license }) {
+export function renderPage({ raw, source, linkMap, pageByPath, hasFile, license, locale = "it", commit = "" }) {
   const { data, body } = parseFrontmatter(raw);
   const h1 = body.match(/^#\s+(.+)$/m);
   const title = data.title || (h1 && h1[1].trim()) || source.title || source.slug;
@@ -555,11 +584,12 @@ export function renderPage({ raw, source, linkMap, pageByPath, hasFile, license 
     linkMap,
     pageByPath,
     hasFile,
+    locale,
   });
   const hasH1 = /^#\s+/m.test(text);
   // Il titolo puo' venire dal frontmatter: passa dal sanitizer come il resto del corpo.
   const content = sanitizeMarkdown(`${hasH1 ? "" : `# ${title}\n\n`}${text.trim()}`);
-  const markdown = `${content}${attributionBlock({ repo: source.repo, ref: source.ref, path: source.path, license })}`;
+  const markdown = `${content}${attributionBlock({ repo: source.repo, ref: source.ref, path: source.path, license, locale, commit })}`;
   assertRenderedSafe(markdown);
   const head = description
     ? `head: ${yamlString(`<meta name="description" content="${description.replace(/"/g, "&quot;")}">`)}\n`

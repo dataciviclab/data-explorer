@@ -60,11 +60,12 @@ describe("lotto 2: rotte e pagine", () => {
     // Restano non tradotte, e quindi fuori dalla sitemap, tutte le altre rotte con
     // parte inglese, salvo quelle dei lotti successivi (lotto 3, blocco 1:
     // Esplora e Catalogo, verificate in tests/i18n-lotto3-b1.test.mjs).
-    const LATER = new Set(["explorer", "catalog", "themes", "data-cards", "data-card", "projects", "project-detail"]);
+    // Lotto 4: documentazione e guide (tests/i18n-lotto4.test.mjs).
+    const LATER = new Set(["explorer", "catalog", "themes", "data-cards", "data-card", "projects", "project-detail", "documentation", "documentation-guide"]);
     const others = ROUTE_TABLE.filter((r) => r.id !== "home" && !PAGES.some((p) => p.id === r.id) && !LATER.has(r.id));
-    assert.ok(others.length >= 3);
+    assert.ok(others.length >= 2); // project-ecosystem, dataset
     for (const r of others) assert.equal(r.translated, false, r.id);
-    assert.deepEqual([...publishedEnglishPaths()].sort(), ["/en/", "/en/explore", "/en/catalog", "/en/data-cards/", "/en/projects/", ...PAGES.map((p) => p.enPath)].sort());
+    assert.deepEqual([...publishedEnglishPaths()].sort(), ["/en/", "/en/explore", "/en/catalog", "/en/data-cards/", "/en/projects/", "/en/methodology/documentation/", ...PAGES.map((p) => p.enPath)].sort());
   });
 
   it("corrispondenza IT/EN in entrambe le direzioni, anche con slash e index", () => {
@@ -75,13 +76,15 @@ describe("lotto 2: rotte e pagine", () => {
     }
     assert.equal(counterpartHref("/metodo/index", "en"), "/en/methodology/");
     assert.equal(counterpartHref("/en/methodology/index.html", "it"), "/metodo/");
-    // La documentazione resta italiana: nessuna controparte.
-    assert.equal(counterpartHref("/metodo/documentazione/", "en"), null);
+    // Lotto 4: la documentazione ha la controparte inglese; le guide non tradotte no.
+    assert.equal(counterpartHref("/metodo/documentazione/", "en"), "/en/methodology/documentation/");
+    assert.equal(counterpartHref("/metodo/documentazione/agenti-ai", "en"), null);
   });
 
   it("i link italiani verso le pagine tradotte passano da soli all'inglese", () => {
     for (const p of PAGES) assert.deepEqual(localizedHref(p.id, "en"), { href: p.enPath, hreflang: "en" });
-    assert.deepEqual(localizedHref("documentation", "en"), { href: "/metodo/documentazione/", hreflang: "it" });
+    assert.deepEqual(localizedHref("documentation", "en"), { href: "/en/methodology/documentation/", hreflang: "en" });
+    assert.deepEqual(localizedHref("documentation-guide", "en", { slug: "local-setup" }), { href: "/metodo/documentazione/local-setup", hreflang: "it" });
   });
 });
 
@@ -93,7 +96,7 @@ describe("lotto 2: selettore lingua e shell", () => {
       assert.match(languageSwitcher(p.enPath), /<span class="dcl-lang-btn" aria-current="true" lang="en" title="English">en<\/span>/);
     }
     // Le pagine non tradotte restano con EN «in arrivo» (D-G, [U05-L1-GO]).
-    assert.match(languageSwitcher("/metodo/documentazione/"), /class="dcl-lang-btn is-pending" lang="en"/);
+    assert.match(languageSwitcher("/metodo/documentazione/domande-frequenti"), /class="dcl-lang-btn is-pending" lang="en"/);
   });
 
   it("shell inglese: voce corrente, skip link, nessun marcatore sulle pagine tradotte", () => {

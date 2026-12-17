@@ -17,7 +17,7 @@
 
 import { icon } from "../src/import/icons.js";
 import { LOCALE_STORAGE_KEY, localeFromPath } from "../src/import/i18n/locale.js";
-import { ROUTE_TABLE, counterpartHref, localizedHref, normalizeRoutePath, resolveRoute, routeById } from "../src/import/i18n/routes.js";
+import { ROUTE_TABLE, counterpartHref, isRouteTranslated, localizedHref, normalizeRoutePath, resolveRoute, routeById } from "../src/import/i18n/routes.js";
 import { STRINGS, dict, italianMarker } from "../src/import/i18n/strings.js";
 
 /**
@@ -544,11 +544,14 @@ const TRAIL_BY_ID = [
   { id: "data-card", trail: ["explorer", "data-cards"] },
   // U-05 lotto 3, B3 (P8): «Home › Projects › <progetto>», come in italiano.
   { id: "project-detail", trail: ["projects"] },
+  // U-05 lotto 4: come in italiano, «Home › Methodology › Technical documentation › <guida>».
+  { id: "documentation", trail: ["methodology"] },
+  { id: "documentation-guide", trail: ["methodology", "documentation"] },
 ];
 
 function localizedTrail(p, locale) {
   const found = resolveRoute(p);
-  if (!found || found.locale !== locale || !found.route.translated) return [];
+  if (!found || found.locale !== locale || !isRouteTranslated(found.route, found.params)) return [];
   const rule = TRAIL_BY_ID.find((r) => r.id === found.route.id);
   if (!rule || !rule.trail.every((id) => routeById(id)?.translated)) return [];
   // Le etichette del dizionario usano camelCase dove l'id della rotta ha il trattino.

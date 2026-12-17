@@ -12,14 +12,20 @@
 
 import { counterpartHref, localizedHref, routeById } from "../src/import/i18n/routes.js";
 import { dict } from "../src/import/i18n/strings.js";
+import { TEXT as DOC_TEXT } from "../src/import/pages/documentation.js";
 
 const periodLabel = (p) => (p?.start ? (p.end && p.end !== p.start ? `${p.start}–${p.end}` : `${p.start}`) : "—");
 
-const DOC_RELATED = [
-  ["Documentazione tecnica", "/metodo/documentazione/"],
-  ["Metodo", "/metodo/"],
-  ["Come contribuire", "/metodo/documentazione/come-contribuire"],
-];
+/**
+ * Approfondimenti delle guide per lingua (U-05 lotto 4): testi da
+ * `src/import/pages/documentation.js`, percorsi dalla tabella delle rotte.
+ */
+function docRelated(locale) {
+  return DOC_TEXT[locale].related.map(([id, label]) => {
+    const [route, slug] = id.split(":");
+    return [label, localizedHref(route === "guide" ? "documentation-guide" : route, locale, slug ? { slug } : {}).href];
+  });
+}
 const EXPLORE_RELATED = [
   ["Esplora", "/esplora"],
   ["Catalogo dataset", "/catalogo"],
@@ -131,8 +137,15 @@ export function buildFrames({ catalog, themes = [], manifest = { pages: [] }, cr
   const frames = {};
   for (const p of manifest.pages || []) {
     frames[p.path] = {
-      kind: "doc", eyebrow: "Metodo · documentazione tecnica", title: p.title, lead: p.description || "", prose: true,
-      aside: { toc: true, related: DOC_RELATED },
+      kind: "doc", eyebrow: DOC_TEXT.it.frameEyebrow, title: p.title, lead: p.description || "", prose: true,
+      aside: { toc: true, related: docRelated("it") },
+    };
+  }
+  // Guide inglesi (U-05 lotto 4): solo quelle tradotte (`pages_en` del manifest).
+  for (const p of manifest.pages_en || []) {
+    frames[p.path] = {
+      kind: "doc", eyebrow: DOC_TEXT.en.frameEyebrow, title: p.title, lead: p.description || "", prose: true,
+      aside: { toc: true, related: docRelated("en") },
     };
   }
   // L'indice della documentazione ha il suo template (DocumentationPage, build_docs.mjs).
