@@ -35,6 +35,8 @@ export const TEXT = {
       ["recent", "periodo più recente"],
     ],
     fallbackNote: "",
+    // Commento HTML sulle rotte (non visibile); testo italiano invariato.
+    routesComment: "Le pagine\nprogetto restano su /progetti/<slug>; le pagine dataset su /dataset/*.",
   },
   // Testi inglesi rivisti da Matteo (G3, 15/12/2026; U05_LOTTO3_TESTI_EN.md).
   en: {
@@ -59,8 +61,10 @@ export const TEXT = {
       ["rows", "Most rows in clean datasets"],
       ["recent", "most recent period"],
     ],
-    // Nota di sezione sotto la griglia (P4; G3 del 16/12/2026, U05_LOTTO3_B3_TESTI_EN.md §1).
+    // Nota di sezione sopra la griglia, sotto il contatore (P4; G3 del 16/12/2026,
+    // U05_LOTTO3_B3_TESTI_EN.md §1; posizione dall'OK grafico del 17/12).
     fallbackNote: "Project names and descriptions are shown in their original language unless an English translation is available.",
+    routesComment: "Le pagine\nprogetto inglesi sono su /en/projects/<slug>; le pagine dataset restano su /dataset/* (italiane).",
   },
 };
 
@@ -87,8 +91,7 @@ head: '${description}'
 
 <!-- Catalogo progetti (U-03). Struttura trasposta da ProjectsCatalogPage in
 src/pages/ProjectPages.tsx di platform-prototype, riferimento vincolante.
-Dati reali da projects.json e catalog.json (src/import/projects.js). Le pagine
-progetto restano su /progetti/<slug>; le pagine dataset su /dataset/*. -->
+Dati reali da projects.json e catalog.json (src/import/projects.js). ${T.routesComment} -->
 
 <div id="dcl-main-content" class="dcl-page dcl-projects">
 <section class="dcl-pagehead">

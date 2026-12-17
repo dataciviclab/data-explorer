@@ -14,6 +14,8 @@ import { icon } from "./icons.js";
 import { num as formatNum } from "./format-utils.js";
 import { localizedHref } from "./i18n/routes.js";
 import { italianMarker } from "./i18n/strings.js";
+import { projectField } from "./pages/project.js";
+import { localField, datasetHref } from "./explorer.js";
 
 const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ESC[c]);
@@ -23,8 +25,8 @@ const $ = (sel) => document.querySelector(sel);
  * Testi dei blocchi dati (U-05, D-G). Italiano = testi pubblicati; inglese dai
  * componenti di platform-prototype (`HomePage.tsx`, `Visualizations.tsx`).
  * I campi editoriali dei dati (nomi e descrizioni di progetti e dataset, temi)
- * non hanno ancora una versione inglese: restano in italiano con `lang="it"`
- * e la sezione lo dichiara (fallback esplicito).
+ * usano il campo `<campo>_en` quando esiste; altrimenti restano in italiano
+ * con `lang="it"`, e la sezione lo dichiara (fallback condizionale, DE#382).
  */
 export const HOME_TEXT = {
   it: {
@@ -87,10 +89,10 @@ export const HOME_TEXT = {
   },
 };
 const txt = (locale) => HOME_TEXT[locale] || HOME_TEXT.it;
-/** Campo editoriale non ancora tradotto: in inglese resta italiano, marcato. */
-const itAttr = (locale) => (locale === "it" ? "" : ' lang="it"');
 /** « · IT» nella lingua della pagina, anche dentro un blocco `lang="it"`. */
 const itMark = (locale) => (locale === "it" ? "" : `<span lang="${locale}">${italianMarker(locale)}</span>`);
+/** `lang` di un campo editoriale: solo se resta nella lingua originale. */
+const fieldLang = (f) => (f.lang ? ` lang="${f.lang}"` : "");
 
 /**
  * Link della homepage dalla tabella unica delle rotte (U-05, D-G): `href` e
@@ -266,21 +268,25 @@ export function renderProjects(target, projectsDoc, locale = "it") {
   if (!target) return;
   const T = txt(locale);
   const num = (x) => formatNum(x, locale);
-  const lang = itAttr(locale);
   const items = selectHomeProjects(projectsDoc.projects);
   target.innerHTML = items.map((p) => {
+    // Nome e descrizione: `*_en` se c'è, altrimenti italiano marcato (stessa
+    // regola dell'indice e della scheda progetto). Temi e fonti sono
+    // identificatori: mai marcati (P3).
+    const name = projectField(p, "name", locale);
+    const description = projectField(p, "description", locale);
     const topics = [p.domain, ...(p.sources || [])].filter(Boolean).slice(0, 2).map((t) => `<span>#${esc(t)}</span>`).join("");
     return `
     <a class="dcl-card dcl-project" href="${esc(projectHref(p.slug, locale).href)}"${projectHref(p.slug, locale).hreflang === locale ? "" : ` hreflang="${projectHref(p.slug, locale).hreflang}"`}>
       <div class="dcl-project-body">
         <div class="dcl-project-meta"><span class="dcl-chip">${T.projectChip}</span><span class="dcl-status-ok">${T.projectActive}</span></div>
-        <div class="dcl-project-text"><h3 class="dcl-card-title"${lang}>${esc(p.name)}</h3><p class="dcl-card-desc"${lang}>${esc(p.description)}</p></div>
+        <div class="dcl-project-text"><h3 class="dcl-card-title"${fieldLang(name)}>${esc(name.value)}</h3><p class="dcl-card-desc"${fieldLang(description)}>${esc(description.value)}</p></div>
         <div class="dcl-project-stats">
           <div class="dcl-stat"><div class="dcl-stat-value">${num(p.n_published || 0)} / ${num(p.n_datasets || 0)}</div><div class="dcl-stat-label">${T.projectPublished}</div></div>
           <div class="dcl-stat"><div class="dcl-stat-value">${esc(periodLabel(p.period))}</div><div class="dcl-stat-label">${T.projectPeriod}</div></div>
         </div>
       </div>
-      <div class="dcl-card-foot"><div class="dcl-card-tags"${lang}>${topics}</div><span class="dcl-card-go">${T.projectGo}${projectHref(p.slug, locale).hreflang === locale ? "" : itMark(locale)}${icon("arrow-right")}</span></div>
+      <div class="dcl-card-foot"><div class="dcl-card-tags">${topics}</div><span class="dcl-card-go">${T.projectGo}${projectHref(p.slug, locale).hreflang === locale ? "" : itMark(locale)}${icon("arrow-right")}</span></div>
     </a>`;
   }).join("");
   const count = $("#dcl-home-projects-count");
@@ -300,16 +306,26 @@ export function renderDatasets(target, catalog, locale = "it") {
   if (!target) return;
   const T = txt(locale);
   const num = (x) => formatNum(x, locale);
-  const lang = itAttr(locale);
-  target.innerHTML = homeDatasets(catalog).map((d) => `
+  target.innerHTML = homeDatasets(catalog).map((d) => {
+    // Campi `*_en` del catalogo se ci sono, altrimenti italiano marcato.
+    // Destinazione dalla tabella delle rotte (`datasetHref`): una scheda
+    // `/schede/x` va a `/en/data-cards/x`; « · IT» e `hreflang` solo se la
+    // pagina di arrivo resta italiana.
+    const theme = localField(d, "theme_name", locale);
+    const name = localField(d, "name", locale);
+    const description = localField(d, "description", locale);
+    const href = datasetHref(d, locale) || d.page_url;
+    const italianOnly = locale !== "it" && !href.startsWith(`/${locale}/`);
+    return `
     <div class="dcl-card dcl-dataset">
       <div class="dcl-dataset-body">
-        <div class="dcl-dataset-meta"><span class="dcl-accent-text"${lang}>${esc(d.theme_name)}</span><span class="dcl-tnum">${esc(periodLabel(d.period))}</span></div>
-        <h3 class="dcl-card-title is-sm"${lang}><a href="${esc(d.page_url)}"${locale === "it" ? "" : ' hreflang="it"'}>${esc(d.name)}${itMark(locale)}</a></h3>
-        <p class="dcl-card-desc is-2"${lang}>${esc(d.description)}</p>
+        <div class="dcl-dataset-meta"><span class="dcl-accent-text"${fieldLang(theme)}>${esc(theme.value)}</span><span class="dcl-tnum">${esc(periodLabel(d.period))}</span></div>
+        <h3 class="dcl-card-title is-sm"${fieldLang(name)}><a href="${esc(href)}"${italianOnly ? ' hreflang="it"' : ""}>${esc(name.value)}${italianOnly ? itMark(locale) : ""}</a></h3>
+        <p class="dcl-card-desc is-2"${fieldLang(description)}>${esc(description.value)}</p>
       </div>
       <div class="dcl-card-foot"><span class="dcl-mono-muted">${esc((d.source_id || "").toUpperCase())} · ${num((d.columns || []).length)} ${T.columns}</span><span class="dcl-license-pending" title="${T.licensePendingTitle}" aria-label="${T.licensePendingLabel}">${icon("triangle-alert")}<span>${T.licenseShort}</span></span></div>
-    </div>`).join("");
+    </div>`;
+  }).join("");
   const count = $("#dcl-home-datasets-count");
   if (count) count.textContent = num(catalog.published);
 }

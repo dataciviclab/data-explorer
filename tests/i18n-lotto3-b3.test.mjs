@@ -19,7 +19,7 @@ import { TEXT as INDEX_TEXT, renderProjectsIndexPage } from "../src/import/pages
 import { PROJECTS_TEXT, compact, filterProjects, withCatalogState } from "../src/import/projects.js";
 import { PROJECT_DETAIL_TEXT, detailLink, projectIndicators } from "../src/import/project-detail.js";
 import { projectRows } from "../src/import/project-page.js";
-import { renderProjects } from "../src/import/home.js";
+import { renderDatasets, renderProjects } from "../src/import/home.js";
 import { ROUTE_TABLE, counterpartHref, localizedHref, publishedEnglishPaths, resolveRoute } from "../src/import/i18n/routes.js";
 import { breadcrumbItems, languageSwitcher, renderShellHeader, TEMPLATE_PAGES } from "../scripts/shell.mjs";
 
@@ -357,5 +357,120 @@ describe("B3: override dichiarativo di eurostat (P6)", () => {
     const published = doc.projects.find((p) => p.slug === "eurostat");
     assert.ok(published, "eurostat nello snapshot");
     assert.equal(Buffer.compare(Buffer.from(field("description")), Buffer.from(published.description)), 0);
+  });
+});
+
+// ── Review di Gabri su DE#382 (finding Medium): homepage inglese ────────────
+// I blocchi dati della homepage usano `name_en`/`description_en` (progetti) e
+// i campi `*_en` del catalogo (dataset), con `lang="it"` solo sui campi rimasti
+// in lingua originale; le schede `/schede/x` vanno a `/en/data-cards/x`.
+describe("DE#382: homepage inglese con i campi *_en", () => {
+  const HOME = JSON.parse(readFileSync(join(ROOT, "tests/fixtures/home-data.json"), "utf-8"));
+  const PARITY = JSON.parse(readFileSync(join(ROOT, "tests/fixtures/home-dom-parity-it.json"), "utf-8"));
+  const render = (projectsDoc, catalog, locale) => {
+    const dom = new JSDOM('<!DOCTYPE html><body><div id="p"></div><div id="d"></div></body>');
+    const prev = globalThis.document;
+    globalThis.document = dom.window.document;
+    try {
+      renderProjects(dom.window.document.getElementById("p"), projectsDoc, locale);
+      renderDatasets(dom.window.document.getElementById("d"), catalog, locale);
+    } finally {
+      globalThis.document = prev;
+    }
+    return dom.window.document;
+  };
+  const projectCards = (doc) => [...doc.querySelectorAll("#p a.dcl-project")].map((a) => ({
+    href: a.getAttribute("href"),
+    hreflang: a.getAttribute("hreflang"),
+    title: a.querySelector("h3"),
+    desc: a.querySelector(".dcl-card-desc"),
+    tags: a.querySelector(".dcl-card-tags"),
+  }));
+  const datasetCards = (doc) => [...doc.querySelectorAll("#d .dcl-dataset")].map((c) => ({
+    theme: c.querySelector(".dcl-accent-text"),
+    title: c.querySelector("h3"),
+    link: c.querySelector("h3 a"),
+    desc: c.querySelector(".dcl-card-desc"),
+  }));
+  // Testo visibile del titolo, senza il marcatore « · IT» per i lettori di schermo.
+  const visible = (el) => [...el.querySelectorAll(".dcl-sr-only, .dcl-pending-label")].reduce((t, n) => t.replace(n.textContent, ""), el.textContent).trim();
+
+  it("italiano identico al codice di 61ff692 (riferimento generato)", () => {
+    const doc = render(HOME.projects, HOME.catalog, "it");
+    assert.equal(doc.getElementById("p").innerHTML, PARITY.projects);
+    assert.equal(doc.getElementById("d").innerHTML, PARITY.datasets);
+  });
+
+  it("progetti: *_en se c'è, altrimenti italiano marcato; slug e temi mai marcati", () => {
+    const [tradotto, soloNome, slug] = projectCards(render(HOME.projects, HOME.catalog, "en"));
+    assert.equal(tradotto.title.textContent, "Translated accounts");
+    assert.equal(tradotto.title.getAttribute("lang"), null);
+    assert.equal(tradotto.desc.textContent, "Translated description.");
+    assert.equal(tradotto.desc.getAttribute("lang"), null);
+    assert.equal(tradotto.href, "/en/projects/conti-tradotti");
+    assert.equal(tradotto.hreflang, null);
+    assert.equal(soloNome.title.textContent, "Only the name translated");
+    assert.equal(soloNome.title.getAttribute("lang"), null);
+    assert.equal(soloNome.desc.textContent, "Descrizione solo italiana.");
+    assert.equal(soloNome.desc.getAttribute("lang"), "it");
+    assert.equal(slug.title.textContent, "open-slug");
+    assert.equal(slug.title.getAttribute("lang"), null, "nome uguale allo slug: identificatore (P3)");
+    assert.equal(slug.desc.getAttribute("lang"), "it");
+    for (const card of [tradotto, soloNome, slug]) assert.equal(card.tags.getAttribute("lang"), null);
+  });
+
+  it("dataset: *_en del catalogo; scheda /schede/x verso /en/data-cards/x senza « · IT»", () => {
+    const [tradotto, italiano, scheda] = datasetCards(render(HOME.projects, HOME.catalog, "en"));
+    assert.equal(visible(tradotto.title), "Translated dataset");
+    assert.equal(tradotto.title.getAttribute("lang"), null);
+    assert.equal(tradotto.theme.textContent, "Public finance");
+    assert.equal(tradotto.desc.textContent, "Dataset description.");
+    // Pagina dataset solo italiana: hreflang e « · IT» restano.
+    assert.equal(tradotto.link.getAttribute("href"), "/dataset/ds-tradotto");
+    assert.equal(tradotto.link.getAttribute("hreflang"), "it");
+    assert.ok(tradotto.link.querySelector(".dcl-pending-label"));
+    assert.equal(visible(italiano.title), "Dataset italiano");
+    assert.equal(italiano.title.getAttribute("lang"), "it");
+    assert.equal(italiano.theme.getAttribute("lang"), "it");
+    assert.equal(italiano.desc.getAttribute("lang"), "it");
+    assert.equal(scheda.link.getAttribute("href"), "/en/data-cards/ds-scheda");
+    assert.equal(scheda.link.getAttribute("hreflang"), null);
+    assert.equal(scheda.link.querySelector(".dcl-pending-label, .dcl-sr-only"), null);
+    assert.equal(scheda.link.textContent, "Eurostat sheet");
+  });
+
+  it("note di sezione: fallback condizionale (testi G3 dell'indice e del catalogo)", () => {
+    const md = readFileSync(join(ROOT, "src/en/index.md"), "utf-8");
+    assert.match(md, /project names and descriptions are shown in their original language unless an English translation is available\./);
+    assert.match(md, /Dataset names, themes, and descriptions are shown in their original language unless an English translation is available\./);
+    assert.doesNotMatch(md, /shown in Italian, their original language/);
+  });
+
+  it("snapshot reale: testo delle schede in inglese dove la traduzione esiste", { skip: !snapshotInstalled && "snapshot non installato" }, () => {
+    const projectsDoc = JSON.parse(readFileSync(join(ROOT, "src/data/projects.json"), "utf-8"));
+    const catalog = JSON.parse(readFileSync(join(ROOT, "src/data/catalog.json"), "utf-8"));
+    const doc = render(projectsDoc, catalog, "en");
+    const cards = projectCards(doc);
+    assert.equal(cards.length, 6);
+    for (const card of cards) {
+      const p = projectsDoc.projects.find((x) => `/en/projects/${x.slug}` === card.href);
+      assert.ok(p, card.href);
+      assert.equal(card.title.textContent, p.name_en || p.name, card.href);
+      assert.equal(card.title.getAttribute("lang"), p.name_en || p.name === p.slug ? null : "it", card.href);
+      assert.equal(card.desc.textContent, p.description_en || p.description, card.href);
+      assert.equal(card.desc.getAttribute("lang"), p.description_en ? null : "it", card.href);
+    }
+    // Casi citati nella review: la card porta lo stesso titolo dell'H1 inglese.
+    const bilancio = cards.find((c) => c.href === "/en/projects/bilancio-pubblico");
+    if (bilancio) assert.equal(bilancio.title.textContent, "Italy's public accounts");
+    for (const d of datasetCards(doc)) {
+      const ds = catalog.datasets.find((x) => x.page_url === d.link.getAttribute("href") || `/en/data-cards/${x.url_slug}` === d.link.getAttribute("href"));
+      assert.ok(ds, d.link.getAttribute("href"));
+      assert.equal(visible(d.title), ds.name_en || ds.name);
+      assert.equal(d.title.getAttribute("lang"), ds.name_en ? null : "it");
+      assert.equal(d.theme.textContent, ds.theme_name_en || ds.theme_name);
+    }
+    const anac = datasetCards(doc).find((d) => d.link.getAttribute("href") === "/dataset/anac-bandi-gara");
+    if (anac) assert.equal(visible(anac.title), "ANAC public tenders");
   });
 });

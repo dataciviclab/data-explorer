@@ -279,7 +279,8 @@ describe("homepage inglese", () => {
     for (const href of [...md.matchAll(/<a [^>]*href="(\/[^"]*)"[^>]*>/g)]) {
       if (!href[1].startsWith("/en")) assert.match(href[0], /hreflang="it"/, href[0]);
     }
-    assert.match(md, /shown in Italian, their original language/);
+    // DE#382: fallback condizionale, i campi `*_en` si usano dove esistono.
+    assert.match(md, /shown in their original language unless an English translation is available/);
   });
 });
 

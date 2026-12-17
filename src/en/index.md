@@ -9,8 +9,9 @@ toc: false
 <!-- Homepage inglese (U-05, D-G). Stessa struttura di src/index.md, testi
 inglesi da src/i18n/en.json e src/pages/HomePage.tsx di platform-prototype.
 Le pagine non ancora tradotte sono collegate in italiano (hreflang="it");
-nomi e descrizioni di progetti e dataset restano in italiano (lang="it"),
-come dichiarato nelle note delle sezioni. -->
+nomi e descrizioni di progetti e dataset usano la traduzione inglese quando
+esiste, altrimenti restano in italiano (lang="it"), come dichiarato nelle
+note delle sezioni (DE#382). -->
 
 <div id="dcl-main-content" class="dcl-page dcl-home">
 <section class="dcl-hero">
@@ -95,7 +96,7 @@ come dichiarato nelle note delle sezioni. -->
 </div>
 </div>
 <div id="dcl-home-projects" class="dcl-card-grid"></div>
-<div class="dcl-source-note">Project catalogue source: src/data/projects.json · project names and descriptions are shown in Italian, their original language.</div>
+<div class="dcl-source-note">Project catalogue source: src/data/projects.json · project names and descriptions are shown in their original language unless an English translation is available.</div>
 </section>
 <section class="dcl-surface-band">
 <div class="dcl-container dcl-section">
@@ -107,7 +108,7 @@ come dichiarato nelle note delle sezioni. -->
 <a class="dcl-link" href="/en/catalog" data-dcl-route="catalog"><span>All catalogue datasets (<span id="dcl-home-datasets-count"></span>)</span><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
 </div>
 <div id="dcl-home-datasets" class="dcl-card-grid"></div>
-<div class="dcl-source-note">Dataset names, themes, and descriptions are shown in Italian, their original language.</div>
+<div class="dcl-source-note">Dataset names, themes, and descriptions are shown in their original language unless an English translation is available.</div>
 </div>
 </section>
 <section class="dcl-container dcl-section">
