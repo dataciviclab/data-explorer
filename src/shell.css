@@ -723,6 +723,10 @@
 /* Campo di ricerca e risultati (GlobalSearch) */
 .dcl-search {
   display: grid;
+  /* FU-L5-SEARCH-375: colonna limitata alla larghezza del pannello. Con la colonna
+     implicita `auto` il contenuto minimo dei risultati allargava anche la casella
+     e il pulsante Chiudi oltre lo schermo (preesistente, IT ed EN). */
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
 }
 .dcl-search-box {
@@ -919,6 +923,18 @@
 }
 @media (min-width: 640px) {
   .dcl-sr-path { display: inline; }
+}
+/* FU-L5-SEARCH-375: sotto i 640 px titoli e sottotitoli lunghi vanno a capo invece di
+   essere troncati; la query mostrata in «nessun risultato» va a capo a ogni larghezza. */
+@media (max-width: 639.98px) {
+  .dcl-sr-name,
+  .dcl-sr-sub {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+.dcl-sr-none {
+  overflow-wrap: anywhere;
 }
 
 /* ── 5. Footer istituzionale (fascia scura) ─────────────────────────────── */

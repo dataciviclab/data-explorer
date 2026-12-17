@@ -9,6 +9,9 @@
  * Il gruppo "Fonti" del prototipo arriva con U-07 e I-17.
  */
 
+import { counterpartHref, localizedHref, routeById } from "../src/import/i18n/routes.js";
+import { dict } from "../src/import/i18n/strings.js";
+
 const periodLabel = (p) => (p?.start ? (p.end && p.end !== p.start ? `${p.start}–${p.end}` : `${p.start}`) : "—");
 
 export const norm = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -27,6 +30,31 @@ export const CORE_PAGES = [
   { title: "Contatti e Domanda civica", summary: "Canali ufficiali e Domanda civica", path: "/contatti" },
 ];
 
+/**
+ * Pagine principali in inglese (U-05 lotto 5): titoli dal dizionario, percorsi
+ * dalla tabella delle rotte, sommari dal dizionario (`labSub`) o nuovi (G3).
+ * Stesso ordine di `CORE_PAGES`, stesse rotte: nessun percorso scritto a mano.
+ */
+const CORE_IDS = ["explorer", "catalog", "projects", "methodology", "documentation", "data-cards", "collaborations", "community", "about", "contacts"];
+/** Sezioni della navigazione rese in inglese nel sottotitolo (nuovo testo, G3). */
+const SECTIONS_EN = { "Visioni incrociate": "Cross-dataset views" };
+const CORE_SUMMARIES_EN = {
+  explorer: "Exploration hub: catalogue, themes, visualisations",
+  catalog: "Search, theme and status filters, grid or list view",
+  projects: "Public project sheets",
+  methodology: "Methodology and data quality",
+  "data-cards": "Column dictionary and sources",
+};
+export function corePages(locale = "it") {
+  if (locale === "it") return CORE_PAGES;
+  const d = dict(locale);
+  const key = (id) => id.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+  return CORE_IDS.map((id) => {
+    const link = localizedHref(id, locale);
+    return { title: d.route[key(id)], summary: CORE_SUMMARIES_EN[id] ?? d.labSub[key(id)] ?? "", path: link.href, dest: link.hreflang === locale ? "" : link.hreflang };
+  });
+}
+
 /** Appiattisce la struttura `pages` del config di Framework. */
 export function flattenPages(pages = []) {
   const out = [];
@@ -37,8 +65,16 @@ export function flattenPages(pages = []) {
   return out;
 }
 
-/** Indice compatto: [gruppo, titolo, sottotitolo, href, testo normalizzato]. */
-export function buildSearchIndex({ catalog, projects, pages = [] }) {
+/**
+ * Indice compatto: [gruppo, titolo, sottotitolo, href, testo normalizzato].
+ * In inglese (U-05 lotto 5, D-L5-1) due campi in più, sempre presenti:
+ * lingua del testo (`"it"` se titolo o sottotitolo restano italiani, altrimenti
+ * `""`) e lingua della destinazione (`"it"` se la pagina d'arrivo è italiana:
+ * `hreflang` e « · IT» solo allora; precisazione 1). L'indice italiano non
+ * cambia.
+ */
+export function buildSearchIndex({ catalog, projects, pages = [], locale = "it", manifest = null, themes = null }) {
+  if (locale !== "it") return buildEnglishIndex({ catalog, projects, pages, locale, manifest, themes });
   const items = [];
   for (const p of projects?.projects || []) {
     const tags = [p.domain, ...(p.sources || [])].filter(Boolean);
@@ -72,4 +108,59 @@ export function searchIndex(items, query, limit = 6) {
     if (g.length < limit && terms.every((t) => it[4].includes(t))) g.push(it);
   }
   return out;
+}
+
+/**
+ * Indice inglese (D-L5-1…5). Testo inglese dove esiste (`*_en`), altrimenti
+ * italiano marcato; destinazione inglese quando la rotta è tradotta, dalla
+ * tabella delle rotte e dal manifest della documentazione (`pages_en`): blocco B
+ * e FAQ entrano da soli quando sono pubblicati (precisazione 5). Il testo
+ * normalizzato contiene anche i termini italiani e gli slug (D-L5-2). Una voce
+ * per destinazione (precisazione 2).
+ */
+function buildEnglishIndex({ catalog, projects, pages, locale, manifest, themes }) {
+  const d = dict(locale);
+  const items = [];
+  const seen = new Set();
+  const push = (group, title, sub, href, words, textLang, destLang) => {
+    if (!href || seen.has(href)) return;
+    seen.add(href);
+    items.push([group, title, sub, href, norm(words.filter(Boolean).join(" ")), textLang, destLang]);
+  };
+  const dest = (id, params) => {
+    const link = localizedHref(id, locale, params);
+    return { href: link?.href, lang: link && link.hreflang !== locale ? link.hreflang : "" };
+  };
+  for (const p of projects?.projects || []) {
+    const tags = [p.domain, ...(p.sources || [])].filter(Boolean);
+    // Nome: inglese se c'è; uguale allo slug è un identificatore, senza lingua; altrimenti italiano marcato.
+    const title = p.name_en || p.name;
+    const textLang = p.name_en || p.name === p.slug ? "" : "it";
+    const to = dest("project-detail", { slug: p.slug });
+    push("projects", title, `${p.slug} · ${tags.slice(0, 3).join(", ")}`, to.href,
+      [p.slug, p.name_en, p.name, p.description_en, p.description, ...tags], textLang, to.lang);
+  }
+  for (const ds of catalog?.datasets || []) {
+    if (!ds.published || !ds.page_url) continue;
+    // D-L5-3: con la scheda inglese la voce porta lì; altrimenti alla pagina italiana.
+    const card = ds.has_card && ds.url_slug ? dest("data-card", { slug: ds.url_slug }) : null;
+    const to = card && !card.lang ? card : { href: ds.page_url, lang: "it" };
+    push("datasets", ds.name_en || ds.name, `${ds.url_slug} · ${(ds.source_id || "").toUpperCase()} · ${periodLabel(ds.period)}`, to.href,
+      [ds.slug, ds.url_slug, ds.name_en, ds.name, ds.description_en, ds.description, ds.source_id, ds.theme_name_en, ds.theme_name, ...(ds.tags || [])],
+      ds.name_en ? "" : "it", to.lang);
+  }
+  for (const p of corePages(locale)) push("pages", p.title, p.summary, p.path, [p.title, p.summary, p.path], "", p.dest);
+  const themeList = Array.isArray(themes) ? themes : themes?.temi || [];
+  const docsEn = new Map((manifest?.pages_en || []).map((x) => [x.slug, x]));
+  for (const p of flattenPages(pages)) {
+    if (!p.path) continue;
+    const en = counterpartHref(p.path, locale);
+    const theme = p.path.startsWith("/temi/") ? themeList.find((t) => `/temi/${t.slug}` === p.path) : null;
+    const guide = p.path.startsWith("/metodo/documentazione/") ? docsEn.get(p.path.split("/").pop()) : null;
+    const title = (en && (theme?.name_en || guide?.title)) || p.title;
+    const textLang = title === p.title && (theme || guide || !en) ? "it" : "";
+    const section = SECTIONS_EN[p.section] ?? (p.section === "Metodo" ? d.route.methodology : p.section || "");
+    push("pages", title, section, en || p.path, [title, p.title, section, p.path], textLang, en ? "" : "it");
+  }
+  return items;
 }
