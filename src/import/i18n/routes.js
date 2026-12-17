@@ -25,8 +25,11 @@ export const ROUTE_TABLE = [
   { id: "home", it: "/", en: "/en/", translated: true },
   { id: "explorer", it: "/esplora", en: "/en/explore", translated: true },
   { id: "catalog", it: "/catalogo", en: "/en/catalog", translated: true },
-  { id: "projects", it: "/progetti/", en: "/en/projects/", translated: false },
-  { id: "project-detail", it: "/progetti/:slug", en: "/en/projects/:slug", translated: false },
+  { id: "projects", it: "/progetti/", en: "/en/projects/", translated: true },
+  // Segnaposto solo italiano (noindex): prima di `project-detail`, che lo
+  // intercetterebbe portando il selettore a /en/projects/ecosistema, inesistente.
+  { id: "project-ecosystem", it: "/progetti/ecosistema", en: null, translated: false },
+  { id: "project-detail", it: "/progetti/:slug", en: "/en/projects/:slug", translated: true },
   { id: "themes", it: "/temi/:slug", en: "/en/themes/:slug", translated: true },
   { id: "data-cards", it: "/schede/", en: "/en/data-cards/", translated: true },
   { id: "data-card", it: "/schede/:slug", en: "/en/data-cards/:slug", translated: true },

@@ -97,10 +97,13 @@ describe("tabella unica delle rotte", () => {
   it("stessa pagina nell'altra lingua solo se tradotta", () => {
     assert.equal(counterpartHref("/index", "en"), "/en/");
     assert.equal(counterpartHref("/en/index", "it"), "/");
-    // Lotto 3, blocco 1: Esplora e Catalogo tradotti; Progetti non ancora.
+    // Lotto 3, blocco 1: Esplora e Catalogo tradotti; la documentazione non ancora.
     assert.equal(counterpartHref("/catalogo", "en"), "/en/catalog");
     assert.equal(counterpartHref("/en/explore", "it"), "/esplora");
-    assert.equal(counterpartHref("/progetti/", "en"), null);
+    assert.equal(counterpartHref("/metodo/documentazione/", "en"), null);
+    // Blocco 3: progetti tradotti, salvo il segnaposto solo italiano.
+    assert.equal(counterpartHref("/progetti/", "en"), "/en/projects/");
+    assert.equal(counterpartHref("/progetti/ecosistema", "en"), null);
     // Blocco 2.1: pagine tematiche tradotte (slug invariato).
     assert.equal(counterpartHref("/temi/salute", "en"), "/en/themes/salute");
     // Blocco 2.2: schede dataset tradotte.
@@ -109,7 +112,7 @@ describe("tabella unica delle rotte", () => {
     assert.equal(counterpartHref("/pagina-sconosciuta", "en"), null);
   });
   it("in inglese le pagine non tradotte sono collegate in italiano con hreflang", () => {
-    assert.deepEqual(localizedHref("projects", "en"), { href: "/progetti/", hreflang: "it" });
+    assert.deepEqual(localizedHref("documentation", "en"), { href: "/metodo/documentazione/", hreflang: "it" });
     assert.deepEqual(localizedHref("catalog", "en"), { href: "/en/catalog", hreflang: "en" });
     assert.deepEqual(localizedHref("home", "en"), { href: "/en/", hreflang: "en" });
     assert.deepEqual(localizedHref("catalog", "it"), { href: "/catalogo", hreflang: "it" });
@@ -154,15 +157,17 @@ describe("shell bilingue", () => {
     assert.match(enHeader, /role="group" aria-label="Language"/);
     assert.match(languageSwitcher("/index"), /<a class="dcl-lang-btn" href="\/en\/" hreflang="en" lang="en" title="English" data-dcl-lang="en">en<\/a>/);
     assert.match(languageSwitcher("/catalogo"), /<a class="dcl-lang-btn" href="\/en\/catalog" hreflang="en" lang="en" title="English" data-dcl-lang="en">en<\/a>/);
-    assert.match(languageSwitcher("/progetti/"), /class="dcl-lang-btn is-pending" lang="en"/);
+    assert.match(languageSwitcher("/metodo/documentazione/"), /class="dcl-lang-btn is-pending" lang="en"/);
   });
 
   it("lockup e navigazione: home inglese, pagine non tradotte in italiano con hreflang", () => {
     assert.match(enHeader, /<a class="dcl-brand" href="\/en\/" aria-label="DataCivicLab Homepage" aria-current="page">/);
     const it = italianMarker("en").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    // Lotto 3, blocco 1: Explore è tradotta; Projects resta in italiano marcato.
+    // Lotto 3: Explore (blocco 1) e Projects (blocco 3) sono tradotte; la
+    // documentazione tecnica resta in italiano marcato (menu del Lab).
     assert.match(enHeader, /<a class="dcl-nav-link" href="\/en\/explore">Explore<\/a>/);
-    assert.match(enHeader, new RegExp(`<a class="dcl-nav-link" href="/progetti/" hreflang="it"><span>Projects${it}</span></a>`));
+    assert.match(enHeader, /<a class="dcl-nav-link" href="\/en\/projects\/">Projects<\/a>/);
+    assert.match(enHeader, new RegExp(`<a class="dcl-lab-item" href="/metodo/documentazione/" hreflang="it"><span class="dcl-lab-title">Technical documentation${it}</span>`));
     // Lotto 2: Contatti è tradotta, la CTA porta alla pagina inglese senza marcatore.
     assert.match(enHeader, /<a class="dcl-cta" href="\/en\/contacts">Ask a question<\/a>/);
     assert.match(enHeader, /<span class="dcl-pending-label">· coming soon<\/span>/);
@@ -173,8 +178,8 @@ describe("shell bilingue", () => {
   it("ogni link verso una pagina italiana ha « · IT» visibile e il testo per gli screen reader", () => {
     const links = [...enShell.matchAll(/<a [^>]*hreflang="it"[^>]*>[\s\S]*?<\/a>/g)].map((m) => m[0])
       .filter((a) => !a.includes("dcl-lang-btn"));
-    // Lotto 3, blocco 1: restano in italiano progetti e documentazione (header, menu mobile, footer).
-    assert.ok(links.length >= 6, String(links.length));
+    // Lotto 3, blocco 3: resta in italiano la documentazione (header, menu mobile, footer).
+    assert.ok(links.length >= 3, String(links.length));
     for (const a of links) {
       assert.match(a, /<span class="dcl-pending-label" aria-hidden="true">· IT<\/span><span class="dcl-sr-only"> \(in Italian\)<\/span>/, a);
     }

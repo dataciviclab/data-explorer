@@ -280,7 +280,7 @@ export function renderProjects(target, projectsDoc, locale = "it") {
           <div class="dcl-stat"><div class="dcl-stat-value">${esc(periodLabel(p.period))}</div><div class="dcl-stat-label">${T.projectPeriod}</div></div>
         </div>
       </div>
-      <div class="dcl-card-foot"><div class="dcl-card-tags"${lang}>${topics}</div><span class="dcl-card-go">${T.projectGo}${itMark(locale)}${icon("arrow-right")}</span></div>
+      <div class="dcl-card-foot"><div class="dcl-card-tags"${lang}>${topics}</div><span class="dcl-card-go">${T.projectGo}${projectHref(p.slug, locale).hreflang === locale ? "" : itMark(locale)}${icon("arrow-right")}</span></div>
     </a>`;
   }).join("");
   const count = $("#dcl-home-projects-count");

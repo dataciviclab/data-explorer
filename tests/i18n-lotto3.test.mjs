@@ -61,7 +61,10 @@ function assertParallel(it, en, where) {
 describe("lotto 3: page loader e template condivisi", () => {
   it("ogni page loader di src/ è un template condiviso censito qui", () => {
     const published = PAGES.filter((p) => resolveRoute(p.path).route.translated).map((p) => `${p.enLoader}.md.js`);
-    assert.deepEqual(pageLoaders(), [...PAGES.map((p) => p.loader), ...published].sort());
+    // B3: la scheda progetto inglese ha un page loader senza controparte italiana
+    // (l'italiano è la pagina generata dal job dati), verificato in i18n-lotto3-b3.
+    const projectDetail = resolveRoute("/progetti/x").route.translated ? ["en/projects/[slug].md.js"] : [];
+    assert.deepEqual(pageLoaders(), [...PAGES.map((p) => p.loader), ...published, ...projectDetail].sort());
   });
 
   for (const page of PAGES) {
@@ -101,8 +104,8 @@ describe("lotto 3: page loader e template condivisi", () => {
 
     it(`${page.path}: la versione inglese esiste solo se la rotta è tradotta`, () => {
       const route = resolveRoute(page.path).route;
-      // L3-3: blocco 1 Esplora e Catalogo, blocco 2.1 Temi, blocco 2.2 Schede; Progetti al blocco 3.
-      assert.equal(route.translated, ["explorer", "catalog", "themes", "data-cards", "data-card"].includes(route.id), route.id);
+      // L3-3: blocco 1 Esplora e Catalogo, blocco 2.1 Temi, blocco 2.2 Schede, blocco 3 Progetti.
+      assert.equal(route.translated, ["explorer", "catalog", "themes", "data-cards", "data-card", "projects"].includes(route.id), route.id);
       assert.ok(!existsSync(join(ROOT, "src", `${page.enLoader}.md`)), `${page.enLoader}.md`);
       assert.equal(existsSync(join(ROOT, "src", `${page.enLoader}.md.js`)), route.translated, `${page.enLoader}.md.js`);
     });
@@ -185,11 +188,12 @@ describe("tabella delle rotte: copertura dichiarata (review di DE#361)", () => {
     assert.deepEqual(en.params, { slug: "entrate-stato" });
   });
 
-  it("rotte parametriche non ancora tradotte: nessuna controparte, link EN verso l'italiano", () => {
-    for (const path of ["/progetti/open-inps"]) {
-      assert.equal(counterpartHref(path, "en"), null, path);
-    }
-    assert.deepEqual(localizedHref("project-detail", "en", { slug: "open-inps" }), { href: "/progetti/open-inps", hreflang: "it" });
+  it("rotte senza controparte: nessun link EN, l'inglese porta all'italiano", () => {
+    // Dal blocco 3 le schede progetto sono tradotte; restano italiani il
+    // segnaposto /progetti/ecosistema (rotta esplicita) e le dashboard.
+    assert.equal(counterpartHref("/progetti/ecosistema", "en"), null);
+    assert.equal(resolveRoute("/progetti/ecosistema").route.id, "project-ecosystem");
+    assert.deepEqual(localizedHref("project-detail", "en", { slug: "open-inps" }), { href: "/en/projects/open-inps", hreflang: "en" });
     assert.deepEqual(localizedHref("data-card", "it", { slug: "entrate-stato" }), { href: "/schede/entrate-stato", hreflang: "it" });
     assert.equal(resolveRoute("/dataset/farmacie").route.en, null, "dashboard senza versione inglese");
   });
