@@ -179,10 +179,9 @@ describe("ordinamento alfabetico en-GB (B1-F03)", () => {
 });
 
 describe("rotte e shell del blocco 1", () => {
-  it("Esplora e Catalogo pubblicati; documentazione no (Schede dal blocco 2.2, Progetti dal blocco 3)", () => {
+  it("Esplora e Catalogo pubblicati (Schede dal blocco 2.2, Progetti dal blocco 3, documentazione dal lotto 4)", () => {
     assert.ok(publishedEnglishPaths().includes("/en/explore"));
     assert.ok(publishedEnglishPaths().includes("/en/catalog"));
-    assert.equal(resolveRoute("/metodo/documentazione/").route.translated, false, "documentation");
     assert.equal(resolveRoute("/progetti/ecosistema").route.translated, false, "project-ecosystem");
   });
   it("selettore nei due sensi", () => {

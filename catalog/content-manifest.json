@@ -135,5 +135,39 @@
       "page_sha256": "b9be2757596ae775c7ce34aa96173cf063eefac860d38a1c629c519733322dd5"
     }
   ],
-  "warnings": []
+  "warnings": [],
+  "pages_en": [
+    {
+      "slug": "come-contribuire",
+      "title": "How to contribute to DataCivicLab",
+      "description": "Different ways to take part in the Lab, even without coding skills.",
+      "path": "/en/methodology/documentation/come-contribuire",
+      "source_sha256": "61a78a6a6a097410223d7d9012cb7edea4ccba8ea3fe4d43af525fbaa0d56e32",
+      "page_sha256": "91a57fc496d72f8a3df5b821970279e67d92e461405c761eff736e8ee68552ea"
+    },
+    {
+      "slug": "dataset-project-flow",
+      "title": "Dataset / project flow",
+      "description": "How the Lab turns a civic question into public data, from scouting to publication.",
+      "path": "/en/methodology/documentation/dataset-project-flow",
+      "source_sha256": "7f617cba8e69c9a3942a5326bb319733e9f6bfeaf9658a54e60532f314612ae0",
+      "page_sha256": "b48d99830ee8dc018700d889900d707146fb7d191142797b340e5dea366d4e0e"
+    },
+    {
+      "slug": "governance-model",
+      "title": "Governance model",
+      "description": "Roles, responsibilities, and how decisions are made in the Lab.",
+      "path": "/en/methodology/documentation/governance-model",
+      "source_sha256": "7623fa9510fe501d06658f168e8bfe9c278b0e951cf686f3ee5535b5bc3603f1",
+      "page_sha256": "bc1a190431d514515d0f08015377e91dbf5255e53554748bd3b320716f2e1c89"
+    },
+    {
+      "slug": "glossario",
+      "title": "Glossary",
+      "description": "Key terms and concepts of DataCivicLab, from the funnel to the pipeline layers.",
+      "path": "/en/methodology/documentation/glossario",
+      "source_sha256": "94f7bdd88103c81b9960b887338fce9fba2cf8e060d4635f24f4dfe085f46c3d",
+      "page_sha256": "fe82ea1c38b2b84bddc03cc198fcfaf048c045b4a9b719427ee7fb3faf7a4b2e"
+    }
+  ]
 }
