@@ -144,6 +144,24 @@ export function counterpartHref(path, targetLocale) {
   return fill(found.route[target], found.params);
 }
 
+/**
+ * Versioni linguistiche di una pagina (U-05 lotto 5, preparazione di U-06):
+ * `{ it, en }` con le sole controparti che esistono davvero (rotta tradotta, e
+ * per le rotte con `slugs` slug tradotto). `null` se il percorso non è in
+ * tabella. Nessun consumatore fino a U-06: niente hreflang né sitemap qui.
+ */
+export function alternates(path) {
+  const found = resolveRoute(path);
+  if (!found) return null;
+  const out = { [found.locale]: fill(found.route[found.locale], found.params) };
+  for (const target of ["it", "en"]) {
+    if (target === found.locale) continue;
+    const href = counterpartHref(path, target);
+    if (href) out[target] = href;
+  }
+  return out;
+}
+
 /** Percorsi inglesi pubblicati (pagine tradotte, senza parametri). */
 export function publishedEnglishPaths() {
   return ROUTE_TABLE.filter((r) => r.translated && r.en && !r.en.includes(":")).map((r) => r.en);

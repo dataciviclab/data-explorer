@@ -204,14 +204,16 @@ describe("shell bilingue", () => {
     assert.match(block, /\.dcl-shell \.dcl-lang-btn \{\s*min-width: 44px;\s*min-height: 44px;/);
   });
 
-  it("script della shell inglese valido, salva la preferenza e marca i risultati italiani", () => {
+  it("script della shell inglese valido, salva la preferenza e marca i risultati italiani per voce (lotto 5)", () => {
     const script = shellScript("en");
     assert.doesNotThrow(() => new Function(script.replace(/^<script>/, "").replace(/<\/script>$/, "")));
     assert.match(script, /"langKey":"dcl-locale"/);
-    assert.match(script, /"contentLang":"it"/);
+    assert.doesNotMatch(script, /contentLang/);
     assert.ok(script.includes(JSON.stringify(italianMarker("en")).slice(1, -1)), "marcatore nei risultati");
     assert.match(script, /'<span lang="'\+UI\.lang\+'">'\+UI\.itMarker\+'<\/span>'/);
-    assert.match(script, /hreflang="'\+UI\.contentLang\+'"/);
+    // Lotto 5: hreflang dalla lingua della destinazione di ogni voce (it[6]) e di ogni link (l[2]).
+    assert.match(script, /hreflang="'\+it\[6\]\+'"/);
+    assert.match(script, /hreflang="'\+l\[2\]\+'"/);
     assert.doesNotMatch(shellScript("it"), /· IT|in Italian/);
     assert.match(script, /localStorage\.setItem\(UI\.langKey,a\.getAttribute\("data-dcl-lang"\)\)/);
     assert.doesNotMatch(script, /location\.(replace|assign|href\s*=)/);
