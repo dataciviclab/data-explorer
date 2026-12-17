@@ -22,8 +22,8 @@
   "source_id": "ade",
   "registry_source": "terzo-settore",
   "rows_clean": 338706,
-  "generated_at": "2026-12-16T14:59:11+00:00",
-  "fingerprint": "fafb449b36049a55f772bae533b8658f",
+  "generated_at": "2026-12-17T10:42:35+00:00",
+  "fingerprint": "b6dd35dc22c941919db7aaa63faff830",
   "marts": [
    "ade_cinque_per_mille__ade_cinque_per_mille",
    "ade_cinque_per_mille__five_per_mille_top_enti",
@@ -557,8 +557,8 @@
   "source_id": "anac",
   "registry_source": "appalti-pubblici",
   "rows_clean": 12080809,
-  "generated_at": "2026-12-16T14:59:16+00:00",
-  "fingerprint": "cdf7eb18106284e6c0309f7aea008edf",
+  "generated_at": "2026-12-17T10:42:37+00:00",
+  "fingerprint": "e5cd33104b586ec8d7b209a46014514c",
   "marts": [
    "anac_bandi_gara__mart_annuale",
    "anac_bandi_gara__mart_top_stazioni"
@@ -3200,8 +3200,8 @@
   "source_id": "openbdap",
   "registry_source": "bilancio-pubblico",
   "rows_clean": 1490,
-  "generated_at": "2026-12-16T14:59:29+00:00",
-  "fingerprint": "e2bfe75c7d98a418db1662583acf9ece",
+  "generated_at": "2026-12-17T10:42:47+00:00",
+  "fingerprint": "e78a67fcc5c82fe4ae6e517c6c1aa8a5",
   "marts": [
    "bdap_entrate_stato__mart_entrate_anno",
    "bdap_entrate_stato__mart_entrate_titolo_natura_anno"
@@ -3888,8 +3888,8 @@
   "source_id": "eurostat",
   "registry_source": "eurostat",
   "rows_clean": 436118,
-  "generated_at": "2026-12-16T14:59:31+00:00",
-  "fingerprint": "12184111cec85a9f923a41d64d3cab29",
+  "generated_at": "2026-12-17T10:42:48+00:00",
+  "fingerprint": "4c44c700049ff173b854bbf2ef2c5530",
   "marts": [
    "eurostat_crime_nuts3__mart_geo_benchmark",
    "eurostat_crime_nuts3__mart_trend"
@@ -4979,7 +4979,8 @@
     ],
     "title_en": "The ten NUTS 3 regions with the highest reported theft rates",
     "dimension_label_en": "NUTS 3 region",
-    "measure_label_en": "Thefts per 100,000 inhabitants"
+    "measure_label_en": "Thefts per 100,000 inhabitants",
+    "dimension_lang": "en"
    },
    {
     "type": "map",
@@ -10101,7 +10102,8 @@
     ],
     "title_en": "Largest increases in reported thefts (points per 100,000 inhabitants)",
     "dimension_label_en": "NUTS 3 region",
-    "measure_label_en": "Change in points per 100,000 inhabitants"
+    "measure_label_en": "Change in points per 100,000 inhabitants",
+    "dimension_lang": "en"
    }
   ],
   "dictionary": [
@@ -10226,13 +10228,14 @@
   "run": {
    "run_id": "",
    "status": "SUCCESS",
-   "finished_at": "2026-12-02T00:54:02.905777+00:00",
+   "finished_at": "2026-12-16T15:36:03.136631+00:00",
    "quality": {},
    "rows": {}
   },
   "warnings": [],
   "warning_codes": [],
   "name_en": "Reported thefts in Europe",
+  "description_en": "Police-recorded offences by NUTS 3 region",
   "theme_name_en": "Justice"
  },
  "istat-pil-territoriale": {
@@ -10259,8 +10262,8 @@
   "source_id": "istat_sdmx",
   "registry_source": "dataset-incubator",
   "rows_clean": 10584,
-  "generated_at": "2026-12-16T14:59:50+00:00",
-  "fingerprint": "854e36c9684bd89a65388a780427fa0a",
+  "generated_at": "2026-12-17T10:43:02+00:00",
+  "fingerprint": "8a4d55af1dde035fab54868b61bc7365",
   "marts": [
    "istat_pil_territoriale__pil_territoriale"
   ],
