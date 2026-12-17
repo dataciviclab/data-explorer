@@ -3,7 +3,10 @@
  * D-L5-1…6 e precisazioni del §10 di U05_LOTTO5_PIANO.md.
  */
 import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
 import { buildSearchIndex, corePages, CORE_PAGES, searchIndex } from "../scripts/search-index.mjs";
 import { shellScript } from "../scripts/shell.mjs";
 import { alternates, routeById } from "../src/import/i18n/routes.js";
@@ -23,6 +26,8 @@ const projects = { projects: [
 ] };
 const pages = [
   { name: "Temi", pages: [{ name: "Sanità", path: "/temi/sanita" }] },
+  // Come la sidebar reale: le pagine dei dataset stanno sotto il loro tema (review di Gabri su DE#385).
+  { name: "Finanza pubblica", pages: [{ name: "Bandi di gara ANAC", path: "/dataset/anac-bandi-gara" }, { name: "Farmacie", path: "/dataset/farmacie" }] },
   { name: "Visioni incrociate", pages: [{ name: "Entrate vs Spese", path: "/cross-views/entrate-vs-spese" }] },
   { name: "Metodo", pages: [{ name: "Glossario", path: "/metodo/documentazione/glossario" }, { name: "Agenti AI nel Lab", path: "/metodo/documentazione/agenti-ai" }] },
 ];
@@ -101,6 +106,45 @@ describe("lotto 5: indice inglese", () => {
     const s = shellScript("en");
     assert.match(s, /\.replace\(\/\[\\u2018\\u2019\\u00b4'_-\]\/g," "\)/);
     assert.match(s, /items\.forEach\(function\(it\)\{it\[4\]=norm\(it\[4\]\)\}\)/);
+  });
+});
+
+describe("lotto 5: un dataset, una voce (review di Gabri su DE#385)", () => {
+  it("pagina dataset e scheda inglese nella sidebar: una sola voce, verso la scheda, senza sottotitoli di sezione italiani", () => {
+    const items = en();
+    for (const ds of catalog.datasets.filter((d) => d.published)) {
+      const hits = items.filter((x) => x[3] === ds.page_url || x[3] === `/en/data-cards/${ds.url_slug}`);
+      assert.equal(hits.length, 1, ds.url_slug);
+      assert.equal(hits[0][0], "datasets", ds.url_slug);
+    }
+    assert.ok(!items.some((x) => x[2] === "Finanza pubblica"), "sottotitolo di sezione italiano non marcato");
+  });
+});
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const snapshotInstalled = existsSync(join(ROOT, "src/data/catalog.json")) && existsSync(join(ROOT, "src/data/projects.json"));
+describe("lotto 5: indice inglese sui dati reali dello snapshot", () => {
+  it("ogni dataset pubblicato una sola volta, href unici, stessi dataset dell'indice italiano", { skip: !snapshotInstalled && "snapshot non installato" }, () => {
+    const read = (p) => JSON.parse(readFileSync(join(ROOT, p), "utf-8"));
+    const realCatalog = read("src/data/catalog.json");
+    const realProjects = read("src/data/projects.json");
+    const realManifest = read("catalog/content-manifest.json");
+    const realThemes = existsSync(join(ROOT, "src/data/themes.json")) ? read("src/data/themes.json") : null;
+    const published = realCatalog.datasets.filter((d) => d.published && d.page_url);
+    // Sidebar come quella del config: le pagine dei dataset sotto il loro tema.
+    const byTheme = {};
+    for (const d of published) (byTheme[d.theme_name || "Altro"] ??= []).push({ name: d.name, path: d.page_url });
+    const realPages = Object.entries(byTheme).map(([name, list]) => ({ name, pages: list }));
+    const items = buildSearchIndex({ catalog: realCatalog, projects: realProjects, pages: realPages, locale: "en", manifest: realManifest, themes: realThemes });
+    const itItems = buildSearchIndex({ catalog: realCatalog, projects: realProjects, pages: realPages });
+    const hrefs = items.map((x) => x[3]);
+    assert.equal(new Set(hrefs).size, hrefs.length, "href duplicati");
+    for (const d of published) {
+      const hits = items.filter((x) => x[3] === d.page_url || (d.url_slug && x[3] === `/en/data-cards/${d.url_slug}`));
+      assert.equal(hits.length, 1, `${d.url_slug}: ${hits.length} voci`);
+    }
+    assert.equal(items.filter((x) => x[0] === "datasets").length, itItems.filter((x) => x[0] === "datasets").length);
+    assert.equal(items.filter((x) => x[0] === "datasets").length, published.length);
   });
 });
 

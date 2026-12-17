@@ -122,6 +122,10 @@ function buildEnglishIndex({ catalog, projects, pages, locale, manifest, themes 
   const d = dict(locale);
   const items = [];
   const seen = new Set();
+  // Come nell'indice italiano: le pagine dei dataset pubblicati sono già voci
+  // «datasets» e non si ripetono tra le pagine della navigazione, anche quando la
+  // voce porta alla scheda inglese (review di Gabri su DE#385).
+  const datasetPaths = new Set();
   const push = (group, title, sub, href, words, textLang, destLang) => {
     if (!href || seen.has(href)) return;
     seen.add(href);
@@ -142,6 +146,7 @@ function buildEnglishIndex({ catalog, projects, pages, locale, manifest, themes 
   }
   for (const ds of catalog?.datasets || []) {
     if (!ds.published || !ds.page_url) continue;
+    datasetPaths.add(ds.page_url);
     // D-L5-3: con la scheda inglese la voce porta lì; altrimenti alla pagina italiana.
     const card = ds.has_card && ds.url_slug ? dest("data-card", { slug: ds.url_slug }) : null;
     const to = card && !card.lang ? card : { href: ds.page_url, lang: "it" };
@@ -153,7 +158,7 @@ function buildEnglishIndex({ catalog, projects, pages, locale, manifest, themes 
   const themeList = Array.isArray(themes) ? themes : themes?.temi || [];
   const docsEn = new Map((manifest?.pages_en || []).map((x) => [x.slug, x]));
   for (const p of flattenPages(pages)) {
-    if (!p.path) continue;
+    if (!p.path || datasetPaths.has(p.path)) continue;
     const en = counterpartHref(p.path, locale);
     const theme = p.path.startsWith("/temi/") ? themeList.find((t) => `/temi/${t.slug}` === p.path) : null;
     const guide = p.path.startsWith("/metodo/documentazione/") ? docsEn.get(p.path.split("/").pop()) : null;
