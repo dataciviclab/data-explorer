@@ -239,9 +239,114 @@ function row(d, locale = "it") {
   return `<tr><td>${name}<div class="dcl-mono-muted">${esc(d.url_slug || d.slug)}</div></td><td>${esc((d.source_id || "—").toUpperCase())}</td><td class="dcl-tnum">${esc(periodLabel(d.period))}</td><td class="dcl-num dcl-tnum">${num((d.columns || []).length, locale)}</td><td class="dcl-num">${license(locale)}</td></tr>`;
 }
 
+// ── Stato del catalogo nell'URL e nella cronologia (DE#368) ────────────────
+// G0 approvato da Matteo e Gabri (data-explorer#368, 18/12/2026):
+// - stato condivisibile nell'URL: `q`, `theme`, `status`, `sort`, `view`, con
+//   nomi e valori uguali in IT e EN; i valori predefiniti non compaiono, quelli
+//   non validi si ignorano; parametri estranei e hash restano invariati;
+// - paginazione («Mostra altri») e scroll in `history.state` della stessa voce,
+//   sotto una chiave dedicata che non tocca le proprietà di altre funzionalità;
+// - sempre `replaceState` (nessuna voce di cronologia in più), protetto da
+//   try/catch; durante la digitazione con debounce di 150 ms;
+// - nessun `sessionStorage`, `localStorage`, cookie o telemetria.
+// Privacy: il termine di ricerca nell'URL può comparire nella cronologia del
+// browser, nei segnalibri, nei link condivisi e nei log di server e CDN.
+// Breadcrumb e cambio lingua non portano lo stato (fuori dalla fase 1).
+
+/** Lunghezza massima di `q` nell'URL, dopo il trim (DE#368). */
+export const CATALOG_QUERY_MAX = 100;
+/** Chiave dedicata del catalogo in `history.state`. */
+export const CATALOG_HISTORY_KEY = "dclCatalog";
+/** Voci aggiunte da «Mostra altri». */
+export const CATALOG_PAGE = 24;
+/** Attesa dopo l'ultima battuta prima di aggiornare l'URL. */
+export const CATALOG_URL_DEBOUNCE_MS = 150;
+
+const CATALOG_DEFAULTS = { search: "", theme: "all", state: "all", sort: "recent", view: "grid" };
+const CATALOG_PARAMS = { search: "q", theme: "theme", state: "status", sort: "sort", view: "view" };
+const CATALOG_VIEWS = ["grid", "list"];
+const MAX_SCROLL = 10_000_000;
+
+/** `q` come compare nell'URL: senza spazi ai bordi e di lunghezza limitata. */
+export const catalogQueryValue = (v) => String(v ?? "").trim().slice(0, CATALOG_QUERY_MAX);
+
+/**
+ * Stato condivisibile dalla query string. `options.themes` sono gli id dei
+ * pulsanti del tema effettivamente mostrati (`all`, gli slug, `none` se c'è).
+ * Ogni valore assente o non valido ricade sul predefinito, senza errori.
+ */
+export function parseCatalogParams(search, { themes = [] } = {}) {
+  let params;
+  try { params = new URLSearchParams(search ?? ""); } catch { params = new URLSearchParams(); }
+  const pick = (key, allowed) => {
+    const v = params.get(CATALOG_PARAMS[key]);
+    return v !== null && allowed.includes(v) ? v : CATALOG_DEFAULTS[key];
+  };
+  return {
+    search: catalogQueryValue(params.get(CATALOG_PARAMS.search)),
+    theme: pick("theme", themes),
+    state: pick("state", STATES.map((s) => s.id)),
+    sort: pick("sort", SORTS.map((s) => s.id)),
+    view: pick("view", CATALOG_VIEWS),
+  };
+}
+
+/**
+ * Query string con lo stato del catalogo: conserva gli altri parametri
+ * nell'ordine originale e aggiunge dopo le chiavi del catalogo, sempre
+ * nell'ordine `q`, `theme`, `status`, `sort`, `view` (URL deterministici).
+ * Restituisce "" oppure "?…".
+ */
+export function catalogSearch(state, currentSearch = "") {
+  let params;
+  try { params = new URLSearchParams(currentSearch ?? ""); } catch { params = new URLSearchParams(); }
+  for (const name of Object.values(CATALOG_PARAMS)) params.delete(name);
+  for (const [key, name] of Object.entries(CATALOG_PARAMS)) {
+    const value = key === "search" ? catalogQueryValue(state[key]) : state[key];
+    if (value !== undefined && value !== null && value !== CATALOG_DEFAULTS[key]) params.append(name, value);
+  }
+  const out = params.toString();
+  return out ? `?${out}` : "";
+}
+
+/** Combinazione di ricerca e filtri: paginazione e scroll valgono solo per questa. */
+export const catalogFilterKey = (state) => JSON.stringify([catalogQueryValue(state.search), state.theme, state.state]);
+
+/** `limit` valido: multiplo di 24, tra 24 e il totale filtrato arrotondato per eccesso. */
+export function clampCatalogLimit(value, total) {
+  const max = Math.max(CATALOG_PAGE, Math.ceil(Math.max(0, total) / CATALOG_PAGE) * CATALOG_PAGE);
+  const v = Number(value);
+  if (!Number.isFinite(v) || v < CATALOG_PAGE) return CATALOG_PAGE;
+  return Math.min(max, Math.ceil(v / CATALOG_PAGE) * CATALOG_PAGE);
+}
+
+/** `scrollY` valido: intero non negativo, entro `max` (altezza scorribile). */
+export function clampCatalogScroll(value, max = MAX_SCROLL) {
+  const v = Number(value);
+  if (!Number.isFinite(v) || v <= 0) return 0;
+  return Math.min(Math.round(v), Math.max(0, Math.floor(Number(max) || 0)));
+}
+
+/** Voce del catalogo in `history.state`, se presente e ben formata. */
+export function readCatalogHistory(historyState) {
+  const entry = historyState && typeof historyState === "object" ? historyState[CATALOG_HISTORY_KEY] : null;
+  if (!entry || typeof entry !== "object" || typeof entry.key !== "string") return null;
+  return { key: entry.key, limit: entry.limit, scrollY: entry.scrollY };
+}
+
+/** Nuovo `history.state`: aggiorna solo la chiave del catalogo, il resto resta. */
+export function writeCatalogHistory(historyState, entry) {
+  const base = historyState && typeof historyState === "object" && !Array.isArray(historyState) ? historyState : {};
+  return { ...base, [CATALOG_HISTORY_KEY]: { key: entry.key, limit: entry.limit, scrollY: entry.scrollY } };
+}
+
+/** Catalogi già montati: un secondo mount sulla stessa radice non fa nulla. */
+const MOUNTED_CATALOGS = new WeakSet();
+
 export function mountCatalog({ catalog, themes, locale = "it" }) {
   const root = $("#dcl-catalog");
-  if (!root) return;
+  if (!root || MOUNTED_CATALOGS.has(root)) return;
+  MOUNTED_CATALOGS.add(root);
   const T = tx(locale);
   const n = (x) => num(x, locale);
   const state = { search: "", theme: "all", state: "all", sort: "recent", view: "grid", limit: 24, locale };
@@ -269,6 +374,58 @@ export function mountCatalog({ catalog, themes, locale = "it" }) {
   const results = $("#dcl-cat-results");
   const more = $("#dcl-cat-more");
   const status = $("#dcl-cat-status");
+  const sortSelect = $("#dcl-cat-sort");
+
+  // DE#368: stato iniziale dall'URL e, per la stessa combinazione di ricerca e
+  // filtri, paginazione e scroll dalla voce di cronologia. `window` viene dal
+  // documento (in JSDOM non è globale); senza finestra il catalogo resta in memoria.
+  const win = root.ownerDocument?.defaultView ?? null;
+  const historyState = () => { try { return win?.history?.state ?? null; } catch { return null; } };
+  Object.assign(state, parseCatalogParams(win?.location?.search ?? "", { themes: themeButtons.map(([id]) => id) }));
+  const saved = readCatalogHistory(historyState());
+  const restoring = saved !== null && saved.key === catalogFilterKey(state);
+  if (restoring) state.limit = clampCatalogLimit(saved.limit, filterCatalog(catalog.datasets, state).length);
+  // Il browser può aver ripristinato da sé i valori dei campi (la select
+  // dell'ordinamento): i controlli seguono sempre lo stato, mai il contrario.
+  if (input) input.value = state.search;
+  if (sortSelect) sortSelect.value = state.sort;
+
+  const timer = (fn, ms) => (win?.setTimeout ?? setTimeout)(fn, ms);
+  const cancel = (id) => (win?.clearTimeout ?? clearTimeout)(id);
+  const maxScroll = () => {
+    const el = root.ownerDocument?.documentElement;
+    return el ? el.scrollHeight - (win?.innerHeight ?? 0) : 0;
+  };
+  const currentScroll = () => clampCatalogScroll(win?.scrollY ?? 0);
+  let urlTimer = null;
+  let scrollTimer = null;
+  let ready = false;
+  // Scrive URL e voce di cronologia con replaceState. `resetScroll` azzera lo
+  // scroll salvato quando cambia la combinazione di ricerca e filtri.
+  const commit = ({ resetScroll = false, scrollY } = {}) => {
+    if (urlTimer !== null) { cancel(urlTimer); urlTimer = null; }
+    if (scrollTimer !== null) { cancel(scrollTimer); scrollTimer = null; }
+    if (!win?.history?.replaceState || !win.location) return;
+    try {
+      const { pathname, search, hash } = win.location;
+      const entry = { key: catalogFilterKey(state), limit: state.limit, scrollY: resetScroll ? 0 : clampCatalogScroll(scrollY ?? currentScroll()) };
+      win.history.replaceState(writeCatalogHistory(historyState(), entry), "", `${pathname}${catalogSearch(state, search)}${hash}`);
+    } catch {
+      // Safari limita le chiamate ravvicinate; in un documento senza URL
+      // (about:blank) replaceState non è ammesso. Il catalogo resta usabile.
+    }
+  };
+  // Digitazione: l'URL si aggiorna 150 ms dopo l'ultima battuta.
+  const commitLater = () => {
+    if (urlTimer !== null) cancel(urlTimer);
+    urlTimer = timer(() => { urlTimer = null; commit({ resetScroll: true }); }, CATALOG_URL_DEBOUNCE_MS);
+  };
+  // Prima di lasciare la pagina: un aggiornamento in attesa non va perso.
+  const flush = () => { if (ready) commit(); };
+  const restoreScroll = (y) => {
+    if (!win || typeof win.scrollTo !== "function" || !(y > 0)) return;
+    try { win.scrollTo(0, clampCatalogScroll(y, maxScroll())); } catch { /* ambienti senza scroll */ }
+  };
 
   const render = ({ announce = false } = {}) => {
     const list = filterCatalog(catalog.datasets, state);
@@ -316,14 +473,15 @@ export function mountCatalog({ catalog, themes, locale = "it" }) {
     target.focus();
   };
 
-  const reset = () => { state.search = ""; state.theme = "all"; state.state = "all"; state.limit = 24; if (input) input.value = ""; render(); };
-  input?.addEventListener("input", () => { state.search = input.value; state.limit = 24; render(); });
-  clear?.addEventListener("click", () => { input.value = ""; state.search = ""; render(); input.focus(); });
-  $("#dcl-cat-sort")?.addEventListener("change", (e) => { state.sort = e.target.value; render(); });
+  const reset = () => { state.search = ""; state.theme = "all"; state.state = "all"; state.limit = 24; if (input) input.value = ""; render(); commit({ resetScroll: true }); };
+  input?.addEventListener("input", () => { state.search = input.value; state.limit = 24; render(); commitLater(); });
+  clear?.addEventListener("click", () => { input.value = ""; state.search = ""; state.limit = 24; render(); commit({ resetScroll: true }); input.focus(); });
+  sortSelect?.addEventListener("change", (e) => { state.sort = e.target.value; render(); commit(); });
   more?.addEventListener("click", () => {
     const prev = Math.min(state.limit, filterCatalog(catalog.datasets, state).length);
     state.limit += 24;
     if (render({ announce: true }) > prev) focusItem(prev);
+    commit();
   });
   const toggle = $("#dcl-cat-filter-toggle");
   toggle?.addEventListener("click", () => {
@@ -335,14 +493,42 @@ export function mountCatalog({ catalog, themes, locale = "it" }) {
   });
   root.addEventListener("click", (e) => {
     const t = e.target.closest("[data-theme-filter]");
-    if (t) { state.theme = t.dataset.themeFilter; state.limit = 24; render(); return; }
+    if (t) { state.theme = t.dataset.themeFilter; state.limit = 24; render(); commit({ resetScroll: true }); return; }
     const s = e.target.closest("[data-state-filter]");
-    if (s) { state.state = s.dataset.stateFilter; state.limit = 24; render(); return; }
+    if (s) { state.state = s.dataset.stateFilter; state.limit = 24; render(); commit({ resetScroll: true }); return; }
     const v = e.target.closest("[data-view]");
-    if (v) { state.view = v.dataset.view; render(); return; }
+    if (v) { state.view = v.dataset.view; render(); commit(); return; }
     if (e.target.closest("[data-dcl-reset]")) reset();
   });
+  // Clic su un link (anche subito dopo una battuta): l'URL e lo scroll vengono
+  // scritti prima della navigazione. Fase di cattura, prima di ogni altro gestore.
+  root.addEventListener("click", (e) => { if (e.target.closest?.("a[href]")) flush(); }, true);
   render();
+
+  // Lo scroll lo gestisce il catalogo: il ripristino nativo, prima che le voci
+  // siano ricostruite, porterebbe in una posizione sbagliata (G0, mobile).
+  try { if (win?.history && "scrollRestoration" in win.history) win.history.scrollRestoration = "manual"; } catch { /* non supportato */ }
+  // Ripristino una sola volta, dopo il primo render; mai ai cambi di filtro.
+  if (restoring) {
+    const y = saved.scrollY;
+    if (typeof win?.requestAnimationFrame === "function") win.requestAnimationFrame(() => restoreScroll(y));
+    else restoreScroll(y);
+  }
+  // Prima scrittura: valori predefiniti tolti dall'URL, parametri non validi
+  // ripuliti, voce di cronologia creata (senza cambiare lo scroll salvato).
+  if (win) {
+    // In ripristino lo scroll salvato resta finché il rAF non lo riapplica.
+    commit(restoring ? { scrollY: saved.scrollY } : { resetScroll: true });
+    ready = true;
+    win.addEventListener("scroll", () => {
+      if (scrollTimer !== null) cancel(scrollTimer);
+      scrollTimer = timer(() => { scrollTimer = null; commit(); }, CATALOG_URL_DEBOUNCE_MS);
+    }, { passive: true });
+    win.addEventListener("pagehide", flush);
+    // bfcache: DOM e stato JS restano quelli di prima, nessun nuovo montaggio;
+    // si riallinea solo lo scroll salvato, se il browser non lo ha conservato.
+    win.addEventListener("pageshow", (e) => { if (e.persisted) restoreScroll(readCatalogHistory(historyState())?.scrollY); });
+  }
 }
 
 // ── Pagine tematiche /temi/<slug> (D-U03-TEMI-01, opzione A) ───────────────
