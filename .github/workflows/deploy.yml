@@ -115,6 +115,29 @@ jobs:
           test -f dist/observable/progetti/index.html
           grep -q '<meta name="dcl:snapshot" content="${{ steps.snapshot.outputs.sha }}">' dist/observable/index.html
 
+      # U-06 (PR A): il build ha già eseguito scripts/seo.mjs (canonical,
+      # hreflang, sitemap, robots.txt; si ferma se una coppia è incoerente).
+      # Qui, prima della pubblicazione: crawl HTTP locale bloccante e verifica
+      # che l'inventario SEO non sia nel pacchetto del sito (D-U06-17).
+      - name: Crawl SEO (HTTP locale, bloccante)
+        run: |
+          test -f dist/observable/robots.txt
+          test -f dist/observable/sitemap.xml
+          test -f dist/seo/inventory.json
+          if find dist/observable -name 'inventory.json' | grep -q .; then
+            echo "::error::inventario SEO dentro dist/observable: non deve essere pubblicato"
+            exit 1
+          fi
+          node scripts/seo-crawl.mjs
+          cat dist/seo/summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Inventario SEO (artefatto della CI)
+        uses: actions/upload-artifact@v5
+        with:
+          name: seo-inventory-${{ steps.snapshot.outputs.sha }}-${{ github.run_id }}
+          path: dist/seo/
+          retention-days: 7
+
       - name: Copy CNAME for custom domain
         run: cp static/CNAME dist/observable/
 

@@ -159,6 +159,33 @@ async function resolveCommit(repo, ref, sourceDir) {
   return (await res.text()).trim();
 }
 
+/** Data ISO in UTC al secondo (`2026-10-16T22:29:49Z`), oppure `null`. */
+export function utcSeconds(value) {
+  const d = new Date(String(value || "").trim());
+  return Number.isNaN(d.getTime()) || !value ? null : d.toISOString().replace(/\.\d{3}Z$/, "Z");
+}
+
+/**
+ * Data dell'ultimo commit che ha modificato `path` nella storia fino a `commit`
+ * (U-06, D-U06-20): data del committer, in UTC. Serve al `lastmod` della guida.
+ * Se la storia non è disponibile (clone superficiale) o l'interrogazione fallisce
+ * restituisce `null`: la data si omette, mai una data sostitutiva.
+ */
+async function resolveCommitDate(repo, commit, path, sourceDir) {
+  if (sourceDir) {
+    const git = (...args) => execFileSync("git", ["-C", sourceDir, ...args], { encoding: "utf-8" }).trim();
+    if (git("rev-parse", "--is-shallow-repository") === "true") return null;
+    return utcSeconds(git("log", "-1", "--format=%cI", commit, "--", path));
+  }
+  const res = await fetch(
+    `https://api.github.com/repos/${repo}/commits?sha=${commit}&path=${encodeURIComponent(path)}&per_page=1`,
+    { headers: { "User-Agent": "dcl-build-docs", Accept: "application/vnd.github+json" }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) }
+  );
+  if (!res.ok) return null;
+  const list = await res.json();
+  return utcSeconds(list?.[0]?.commit?.committer?.date);
+}
+
 /** Contenuto grezzo non valido -> errore (la sincronizzazione si ferma senza scrivere). */
 export function validateRaw(raw, label) {
   if (typeof raw !== "string" || !raw.trim()) throw new Error(`${label}: contenuto vuoto`);
@@ -226,6 +253,8 @@ export async function buildDocs({ sourceDir = process.env.DCL_SITE_SOURCE, dryRu
         if (!out.title || !out.page.trim()) throw new Error(`${page.slug}: pagina generata vuota o senza titolo`);
         if (/<script\b|<iframe\b|<svg\b/i.test(out.page)) throw new Error(`${page.slug}: HTML attivo nella pagina generata`);
         outputs.push({ target: join(OUT_DIR, `${page.slug}.md`), text: out.page });
+        const commitDate = await resolveCommitDate(src.repo, commit, page.path, sourceDir);
+        if (!commitDate) manifest.warnings.push(`${page.slug}: data del commit di origine non verificabile, lastmod omesso`);
         manifest.pages.push({
           slug: page.slug,
           title: out.title,
@@ -237,6 +266,7 @@ export async function buildDocs({ sourceDir = process.env.DCL_SITE_SOURCE, dryRu
             ref: src.ref,
             path: page.path,
             commit,
+            ...(commitDate ? { commit_date: commitDate } : {}),
             sha256: sha256(raw),
             license: src.license,
           },

@@ -122,14 +122,29 @@ describe("lotto 5: un dataset, una voce (review di Gabri su DE#385)", () => {
 });
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const snapshotInstalled = existsSync(join(ROOT, "src/data/catalog.json")) && existsSync(join(ROOT, "src/data/projects.json"));
+// FU-L5-CI-SNAPSHOT (U-06 PR A): il job `integration` costruisce con i loader e
+// imposta DCL_REAL_DATA_DIRS (cartelle in cui cercare i dati reali, in ordine).
+// Con la variabile impostata i dati sono obbligatori: se mancano il test fallisce
+// con un errore esplicito invece di essere saltato. Senza variabile (job
+// `offline`, sviluppo locale) il comportamento è quello di prima: dati dello
+// snapshot in src/data, test saltato se non installato.
+const REQUIRED_DIRS = (process.env.DCL_REAL_DATA_DIRS || "").split(",").map((s) => s.trim()).filter(Boolean);
+const DATA_DIRS = REQUIRED_DIRS.length ? REQUIRED_DIRS : ["src/data"];
+const findData = (name) => DATA_DIRS.map((d) => join(ROOT, d, name)).find((p) => existsSync(p)) ?? null;
+const snapshotInstalled = Boolean(findData("catalog.json") && findData("projects.json"));
 describe("lotto 5: indice inglese sui dati reali dello snapshot", () => {
-  it("ogni dataset pubblicato una sola volta, href unici, stessi dataset dell'indice italiano", { skip: !snapshotInstalled && "snapshot non installato" }, () => {
-    const read = (p) => JSON.parse(readFileSync(join(ROOT, p), "utf-8"));
-    const realCatalog = read("src/data/catalog.json");
-    const realProjects = read("src/data/projects.json");
-    const realManifest = read("catalog/content-manifest.json");
-    const realThemes = existsSync(join(ROOT, "src/data/themes.json")) ? read("src/data/themes.json") : null;
+  it("ogni dataset pubblicato una sola volta, href unici, stessi dataset dell'indice italiano", { skip: !snapshotInstalled && !REQUIRED_DIRS.length && "snapshot non installato" }, () => {
+    const read = (p) => JSON.parse(readFileSync(p, "utf-8"));
+    const need = (name) => {
+      const p = findData(name);
+      if (!p) throw new Error(`${name} assente in ${DATA_DIRS.join(", ")}: impossibile verificare l'indice sui dati reali`);
+      return p;
+    };
+    const realCatalog = read(need("catalog.json"));
+    const realProjects = read(need("projects.json"));
+    const realManifest = read(join(ROOT, "catalog/content-manifest.json"));
+    const themesPath = findData("themes.json");
+    const realThemes = themesPath ? read(themesPath) : null;
     const published = realCatalog.datasets.filter((d) => d.published && d.page_url);
     // Sidebar come quella del config: le pagine dei dataset sotto il loro tema.
     const byTheme = {};
