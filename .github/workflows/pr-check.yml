@@ -332,7 +332,7 @@ jobs:
           test -s dist/seo/inventory.json || { echo "::error::dist/seo/inventory.json assente o vuoto"; exit 1; }
 
       - name: Inventario SEO (artefatto)
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: seo-inventory-pr-${{ github.event.pull_request.head.sha || github.sha }}
           path: dist/seo/
