@@ -39,3 +39,6 @@ observablehq.config.js
 
 # Bundle locale dell’assistente, generato solo con DCL_ASSISTANT_PREVIEW=1.
 src/import/assistant-preview.js
+
+# Inventario SEO (U-06): artefatto della CI, fuori dal sito pubblicato.
+dist/seo/

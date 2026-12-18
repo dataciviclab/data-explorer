@@ -10,8 +10,8 @@
  * - `<meta name="viewport" ... maximum-scale=1>`: impedisce lo zoom su mobile
  *   (axe `meta-viewport`, R-06: «zoom non bloccato»).
  *
- * Eseguito da `write-sitemap.mjs`, già in coda a `npm run build`: così `package.json`
- * non cambia. Vale per il build, non per `observable preview`.
+ * Eseguito da `seo.mjs` (U-06), ultimo passo di `npm run build:finish`, prima
+ * dell'inventario SEO. Vale per il build, non per `observable preview`.
  */
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
