@@ -131,11 +131,18 @@ jobs:
           node scripts/seo-crawl.mjs
           cat dist/seo/summary.md >> "$GITHUB_STEP_SUMMARY"
 
+      # `dist/seo/` potrebbe contenere solo summary.md: l'inventario va
+      # verificato da sé, non vuoto, prima del caricamento.
+      - name: Inventario SEO (presenza obbligatoria)
+        run: |
+          test -s dist/seo/inventory.json || { echo "::error::dist/seo/inventory.json assente o vuoto"; exit 1; }
+
       - name: Inventario SEO (artefatto della CI)
         uses: actions/upload-artifact@v5
         with:
           name: seo-inventory-${{ steps.snapshot.outputs.sha }}-${{ github.run_id }}
           path: dist/seo/
+          if-no-files-found: error
           retention-days: 7
 
       - name: Copy CNAME for custom domain

@@ -325,10 +325,16 @@ jobs:
         if: always() && hashFiles('dist/seo/inventory.json') != ''
         run: cat dist/seo/summary.md >> "$GITHUB_STEP_SUMMARY"
 
+      # Obbligatorio: se il build è riuscito ma l'inventario manca, il job fallisce.
+      # `dist/seo/` potrebbe contenere solo summary.md: l'inventario si verifica da sé.
+      - name: Inventario SEO (presenza obbligatoria)
+        run: |
+          test -s dist/seo/inventory.json || { echo "::error::dist/seo/inventory.json assente o vuoto"; exit 1; }
+
       - name: Inventario SEO (artefatto)
-        if: always() && hashFiles('dist/seo/inventory.json') != ''
         uses: actions/upload-artifact@v5
         with:
           name: seo-inventory-pr-${{ github.event.pull_request.head.sha || github.sha }}
           path: dist/seo/
+          if-no-files-found: error
           retention-days: 7
