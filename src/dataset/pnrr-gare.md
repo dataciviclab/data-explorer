@@ -18,13 +18,23 @@ import { num, numFix, pct } from "../import/format-utils.js";
 ```js
 // Calcoli derivati
 const last = data.trend[data.trend.length - 1];
+const trendCompleto = data.trend.filter(d => d.anno < last.anno);
+const lastComplete = trendCompleto.length ? trendCompleto[trendCompleto.length - 1] : last;
 const peak = data.trend.reduce((a, b) => b.n_gare > a.n_gare ? b : a);
+const dopoPicco = data.trend.find(d => d.anno === peak.anno + 1);
+const variazioneDopoPicco = dopoPicco ? Math.round((dopoPicco.n_gare / peak.n_gare - 1) * 100) : null;
+const variazioneUltimoCompleto = dopoPicco ? Math.round((lastComplete.n_gare / dopoPicco.n_gare - 1) * 100) : null;
 const gap = data.kpi.importo_mld - data.kpi.aggiudicato_mld;
+const gareDirette = data.per_procedura.find(d => d.procedura === "AFFIDAMENTO DIRETTO");
+const pctDirette = gareDirette ? Math.round(gareDirette.n_gare / data.kpi.n_gare * 100) : null;
+const pctDiretteLabel = pctDirette === null ? "n/d" : `${pctDirette}%`;
+const procAperta = data.per_procedura.find(d => d.procedura.includes("APERTA"));
+const pctProcAperta = procAperta ? (procAperta.n_gare / data.kpi.n_gare * 100).toFixed(1) : "n/d";
 ```
 
 # PNRR Gare — il clock corre, i soldi partono?
 
-**${num(data.kpi.n_gare)} gare d'appalto per ${numFix(data.kpi.importo_mld, 1)} mld di importo. Ma solo il ${numFix(data.kpi.importo_mld > 0 ? data.kpi.aggiudicato_mld / data.kpi.importo_mld * 100 : 0, 0)}% è stato aggiudicato.** Il picco è stato nel ${peak.anno} (${num(peak.n_gare)} gare), poi il ritmo è crollato. Quanto denaro è ancora fermo?
+**${num(data.kpi.n_gare)} gare d'appalto per ${numFix(data.kpi.importo_mld, 1)} mld di importo; il ${numFix(data.kpi.importo_mld > 0 ? data.kpi.aggiudicato_mld / data.kpi.importo_mld * 100 : 0, 0)}% dell'importo è aggiudicato.** Dopo il picco del ${peak.anno} (${num(peak.n_gare)} gare), nel ${dopoPicco.anno} le gare sono scese a ${num(dopoPicco.n_gare)} (${variazioneDopoPicco}% rispetto all'anno precedente) e nel ${lastComplete.anno} sono risalite a ${num(lastComplete.n_gare)} (${variazioneUltimoCompleto >= 0 ? "+" : ""}${variazioneUltimoCompleto}%). Il ${last.anno} è parziale (${num(last.n_gare)} gare) e non confrontabile. Quanto resta da aggiudicare?
 
 Il PNRR (Piano Nazionale di Ripresa e Resilienza) finanzia progetti di infrastrutture, transizione verde e digitalizzazione. Ogni progetto ha un CUP; quando parte la gara, viene pubblicato un CIG. Questi dati mostrano quante gare vengono pubblicate, quanto valgono, e quante vengono effettivamente aggiudicate.
 
@@ -36,10 +46,12 @@ Il PNRR (Piano Nazionale di Ripresa e Resilienza) finanzia progetti di infrastru
   <div class="card"><h3>Gare totali</h3><span class="big">${num(data.kpi.n_gare)}</span></div>
   <div class="card"><h3>Progetti (CUP)</h3><span class="big">${num(data.kpi.n_progetti)}</span></div>
   <div class="card"><h3>Importo</h3><span class="big">${numFix(data.kpi.importo_mld, 1)} mld</span></div>
-  <div class="card"><h3>Gap non aggiudicato</h3><span class="big">${numFix(gap, 1)} mld</span></div>
+  <div class="card"><h3>Differenza tra somme</h3><span class="big">${numFix(gap, 1)} mld</span></div>
 </div>
 
-Dal 2022 il PNRR ha prodotto una valanga di gare. Il ${peak.anno} ha registrato il picco con **${num(peak.n_gare)} bandi**, prevalentemente affidamenti diretti sotto soglia. Ma il numero di gare non equivale ai soldi spesi — molte sono piccole e molte restano sulla carta.
+> **Nota metodologica**: i KPI contano CIG validi distinti; gli importi sono deduplicati per CIG (dove la fonte ha importi discordanti per lo stesso CIG si usa il massimo) e le righe con CIG assente o non valido sono escluse. Le ripartizioni per submisura e per procedura non sono additive tra loro: una gara può comparire su più submisure e la procedura esclude `NON DICHIARATA`. Anche la card “Progetti (CUP)” conta solo i CUP con almeno un CIG valido.
+
+Dal 2022 il PNRR ha prodotto una valanga di gare. Il ${peak.anno} ha registrato il picco con **${num(peak.n_gare)} gare**; sul totale il ${pctDiretteLabel} è affidamento diretto. Ma il numero di gare non equivale ai soldi spesi — molte sono piccole e molte restano sulla carta.
 
 ```js
 display(plot.plot({
@@ -58,7 +70,7 @@ display(plot.plot({
 
 ## 2. Il gap tra gare e aggiudicazioni
 
-Le gare vengono pubblicate, ma quante vanno a buon fine? Il grafico mostra l'importo totale (blu) e quello effettivamente aggiudicato (verde). Il divario è il denaro che non parte.
+Le gare vengono pubblicate, ma quanto vale quello che viene aggiudicato? Il grafico mostra l'importo totale (blu) e quello effettivamente aggiudicato (verde). La differenza tra i due è una differenza tra somme: in alcuni CIG l'aggiudicato supera il complessivo nella fonte, quindi il divario può sottostimare il non aggiudicato.
 
 ```js
 // Dati per grouped bar
@@ -81,16 +93,16 @@ display(plot.plot({
 }))
 ```
 
-> **Nel ${peak.anno}**: ${num(peak.n_gare)} gare per €${peak.importo_mld} mld, ma solo €${peak.aggiudicato_mld} mld aggiudicati (**${peak.pct_aggiudicazione}%**).
-> **Nel ${last.anno}**: ${num(last.n_gare)} gare per €${last.importo_mld} mld, con solo €${last.aggiudicato_mld} mld aggiudicati (**${last.pct_aggiudicazione}%**).
+> **Nel ${peak.anno}**: ${num(peak.n_gare)} gare per €${peak.importo_mld} mld, con €${peak.aggiudicato_mld} mld aggiudicati (**${peak.pct_aggiudicazione}%**).
+> **Nel ${lastComplete.anno}** (ultimo anno completo): ${num(lastComplete.n_gare)} gare per €${lastComplete.importo_mld} mld, con €${lastComplete.aggiudicato_mld} mld aggiudicati (**${lastComplete.pct_aggiudicazione}%**).
 
-Il tasso di aggiudicazione resta alto: ${last.pct_aggiudicazione}% nel ${last.anno}.
+Il rapporto tra importo aggiudicato e importo complessivo è del ${lastComplete.pct_aggiudicazione}% nel ${lastComplete.anno} e del ${peak.pct_aggiudicazione}% nel ${peak.anno}; nel ${last.anno} (parziale) è ${last.pct_aggiudicazione}%, ma è un rapporto tra somme su un anno incompleto e non è confrontabile con gli anni precedenti. Non è una quota di gare aggiudicate.
 
 ---
 
 ## 3. Dove va il denaro — le submisure
 
-Non tutti i progetti PNRR sono uguali. Alcune submisure assorbono risorse enormi ma aggiudicano poco; altre funzionano meglio.
+Non tutti i progetti PNRR sono uguali: le submisure assorbono importi molto diversi e la quota aggiudicata varia da una all'altra.
 
 ```js
 const subTop = data.per_submisura.slice(0, 8);
@@ -115,22 +127,19 @@ display(plot.plot({
 ```
 
 ```js
-// Valori per narrativa submisure
-const subSistemaDuale = data.per_submisura.find(d => d.submisura.includes("duale")) || data.per_submisura[0];
-const subSmartGrid = data.per_submisura.find(d => d.submisura.includes("smart grid")) || data.per_submisura[2];
-const procAperta = data.per_procedura.find(d => d.procedura.includes("APERTA"));
-const pctProcAperta = procAperta ? (procAperta.n_gare / data.kpi.n_gare * 100).toFixed(1) : "0";
-const gareDirette = data.per_procedura.find(d => d.procedura === "AFFIDAMENTO DIRETTO");
-const pctDirette = gareDirette ? Math.round(gareDirette.n_gare / data.kpi.n_gare * 100) : 0;
+// Primi valori per importo, con percentuale calcolata nel blocco
+const subPct = d => d.importo_mln > 0 ? Math.round(d.aggiudicato_mln / d.importo_mln * 100) : null;
+const subPrima = {...data.per_submisura[0], pct: subPct(data.per_submisura[0])};
+const subSeconda = {...data.per_submisura[1], pct: subPct(data.per_submisura[1])};
 ```
 
-> Le barre grigie sono l'importo totale, le verdi l'importo aggiudicato. Il **${subSistemaDuale.submisura.split(" ").slice(0,2).join(" ")}** assorbe ${numFix(subSistemaDuale.importo_mln / 1000, 1)} mld ma ne aggiudica solo ${numFix(subSistemaDuale.aggiudicato_mln / 1000, 1)} mld (**${subSistemaDuale.pct}%**). Le **smart grid** funzionano meglio: ${numFix(subSmartGrid.importo_mln / 1000, 1)} mld, ${numFix(subSmartGrid.aggiudicato_mln / 1000, 1)} aggiudicati (**${subSmartGrid.pct}%**). Il divario racconta la capacità di spesa di ciascuna area.
+> Le barre grigie sono l'importo totale, le verdi l'importo aggiudicato. La prima submisura per importo, **${subPrima.submisura}**, assorbe ${numFix(subPrima.importo_mln / 1000, 1)} mld e ne aggiudica ${numFix(subPrima.aggiudicato_mln / 1000, 1)} mld (**${subPrima.pct}%**). La seconda, **${subSeconda.submisura}**, ${numFix(subSeconda.importo_mln / 1000, 1)} mld con ${numFix(subSeconda.aggiudicato_mln / 1000, 1)} mld aggiudicati (**${subSeconda.pct}%**). Il divario tra i due importi varia tra le submisure.
 
 ---
 
 ## 4. Affidamento diretto: semplificazione o frammentazione?
 
-Il **${pctDirette}% delle gare** (${num(gareDirette ? gareDirette.n_gare : 0)} su ${num(data.kpi.n_gare)}) è affidamento diretto. Solo il **${pctProcAperta}%** è procedura aperta. Questo significa che la maggior parte dei bandi non passa da una gara vera e propria.
+Il **${pctDiretteLabel} delle gare** (${gareDirette ? num(gareDirette.n_gare) : "n/d"} su ${num(data.kpi.n_gare)}) è affidamento diretto; la procedura aperta è il **${pctProcAperta}%**.
 
 ```js
 const topProc = data.per_procedura.slice(0, 5);
@@ -165,7 +174,7 @@ display(plot.plot({
 }))
 ```
 
-Le prime 5 procedure coprono il ${Math.round(totalProc / data.kpi.n_gare * 100)}% delle gare. L'affidamento diretto domina — è la conseguenza delle soglie alzate dal nuovo Codice Appalti (D.Lgs. 36/2023).
+Le prime 5 procedure coprono il ${Math.round(totalProc / data.kpi.n_gare * 100)}% delle gare; l'affidamento diretto da solo ne rappresenta il ${pctDiretteLabel}.
 
 ---
 
@@ -181,8 +190,9 @@ Le prime 5 procedure coprono il ${Math.round(totalProc / data.kpi.n_gare * 100)}
 ## Limiti
 
 - **Fonte**: ReGiS/Italia Domani — dati pubblicati dalle PA aggiudicatrici
-- **Copertura**: solo gare con CIG pubblicato; molte gare senza CIG non sono censite
-- **Importi**: valori a pubblicazione; l'importo aggiudicato può essere successivo
+- **Copertura**: solo gare con CIG pubblicato e valido; molte gare senza CIG non sono censite
+- **Importi**: valori a pubblicazione, deduplicati per CIG; l'importo aggiudicato può essere successivo
+- **Differenza tra somme**: il divario tra importo e aggiudicato può sottostimare il non aggiudicato, perché in alcuni CIG l'aggiudicato supera il complessivo nella fonte
 - **Tempistica**: i dati del ${last.anno} sono parziali (gare in corso)
 - **Non include**: gare sotto soglia comunitaria non pubblicate su ReGiS
 

@@ -84,10 +84,10 @@ I pagamenti non vengono tutti dalla stessa fonte: il PNRR ne copre la quota prin
 
 ```js
 const fontiFiltro = data.fonti.filter(d => d.mld > 0);
-const fontePnrr = data.fonti.find(d => d.fonte === "PNRR");
-const fonteStato = data.fonti.find(d => d.fonte === "Stato");
-const fonteUe = data.fonti.find(d => d.fonte === "UE (non PNRR)");
-const fonteFpop = data.fonti.find(d => d.fonte === "FPOP");
+const fonteTesto = (nome) => {
+  const riga = data.fonti.find(d => d.fonte === nome);
+  return riga && riga.mld != null ? `${riga.mld} mld` : "n/d";
+};
 
 display(plot.plot({
   title: "Pagamenti per fonte di finanziamento (miliardi €)",
@@ -110,7 +110,7 @@ display(plot.plot({
 }))
 ```
 
-> Il PNRR è la fonte principale: ${fontePnrr ? fontePnrr.mld : 0} mld. Lo Stato paga ${fonteStato ? fonteStato.mld : 0} mld, i fondi UE diretti ${fonteUe ? fonteUe.mld : 0} mld e il FPOP (Prosecuzione Opere Pubbliche) ${fonteFpop ? fonteFpop.mld : 0} mld.
+> Il PNRR è la fonte principale: ${fonteTesto("PNRR")}. La voce «Stato» vale ${fonteTesto("Stato")}; le voci «Stato - Bilancio» (${fonteTesto("Stato - Bilancio")}) e «Stato - FOI» (${fonteTesto("Stato - FOI")}) sono contabilizzate separatamente. I fondi UE diretti valgono ${fonteTesto("UE (non PNRR)")} e il FPOP (Prosecuzione Opere Pubbliche) ${fonteTesto("FPOP")}.
 
 ---
 
