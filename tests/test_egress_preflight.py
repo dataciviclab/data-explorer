@@ -531,17 +531,37 @@ def _clean(slug, years=None, prefix="test"):
 def _registry_interrotti():
     sbs = _clean("istat_sbs_imprese", [2023, 2024])
     sbs["mart_refs"] = ["istat_sbs_imprese__mart_sbs_size", "istat_sbs_imprese__mart_sbs_distribuzione"]
+    pnrr_marts = {
+        "pnrr_gare": ["pnrr_gare__mart_sintesi", "pnrr_gare__mart_serie_anno",
+                      "pnrr_gare__mart_submisura", "pnrr_gare__mart_procedura"],
+        "pnrr_pagamenti": ["pnrr_pagamenti__mart_sintesi", "pnrr_pagamenti__mart_submisura",
+                           "pnrr_pagamenti__mart_composizione_fonte"],
+        "pnrr_progetti": ["pnrr_progetti__mart_sintesi", "pnrr_progetti__mart_stato_avanzamento",
+                          "pnrr_progetti__mart_missione", "pnrr_progetti__mart_composizione_fase_iter"],
+    }
+    pnrr = []
+    for slug, refs in pnrr_marts.items():
+        entry = _clean(slug)
+        entry["mart_refs"] = refs
+        pnrr.append(entry)
     entries = [
         sbs,
         _clean("ade_cinque_per_mille", [2021, 2022, 2023]),
         _clean("elezioni_comunali", list(range(2016, 2026))),
         _clean("fts_eu_grants", list(range(2019, 2026))),
-        _clean("pnrr_gare"), _clean("pnrr_pagamenti"), _clean("pnrr_progetti"),
+        *pnrr,
     ]
     marts = [{"slug": ref, "dataset": "istat_sbs_imprese", "table": ref.split("__")[1], "layout": "year", "year": year,
               "location": {"type": "gcs", "path": f"gs://dataciviclab-mart/istat_sbs_imprese/{year}/{ref.split('__')[1]}.parquet",
                            "multi_file": False}}
              for ref in sbs["mart_refs"] for year in (2023, 2024)]
+    for slug, refs in pnrr_marts.items():
+        for ref in refs:
+            table = ref.split("__")[1]
+            marts.append({"slug": ref, "dataset": slug, "table": table, "layout": "year", "year": 2026,
+                          "location": {"type": "gcs",
+                                       "path": f"gs://dataciviclab-mart/{slug}/2026/{table}.parquet",
+                                       "multi_file": False}})
     return entries, marts
 
 

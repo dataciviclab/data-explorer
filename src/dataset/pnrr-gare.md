@@ -84,7 +84,7 @@ display(plot.plot({
 > **Nel ${peak.anno}**: ${num(peak.n_gare)} gare per €${peak.importo_mld} mld, ma solo €${peak.aggiudicato_mld} mld aggiudicati (**${peak.pct_aggiudicazione}%**).
 > **Nel ${last.anno}**: ${num(last.n_gare)} gare per €${last.importo_mld} mld, con solo €${last.aggiudicato_mld} mld aggiudicati (**${last.pct_aggiudicazione}%**).
 
-Il tasso di aggiudicazione crolla dal 2023 in poi. Significa che molte gare vengono pubblicate ma non trovano aggiudicatario, vanno deserte, o vengono annullate.
+Il tasso di aggiudicazione resta alto: ${last.pct_aggiudicazione}% nel ${last.anno}.
 
 ---
 

@@ -74,16 +74,20 @@ Pagato: €${d.pag_mln} M (${d.pct}%)`}),
 }))
 ```
 
-> Le barre grigie sono il finanziamento previsto, le verdi l’effettivo pagamento. Il **Sistema duale** ha ${data.per_submisura[0].pct}% di erogazione. Le submisure con erogazione bassa sono quelle con gare ancora in corso o progetti non partiti.
+> Le barre grigie sono il finanziamento previsto, le verdi l’effettivo pagamento. La submisura in cima (**${data.per_submisura[0].submisura}**) ha ${data.per_submisura[0].pct}% di erogazione. Le submisure con erogazione bassa sono quelle con gare ancora in corso o progetti non partiti.
 
 ---
 
 ## 3. Chi paga — le fonti di finanziamento
 
-I pagamenti non vengono tutti dalla stessa fonte. Lo Stato è il principale erogatore, ma anche UE, FPOP e regioni contribuiscono.
+I pagamenti non vengono tutti dalla stessa fonte: il PNRR ne copre la quota principale, poi contribuiscono Stato, privati, UE, FPOP e regioni.
 
 ```js
 const fontiFiltro = data.fonti.filter(d => d.mld > 0);
+const fontePnrr = data.fonti.find(d => d.fonte === "PNRR");
+const fonteStato = data.fonti.find(d => d.fonte === "Stato");
+const fonteUe = data.fonti.find(d => d.fonte === "UE (non PNRR)");
+const fonteFpop = data.fonti.find(d => d.fonte === "FPOP");
 
 display(plot.plot({
   title: "Pagamenti per fonte di finanziamento (miliardi €)",
@@ -106,7 +110,7 @@ display(plot.plot({
 }))
 ```
 
-> Lo Stato paga ${data.fonti[0].mld} mld, la fonte più consistente. I fondi UE diretti sono ${data.fonti[1].mld} mld. Il FPOP (Prosecuzione Opere Pubbliche) contribuisce con ${data.fonti[2].mld} mld.
+> Il PNRR è la fonte principale: ${fontePnrr ? fontePnrr.mld : 0} mld. Lo Stato paga ${fonteStato ? fonteStato.mld : 0} mld, i fondi UE diretti ${fonteUe ? fonteUe.mld : 0} mld e il FPOP (Prosecuzione Opere Pubbliche) ${fonteFpop ? fonteFpop.mld : 0} mld.
 
 ---
 
