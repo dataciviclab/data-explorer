@@ -150,7 +150,7 @@
       "description": "Different ways to take part in the Lab, even without coding skills.",
       "path": "/en/methodology/documentation/come-contribuire",
       "source_sha256": "61a78a6a6a097410223d7d9012cb7edea4ccba8ea3fe4d43af525fbaa0d56e32",
-      "page_sha256": "e62dd2c09b854431e466234d062847de924a059b3fbb4114aebc100852e1002d"
+      "page_sha256": "f851af4936d7bf510c1635db81e80fcdecce0cd9498b7d6033beed088b088273"
     },
     {
       "slug": "dataset-project-flow",
@@ -169,12 +169,28 @@
       "page_sha256": "cb42ecf43a9d46717bb5279686ca0b83f98ff31439aa4f3583bb673785c5efb1"
     },
     {
+      "slug": "agenti-ai",
+      "title": "AI agents in the Lab",
+      "description": "How AI agents (Claude, OpenCode, …) take part in DataCivicLab through MCP: navigation, public data, and discussions.",
+      "path": "/en/methodology/documentation/agenti-ai",
+      "source_sha256": "852caa7ddaf5bab87d6aaf9f1b30c5dc306bd8460d8bfd87113ce2c2e96b07a1",
+      "page_sha256": "d40713e43962449e26cde3f9f3bc110d4bb78dd4f7e58e080498998bdec80c3b"
+    },
+    {
       "slug": "glossario",
       "title": "Glossary",
       "description": "Key terms and concepts of DataCivicLab, from the funnel to the pipeline layers.",
       "path": "/en/methodology/documentation/glossario",
       "source_sha256": "94f7bdd88103c81b9960b887338fce9fba2cf8e060d4635f24f4dfe085f46c3d",
       "page_sha256": "4d00e3995e6717bc39ae861fb971681175eeae2ffdf2afaca1f85fa2f8081793"
+    },
+    {
+      "slug": "local-setup",
+      "title": "Local setup",
+      "description": "Setup for contributors, from a single dataset repository to the Lab's multi-repo workspace.",
+      "path": "/en/methodology/documentation/local-setup",
+      "source_sha256": "4dceefeb89b7e58c790cf35a269f7c9e276058052f01ab111187fb9caa601917",
+      "page_sha256": "aa564864565759206977169083d027b65039d02aa5bf8d5727bdb3b444790fe6"
     }
   ]
 }

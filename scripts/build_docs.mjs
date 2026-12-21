@@ -14,7 +14,7 @@
  */
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseFrontmatter, renderPage } from "./lib/content.mjs";
@@ -325,10 +325,26 @@ export async function buildDocs({ sourceDir = process.env.DCL_SITE_SOURCE, dryRu
       writeFileSync(tmp, o.text, "utf-8");
       renameSync(tmp, o.target);
     }
+    // FU-384-L2: una guida inglese senza testo versionato (traduzione rimossa o
+    // guida tolta da content-sources.json) non resta pubblicata.
+    for (const f of orphanEnPages(EN_OUT_DIR, pagesEn.map((p) => p.slug))) {
+      unlinkSync(join(EN_OUT_DIR, f));
+      log(`− ${f}: pagina inglese senza testo versionato, rimossa`);
+    }
   } else if (failed) {
     manifest.warnings.push("sincronizzazione fallita: nessun file modificato, resta l'ultima versione valida");
   }
   return { manifest, failed };
+}
+
+/**
+ * Pagine inglesi generate che non corrispondono a nessuna traduzione attuale
+ * (FU-384-L2). L'indice non è una guida e resta sempre.
+ */
+export function orphanEnPages(dir, slugs) {
+  if (!existsSync(dir)) return [];
+  const keep = new Set(["index.md", ...slugs.map((s) => `${s}.md`)]);
+  return readdirSync(dir).filter((f) => f.endsWith(".md") && !keep.has(f)).sort();
 }
 
 function isMain() {

@@ -78,13 +78,13 @@ describe("lotto 2: rotte e pagine", () => {
     assert.equal(counterpartHref("/en/methodology/index.html", "it"), "/metodo/");
     // Lotto 4: la documentazione ha la controparte inglese; le guide non tradotte no.
     assert.equal(counterpartHref("/metodo/documentazione/", "en"), "/en/methodology/documentation/");
-    assert.equal(counterpartHref("/metodo/documentazione/agenti-ai", "en"), null);
+    assert.equal(counterpartHref("/metodo/documentazione/domande-frequenti", "en"), null);
   });
 
   it("i link italiani verso le pagine tradotte passano da soli all'inglese", () => {
     for (const p of PAGES) assert.deepEqual(localizedHref(p.id, "en"), { href: p.enPath, hreflang: "en" });
     assert.deepEqual(localizedHref("documentation", "en"), { href: "/en/methodology/documentation/", hreflang: "en" });
-    assert.deepEqual(localizedHref("documentation-guide", "en", { slug: "local-setup" }), { href: "/metodo/documentazione/local-setup", hreflang: "it" });
+    assert.deepEqual(localizedHref("documentation-guide", "en", { slug: "domande-frequenti" }), { href: "/metodo/documentazione/domande-frequenti", hreflang: "it" });
   });
 });
 

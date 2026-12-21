@@ -13,11 +13,17 @@
 /**
  * Etichette inglesi delle licenze di `catalog/content-sources.json`. Restano
  * fuori dal file delle fonti per non cambiare la provenienza italiana del
- * manifest; un'etichetta senza traduzione resta quella originale.
+ * manifest; un'etichetta senza traduzione resta quella originale, marcata
+ * come italiana (`lang="it"` e « · IT», FU-384-L1).
  */
 export const LICENCE_EN = {
   "MIT, file LICENSE del repository di origine (© 2026 DataCivicLab)": "MIT, LICENSE file in the source repository (© 2026 DataCivicLab)",
 };
+
+/** Etichetta inglese della licenza; senza traduzione, l'originale marcato come italiano. */
+export function licenceLabelEn(label, marker = "") {
+  return Object.hasOwn(LICENCE_EN, label) ? LICENCE_EN[label] : `<span lang="it">${label}</span>${marker}`;
+}
 
 export const TEXT = {
   it: {
@@ -110,7 +116,7 @@ export const TEXT = {
     frameEyebrow: "Methodology · technical documentation",
     related: [["documentation", "Technical documentation"], ["methodology", "Methodology"], ["guide:come-contribuire", "How to contribute"]],
     attribution: ({ url, label, licence, commit, marker }) =>
-      `Source: <a href="${url}" hreflang="it">${label}${marker}</a> (Italian original, commit ${commit}).${licence ? ` Licence: <a href="${licence.url}">${LICENCE_EN[licence.label] || licence.label}</a>.` : ""} English translation of the original, reviewed by the Lab and kept in step with it; links are adapted to the new platform. If the two versions differ, the Italian original prevails.`,
+      `Source: <a href="${url}" hreflang="it">${label}${marker}</a> (Italian original, commit ${commit}).${licence ? ` Licence: <a href="${licence.url}">${licenceLabelEn(licence.label, marker)}</a>.` : ""} English translation of the original, reviewed by the Lab and kept in step with it; links are adapted to the new platform. If the two versions differ, the Italian original prevails.`,
     imageMissing: (label) => (label ? `_(image not available: ${label})_` : "_(image not available)_"),
   },
 };

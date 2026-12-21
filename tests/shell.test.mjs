@@ -78,7 +78,7 @@ describe("header (PublicShell del prototipo)", () => {
       assert.match(routeLink(id, "/", "x"), /^<span class="x is-pending" title="[^"]+"><span><span class="dcl-pending-name">[^<]+<\/span> <span class="dcl-pending-label">· in arrivo<\/span><\/span><\/span>$/);
     }
     // U-05: dove la versione inglese non esiste ancora, EN resta «in arrivo» (lotto 4: guida non tradotta).
-    assert.match(renderShellHeader({ path: "/metodo/documentazione/local-setup", title: "Setup locale" }), /lang="en" title="English — U-05 \(#11\)"><span>en<span class="dcl-pending-label" lang="it"> · in arrivo<\/span>/);
+    assert.match(renderShellHeader({ path: "/metodo/documentazione/domande-frequenti", title: "Domande frequenti" }), /lang="en" title="English — U-05 \(#11\)"><span>en<span class="dcl-pending-label" lang="it"> · in arrivo<\/span>/);
     // U-05 lotto 3, B3: anche il segnaposto /progetti/ecosistema, che non ha controparte inglese.
     assert.match(renderShellHeader({ path: "/progetti/ecosistema", title: "Ecosistema" }), /lang="en" title="English — U-05 \(#11\)"><span>en<span class="dcl-pending-label" lang="it"> · in arrivo<\/span>/);
   });

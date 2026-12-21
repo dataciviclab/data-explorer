@@ -47,7 +47,7 @@ function basePages() {
     { rel: "en/index.html", html: doc("en") },
     { rel: "dataset/farmacie.html", html: doc("it", "", '<script>registerFile("../data/farmacie.json", {})</script>') },
     { rel: "cross-views/entrate-vs-spese.html", html: doc("it") },
-    { rel: "metodo/documentazione/agenti-ai.html", html: doc("it") },
+    { rel: "metodo/documentazione/domande-frequenti.html", html: doc("it") },
     { rel: "progetti/ecosistema.html", html: doc("it", NOINDEX) },
     { rel: "data/README.html", html: doc("it") },
     { rel: "404.html", html: doc("it") },
@@ -126,7 +126,7 @@ describe("coppie hreflang (D-U06-1)", () => {
     const { records, errors } = buildInventory(basePages(), { site: SITE });
     assert.deepEqual(errors, []);
     const m = byPath(records);
-    for (const p of ["/dataset/farmacie", "/cross-views/entrate-vs-spese", "/metodo/documentazione/agenti-ai"]) {
+    for (const p of ["/dataset/farmacie", "/cross-views/entrate-vs-spese", "/metodo/documentazione/domande-frequenti"]) {
       assert.deepEqual(m.get(p).hreflang, {}, p);
       assert.equal(m.get(p).indexable, true, p);
       assert.match(m.get(p).alternates_case, /^monolingua/, p);
@@ -186,13 +186,13 @@ describe("coppie hreflang (D-U06-1)", () => {
     const saved = guide.slugs;
     const pages = [
       ...basePages(),
-      { rel: "en/methodology/documentation/agenti-ai.html", html: doc("en") },
+      { rel: "en/methodology/documentation/domande-frequenti.html", html: doc("en") },
     ];
     try {
-      guide.slugs = [...saved, "agenti-ai"];
+      guide.slugs = [...saved, "domande-frequenti"];
       const { records, errors } = buildInventory(pages, { site: SITE });
       assert.deepEqual(errors, []);
-      assert.equal(byPath(records).get("/metodo/documentazione/agenti-ai").hreflang.en, `${SITE}/en/methodology/documentation/agenti-ai`);
+      assert.equal(byPath(records).get("/metodo/documentazione/domande-frequenti").hreflang.en, `${SITE}/en/methodology/documentation/domande-frequenti`);
     } finally {
       guide.slugs = saved;
     }
