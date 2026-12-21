@@ -1,114 +1,184 @@
 {
  "schema_version": 1,
- "snapshot_id": "2026-12-20T09:49:50Z-50609656305",
- "generated_at": "2026-12-20T09:49:50Z",
+ "snapshot_id": "2026-12-21T11:23:02Z-50789678422",
+ "generated_at": "2026-12-21T11:23:02Z",
  "producer": {
   "repository": "dataciviclab/data-explorer",
   "workflow": "Data snapshot (U-02)",
-  "run_id": 50609656305,
+  "run_id": 50789678422,
   "run_attempt": 1,
   "trigger": "schedule",
   "full_refresh": false,
   "datasets": [
-   "anzianita",
-   "assenze",
-   "ca_anag_causali_seed",
-   "ca_anag_comparti_seed",
-   "ca_anag_enti_seed",
-   "ca_anag_fondi_seed",
-   "ca_anag_qualifiche_seed",
-   "ca_anag_territorio_seed",
-   "ca_anag_titoli_studio_seed",
-   "ca_anag_voci_fua_seed",
-   "ca_anag_voci_spesa_seed",
-   "comandati",
-   "composizione_retribuzione",
-   "contorno_comparti",
-   "contrattazione",
-   "costo_lavoro",
-   "dait_amministratori_locali",
+   "adm_accertato_accise",
+   "aifa_spesa_consumo",
+   "ameco",
+   "anac_bandi_gara",
+   "anac_stati_avanzamento",
+   "anpr_mobilita_residenziale",
+   "art_taxi_ncc",
+   "articoli_costituzione",
+   "atti_promovimento_corte_costituzionale",
+   "ccnl_argomenti",
+   "ccnl_confluenze",
+   "ccnl_metadata",
+   "centri_accoglienza_italia",
+   "citazioni_costituzionali",
+   "comext_oil",
+   "comtrade_bilateral",
+   "comuni_master",
    "dait_amministratori_storico",
-   "distribuzione",
+   "debt_service",
    "elezioni_comunali",
    "elezioni_europee",
    "elezioni_politiche",
    "elezioni_provinciali",
    "elezioni_referendum",
    "elezioni_regionali",
-   "flessibili",
-   "gme_pun_storico",
-   "irap_italia_estero",
-   "irap_vp_regime",
-   "irena_costi_tecnologia",
-   "irena_lcoe",
-   "ires_redditi_regione",
-   "irpef_comunale",
-   "ispra_rs_export",
-   "ispra_rs_gestione",
-   "ispra_rs_gestione_regionale",
-   "ispra_rs_impianti",
-   "ispra_rs_impianti_regionali",
-   "ispra_rs_import",
-   "ispra_rs_produzione",
-   "ispra_rs_produzione_regionale",
-   "ispra_ru_base",
-   "ispra_ru_costi_kg",
-   "ispra_ru_costi_procapite",
-   "ispra_ru_export",
-   "ispra_ru_flussi",
-   "ispra_ru_gestione",
-   "ispra_ru_gestione_impianti",
-   "ispra_ru_gestione_regionale",
-   "ispra_ru_import",
-   "iva_regionale",
-   "iva_sez_attivita",
-   "mef_irpef_regionale",
-   "modalita_flessibile",
-   "occupazione",
-   "oecd_air_emissions",
-   "oecd_confronto",
-   "oecd_education_attainment",
-   "oecd_forest",
-   "oecd_fua_economy",
-   "oecd_fua_ghg",
-   "oecd_green_transition",
-   "oecd_health_expenditure",
-   "oecd_regional_gdp",
-   "oecd_share_prices",
-   "oecd_tax_revenue",
-   "oecd_taxing_wages",
-   "oecd_unemployment",
-   "passaggi",
-   "personale",
-   "retribuzione_media",
-   "rifiuti_regioni",
-   "rifiuti_urbani_unified",
-   "sut_codici_comuni",
-   "sut_collegi_camera_comuni",
-   "sut_collegi_senato_comuni",
+   "eu_call_open",
+   "eurostat_area_nuts3",
+   "eurostat_bd_hgnace2_r3_nuts3",
+   "eurostat_business_demography_nuts3",
+   "eurostat_confronto",
+   "eurostat_crime_nuts3",
+   "eurostat_cultural_employment_nuts2",
+   "eurostat_debito_pil",
+   "eurostat_demo_balance_nuts3",
+   "eurostat_demo_r_fagec3_nuts3",
+   "eurostat_demo_r_magec3_nuts3",
+   "eurostat_demo_r_pjangrp3_nuts3",
+   "eurostat_early_school_leavers_nuts2",
+   "eurostat_emp_nuts3",
+   "eurostat_employment_sex_age_nuts2",
+   "eurostat_energy_poverty_nuts2",
+   "eurostat_fertility_nuts3",
+   "eurostat_gdp_nuts3",
+   "eurostat_gfcf_nuts2",
+   "eurostat_gva_nuts3",
+   "eurostat_hospital_beds_nuts2",
+   "eurostat_income_inequality_nuts2",
+   "eurostat_internet_access_nace_nuts2",
+   "eurostat_jvs_nace2",
+   "eurostat_labour_productivity_nuts3",
+   "eurostat_ltc_beds",
+   "eurostat_migr_acq",
+   "eurostat_migr_asylum_app",
+   "eurostat_migr_asylum_dec",
+   "eurostat_migr_eirtn",
+   "eurostat_migr_emi1ctz",
+   "eurostat_migr_imm1ctz",
+   "eurostat_migr_pop1ctz",
+   "eurostat_migr_resfirst",
+   "eurostat_migr_resvalid",
+   "eurostat_nama10_gdp",
+   "eurostat_namq10_gdp",
+   "eurostat_nrg_bal_c",
+   "eurostat_nrg_chddr2_a_nuts3",
+   "eurostat_nrg_chddr2_m_nuts3",
+   "eurostat_physicians_nuts2",
+   "eurostat_pop_density_nuts3",
+   "eurostat_pop_nuts3",
+   "eurostat_pop_structure_nuts3",
+   "eurostat_poverty_risk_nuts2",
+   "eurostat_rd_expenditure_nuts2",
+   "eurostat_rendimento_10y",
+   "eurostat_road_freight_nuts3",
+   "eurostat_sbs_food_retail",
+   "eurostat_soil_erosion_nuts3",
+   "eurostat_tassi_breve",
+   "eurostat_tertiary_education_nuts2",
+   "eurostat_tourism_nuts3",
+   "eurostat_tran_hv_frmod",
+   "eurostat_tran_hv_psmod",
+   "eurostat_tran_r_net",
+   "fao_fertilizer_consumption",
+   "farmacie",
+   "fpi_debito_pa",
+   "fts_eu_grants",
+   "giudici_corte_costituzionale",
+   "gse_cer_elenco",
+   "inail_malattie_professionali",
+   "inps_pensioni_trimestrale",
+   "ispra_bathw",
+   "ispra_consumo_suolo",
+   "ispra_emissioni_ghg",
+   "ispra_iffi",
+   "ispra_pest",
+   "ispra_pest_stations",
+   "ispra_places",
+   "ispra_rmn",
+   "ispra_urban",
+   "istat_abitazioni_censimento",
+   "istat_asia_ul",
+   "istat_elenco_comuni",
+   "istat_housing_crowding",
+   "istat_occupazione_provinciale",
+   "istat_pendolarismo_od",
+   "istat_pil_territoriale",
+   "istat_presidi_residenziali",
+   "istat_proiezioni_demografiche",
+   "iter_costituzionale",
+   "malasanita_compose",
+   "mase_consumi_petroliferi",
+   "mase_gas_consumi",
+   "mase_gas_import",
+   "mase_prezzi_carburanti_mensili",
+   "mase_prezzi_carburanti_settimanali",
+   "massime_corte_costituzionale",
+   "mef_composizione",
+   "mef_riepilogo_emissioni_scadenze",
+   "mef_scadenze_isin",
+   "mef_titoli_12m",
+   "mef_vita_media",
+   "minlavoro_agevolazioni",
+   "minlavoro_flussi",
+   "mortalita_istat_evitabile",
+   "ocpi_serie_storiche",
+   "oneri_pensioni_pa",
+   "opencoesione_fasi",
+   "opencoesione_impegni",
+   "opencoesione_indicatori",
+   "opencoesione_localizzazioni",
+   "opencoesione_pagamenti",
+   "opencoesione_progetti",
+   "opencoesione_progetti_esteso",
+   "opencoesione_soggetti",
+   "pensioni_pa_dag",
+   "personale_ssn",
+   "pinqua",
+   "pnrr_avanzamento_indicatori",
+   "pnrr_gare",
+   "pnrr_indicatori_target",
+   "pnrr_pagamenti",
+   "pnrr_progetti",
+   "pnrr_quadro_finanziario",
+   "pnrr_tag_clima_digitale",
+   "popolazione_istat_comunale_2019_2025",
+   "posti_letto_stabilimento",
+   "pronunce_corte_costituzionale",
+   "reparti_ricovero",
+   "resource_dependency_compose",
+   "revisioni_costituzionali_per_articolo",
+   "rica_area_redditi",
+   "sai_progetti_italia",
+   "sai_strutture_italia",
+   "sbarchi_migranti_italia",
+   "sentenze_complete",
+   "strutture_asl",
+   "strutture_ricovero_asl",
    "sut_comuni_bridge",
-   "terna_bilancio_elettrico",
-   "terna_capacita_rinnovabile",
-   "terna_copertura_domanda",
-   "terna_elettricita_per_fonte",
-   "terna_elettricita_per_settore",
-   "terna_emissioni_co2",
-   "terna_generation_oraria",
-   "terna_hydro_power",
-   "terna_load_oraria",
-   "terna_storage_accumuli",
-   "titoli_studio"
+   "ted_contract_notices"
   ]
  },
  "source_commit": "e7a44d0acdd24c9b5bd7c8fa6c6a8d88c0f99468",
- "parent_snapshot": "d435afabed1014e39e05b426f973f2dc1c323147",
+ "parent_snapshot": "c2dad12cc9e86b6194cba28ed3b21d9fd30aff51",
  "inputs": [
   {
    "id": "acb_topic_index",
    "url": "https://raw.githubusercontent.com/dataciviclab/agent-context-builder/context/topic_index.json",
-   "source_updated_at": "2026-12-20T03:53:43.424762",
-   "fetched_at": "2026-12-20T09:49:51Z",
-   "sha256": "7cadb432997adb173a90f085d99f0ba2c7314961fb358a927f1917f56423f50a",
+   "source_updated_at": "2026-12-21T04:17:22.799080",
+   "fetched_at": "2026-12-21T11:23:03Z",
+   "sha256": "afb8c227aa2fdab1e5b0262bde714de3b171e2b9d721372148f5c898886bfad7",
    "freshness": "fresh",
    "dataset_last_runs": {
     "abpf_titolari_piva_regione": "2026-12-02T00:40:15.048227+00:00",
@@ -128,15 +198,15 @@
     "acsp_tutte_classi_volume": "2026-12-02T00:41:51.589956+00:00",
     "acsp_tutte_regione": "2026-12-02T00:42:18.466355+00:00",
     "ade_cinque_per_mille": "2026-12-02T00:49:40.182438+00:00",
-    "adm_accertato_accise": "2026-11-29T20:39:46.272652+00:00",
-    "aifa_spesa_consumo": "2026-11-29T22:15:59.886888+00:00",
+    "adm_accertato_accise": "2026-12-20T22:30:48.981850+00:00",
+    "aifa_spesa_consumo": "2026-12-20T16:22:14.662740+00:00",
     "akn_act_meta": "2026-12-17T13:48:31.992275+00:00",
     "akn_relations": "2026-12-17T13:48:32.798537+00:00",
-    "ameco": "2026-11-29T21:35:38.789051+00:00",
+    "ameco": "2026-12-20T22:09:23.939110+00:00",
     "anac_aggiudicatari": "2026-12-02T00:42:04.859804+00:00",
     "anac_aggiudicazioni": "2026-12-02T00:44:06.088109+00:00",
     "anac_avvio_contratto": "2026-12-02T00:46:39.955270+00:00",
-    "anac_bandi_gara": "2026-12-02T01:03:15.489410+00:00",
+    "anac_bandi_gara": "2026-12-20T11:33:35.680589+00:00",
     "anac_collaudo": "2026-12-02T01:07:30.716116+00:00",
     "anac_cross": "2026-12-02T01:16:04.802880+00:00",
     "anac_cup": "2026-12-02T01:07:51.430922+00:00",
@@ -145,19 +215,19 @@
     "anac_partecipanti": "2026-12-02T01:09:33.774642+00:00",
     "anac_quadro_economico": "2026-12-02T01:12:06.880745+00:00",
     "anac_sospensioni": "2026-12-02T01:14:11.980666+00:00",
-    "anac_stati_avanzamento": "2026-12-02T01:14:26.766459+00:00",
+    "anac_stati_avanzamento": "2026-12-20T11:41:23.620091+00:00",
     "anac_stazioni_appaltanti": "2026-12-02T01:15:08.760281+00:00",
     "anac_subappalti": "2026-12-02T01:15:13.742459+00:00",
     "anac_varianti": "2026-12-02T01:15:46.366048+00:00",
-    "anpr_mobilita_residenziale": "2026-11-29T20:55:19.821511+00:00",
+    "anpr_mobilita_residenziale": "2026-12-20T22:09:46.265219+00:00",
     "anzianita": "2026-12-19T12:16:29.712019+00:00",
-    "art_taxi_ncc": "2026-11-26T12:26:51.403162+00:00",
-    "articoli_costituzione": "2026-12-17T16:24:03.437314+00:00",
+    "art_taxi_ncc": "2026-12-20T22:30:53.197008+00:00",
+    "articoli_costituzione": "2026-12-20T16:58:00.289715+00:00",
     "assenze": "2026-12-19T12:14:36.722312+00:00",
     "atti": "2026-12-16T22:57:07.739577+00:00",
     "atti_api": "2026-12-17T13:48:35.067643+00:00",
     "atti_index": "2026-12-17T13:48:35.701059+00:00",
-    "atti_promovimento_corte_costituzionale": "2026-12-17T16:24:04.565496+00:00",
+    "atti_promovimento_corte_costituzionale": "2026-12-20T16:58:01.182504+00:00",
     "banche_unified": "2026-12-18T18:16:32.416659+00:00",
     "bdap_anagrafe_enti": "2026-11-26T12:39:56.133467+00:00",
     "bdap_dlb_entrate_articolo": "2026-12-02T18:58:34.119344+00:00",
@@ -218,21 +288,21 @@
     "camera_voti": "2026-12-06T15:27:06.837689+00:00",
     "ccnl_analisi": "2026-12-02T01:29:06.062797+00:00",
     "ccnl_applicazione": "2026-12-08T13:34:36.845627+00:00",
-    "ccnl_argomenti": "2026-12-02T01:18:00.997809+00:00",
-    "ccnl_confluenze": "2026-12-02T01:28:39.303126+00:00",
-    "ccnl_metadata": "2026-12-02T01:28:41.813367+00:00",
+    "ccnl_argomenti": "2026-12-20T18:29:22.019037+00:00",
+    "ccnl_confluenze": "2026-12-20T18:39:13.809522+00:00",
+    "ccnl_metadata": "2026-12-20T18:39:14.869847+00:00",
     "ccnl_registro": "2026-12-08T13:34:39.069316+00:00",
     "ccnl_territorio": "2026-12-08T13:34:40.335096+00:00",
     "centraline_aria": "2026-12-02T00:52:56.131878+00:00",
-    "centri_accoglienza_italia": "2026-11-29T20:57:12.003145+00:00",
-    "citazioni_costituzionali": "2026-12-17T16:25:22.288949+00:00",
+    "centri_accoglienza_italia": "2026-12-20T21:55:06.125456+00:00",
+    "citazioni_costituzionali": "2026-12-20T16:58:58.920860+00:00",
     "civile_flussi": "2026-12-16T11:26:22.521367+00:00",
     "colonnine_bici": "2026-12-02T00:54:11.390842+00:00",
     "comandati": "2026-12-19T12:17:03.086809+00:00",
-    "comext_oil": "2026-12-02T01:20:28.644146+00:00",
+    "comext_oil": "2026-12-20T10:52:57.143599+00:00",
     "composizione_retribuzione": "2026-12-19T12:15:24.848747+00:00",
-    "comtrade_bilateral": "2026-12-02T01:20:40.554022+00:00",
-    "comuni_master": "2026-11-26T12:39:46.071003+00:00",
+    "comtrade_bilateral": "2026-12-20T10:53:18.983815+00:00",
+    "comuni_master": "2026-12-20T22:30:58.288337+00:00",
     "consip_amministrazioni": "2026-12-06T13:12:58.399831+00:00",
     "consip_anac_imprese": "2026-12-06T13:20:31.964187+00:00",
     "consip_bandi_e_gare": "2026-12-06T13:13:08.136438+00:00",
@@ -249,8 +319,8 @@
     "convivenze": "2026-11-01T12:59:20.227708+00:00",
     "costo_lavoro": "2026-12-19T12:15:45.533992+00:00",
     "dait_amministratori_locali": "2026-12-19T20:45:01.943756+00:00",
-    "dait_amministratori_storico": "2026-12-19T20:45:07.028659+00:00",
-    "debt_service": "2026-12-18T18:18:25.227840+00:00",
+    "dait_amministratori_storico": "2026-12-20T12:51:23.201345+00:00",
+    "debt_service": "2026-12-20T13:25:48.744074+00:00",
     "demografia_imprese": "2026-12-16T10:02:01.180239+00:00",
     "dipendenti_pubblici": "2026-11-29T22:23:17.982306+00:00",
     "direttive_ue": "2026-12-17T13:48:37.782310+00:00",
@@ -263,12 +333,12 @@
     "ecb_bsi": "2026-12-18T18:15:51.748943+00:00",
     "ecb_cbd2": "2026-12-18T18:16:09.603338+00:00",
     "ecb_mir": "2026-12-18T18:16:25.219536+00:00",
-    "elezioni_comunali": "2026-12-19T20:51:26.730624+00:00",
-    "elezioni_europee": "2026-12-19T20:52:05.713129+00:00",
-    "elezioni_politiche": "2026-12-19T20:52:11.199748+00:00",
-    "elezioni_provinciali": "2026-12-19T20:56:08.030038+00:00",
-    "elezioni_referendum": "2026-12-19T20:54:12.613675+00:00",
-    "elezioni_regionali": "2026-12-19T20:55:26.893500+00:00",
+    "elezioni_comunali": "2026-12-20T12:58:00.817446+00:00",
+    "elezioni_europee": "2026-12-20T12:58:37.558624+00:00",
+    "elezioni_politiche": "2026-12-20T12:58:42.626671+00:00",
+    "elezioni_provinciali": "2026-12-20T13:02:37.914526+00:00",
+    "elezioni_referendum": "2026-12-20T13:00:46.448459+00:00",
+    "elezioni_regionali": "2026-12-20T13:01:57.003653+00:00",
     "emigrati_destinazione": "2026-11-01T12:59:29.523746+00:00",
     "energia_incroci": "2026-12-02T01:11:09.618952+00:00",
     "esercizi_somministrazione": "2026-12-02T00:54:56.470678+00:00",
@@ -280,73 +350,73 @@
     "ets_pnrr": "2026-12-02T00:53:46.471407+00:00",
     "ets_rna": "2026-12-02T00:53:50.919475+00:00",
     "ets_unified": "2026-12-02T00:56:53.508406+00:00",
-    "eu_call_open": "2026-11-26T11:47:50.624080+00:00",
-    "eurostat_area_nuts3": "2026-12-16T15:34:30.505014+00:00",
-    "eurostat_bd_hgnace2_r3_nuts3": "2026-12-16T15:34:36.195504+00:00",
-    "eurostat_business_demography_nuts3": "2026-12-16T15:35:35.418562+00:00",
-    "eurostat_confronto": "2026-12-02T01:06:30.825773+00:00",
-    "eurostat_crime_nuts3": "2026-12-16T15:36:03.136631+00:00",
-    "eurostat_cultural_employment_nuts2": "2026-12-16T15:36:11.272729+00:00",
-    "eurostat_debito_pil": "2026-12-18T18:17:09.636358+00:00",
-    "eurostat_demo_balance_nuts3": "2026-12-16T15:36:14.403553+00:00",
-    "eurostat_demo_r_fagec3_nuts3": "2026-12-16T15:36:24.163188+00:00",
-    "eurostat_demo_r_magec3_nuts3": "2026-12-16T15:36:30.654039+00:00",
-    "eurostat_demo_r_pjangrp3_nuts3": "2026-12-16T15:37:25.695745+00:00",
-    "eurostat_early_school_leavers_nuts2": "2026-12-16T15:38:47.227156+00:00",
-    "eurostat_emp_nuts3": "2026-12-16T15:38:50.199163+00:00",
-    "eurostat_employment_sex_age_nuts2": "2026-12-16T15:39:15.572765+00:00",
-    "eurostat_energy_poverty_nuts2": "2026-12-16T15:39:37.729761+00:00",
-    "eurostat_fertility_nuts3": "2026-12-16T15:39:39.267961+00:00",
-    "eurostat_gdp_nuts3": "2026-12-16T15:39:42.847118+00:00",
-    "eurostat_gfcf_nuts2": "2026-12-16T15:39:59.193706+00:00",
-    "eurostat_gva_nuts3": "2026-12-16T15:40:05.812809+00:00",
+    "eu_call_open": "2026-12-20T22:56:58.419402+00:00",
+    "eurostat_area_nuts3": "2026-12-20T16:34:28.293189+00:00",
+    "eurostat_bd_hgnace2_r3_nuts3": "2026-12-20T16:34:32.233694+00:00",
+    "eurostat_business_demography_nuts3": "2026-12-20T16:35:13.547367+00:00",
+    "eurostat_confronto": "2026-12-20T16:34:14.384183+00:00",
+    "eurostat_crime_nuts3": "2026-12-20T16:35:33.785277+00:00",
+    "eurostat_cultural_employment_nuts2": "2026-12-20T16:35:39.612736+00:00",
+    "eurostat_debito_pil": "2026-12-20T13:24:36.483949+00:00",
+    "eurostat_demo_balance_nuts3": "2026-12-20T16:35:41.294364+00:00",
+    "eurostat_demo_r_fagec3_nuts3": "2026-12-20T16:35:48.369091+00:00",
+    "eurostat_demo_r_magec3_nuts3": "2026-12-20T16:35:53.211600+00:00",
+    "eurostat_demo_r_pjangrp3_nuts3": "2026-12-20T16:36:10.454938+00:00",
+    "eurostat_early_school_leavers_nuts2": "2026-12-20T16:36:30.713044+00:00",
+    "eurostat_emp_nuts3": "2026-12-20T16:36:32.838711+00:00",
+    "eurostat_employment_sex_age_nuts2": "2026-12-20T16:36:51.280958+00:00",
+    "eurostat_energy_poverty_nuts2": "2026-12-20T16:36:57.973244+00:00",
+    "eurostat_fertility_nuts3": "2026-12-20T16:36:59.000251+00:00",
+    "eurostat_gdp_nuts3": "2026-12-20T16:37:01.283500+00:00",
+    "eurostat_gfcf_nuts2": "2026-12-20T16:37:06.272049+00:00",
+    "eurostat_gva_nuts3": "2026-12-20T16:37:10.820454+00:00",
     "eurostat_hicp_prezzi_consumo": "2026-12-10T09:30:34.298194+00:00",
-    "eurostat_hospital_beds_nuts2": "2026-12-16T15:42:01.128227+00:00",
-    "eurostat_income_inequality_nuts2": "2026-12-16T15:42:03.562291+00:00",
-    "eurostat_internet_access_nace_nuts2": "2026-12-16T15:42:06.852050+00:00",
-    "eurostat_jvs_nace2": "2026-12-16T15:42:09.352258+00:00",
-    "eurostat_labour_productivity_nuts3": "2026-12-16T15:42:27.367401+00:00",
-    "eurostat_ltc_beds": "2026-12-16T15:42:32.055335+00:00",
-    "eurostat_migr_acq": "2026-12-16T15:42:37.748619+00:00",
-    "eurostat_migr_asylum_app": "2026-12-16T15:42:47.249879+00:00",
-    "eurostat_migr_asylum_dec": "2026-12-16T15:43:03.876613+00:00",
-    "eurostat_migr_eirtn": "2026-12-16T15:43:25.017282+00:00",
-    "eurostat_migr_emi1ctz": "2026-12-16T15:43:36.142429+00:00",
-    "eurostat_migr_imm1ctz": "2026-12-16T15:43:42.005993+00:00",
-    "eurostat_migr_pop1ctz": "2026-12-16T15:43:48.359934+00:00",
-    "eurostat_migr_resfirst": "2026-12-16T15:43:58.738331+00:00",
-    "eurostat_migr_resvalid": "2026-12-16T15:44:24.479208+00:00",
-    "eurostat_nama10_gdp": "2026-12-16T15:44:57.100600+00:00",
-    "eurostat_namq10_gdp": "2026-12-16T15:45:21.403280+00:00",
-    "eurostat_nrg_bal_c": "2026-12-02T01:22:17.119508+00:00",
-    "eurostat_nrg_chddr2_a_nuts3": "2026-12-16T15:54:17.559501+00:00",
-    "eurostat_nrg_chddr2_m_nuts3": "2026-12-16T15:41:29.033941+00:00",
-    "eurostat_physicians_nuts2": "2026-12-16T15:54:30.659154+00:00",
-    "eurostat_pop_density_nuts3": "2026-12-16T15:54:33.043544+00:00",
-    "eurostat_pop_nuts3": "2026-12-16T15:54:36.507668+00:00",
-    "eurostat_pop_structure_nuts3": "2026-12-16T15:55:57.914225+00:00",
-    "eurostat_poverty_risk_nuts2": "2026-12-16T15:57:11.299715+00:00",
+    "eurostat_hospital_beds_nuts2": "2026-12-20T16:37:51.619191+00:00",
+    "eurostat_income_inequality_nuts2": "2026-12-20T16:37:53.189668+00:00",
+    "eurostat_internet_access_nace_nuts2": "2026-12-20T16:37:55.191959+00:00",
+    "eurostat_jvs_nace2": "2026-12-20T16:37:56.923925+00:00",
+    "eurostat_labour_productivity_nuts3": "2026-12-20T16:38:08.270121+00:00",
+    "eurostat_ltc_beds": "2026-12-20T16:38:11.045246+00:00",
+    "eurostat_migr_acq": "2026-12-20T16:38:13.648090+00:00",
+    "eurostat_migr_asylum_app": "2026-12-20T16:38:18.753701+00:00",
+    "eurostat_migr_asylum_dec": "2026-12-20T16:38:24.588025+00:00",
+    "eurostat_migr_eirtn": "2026-12-20T16:38:34.352634+00:00",
+    "eurostat_migr_emi1ctz": "2026-12-20T16:38:40.452215+00:00",
+    "eurostat_migr_imm1ctz": "2026-12-20T16:38:44.794452+00:00",
+    "eurostat_migr_pop1ctz": "2026-12-20T16:38:49.293704+00:00",
+    "eurostat_migr_resfirst": "2026-12-20T16:38:54.437491+00:00",
+    "eurostat_migr_resvalid": "2026-12-20T16:39:13.143587+00:00",
+    "eurostat_nama10_gdp": "2026-12-20T16:39:37.383917+00:00",
+    "eurostat_namq10_gdp": "2026-12-20T16:39:55.086134+00:00",
+    "eurostat_nrg_bal_c": "2026-12-20T10:54:10.721528+00:00",
+    "eurostat_nrg_chddr2_a_nuts3": "2026-12-20T16:41:59.614185+00:00",
+    "eurostat_nrg_chddr2_m_nuts3": "2026-12-20T16:37:28.455528+00:00",
+    "eurostat_physicians_nuts2": "2026-12-20T16:42:03.169984+00:00",
+    "eurostat_pop_density_nuts3": "2026-12-20T16:42:04.647183+00:00",
+    "eurostat_pop_nuts3": "2026-12-20T16:42:06.765488+00:00",
+    "eurostat_pop_structure_nuts3": "2026-12-20T16:43:08.884182+00:00",
+    "eurostat_poverty_risk_nuts2": "2026-12-20T16:43:24.803504+00:00",
     "eurostat_prezzi_agricoli": "2026-12-10T08:56:26.897322+00:00",
-    "eurostat_rd_expenditure_nuts2": "2026-12-16T15:57:13.871215+00:00",
-    "eurostat_rendimento_10y": "2026-12-18T18:17:10.872338+00:00",
-    "eurostat_road_freight_nuts3": "2026-12-16T15:57:26.978837+00:00",
-    "eurostat_sbs_food_retail": "2026-12-03T14:35:53.943352+00:00",
-    "eurostat_soil_erosion_nuts3": "2026-12-16T15:57:59.218217+00:00",
-    "eurostat_tassi_breve": "2026-12-18T18:17:12.875367+00:00",
-    "eurostat_tertiary_education_nuts2": "2026-12-16T15:58:12.725003+00:00",
-    "eurostat_tourism_nuts3": "2026-12-16T15:58:19.474843+00:00",
-    "eurostat_tran_hv_frmod": "2026-12-15T21:40:20.855572+00:00",
-    "eurostat_tran_hv_psmod": "2026-12-15T21:40:24.429998+00:00",
-    "eurostat_tran_r_net": "2026-12-15T21:40:28.541952+00:00",
+    "eurostat_rd_expenditure_nuts2": "2026-12-20T16:43:26.399187+00:00",
+    "eurostat_rendimento_10y": "2026-12-20T13:24:37.696701+00:00",
+    "eurostat_road_freight_nuts3": "2026-12-20T16:43:35.718868+00:00",
+    "eurostat_sbs_food_retail": "2026-12-20T21:30:26.505831+00:00",
+    "eurostat_soil_erosion_nuts3": "2026-12-20T16:43:44.897696+00:00",
+    "eurostat_tassi_breve": "2026-12-20T13:24:39.437382+00:00",
+    "eurostat_tertiary_education_nuts2": "2026-12-20T16:43:54.263220+00:00",
+    "eurostat_tourism_nuts3": "2026-12-20T16:43:56.989321+00:00",
+    "eurostat_tran_hv_frmod": "2026-12-20T16:44:09.733962+00:00",
+    "eurostat_tran_hv_psmod": "2026-12-20T16:44:11.059199+00:00",
+    "eurostat_tran_r_net": "2026-12-20T16:44:12.423095+00:00",
     "eurostat_tran_r_vehst": "2026-12-15T21:40:35.633140+00:00",
     "eurostat_tran_sf_roadnu": "2026-12-15T21:40:42.465623+00:00",
     "famiglie_tipologia": "2026-11-01T12:59:42.796867+00:00",
-    "fao_fertilizer_consumption": "2026-12-02T01:22:22.125990+00:00",
-    "farmacie": "2026-11-26T10:09:46.193764+00:00",
+    "fao_fertilizer_consumption": "2026-12-20T10:54:17.083121+00:00",
+    "farmacie": "2026-12-20T22:09:59.352165+00:00",
     "filiere_valore_aggiunto": "2026-12-03T14:38:05.507516+00:00",
     "flessibili": "2026-12-19T12:17:32.393697+00:00",
-    "fpi_debito_pa": "2026-12-18T18:17:14.615944+00:00",
-    "fts_eu_grants": "2026-11-26T11:51:11.396178+00:00",
+    "fpi_debito_pa": "2026-12-20T13:24:40.466214+00:00",
+    "fts_eu_grants": "2026-12-20T23:01:05.515419+00:00",
     "ga_appalti_contenzioso": "2026-12-06T15:48:06.042467+00:00",
     "ga_atti": "2026-12-06T15:48:06.727175+00:00",
     "ga_cross": "2026-12-06T15:48:08.813271+00:00",
@@ -361,13 +431,13 @@
     "ga_ricorsi_tipo_decisione": "2026-12-06T15:42:02.482949+00:00",
     "ga_sentenze": "2026-12-06T15:45:42.018701+00:00",
     "ga_sentenze_brevi": "2026-12-06T15:43:18.721292+00:00",
-    "giudici_corte_costituzionale": "2026-12-17T16:24:08.757241+00:00",
+    "giudici_corte_costituzionale": "2026-12-20T16:58:05.087967+00:00",
     "giustizia_civile_indicatori": "2026-12-16T11:26:44.817521+00:00",
     "giustizia_penale_indicatori": "2026-12-16T11:26:50.324562+00:00",
     "gme_pun_storico": "2026-12-19T21:13:25.517353+00:00",
-    "gse_cer_elenco": "2026-11-25T18:14:40.545904+00:00",
+    "gse_cer_elenco": "2026-12-20T16:40:44.222375+00:00",
     "gu_atti": "2026-12-16T19:03:08.241063+00:00",
-    "inail_malattie_professionali": "2026-11-29T20:47:58.773089+00:00",
+    "inail_malattie_professionali": "2026-12-20T22:13:38.296847+00:00",
     "incarichi": "2026-12-02T00:55:00.168387+00:00",
     "indici_fragilita": "2026-12-02T00:55:02.987089+00:00",
     "inpa_bandi_closed": "2026-11-25T08:25:22.443223+00:00",
@@ -390,7 +460,7 @@
     "inps_pensionamento_flussi": "2026-12-17T19:32:24.357486+00:00",
     "inps_pensioni_liquidate": "2026-12-17T19:47:57.318750+00:00",
     "inps_pensioni_serie": "2026-12-17T19:48:38.361552+00:00",
-    "inps_pensioni_trimestrale": "2026-12-16T13:26:52.910160+00:00",
+    "inps_pensioni_trimestrale": "2026-12-20T22:10:11.263555+00:00",
     "inps_pensioni_vigenti": "2026-12-17T19:47:34.880375+00:00",
     "inps_rapporti_cessazioni": "2026-12-17T19:34:00.429411+00:00",
     "inps_rapporti_lavoro": "2026-12-17T19:49:12.168098+00:00",
@@ -417,14 +487,14 @@
     "irpef_calcolo_tipologia": "2026-12-02T00:47:02.832924+00:00",
     "irpef_comunale": "2026-12-19T20:03:38.657372+00:00",
     "irpef_imposta_tipologia": "2026-12-02T00:48:15.409053+00:00",
-    "ispra_bathw": "2026-12-02T00:46:38.984064+00:00",
-    "ispra_consumo_suolo": "2026-12-02T00:47:59.115743+00:00",
-    "ispra_emissioni_ghg": "2026-11-29T22:16:16.017628+00:00",
-    "ispra_iffi": "2026-12-02T00:48:04.363540+00:00",
-    "ispra_pest": "2026-12-02T00:48:17.890626+00:00",
-    "ispra_pest_stations": "2026-12-02T00:46:27.997233+00:00",
-    "ispra_places": "2026-12-02T00:46:36.115039+00:00",
-    "ispra_rmn": "2026-12-02T00:57:00.828795+00:00",
+    "ispra_bathw": "2026-12-20T16:47:35.308904+00:00",
+    "ispra_consumo_suolo": "2026-12-20T16:48:51.393334+00:00",
+    "ispra_emissioni_ghg": "2026-12-20T23:01:45.482321+00:00",
+    "ispra_iffi": "2026-12-20T16:48:57.840721+00:00",
+    "ispra_pest": "2026-12-20T16:23:34.575108+00:00",
+    "ispra_pest_stations": "2026-12-20T16:47:20.943827+00:00",
+    "ispra_places": "2026-12-20T16:51:18.921522+00:00",
+    "ispra_rmn": "2026-12-20T16:49:03.735697+00:00",
     "ispra_rs_export": "2026-12-19T12:10:23.061138+00:00",
     "ispra_rs_gestione": "2026-12-19T12:10:25.076916+00:00",
     "ispra_rs_gestione_regionale": "2026-12-19T12:10:28.107631+00:00",
@@ -442,59 +512,59 @@
     "ispra_ru_gestione_impianti": "2026-12-19T12:10:51.229543+00:00",
     "ispra_ru_gestione_regionale": "2026-12-19T12:10:53.108527+00:00",
     "ispra_ru_import": "2026-12-19T12:10:55.993165+00:00",
-    "ispra_urban": "2026-12-02T01:16:17.582406+00:00",
-    "istat_abitazioni_censimento": "2026-11-29T21:28:17.400654+00:00",
+    "ispra_urban": "2026-12-20T16:50:16.757884+00:00",
+    "istat_abitazioni_censimento": "2026-12-20T16:42:47.101368+00:00",
     "istat_asia_imprese_addetti": "2026-11-29T20:54:42.948592+00:00",
-    "istat_asia_ul": "2026-11-29T21:20:29.757294+00:00",
+    "istat_asia_ul": "2026-12-20T23:01:47.676549+00:00",
     "istat_bes_territorio": "2026-12-13T11:30:27.855249+00:00",
     "istat_cittadinanze": "2026-11-29T21:27:55.791290+00:00",
-    "istat_elenco_comuni": "2026-11-26T12:40:26.434679+00:00",
+    "istat_elenco_comuni": "2026-12-20T17:07:17.580503+00:00",
     "istat_gini_regionale": "2026-11-29T22:26:57.686001+00:00",
-    "istat_housing_crowding": "2026-11-29T22:25:39.956477+00:00",
+    "istat_housing_crowding": "2026-12-20T16:52:27.496866+00:00",
     "istat_ipab_aree": "2026-11-29T22:26:55.131437+00:00",
     "istat_migrazioni": "2026-11-26T12:26:51.730155+00:00",
     "istat_nic_prezzi_consumo": "2026-12-10T09:30:36.535452+00:00",
     "istat_non_profit_2023": "2026-12-02T00:49:52.431356+00:00",
-    "istat_occupazione_provinciale": "2026-11-29T20:40:07.872131+00:00",
+    "istat_occupazione_provinciale": "2026-12-20T16:53:01.480053+00:00",
     "istat_ospiti_presidi": "2026-11-26T11:53:54.164294+00:00",
-    "istat_pendolarismo_od": "2026-11-29T21:29:27.465500+00:00",
+    "istat_pendolarismo_od": "2026-12-20T16:55:40.192642+00:00",
     "istat_permessi": "2026-11-26T12:26:54.819670+00:00",
-    "istat_pil_territoriale": "2026-11-29T22:23:39.258692+00:00",
-    "istat_presidi_residenziali": "2026-11-25T18:52:27.156161+00:00",
+    "istat_pil_territoriale": "2026-12-20T17:07:18.115795+00:00",
+    "istat_presidi_residenziali": "2026-12-20T16:55:49.953816+00:00",
     "istat_prezzi_agricoli": "2026-12-10T09:30:39.378358+00:00",
-    "istat_proiezioni_demografiche": "2026-11-29T21:36:00.956735+00:00",
+    "istat_proiezioni_demografiche": "2026-12-20T23:10:42.851822+00:00",
     "istat_sbs_imprese": "2026-11-29T20:55:44.343583+00:00",
     "istat_stranieri_residenti": "2026-11-26T12:29:07.556299+00:00",
     "istat_trasporto_ferroviario": "2026-11-26T12:37:21.531587+00:00",
     "istat_trasporto_merci_strada": "2026-11-26T12:37:28.793292+00:00",
     "istat_va_branca": "2026-11-29T20:54:55.257515+00:00",
-    "iter_costituzionale": "2026-12-17T16:25:25.295573+00:00",
+    "iter_costituzionale": "2026-12-20T16:59:02.511376+00:00",
     "iva_regionale": "2026-12-19T20:04:03.534386+00:00",
     "iva_sez_attivita": "2026-12-19T20:04:24.227886+00:00",
     "lavori_pubblici": "2026-12-02T00:55:04.823409+00:00",
     "legal_graph": "2026-12-17T16:30:08.399082+00:00",
     "legal_index": "2026-12-17T16:31:10.958521+00:00",
     "legal_texts": "2026-12-17T16:30:57.655279+00:00",
-    "malasanita_compose": "2026-11-29T21:32:05.568749+00:00",
-    "mase_consumi_petroliferi": "2026-11-29T21:36:26.068881+00:00",
-    "mase_gas_consumi": "2026-11-29T21:37:03.466567+00:00",
-    "mase_gas_import": "2026-11-29T21:37:40.111512+00:00",
-    "mase_prezzi_carburanti_mensili": "2026-11-29T20:47:42.391125+00:00",
-    "mase_prezzi_carburanti_settimanali": "2026-12-01T17:49:17.482876+00:00",
-    "massime_corte_costituzionale": "2026-12-17T16:24:10.530597+00:00",
+    "malasanita_compose": "2026-12-20T17:07:10.747076+00:00",
+    "mase_consumi_petroliferi": "2026-12-20T23:11:06.397697+00:00",
+    "mase_gas_consumi": "2026-12-20T23:11:37.919825+00:00",
+    "mase_gas_import": "2026-12-20T23:12:05.402651+00:00",
+    "mase_prezzi_carburanti_mensili": "2026-12-20T16:58:32.754122+00:00",
+    "mase_prezzi_carburanti_settimanali": "2026-12-20T16:58:38.342617+00:00",
+    "massime_corte_costituzionale": "2026-12-20T16:58:06.413974+00:00",
     "mediazione_civile": "2026-12-16T11:26:53.394913+00:00",
     "mef_adempimenti": "2026-11-30T19:36:12.732416+00:00",
-    "mef_composizione": "2026-12-18T18:17:18.475740+00:00",
+    "mef_composizione": "2026-12-20T13:24:44.198624+00:00",
     "mef_irpef_regionale": "2026-12-19T20:04:47.374535+00:00",
     "mef_partecipazioni": "2026-11-30T19:37:22.420254+00:00",
     "mef_patrimonio_detenzioni": "2026-12-02T01:12:58.042079+00:00",
     "mef_patrimonio_enti": "2026-12-02T01:13:35.619454+00:00",
     "mef_patrimonio_immobili": "2026-12-02T01:13:37.183431+00:00",
     "mef_rappresentanti_partecipate": "2026-11-30T19:38:17.176862+00:00",
-    "mef_riepilogo_emissioni_scadenze": "2026-12-18T18:17:59.896932+00:00",
-    "mef_scadenze_isin": "2026-12-18T18:18:15.494218+00:00",
-    "mef_titoli_12m": "2026-12-18T18:18:17.792045+00:00",
-    "mef_vita_media": "2026-12-18T18:18:20.404487+00:00",
+    "mef_riepilogo_emissioni_scadenze": "2026-12-20T13:25:23.542675+00:00",
+    "mef_scadenze_isin": "2026-12-20T13:25:39.106963+00:00",
+    "mef_titoli_12m": "2026-12-20T13:25:41.858105+00:00",
+    "mef_vita_media": "2026-12-20T13:25:44.356130+00:00",
     "membri_governo": "2026-12-03T12:37:48.630862+00:00",
     "mim_alunni_corso_eta": "2026-12-02T01:17:17.054881+00:00",
     "mim_anagrafica_scuole_statali": "2026-12-02T01:14:05.002905+00:00",
@@ -503,14 +573,14 @@
     "mim_personale_ata": "2026-12-02T01:18:26.376543+00:00",
     "mim_personale_ata_supplenti": "2026-12-02T01:18:17.239970+00:00",
     "mim_scuola_infanzia": "2026-12-02T01:18:39.656266+00:00",
-    "minlavoro_agevolazioni": "2026-11-29T20:48:33.500257+00:00",
-    "minlavoro_flussi": "2026-11-29T20:49:40.259888+00:00",
+    "minlavoro_agevolazioni": "2026-12-20T23:12:26.189285+00:00",
+    "minlavoro_flussi": "2026-12-20T23:13:12.507888+00:00",
     "mit_erp_interventi": "2026-11-23T11:22:14.608664+00:00",
     "modalita_flessibile": "2026-12-19T12:18:18.378534+00:00",
     "monitoraggio_mensile_civile": "2026-12-16T11:26:56.017377+00:00",
     "monitoraggio_occ": "2026-12-16T11:27:17.050131+00:00",
     "monitoraggio_pnrr_giustizia": "2026-12-16T11:27:17.851140+00:00",
-    "mortalita_istat_evitabile": "2026-11-29T21:28:07.196953+00:00",
+    "mortalita_istat_evitabile": "2026-12-20T22:14:15.331064+00:00",
     "mur_afam_diplomati": "2026-12-16T18:06:52.837796+00:00",
     "mur_afam_iscritti": "2026-12-16T18:07:02.992251+00:00",
     "mur_afam_istituti": "2026-12-16T18:09:58.372122+00:00",
@@ -537,7 +607,7 @@
     "noipa_ritenute_previdenziali": "2026-12-04T20:33:57.250272+00:00",
     "normativa": "2026-12-17T13:48:38.559975+00:00",
     "occupazione": "2026-12-19T12:18:35.573714+00:00",
-    "ocpi_serie_storiche": "2026-12-18T18:18:22.218004+00:00",
+    "ocpi_serie_storiche": "2026-12-20T13:25:45.901249+00:00",
     "oecd_air_emissions": "2026-12-19T13:26:35.636515+00:00",
     "oecd_confronto": "2026-12-19T13:35:59.366878+00:00",
     "oecd_education_attainment": "2026-12-19T13:25:11.362898+00:00",
@@ -551,7 +621,7 @@
     "oecd_tax_revenue": "2026-12-19T13:32:41.558455+00:00",
     "oecd_taxing_wages": "2026-12-19T13:35:23.552313+00:00",
     "oecd_unemployment": "2026-12-19T13:35:30.101484+00:00",
-    "oneri_pensioni_pa": "2026-11-26T14:01:40.516825+00:00",
+    "oneri_pensioni_pa": "2026-12-20T23:15:09.424928+00:00",
     "op_cup_lab": "2026-12-02T14:44:50.939651+00:00",
     "open_cooperazione": "2026-12-02T00:49:53.198052+00:00",
     "opencivitas_determinanti": "2026-12-05T15:20:37.422935+00:00",
@@ -561,14 +631,14 @@
     "opencivitas_fsc_rso": "2026-12-05T15:22:05.932153+00:00",
     "opencivitas_glossario": "2026-12-05T15:18:48.743411+00:00",
     "opencivitas_indicatori": "2026-12-05T15:36:00.851144+00:00",
-    "opencoesione_fasi": "2026-12-18T17:49:24.930630+00:00",
-    "opencoesione_impegni": "2026-12-18T17:49:33.466690+00:00",
-    "opencoesione_indicatori": "2026-12-18T17:49:38.691863+00:00",
-    "opencoesione_localizzazioni": "2026-12-18T17:49:43.324236+00:00",
-    "opencoesione_pagamenti": "2026-12-18T17:49:53.748675+00:00",
-    "opencoesione_progetti": "2026-12-18T17:50:03.379374+00:00",
-    "opencoesione_progetti_esteso": "2026-12-18T17:50:40.887055+00:00",
-    "opencoesione_soggetti": "2026-12-18T17:50:45.174195+00:00",
+    "opencoesione_fasi": "2026-12-21T00:03:31.161574+00:00",
+    "opencoesione_impegni": "2026-12-21T00:03:40.013719+00:00",
+    "opencoesione_indicatori": "2026-12-21T00:03:45.258846+00:00",
+    "opencoesione_localizzazioni": "2026-12-21T00:03:49.902539+00:00",
+    "opencoesione_pagamenti": "2026-12-21T00:04:00.470740+00:00",
+    "opencoesione_progetti": "2026-12-21T00:04:09.463679+00:00",
+    "opencoesione_progetti_esteso": "2026-12-21T00:04:26.496375+00:00",
+    "opencoesione_soggetti": "2026-12-21T00:04:29.628419+00:00",
     "opencup_fonti": "2026-12-02T14:01:51.744114+00:00",
     "opencup_localizzazione": "2026-12-02T14:04:29.762598+00:00",
     "opencup_progetti": "2026-12-02T14:08:30.094225+00:00",
@@ -578,36 +648,36 @@
     "partecipate_entities": "2026-11-30T19:38:24.963325+00:00",
     "passaggi": "2026-12-19T12:17:42.349225+00:00",
     "penale_flussi": "2026-12-16T11:27:20.092345+00:00",
-    "pensioni_pa_dag": "2026-12-02T22:52:48.508865+00:00",
+    "pensioni_pa_dag": "2026-12-20T23:16:14.846618+00:00",
     "personale": "2026-12-19T12:16:08.173590+00:00",
     "personale_scuola": "2026-12-02T01:18:42.081452+00:00",
-    "personale_ssn": "2026-11-29T21:04:03.317275+00:00",
+    "personale_ssn": "2026-12-20T23:16:21.840792+00:00",
     "persone": "2026-12-16T22:57:19.066359+00:00",
     "pil_intelligence": "2026-12-03T08:45:40.472295+00:00",
-    "pinqua": "2026-12-02T01:19:56.698882+00:00",
-    "pnrr_avanzamento_indicatori": "2026-12-02T01:22:27.136136+00:00",
-    "pnrr_gare": "2026-12-02T01:22:32.990814+00:00",
-    "pnrr_indicatori_target": "2026-12-02T01:22:46.940664+00:00",
-    "pnrr_pagamenti": "2026-12-02T01:23:00.811102+00:00",
-    "pnrr_progetti": "2026-12-02T01:23:12.081434+00:00",
-    "pnrr_quadro_finanziario": "2026-12-02T01:23:43.336287+00:00",
-    "pnrr_tag_clima_digitale": "2026-12-02T01:23:48.172873+00:00",
+    "pinqua": "2026-12-20T13:39:40.722349+00:00",
+    "pnrr_avanzamento_indicatori": "2026-12-20T13:38:27.747286+00:00",
+    "pnrr_gare": "2026-12-20T13:38:31.233157+00:00",
+    "pnrr_indicatori_target": "2026-12-20T13:38:42.067958+00:00",
+    "pnrr_pagamenti": "2026-12-20T13:38:53.147820+00:00",
+    "pnrr_progetti": "2026-12-20T13:39:09.699376+00:00",
+    "pnrr_quadro_finanziario": "2026-12-20T13:39:36.231641+00:00",
+    "pnrr_tag_clima_digitale": "2026-12-20T13:39:38.792212+00:00",
     "ponte_persona": "2026-12-03T12:38:08.817377+00:00",
     "ponti_parlamento": "2026-12-03T13:09:30.374258+00:00",
-    "popolazione_istat_comunale_2019_2025": "2026-11-29T22:29:47.565596+00:00",
+    "popolazione_istat_comunale_2019_2025": "2026-12-20T17:09:45.104736+00:00",
     "popolazione_quartiere": "2026-11-01T12:59:53.774554+00:00",
-    "posti_letto_stabilimento": "2026-11-29T22:43:17.393788+00:00",
+    "posti_letto_stabilimento": "2026-12-20T21:56:07.216206+00:00",
     "precipitazioni_bologna": "2026-12-02T00:55:07.012361+00:00",
-    "pronunce_corte_costituzionale": "2026-12-17T16:24:32.958586+00:00",
+    "pronunce_corte_costituzionale": "2026-12-20T16:58:21.867773+00:00",
     "quadro_distretto": "2026-12-16T11:26:21.656281+00:00",
     "reddito_mediano": "2026-12-02T00:55:08.571661+00:00",
     "relazioni_parlamentari": "2026-12-16T22:57:47.377211+00:00",
-    "reparti_ricovero": "2026-11-29T22:43:33.662095+00:00",
-    "resource_dependency_compose": "2026-12-02T01:22:22.616104+00:00",
+    "reparti_ricovero": "2026-12-20T22:14:40.940530+00:00",
+    "resource_dependency_compose": "2026-12-20T10:54:17.582455+00:00",
     "retribuzione_media": "2026-12-19T12:18:08.402849+00:00",
     "revisioni_costituzionali": "2026-12-17T16:21:25.996314+00:00",
-    "revisioni_costituzionali_per_articolo": "2026-12-17T16:25:20.077763+00:00",
-    "rica_area_redditi": "2026-12-03T14:36:07.452293+00:00",
+    "revisioni_costituzionali_per_articolo": "2026-12-20T16:58:56.328123+00:00",
+    "rica_area_redditi": "2026-12-20T21:30:29.183984+00:00",
     "riferimenti": "2026-12-17T13:48:40.312935+00:00",
     "rifiuti_regioni": "2026-12-19T12:11:02.236022+00:00",
     "rifiuti_urbani_unified": "2026-12-19T12:10:59.131032+00:00",
@@ -616,9 +686,9 @@
     "rna_aiuti_stato": "2026-12-05T15:11:28.704632+00:00",
     "rna_misure": "2026-12-05T15:11:47.459291+00:00",
     "runts": "2026-12-02T00:48:12.858393+00:00",
-    "sai_progetti_italia": "2026-11-29T21:03:53.918830+00:00",
-    "sai_strutture_italia": "2026-11-29T21:03:58.894537+00:00",
-    "sbarchi_migranti_italia": "2026-11-29T21:04:02.722028+00:00",
+    "sai_progetti_italia": "2026-12-20T21:56:16.301838+00:00",
+    "sai_strutture_italia": "2026-12-20T21:56:19.510359+00:00",
+    "sbarchi_migranti_italia": "2026-12-20T22:15:45.846720+00:00",
     "scuola_base": "2026-12-02T01:18:42.516540+00:00",
     "senato_anagrafica": "2026-12-03T12:38:15.510470+00:00",
     "senato_commissioni": "2026-12-03T12:38:37.595323+00:00",
@@ -635,7 +705,7 @@
     "senato_sindisp": "2026-12-03T13:06:27.350898+00:00",
     "senato_votazioni": "2026-12-06T15:27:31.958100+00:00",
     "senato_votazioni_oggetto": "2026-12-03T13:06:50.395750+00:00",
-    "sentenze_complete": "2026-12-17T16:25:42.081931+00:00",
+    "sentenze_complete": "2026-12-20T16:59:15.850402+00:00",
     "silos_infrastrutture": "2026-12-02T14:44:48.913188+00:00",
     "siope_anag_codgest_entrate_seed": "2026-12-16T13:14:18.733969+00:00",
     "siope_anag_codgest_uscite_seed": "2026-12-16T13:14:23.357835+00:00",
@@ -651,13 +721,13 @@
     "sorveglianza_misure": "2026-12-16T11:27:25.855570+00:00",
     "spese_giustizia": "2026-12-16T11:27:27.782310+00:00",
     "spire_traffico": "2026-12-02T00:59:34.343055+00:00",
-    "strutture_asl": "2026-11-29T21:29:58.039507+00:00",
-    "strutture_ricovero_asl": "2026-11-29T21:31:02.026008+00:00",
+    "strutture_asl": "2026-12-20T22:15:59.051178+00:00",
+    "strutture_ricovero_asl": "2026-12-20T22:17:14.746559+00:00",
     "sut_codici_comuni": "2026-12-19T20:44:45.847411+00:00",
     "sut_collegi_camera_comuni": "2026-12-19T20:44:49.821194+00:00",
     "sut_collegi_senato_comuni": "2026-12-19T20:44:53.411038+00:00",
-    "sut_comuni_bridge": "2026-12-19T20:44:54.670624+00:00",
-    "ted_contract_notices": "2026-11-29T22:09:43.924988+00:00",
+    "sut_comuni_bridge": "2026-12-20T13:02:40.344196+00:00",
+    "ted_contract_notices": "2026-12-20T17:06:19.691688+00:00",
     "temperature_bologna": "2026-12-02T01:00:28.909648+00:00",
     "terna_bilancio_elettrico": "2026-12-19T21:13:37.122570+00:00",
     "terna_capacita_rinnovabile": "2026-12-19T21:14:35.530073+00:00",
@@ -685,36 +755,36 @@
   {
    "path": "cards/cards.json",
    "kind": "cards",
-   "sha256": "bcd48aaa461b415ee48d6a505dae56f37e946b0a3f8654d059896f87bd03fb97",
+   "sha256": "0aa59d2cce7275f38e810879c67c373bf5712735741cfb26e41be010b300d03a",
    "bytes": 218952,
    "rows": null,
    "producer": "scripts/build_cards.py",
-   "produced_at": "2026-12-17T10:42:00Z",
-   "reused_from": "62e382f730090093f330d9f8edc7ab0defd96c03",
-   "source_updated_at": "2026-12-20T03:53:43.424762"
+   "produced_at": "2026-12-21T11:23:02Z",
+   "reused_from": null,
+   "source_updated_at": "2026-12-21T04:17:22.799080"
   },
   {
    "path": "data/aifa-spesa.json",
    "kind": "loader",
-   "sha256": "1fe8a4b091387b85eba4ecadb57568aa6ed82f12a11296d56eb5a1e8e5b66b7b",
-   "bytes": 423585,
+   "sha256": "38aec5b47d6ed1b9f8ba62dc3c53502da2a3671e577b15fba29eabada5ddb110",
+   "bytes": 423033,
    "rows": 2366,
    "producer": "src/data/aifa-spesa.json.py",
-   "produced_at": "2026-12-05T20:16:52Z",
-   "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-11-29T22:15:59.886888+00:00",
+   "produced_at": "2026-12-21T11:23:02Z",
+   "reused_from": null,
+   "source_updated_at": "2026-12-20T16:22:14.662740+00:00",
    "last_complete_year": 2025
   },
   {
    "path": "data/anac-bandi-gara.json",
    "kind": "loader",
-   "sha256": "6ba677c4ca14d0ec87419c65b573bc0484d81ce2c58d0c4095e30ab29ebfecfa",
+   "sha256": "df11fb235cfa2f4960d3b5f3a6df57c1051152b0b6c7bb9de69ec86fead08698",
    "bytes": 592725,
    "rows": null,
    "producer": "src/data/anac-bandi-gara.json.py",
-   "produced_at": "2026-12-05T20:16:52Z",
-   "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-02T01:03:15.489410+00:00",
+   "produced_at": "2026-12-21T11:23:02Z",
+   "reused_from": null,
+   "source_updated_at": "2026-12-20T11:33:35.680589+00:00",
    "last_complete_year": 2025
   },
   {
@@ -789,13 +859,13 @@
   {
    "path": "data/catalog.json",
    "kind": "loader",
-   "sha256": "edebaf5951c2c6b043a1a99f419e8507613ba3cddf5272661f4df3918226fab3",
-   "bytes": 1539076,
+   "sha256": "b1370fffbc738ff67d03c48bcaba2518ea90e0ddc923c479a4a8b97782828d12",
+   "bytes": 1549588,
    "rows": null,
    "producer": "src/data/catalog.json.py",
-   "produced_at": "2026-12-20T09:49:50Z",
+   "produced_at": "2026-12-21T11:23:02Z",
    "reused_from": null,
-   "source_updated_at": "2026-12-20T03:53:43.424762"
+   "source_updated_at": "2026-12-21T04:17:22.799080"
   },
   {
    "path": "data/chi-cattura-la-crescita-cuneo.json",
@@ -841,7 +911,7 @@
    "producer": "src/data/chi-cattura-la-crescita-macro.json.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-16T15:44:57.100600+00:00"
+   "source_updated_at": "2026-12-20T16:39:37.383917+00:00"
   },
   {
    "path": "data/chi-cattura-la-crescita-settori.json",
@@ -852,7 +922,7 @@
    "producer": "src/data/chi-cattura-la-crescita-settori.json.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-16T15:40:05.812809+00:00"
+   "source_updated_at": "2026-12-20T16:37:10.820454+00:00"
   },
   {
    "path": "data/cinque-per-mille.json",
@@ -920,7 +990,7 @@
    "producer": "src/data/elezioni-comunali.json.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-19T20:51:26.730624+00:00"
+   "source_updated_at": "2026-12-20T12:58:00.817446+00:00"
   },
   {
    "path": "data/elezioni-europee.json",
@@ -931,7 +1001,7 @@
    "producer": "src/data/elezioni-europee.json.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-19T20:52:05.713129+00:00"
+   "source_updated_at": "2026-12-20T12:58:37.558624+00:00"
   },
   {
    "path": "data/elezioni-politiche.json",
@@ -942,7 +1012,7 @@
    "producer": "src/data/elezioni-politiche.json.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-19T20:52:11.199748+00:00"
+   "source_updated_at": "2026-12-20T12:58:42.626671+00:00"
   },
   {
    "path": "data/elezioni-referendum.json",
@@ -953,7 +1023,7 @@
    "producer": "src/data/elezioni-referendum.json.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-19T20:54:12.613675+00:00"
+   "source_updated_at": "2026-12-20T13:00:46.448459+00:00"
   },
   {
    "path": "data/elezioni-regionali.json",
@@ -963,8 +1033,8 @@
    "rows": null,
    "producer": "src/data/elezioni-regionali.json.py",
    "produced_at": "2026-12-20T09:49:50Z",
-   "reused_from": null,
-   "source_updated_at": "2026-12-19T20:55:26.893500+00:00"
+   "reused_from": "c2dad12cc9e86b6194cba28ed3b21d9fd30aff51",
+   "source_updated_at": "2026-12-20T13:01:57.003653+00:00"
   },
   {
    "path": "data/entrate-vs-spese.json",
@@ -986,18 +1056,18 @@
    "producer": "src/data/farmacie.json.py",
    "produced_at": "2026-12-15T16:05:22Z",
    "reused_from": "b311b3840ce9519835c814bf04a2faa2cb7476b7",
-   "source_updated_at": "2026-11-26T10:09:46.193764+00:00"
+   "source_updated_at": "2026-12-20T22:09:59.352165+00:00"
   },
   {
    "path": "data/fts-eu-grants.json",
    "kind": "loader",
-   "sha256": "6ce6a54db166e252dafe49d5a345a793e03a97ae2667fc301c585d9ff2868e70",
+   "sha256": "85f52f07d365713e41fd924594b25d6168271d6bf4e766ccf0b5ed0207270084",
    "bytes": 170364,
    "rows": null,
    "producer": "src/data/fts-eu-grants.json.py",
-   "produced_at": "2026-12-05T20:16:52Z",
-   "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-11-26T11:51:11.396178+00:00",
+   "produced_at": "2026-12-21T11:23:02Z",
+   "reused_from": null,
+   "source_updated_at": "2026-12-20T23:01:05.515419+00:00",
    "last_complete_year": 2025
   },
   {
@@ -1009,7 +1079,7 @@
    "producer": "src/data/housing-crowding.json.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-11-29T22:25:39.956477+00:00"
+   "source_updated_at": "2026-12-20T16:52:27.496866+00:00"
   },
   {
    "path": "data/inps-pensioni.json",
@@ -1020,7 +1090,7 @@
    "producer": "src/data/inps-pensioni.json.py",
    "produced_at": "2026-12-17T10:42:00Z",
    "reused_from": "62e382f730090093f330d9f8edc7ab0defd96c03",
-   "source_updated_at": "2026-12-16T13:26:52.910160+00:00"
+   "source_updated_at": "2026-12-20T22:10:11.263555+00:00"
   },
   {
    "path": "data/irpef-capoluoghi.json",
@@ -1067,7 +1137,7 @@
    "producer": "src/data/ispra-emissioni-ghg.json.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-11-29T22:16:16.017628+00:00",
+   "source_updated_at": "2026-12-20T23:01:45.482321+00:00",
    "last_complete_year": 2025
   },
   {
@@ -1078,7 +1148,7 @@
    "rows": 100,
    "producer": "src/data/ispra-regioni.json.py",
    "produced_at": "2026-12-20T09:49:50Z",
-   "reused_from": null,
+   "reused_from": "c2dad12cc9e86b6194cba28ed3b21d9fd30aff51",
    "source_updated_at": "2026-12-19T12:10:09.090404+00:00",
    "last_complete_year": 2025
   },
@@ -1153,13 +1223,13 @@
   {
    "path": "data/opencoesione-progetti.json",
    "kind": "loader",
-   "sha256": "7cf5dcd932bf2e067af376fdcf4c525025960130e93529b9f0e5f1c902c94491",
-   "bytes": 20466,
+   "sha256": "8df3d13bb844d372777e1b5f3712d8a349895b6e35c4ee69c4281ddc1491622b",
+   "bytes": 20464,
    "rows": 121,
    "producer": "src/data/opencoesione-progetti.json.py",
-   "produced_at": "2026-12-19T09:45:12Z",
-   "reused_from": "d435afabed1014e39e05b426f973f2dc1c323147",
-   "source_updated_at": "2026-12-18T17:50:03.379374+00:00"
+   "produced_at": "2026-12-21T11:23:02Z",
+   "reused_from": null,
+   "source_updated_at": "2026-12-21T00:04:09.463679+00:00"
   },
   {
    "path": "data/pensioni-pa-dag.json",
@@ -1170,30 +1240,30 @@
    "producer": "src/data/pensioni-pa-dag.json.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-02T22:52:48.508865+00:00",
+   "source_updated_at": "2026-12-20T23:16:14.846618+00:00",
    "last_complete_year": 2025
   },
   {
    "path": "data/pnrr-gare.json",
    "kind": "loader",
-   "sha256": "989e935b86501b6da4bed405e7297e4d53892d9bc05133135190efc4b63b001e",
-   "bytes": 6280,
+   "sha256": "d3cb73954192329e068993a00d53c7013e1c01072337ad4cd84398f80e11ef30",
+   "bytes": 6204,
    "rows": null,
    "producer": "src/data/pnrr-gare.json.py",
-   "produced_at": "2026-12-05T20:16:52Z",
-   "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-02T01:22:32.990814+00:00"
+   "produced_at": "2026-12-21T11:23:02Z",
+   "reused_from": null,
+   "source_updated_at": "2026-12-20T13:38:31.233157+00:00"
   },
   {
    "path": "data/pnrr-pagamenti.json",
    "kind": "loader",
-   "sha256": "26e6d89523da62696f82249515e9ff1627eaf525e63bac13cde9318c961fb8f2",
-   "bytes": 1785,
+   "sha256": "46a6cfa0fb80689078d248f02ac3bcb5856446f6f78ec8c46c51e24ae04de352",
+   "bytes": 1720,
    "rows": null,
    "producer": "src/data/pnrr-pagamenti.json.py",
-   "produced_at": "2026-12-05T20:16:52Z",
-   "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-02T01:23:00.811102+00:00"
+   "produced_at": "2026-12-21T11:23:02Z",
+   "reused_from": null,
+   "source_updated_at": "2026-12-20T13:38:53.147820+00:00"
   },
   {
    "path": "data/pnrr-progetti.json",
@@ -1204,7 +1274,7 @@
    "producer": "src/data/pnrr-progetti.json.py",
    "produced_at": "2026-12-07T14:25:47Z",
    "reused_from": "4f57fa96fb0bd8a2bb4caf3580e611f130a7dd65",
-   "source_updated_at": "2026-12-02T01:23:12.081434+00:00"
+   "source_updated_at": "2026-12-20T13:39:09.699376+00:00"
   },
   {
    "path": "data/popolazione-istat.json",
@@ -1215,7 +1285,7 @@
    "producer": "src/data/popolazione-istat.json.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-11-29T22:29:47.565596+00:00"
+   "source_updated_at": "2026-12-20T17:09:45.104736+00:00"
   },
   {
    "path": "data/posti-letto-stabilimento.json",
@@ -1226,7 +1296,7 @@
    "producer": "src/data/posti-letto-stabilimento.json.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-11-29T22:43:17.393788+00:00"
+   "source_updated_at": "2026-12-20T21:56:07.216206+00:00"
   },
   {
    "path": "data/previsione-vs-consuntivo.json",
@@ -1248,7 +1318,7 @@
    "rows": 834,
    "producer": "src/data/produzione-elettrica-fonti.json.py",
    "produced_at": "2026-12-20T09:49:50Z",
-   "reused_from": null,
+   "reused_from": "c2dad12cc9e86b6194cba28ed3b21d9fd30aff51",
    "source_updated_at": "2026-12-19T21:16:14.196155+00:00",
    "last_complete_year": 2025
   },
@@ -1261,7 +1331,7 @@
    "producer": "src/data/reparti-ricovero.json.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-11-29T22:43:33.662095+00:00"
+   "source_updated_at": "2026-12-20T22:14:40.940530+00:00"
   },
   {
    "path": "data/rna-aiuti-stato.json",
@@ -1294,7 +1364,7 @@
    "producer": "src/data/strutture-asl.json.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-11-29T21:29:58.039507+00:00"
+   "source_updated_at": "2026-12-20T22:15:59.051178+00:00"
   },
   {
    "path": "data/strutture-ricovero-asl.json",
@@ -1305,7 +1375,7 @@
    "producer": "src/data/strutture-ricovero-asl.json.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-19T12:16:08.173590+00:00"
+   "source_updated_at": "2026-12-20T22:17:14.746559+00:00"
   },
   {
    "path": "data/terna-fonti.json",
@@ -1315,7 +1385,7 @@
    "rows": 1000,
    "producer": "src/data/terna-fonti.json.py",
    "produced_at": "2026-12-20T09:49:50Z",
-   "reused_from": null,
+   "reused_from": "c2dad12cc9e86b6194cba28ed3b21d9fd30aff51",
    "source_updated_at": "2026-12-19T21:14:35.530073+00:00",
    "last_complete_year": 2025
   },
@@ -1328,7 +1398,7 @@
    "producer": "src/data/themes.json.py",
    "produced_at": "2026-12-15T14:24:59Z",
    "reused_from": "f07a5ab356d0e2383ace4bae6f70ade1be92671d",
-   "source_updated_at": "2026-12-20T03:53:43.424762"
+   "source_updated_at": "2026-12-21T04:17:22.799080"
   },
   {
    "path": "data/votazioni-camera.json",
@@ -1362,7 +1432,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-20T03:53:43.424762"
+   "source_updated_at": "2026-12-21T04:17:22.799080"
   },
   {
    "path": "projects/pages/bilancio-pubblico.md",
@@ -1373,7 +1443,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-20T03:53:43.424762"
+   "source_updated_at": "2026-12-21T04:17:22.799080"
   },
   {
    "path": "projects/pages/costituzione-italiana.md",
@@ -1384,7 +1454,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-20T03:53:43.424762"
+   "source_updated_at": "2026-12-21T04:17:22.799080"
   },
   {
    "path": "projects/pages/dcl-bologna.md",
@@ -1395,7 +1465,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-20T03:53:43.424762"
+   "source_updated_at": "2026-12-21T04:17:22.799080"
   },
   {
    "path": "projects/pages/debito-pubblico-intelligence.md",
@@ -1406,7 +1476,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-20T03:53:43.424762"
+   "source_updated_at": "2026-12-21T04:17:22.799080"
   },
   {
    "path": "projects/pages/dichiarazioni-italia.md",
@@ -1417,7 +1487,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-20T03:53:43.424762"
+   "source_updated_at": "2026-12-21T04:17:22.799080"
   },
   {
    "path": "projects/pages/energia-italia.md",
@@ -1428,7 +1498,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-20T03:53:43.424762"
+   "source_updated_at": "2026-12-21T04:17:22.799080"
   },
   {
    "path": "projects/pages/eurostat.md",
@@ -1439,7 +1509,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-20T03:53:43.424762"
+   "source_updated_at": "2026-12-21T04:17:22.799080"
   },
   {
    "path": "projects/pages/filiere-agroalimentari.md",
@@ -1450,7 +1520,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-20T03:53:43.424762"
+   "source_updated_at": "2026-12-21T04:17:22.799080"
   },
   {
    "path": "projects/pages/giustizia-amministrativa.md",
@@ -1461,7 +1531,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-20T03:53:43.424762"
+   "source_updated_at": "2026-12-21T04:17:22.799080"
   },
   {
    "path": "projects/pages/giustizia-statistiche.md",
@@ -1472,7 +1542,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-20T03:53:43.424762"
+   "source_updated_at": "2026-12-21T04:17:22.799080"
   },
   {
    "path": "projects/pages/gu-monitor.md",
@@ -1483,7 +1553,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-20T03:53:43.424762"
+   "source_updated_at": "2026-12-21T04:17:22.799080"
   },
   {
    "path": "projects/pages/imprese-italia.md",
@@ -1494,7 +1564,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-20T03:53:43.424762"
+   "source_updated_at": "2026-12-21T04:17:22.799080"
   },
   {
    "path": "projects/pages/indice-pa.md",
@@ -1505,7 +1575,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-20T03:53:43.424762"
+   "source_updated_at": "2026-12-21T04:17:22.799080"
   },
   {
    "path": "projects/pages/inpa-reclutamento.md",
@@ -1516,7 +1586,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-20T03:53:43.424762"
+   "source_updated_at": "2026-12-21T04:17:22.799080"
   },
   {
    "path": "projects/pages/italia-corpus.md",
@@ -1527,18 +1597,18 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-20T03:53:43.424762"
+   "source_updated_at": "2026-12-21T04:17:22.799080"
   },
   {
    "path": "projects/pages/italia-dipendenze.md",
    "kind": "project_page",
-   "sha256": "1359e9898e99fdc00aad42a4be6b8062682e75748ca19549fd5f91222257b7cc",
-   "bytes": 3618,
+   "sha256": "b3bc84c1bddcbed7af2ed20fc7a035b4e33da8133cf40881895073a5b546c02a",
+   "bytes": 3615,
    "rows": null,
    "producer": "scripts/build_projects.py",
-   "produced_at": "2026-12-05T20:16:52Z",
-   "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-20T03:53:43.424762"
+   "produced_at": "2026-12-21T11:23:02Z",
+   "reused_from": null,
+   "source_updated_at": "2026-12-21T04:17:22.799080"
   },
   {
    "path": "projects/pages/legal-graph.md",
@@ -1549,7 +1619,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-20T03:53:43.424762"
+   "source_updated_at": "2026-12-21T04:17:22.799080"
   },
   {
    "path": "projects/pages/oecd-benchmark.md",
@@ -1560,7 +1630,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-20T03:53:43.424762"
+   "source_updated_at": "2026-12-21T04:17:22.799080"
   },
   {
    "path": "projects/pages/open-aci.md",
@@ -1571,7 +1641,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-20T03:53:43.424762"
+   "source_updated_at": "2026-12-21T04:17:22.799080"
   },
   {
    "path": "projects/pages/open-ccnl.md",
@@ -1582,7 +1652,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-20T03:53:43.424762"
+   "source_updated_at": "2026-12-21T04:17:22.799080"
   },
   {
    "path": "projects/pages/open-coesione.md",
@@ -1593,7 +1663,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-20T03:53:43.424762"
+   "source_updated_at": "2026-12-21T04:17:22.799080"
   },
   {
    "path": "projects/pages/open-consip.md",
@@ -1604,7 +1674,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-20T03:53:43.424762"
+   "source_updated_at": "2026-12-21T04:17:22.799080"
   },
   {
    "path": "projects/pages/open-conto-annuale.md",
@@ -1615,7 +1685,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-20T03:53:43.424762"
+   "source_updated_at": "2026-12-21T04:17:22.799080"
   },
   {
    "path": "projects/pages/open-elezioni.md",
@@ -1626,7 +1696,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-20T03:53:43.424762"
+   "source_updated_at": "2026-12-21T04:17:22.799080"
   },
   {
    "path": "projects/pages/open-inps.md",
@@ -1637,7 +1707,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-18T10:12:20Z",
    "reused_from": "fd14befbb45ddf6743e2ceb03be3837ad0fe785c",
-   "source_updated_at": "2026-12-20T03:53:43.424762"
+   "source_updated_at": "2026-12-21T04:17:22.799080"
   },
   {
    "path": "projects/pages/open-ispra.md",
@@ -1648,7 +1718,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-20T03:53:43.424762"
+   "source_updated_at": "2026-12-21T04:17:22.799080"
   },
   {
    "path": "projects/pages/open-mim.md",
@@ -1659,7 +1729,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-20T03:53:43.424762"
+   "source_updated_at": "2026-12-21T04:17:22.799080"
   },
   {
    "path": "projects/pages/open-mur.md",
@@ -1670,7 +1740,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-20T03:53:43.424762"
+   "source_updated_at": "2026-12-21T04:17:22.799080"
   },
   {
    "path": "projects/pages/open-noipa.md",
@@ -1681,7 +1751,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-20T03:53:43.424762"
+   "source_updated_at": "2026-12-21T04:17:22.799080"
   },
   {
    "path": "projects/pages/open-pnrr.md",
@@ -1692,7 +1762,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-20T03:53:43.424762"
+   "source_updated_at": "2026-12-21T04:17:22.799080"
   },
   {
    "path": "projects/pages/open-politica.md",
@@ -1703,7 +1773,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-20T03:53:43.424762"
+   "source_updated_at": "2026-12-21T04:17:22.799080"
   },
   {
    "path": "projects/pages/open-siope.md",
@@ -1714,7 +1784,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-20T03:53:43.424762"
+   "source_updated_at": "2026-12-21T04:17:22.799080"
   },
   {
    "path": "projects/pages/opencivitas.md",
@@ -1725,7 +1795,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-20T03:53:43.424762"
+   "source_updated_at": "2026-12-21T04:17:22.799080"
   },
   {
    "path": "projects/pages/opere-pubbliche.md",
@@ -1736,7 +1806,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-20T03:53:43.424762"
+   "source_updated_at": "2026-12-21T04:17:22.799080"
   },
   {
    "path": "projects/pages/partecipate-monitor.md",
@@ -1747,7 +1817,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-20T03:53:43.424762"
+   "source_updated_at": "2026-12-21T04:17:22.799080"
   },
   {
    "path": "projects/pages/patrimonio-territorio.md",
@@ -1758,7 +1828,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-20T03:53:43.424762"
+   "source_updated_at": "2026-12-21T04:17:22.799080"
   },
   {
    "path": "projects/pages/pil-intelligence.md",
@@ -1769,7 +1839,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-20T03:53:43.424762"
+   "source_updated_at": "2026-12-21T04:17:22.799080"
   },
   {
    "path": "projects/pages/progetto-pilota.md",
@@ -1780,7 +1850,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-20T03:53:43.424762"
+   "source_updated_at": "2026-12-21T04:17:22.799080"
   },
   {
    "path": "projects/pages/rifiuti-urbani.md",
@@ -1791,7 +1861,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-20T03:53:43.424762"
+   "source_updated_at": "2026-12-21T04:17:22.799080"
   },
   {
    "path": "projects/pages/rna-aiuti-stato.md",
@@ -1802,7 +1872,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-20T03:53:43.424762"
+   "source_updated_at": "2026-12-21T04:17:22.799080"
   },
   {
    "path": "projects/pages/senato-akn.md",
@@ -1813,7 +1883,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-20T03:53:43.424762"
+   "source_updated_at": "2026-12-21T04:17:22.799080"
   },
   {
    "path": "projects/pages/sistema-bancario.md",
@@ -1824,7 +1894,7 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-20T03:53:43.424762"
+   "source_updated_at": "2026-12-21T04:17:22.799080"
   },
   {
    "path": "projects/pages/terzo-settore.md",
@@ -1835,18 +1905,18 @@
    "producer": "scripts/build_projects.py",
    "produced_at": "2026-12-05T20:16:52Z",
    "reused_from": "5fc41da613a758b06a0ad7cd4081b2b59f6b439e",
-   "source_updated_at": "2026-12-20T03:53:43.424762"
+   "source_updated_at": "2026-12-21T04:17:22.799080"
   },
   {
    "path": "projects/projects.json",
    "kind": "projects",
-   "sha256": "e01c8f9290999698ba97c245d98978ea60e9e1ed713bbcc41ecb61d1139b0fa5",
-   "bytes": 115643,
+   "sha256": "e9b762df71e621f8bd3b444bae98ec6cfcbc8ec93b900d20d94d2477bffc18f2",
+   "bytes": 115642,
    "rows": null,
    "producer": "scripts/build_projects.py",
-   "produced_at": "2026-12-20T09:49:50Z",
+   "produced_at": "2026-12-21T11:23:02Z",
    "reused_from": null,
-   "source_updated_at": "2026-12-20T03:53:43.424762"
+   "source_updated_at": "2026-12-21T04:17:22.799080"
   }
  ],
  "validation": {
@@ -1860,11 +1930,11 @@
    "freschezza",
    "report"
   ],
-  "validated_at": "2026-12-20T09:51:21Z"
+  "validated_at": "2026-12-21T11:24:53Z"
  },
  "last_run": {
-  "at": "2026-12-20T09:51:21Z",
-  "run_id": 50609656305,
+  "at": "2026-12-21T11:24:53Z",
+  "run_id": 50789678422,
   "run_attempt": 1,
   "trigger": "schedule",
   "data_changed": true

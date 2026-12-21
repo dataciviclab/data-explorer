@@ -556,9 +556,9 @@
   "license": "CC-BY-SA 4.0",
   "source_id": "anac",
   "registry_source": "appalti-pubblici",
-  "rows_clean": 12080809,
-  "generated_at": "2026-12-17T10:42:37+00:00",
-  "fingerprint": "e5cd33104b586ec8d7b209a46014514c",
+  "rows_clean": 12233443,
+  "generated_at": "2026-12-21T11:24:19+00:00",
+  "fingerprint": "32e2b3406ae320e1685fb71c67f4a496",
   "marts": [
    "anac_bandi_gara__mart_annuale",
    "anac_bandi_gara__mart_top_stazioni"
@@ -1927,7 +1927,7 @@
      },
      {
       "label": "REGIONE LIGURIA",
-      "value": 1493700185.0,
+      "value": 1493700184.0,
       "year": 2017
      },
      {
@@ -3163,7 +3163,7 @@
   "run": {
    "run_id": "",
    "status": "SUCCESS",
-   "finished_at": "2026-12-02T01:03:15.489410+00:00",
+   "finished_at": "2026-12-20T11:33:35.680589+00:00",
    "quality": {},
    "rows": {}
   },
@@ -3888,8 +3888,8 @@
   "source_id": "eurostat",
   "registry_source": "eurostat",
   "rows_clean": 436118,
-  "generated_at": "2026-12-17T10:42:48+00:00",
-  "fingerprint": "4c44c700049ff173b854bbf2ef2c5530",
+  "generated_at": "2026-12-21T11:24:29+00:00",
+  "fingerprint": "c1d04705a2daa778d4c8b4c058f90167",
   "marts": [
    "eurostat_crime_nuts3__mart_geo_benchmark",
    "eurostat_crime_nuts3__mart_trend"
@@ -10228,7 +10228,7 @@
   "run": {
    "run_id": "",
    "status": "SUCCESS",
-   "finished_at": "2026-12-16T15:36:03.136631+00:00",
+   "finished_at": "2026-12-20T16:35:33.785277+00:00",
    "quality": {},
    "rows": {}
   },
@@ -10262,8 +10262,8 @@
   "source_id": "istat_sdmx",
   "registry_source": "dataset-incubator",
   "rows_clean": 10584,
-  "generated_at": "2026-12-17T10:43:02+00:00",
-  "fingerprint": "8a4d55af1dde035fab54868b61bc7365",
+  "generated_at": "2026-12-21T11:24:46+00:00",
+  "fingerprint": "83e2f0fa5588e68594b0f6937420af8a",
   "marts": [
    "istat_pil_territoriale__pil_territoriale"
   ],
@@ -11927,7 +11927,7 @@
   "run": {
    "run_id": "",
    "status": "SUCCESS",
-   "finished_at": "2026-11-29T22:23:39.258692+00:00",
+   "finished_at": "2026-12-20T17:07:18.115795+00:00",
    "quality": {},
    "rows": {}
   },
