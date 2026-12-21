@@ -14,17 +14,18 @@ la stessa infrastruttura che usiamo internamente è pubblica.
 ## Il server per partecipare: `dataciviclab`
 
 Il server unico del Lab ([dcl-mcp](https://github.com/dataciviclab/dcl-mcp))
-espone 11 tool in tre famiglie:
+espone 12 tool in tre famiglie:
 
 | Famiglia | Tool | Cosa permette |
 |---|---|---|
-| **Contesto** | `session_bootstrap`, `lab_map`, `find`, `explore`, `workspace_triage` | Orientamento, ricerca dataset/analisi, card con schema e path, stato del Lab |
+| **Contesto** | `session_bootstrap`, `lab_map`, `find`, `explore`, `join_suggestions(slug)`, `workspace_triage` | Orientamento, ricerca dataset/analisi/mart, card con schema, path e metadati, dataset joinabili, stato del Lab |
 | **Discussioni** | `github_list_discussions(query=…)`, `github_get_discussion(include_comments=True)`, `github_create_discussion`, categorie | Leggere e partecipare alle Discussion su GitHub |
 | **Dati pubblici** | `gcs_query(slug, sql, layer=)` | SELECT read-only (anche CTE) sui parquet clean/mart dei bucket pubblici |
 
-Con questo solo server un agente può: trovare un dataset rilevante
-(`find` → `explore`), verificarlo con una query SQL (`gcs_query`) e
-aprire o rispondere a una discussione (`github_*`) — senza clonare nulla.
+Con questo solo server un agente può: trovare un dataset o un mart rilevante
+(`find`, anche con `type="mart"` → `explore`), verificarlo con una query SQL
+(`gcs_query`) e aprire o rispondere a una discussione (`github_*`) — senza
+clonare nulla.
 
 ## Installazione
 
@@ -54,12 +55,23 @@ Per chi lavora sui repo (non solo in chat):
 
 | Server | Repo | Ruolo |
 |---|---|---|
-| `toolkit` | [toolkit](https://github.com/dataciviclab/toolkit) | Pipeline locale: contratti, SQL su raw/clean/mart del workspace, run |
-| `source-observatory` | [source-observatory](https://github.com/dataciviclab/source-observatory) | Scouting fonti, probe URL, inventory |
 | `legal-graph` | [legal-graph](https://github.com/dataciviclab/legal-graph) | Grafo del diritto italiano interrogabile |
 
+La **pipeline locale** non passa da un server MCP: si usa la CLI.
+
+| Attività | Comando |
+|---|---|
+| SQL/schema/preview su raw/clean/mart | `toolkit inspect config` |
+| run history e contratti | `toolkit inspect runs`, `toolkit contract` |
+| probe/CKAN/link da URL | `toolkit scout <url>` |
+| artifact Source Observatory | `so-source search\|check\|report\|dashboard` |
+
+I server MCP `toolkit` e `source-observatory`, deprecati dal 2026-12-05, sono
+stati **rimossi** il 2026-12-19: le stesse attività si fanno con i comandi
+della tabella.
+
 Routing: **pubblicato/org-wide/partecipazione → `dataciviclab`**;
-**workspace locale/pipeline → `toolkit`**; **fonti → `source-observatory`**.
+**pipeline e fonti in locale → CLI**.
 
 ## Regole (valgono anche per gli agenti)
 

@@ -11,7 +11,7 @@
         "repo": "dataciviclab/dataciviclab",
         "ref": "main",
         "path": "docs/come-contribuire.md",
-        "commit": "bc46884d63e252a7566a1e319e7c24440c30c4f5",
+        "commit": "b8d962351234cd74839ca7d243a33183cf1b7333",
         "commit_date": "2026-10-16T22:29:49Z",
         "sha256": "61a78a6a6a097410223d7d9012cb7edea4ccba8ea3fe4d43af525fbaa0d56e32",
         "license": {
@@ -31,7 +31,7 @@
         "repo": "dataciviclab/dataciviclab",
         "ref": "main",
         "path": "docs/dataset-project-flow.md",
-        "commit": "bc46884d63e252a7566a1e319e7c24440c30c4f5",
+        "commit": "b8d962351234cd74839ca7d243a33183cf1b7333",
         "commit_date": "2026-08-26T12:12:54Z",
         "sha256": "7f617cba8e69c9a3942a5326bb319733e9f6bfeaf9658a54e60532f314612ae0",
         "license": {
@@ -51,7 +51,7 @@
         "repo": "dataciviclab/dataciviclab",
         "ref": "main",
         "path": "docs/governance-model.md",
-        "commit": "bc46884d63e252a7566a1e319e7c24440c30c4f5",
+        "commit": "b8d962351234cd74839ca7d243a33183cf1b7333",
         "commit_date": "2026-06-11T21:16:24Z",
         "sha256": "7623fa9510fe501d06658f168e8bfe9c278b0e951cf686f3ee5535b5bc3603f1",
         "license": {
@@ -71,15 +71,15 @@
         "repo": "dataciviclab/dataciviclab",
         "ref": "main",
         "path": "docs/domande-frequenti.md",
-        "commit": "bc46884d63e252a7566a1e319e7c24440c30c4f5",
-        "commit_date": "2026-10-16T22:29:49Z",
-        "sha256": "6c1c1d427d25ab10a0f2ca7fbcadcecf455b32045d4d8de71920c448b88cab36",
+        "commit": "b8d962351234cd74839ca7d243a33183cf1b7333",
+        "commit_date": "2026-12-21T19:39:39Z",
+        "sha256": "fe19a6aeea745f2d3337f18010c18ceb3a2cc2a9d8cb0b5266c2d5aa2717b860",
         "license": {
           "label": "MIT, file LICENSE del repository di origine (© 2026 DataCivicLab)",
           "url": "https://github.com/dataciviclab/dataciviclab/blob/main/LICENSE"
         }
       },
-      "page_sha256": "1889e7fb528603966389da851d50cdc70b6e30a850237560ad2803d36bda53fd"
+      "page_sha256": "69c2d99f5a9aa237bb7ef019e6c345b73fe9922388e6ba24b1f70c313aa13b5b"
     },
     {
       "slug": "agenti-ai",
@@ -91,15 +91,15 @@
         "repo": "dataciviclab/dataciviclab",
         "ref": "main",
         "path": "docs/agenti-ai.md",
-        "commit": "bc46884d63e252a7566a1e319e7c24440c30c4f5",
-        "commit_date": "2026-10-19T10:48:28Z",
-        "sha256": "f0ccc03c0e32def2b95e49cfc2ab70efb1e564f36564bec428238cae73347502",
+        "commit": "b8d962351234cd74839ca7d243a33183cf1b7333",
+        "commit_date": "2026-12-21T19:39:39Z",
+        "sha256": "852caa7ddaf5bab87d6aaf9f1b30c5dc306bd8460d8bfd87113ce2c2e96b07a1",
         "license": {
           "label": "MIT, file LICENSE del repository di origine (© 2026 DataCivicLab)",
           "url": "https://github.com/dataciviclab/dataciviclab/blob/main/LICENSE"
         }
       },
-      "page_sha256": "d5ca78ccac062e7b28c07c3604807005244b5aad6981796bda772c93edb6f01a"
+      "page_sha256": "13ea722ecc7178764c48dfe05901cc372867b88ed32b6b3876785c551db9bfcc"
     },
     {
       "slug": "glossario",
@@ -111,7 +111,7 @@
         "repo": "dataciviclab/dataciviclab",
         "ref": "main",
         "path": "docs/glossario.md",
-        "commit": "bc46884d63e252a7566a1e319e7c24440c30c4f5",
+        "commit": "b8d962351234cd74839ca7d243a33183cf1b7333",
         "commit_date": "2026-09-21T17:22:08Z",
         "sha256": "94f7bdd88103c81b9960b887338fce9fba2cf8e060d4635f24f4dfe085f46c3d",
         "license": {
@@ -131,15 +131,15 @@
         "repo": "dataciviclab/dataciviclab",
         "ref": "main",
         "path": "docs/local-setup.md",
-        "commit": "bc46884d63e252a7566a1e319e7c24440c30c4f5",
-        "commit_date": "2026-10-16T22:29:49Z",
-        "sha256": "231804109a70b1eb757bdd750024eef7ea702a0d8212e06e5a3fe8ba0e1d0d3d",
+        "commit": "b8d962351234cd74839ca7d243a33183cf1b7333",
+        "commit_date": "2026-12-21T19:39:39Z",
+        "sha256": "4dceefeb89b7e58c790cf35a269f7c9e276058052f01ab111187fb9caa601917",
         "license": {
           "label": "MIT, file LICENSE del repository di origine (© 2026 DataCivicLab)",
           "url": "https://github.com/dataciviclab/dataciviclab/blob/main/LICENSE"
         }
       },
-      "page_sha256": "b9be2757596ae775c7ce34aa96173cf063eefac860d38a1c629c519733322dd5"
+      "page_sha256": "45c13d00f53bb746acd87cde3460befcb86598ce56e0161e3d8c178926905a40"
     }
   ],
   "warnings": [],
@@ -150,7 +150,7 @@
       "description": "Different ways to take part in the Lab, even without coding skills.",
       "path": "/en/methodology/documentation/come-contribuire",
       "source_sha256": "61a78a6a6a097410223d7d9012cb7edea4ccba8ea3fe4d43af525fbaa0d56e32",
-      "page_sha256": "91a57fc496d72f8a3df5b821970279e67d92e461405c761eff736e8ee68552ea"
+      "page_sha256": "e62dd2c09b854431e466234d062847de924a059b3fbb4114aebc100852e1002d"
     },
     {
       "slug": "dataset-project-flow",
@@ -158,7 +158,7 @@
       "description": "How the Lab turns a civic question into public data, from scouting to publication.",
       "path": "/en/methodology/documentation/dataset-project-flow",
       "source_sha256": "7f617cba8e69c9a3942a5326bb319733e9f6bfeaf9658a54e60532f314612ae0",
-      "page_sha256": "b48d99830ee8dc018700d889900d707146fb7d191142797b340e5dea366d4e0e"
+      "page_sha256": "37430382959354c802f054c94ec5e6387cfe4b9337c346caa9f883df06793e68"
     },
     {
       "slug": "governance-model",
@@ -166,7 +166,7 @@
       "description": "Roles, responsibilities, and how decisions are made in the Lab.",
       "path": "/en/methodology/documentation/governance-model",
       "source_sha256": "7623fa9510fe501d06658f168e8bfe9c278b0e951cf686f3ee5535b5bc3603f1",
-      "page_sha256": "bc1a190431d514515d0f08015377e91dbf5255e53554748bd3b320716f2e1c89"
+      "page_sha256": "cb42ecf43a9d46717bb5279686ca0b83f98ff31439aa4f3583bb673785c5efb1"
     },
     {
       "slug": "glossario",
@@ -174,7 +174,7 @@
       "description": "Key terms and concepts of DataCivicLab, from the funnel to the pipeline layers.",
       "path": "/en/methodology/documentation/glossario",
       "source_sha256": "94f7bdd88103c81b9960b887338fce9fba2cf8e060d4635f24f4dfe085f46c3d",
-      "page_sha256": "fe82ea1c38b2b84bddc03cc198fcfaf048c045b4a9b719427ee7fb3faf7a4b2e"
+      "page_sha256": "4d00e3995e6717bc39ae861fb971681175eeae2ffdf2afaca1f85fa2f8081793"
     }
   ]
 }
