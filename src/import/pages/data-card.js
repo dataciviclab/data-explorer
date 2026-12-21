@@ -55,8 +55,9 @@ const IT = {
   source: "Fonte",
   license: "Licenza",
   licenseNone: "non dichiarata",
+  licenseDeclared: "(dichiarata, non verificata)",
   parquet: "Parquet clean",
-  parquetLink: "dato pubblico",
+  parquetUnavailable: "download non disponibile (licenza e percorso da verificare, I-12)",
   query: "Query SQL",
   queryLink: "interroga i dati",
   limits: 'if ((card.notes || []).length) display(html`<h2>Limiti</h2><ul>${(card.notes || []).map((note) => html`<li>${note}</li>`)}</ul>`);',
@@ -108,8 +109,9 @@ const EN = {
   source: "Source",
   license: "Licence",
   licenseNone: "not declared",
+  licenseDeclared: "(declared, not verified)",
   parquet: "Clean Parquet",
-  parquetLink: "public data",
+  parquetUnavailable: "download not available (licence and path to be verified, I-12)",
   query: "SQL query",
   queryLink: "query the data",
   limits: 'if ((card.notes || []).length) display(html`<h2>Limitations</h2><ul>${cardNotes(card, html)}</ul>`);',
@@ -254,9 +256,9 @@ display(html\`<div class="grid grid-cols-3">
 display(html\`<ul>
   <li><strong>${T.marts}</strong>: \${(card.marts || []).length ? html\`\${(card.marts || []).map((mart) => html\`<code>\${mart}</code> \`)}\` : "—"}</li>
   <li><strong>${T.source}</strong>: \${card.source_url ? html\`<a href="\${card.source_url}">\${card.source || card.source_id}</a>\` : (card.source || card.source_id || "—")}</li>
-  <li><strong>${T.license}</strong>: \${card.license || "${T.licenseNone}"}</li>
+  <li><strong>${T.license}</strong>: \${card.license ? \`\${card.license} ${T.licenseDeclared}\` : "${T.licenseNone}"}</li>
   <li><strong>Pipeline</strong>: \${card.links.pipeline ? html\`<a href="\${card.links.pipeline}">\${card.registry_source}</a>\` : "—"}</li>
-  <li><strong>${T.parquet}</strong>: \${card.links.parquet ? html\`<a href="\${card.links.parquet}">${T.parquetLink}</a>\` : "—"}</li>
+  <li><strong>${T.parquet}</strong>: \${card.links.parquet ? "${T.parquetUnavailable}" : "—"}</li>
   <li><strong>${T.query}</strong>: <a href="\${card.links.query}">${T.queryLink}</a></li>
 </ul>\`);
 \`\`\`

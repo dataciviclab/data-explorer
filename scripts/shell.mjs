@@ -17,7 +17,7 @@
 
 import { icon } from "../src/import/icons.js";
 import { LOCALE_STORAGE_KEY, localeFromPath } from "../src/import/i18n/locale.js";
-import { ROUTE_TABLE, counterpartHref, localizedHref, normalizeRoutePath, resolveRoute, routeById } from "../src/import/i18n/routes.js";
+import { ROUTE_TABLE, counterpartHref, isRouteTranslated, localizedHref, normalizeRoutePath, resolveRoute, routeById } from "../src/import/i18n/routes.js";
 import { STRINGS, dict, italianMarker } from "../src/import/i18n/strings.js";
 
 /**
@@ -149,7 +149,7 @@ export const MAIN_ANCHOR = "dcl-main-content";
  * l'anchor li crea lo script, così Framework non segnala link rotti.
  */
 export const TEMPLATE_PAGES = ["/", "/en/", "/esplora", "/catalogo", "/progetti/", "/metodo/", "/chi-siamo", "/collaborazioni", "/community", "/contatti", "/metodo/documentazione/",
-  "/en/about", "/en/collaborations", "/en/community", "/en/contacts", "/en/methodology/", "/en/explore", "/en/catalog"];
+  "/en/about", "/en/collaborations", "/en/community", "/en/contacts", "/en/methodology/", "/en/explore", "/en/catalog", "/en/projects/"];
 
 const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 export function escapeHtml(value) {
@@ -397,14 +397,14 @@ function searchUi(locale = "it") {
     scrollCode: d.table.scrollCode,
     scrollTable: d.table.scrollTable,
     anchor: MAIN_ANCHOR,
-    // U-05: testi della ricerca dal dizionario; i risultati sono contenuti
-    // italiani (indice per lingua al lotto 5), quindi in inglese portano lang="it".
+    // U-05: testi della ricerca dal dizionario. Lotto 5: un indice per lingua;
+    // ogni voce dichiara la lingua del testo e quella della destinazione.
     hint: d.search.hint,
     none: d.search.noResults,
     status: d.search.status,
     noneHint: d.search.noResultsHint,
-    links: [[d.search.linkProjects, routes.projects.href], [d.search.linkCatalog, routes.catalog.href]],
-    contentLang: locale === "it" ? "" : "it",
+    // U-05 lotto 5: lingua della destinazione per link e per voce (precisazione 1).
+    links: [[d.search.linkProjects, routes.projects.href, routes.projects.hreflang || ""], [d.search.linkCatalog, routes.catalog.href, routes.catalog.hreflang || ""]],
     itMarker: italianMarker(locale),
     lang: locale,
     langKey: LOCALE_STORAGE_KEY,
@@ -486,16 +486,17 @@ function syncTheme(){var c=d.getAttribute("data-theme-choice");qa("button[data-t
 qa("button[data-theme-choice]").forEach(function(b){b.addEventListener("click",function(){if(window.dclSetTheme)window.dclSetTheme(b.getAttribute("data-theme-choice"));syncTheme();});b.addEventListener("keydown",function(e){if(e.key!=="ArrowRight"&&e.key!=="ArrowLeft")return;e.preventDefault();var g=qa("button[data-theme-choice]",b.parentNode),k=g.indexOf(b),n=g[(k+(e.key==="ArrowRight"?1:g.length-1))%g.length];if(window.dclSetTheme)window.dclSetTheme(n.getAttribute("data-theme-choice"));syncTheme();n.focus();});});
 syncTheme();
 var data=q("#dcl-search-data"),items=[];try{items=JSON.parse(data?data.textContent:"[]")}catch(e){}
-function norm(s){return String(s||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase()}
+function norm(s){return String(s||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[\\u2018\\u2019\\u00b4'_-]/g," ")}
+items.forEach(function(it){it[4]=norm(it[4])});
 function find(qs,limit){var t=norm(qs).split(/\\s+/).filter(Boolean),o={projects:[],datasets:[],pages:[]};if(!t.length)return o;items.forEach(function(it){var g=o[it[0]];if(g.length<limit&&t.every(function(x){return it[4].indexOf(x)>=0}))g.push(it)});return o}
 var counts={projects:0,datasets:0,pages:0};items.forEach(function(it){counts[it[0]]++});
 var tags=UI.tags.filter(function(t){var r=find(t,1);return r.projects.length+r.datasets.length+r.pages.length>0});
 var hint=UI.hint.replace("{projects}",counts.projects).replace("{datasets}",counts.datasets).replace("{pages}",counts.pages);
-var cl=UI.contentLang?' lang="'+UI.contentLang+'"':"";
+
 qa("[data-dcl-lang]").forEach(function(a){a.addEventListener("click",function(){try{localStorage.setItem(UI.langKey,a.getAttribute("data-dcl-lang"))}catch(e){}})});
 var sep='<span class="dcl-sr-only">, </span>',srCancel=[];
 function cancelSearchStatus(){srCancel.forEach(function(x){if(search&&search.contains(x[0]))x[1]()})}
-function group(k,list,pre){if(!list.length)return "";var gid=pre+k;return '<div class="dcl-sr-group" role="group" aria-labelledby="'+gid+'"><div class="dcl-sr-title" id="'+gid+'">'+esc(UI.groups[k])+" ("+list.length+")</div>"+list.map(function(it){return '<a class="dcl-sr-item" href="'+esc(it[3])+'"'+(cl?' hreflang="'+UI.contentLang+'"':'')+'><span class="dcl-sr-main">'+UI.icons[k]+'<span class="dcl-sr-text"'+cl+'><span class="dcl-sr-name">'+esc(it[1])+(cl?'<span lang="'+UI.lang+'">'+UI.itMarker+'</span>':'')+'</span>'+sep+'<span class="dcl-sr-sub">'+esc(it[2])+"</span></span></span>"+(k==="pages"?sep+'<span class="dcl-sr-path">'+esc(it[3])+"</span>":UI.icons.arrow)+"</a>"}).join("")+"</div>"}
+function group(k,list,pre){if(!list.length)return "";var gid=pre+k;return '<div class="dcl-sr-group" role="group" aria-labelledby="'+gid+'"><div class="dcl-sr-title" id="'+gid+'">'+esc(UI.groups[k])+" ("+list.length+")</div>"+list.map(function(it){return '<a class="dcl-sr-item" href="'+esc(it[3])+'"'+(it[6]?' hreflang="'+it[6]+'"':'')+'><span class="dcl-sr-main">'+UI.icons[k]+'<span class="dcl-sr-text"><span class="dcl-sr-name">'+(it[5]?'<span lang="'+it[5]+'">'+esc(it[1])+'</span>':esc(it[1]))+(it[6]?'<span lang="'+UI.lang+'">'+UI.itMarker+'</span>':'')+'</span>'+sep+'<span class="dcl-sr-sub">'+esc(it[2])+"</span></span></span>"+(k==="pages"?sep+'<span class="dcl-sr-path">'+esc(it[3])+"</span>":UI.icons.arrow)+"</a>"}).join("")+"</div>"}
 qa("[data-dcl-search]").forEach(function(root,ix){var input=q(".dcl-search-input",root),clear=q("[data-dcl-search-clear]",root),out=q(".dcl-search-results",root),st=q("[data-dcl-search-status]",root),pre=uid("dcl-sr"+ix+"-")+"-",timer=0,said="";if(!input||!out)return;
 function quiet(){clearTimeout(timer);timer=0;said="";if(st)st.textContent=""}
 srCancel.push([root,quiet]);
@@ -504,7 +505,7 @@ function render(){var v=input.value.trim();if(clear)clear.hidden=input.value.len
 if(v.length<2){quiet();out.innerHTML='<div class="dcl-sr-box dcl-sr-empty"><p>'+esc(hint)+'</p><div class="dcl-sr-tags">'+tags.map(function(t){return '<button type="button" class="dcl-sr-tag" data-tag="'+esc(t)+'">'+esc(t)+"</button>"}).join("")+"</div></div>";return}
 var r=find(v,6),n=r.projects.length+r.datasets.length+r.pages.length;
 announce(n===0?UI.none+" «"+v+"»":UI.status.replace("{n}",n).replace("{projects}",r.projects.length).replace("{datasets}",r.datasets.length).replace("{pages}",r.pages.length));
-out.innerHTML=n===0?'<div class="dcl-sr-box"><div class="dcl-sr-none">'+esc(UI.none)+' «<span class="dcl-mono">'+esc(v)+'</span>»</div><p>'+esc(UI.noneHint)+'</p><div class="dcl-sr-links">'+UI.links.map(function(l){return '<a href="'+esc(l[1])+'"'+(cl?' hreflang="'+UI.contentLang+'"':'')+'>'+esc(l[0])+(cl?UI.itMarker:'')+UI.icons.arrow+'</a>'}).join("")+"</div></div>":'<div class="dcl-sr-box dcl-sr-list">'+group("projects",r.projects,pre)+group("datasets",r.datasets,pre)+group("pages",r.pages,pre)+"</div>"}
+out.innerHTML=n===0?'<div class="dcl-sr-box"><div class="dcl-sr-none">'+esc(UI.none)+' «<span class="dcl-mono">'+esc(v)+'</span>»</div><p>'+esc(UI.noneHint)+'</p><div class="dcl-sr-links">'+UI.links.map(function(l){return '<a href="'+esc(l[1])+'"'+(l[2]?' hreflang="'+l[2]+'"':'')+'>'+esc(l[0])+(l[2]?UI.itMarker:'')+UI.icons.arrow+'</a>'}).join("")+"</div></div>":'<div class="dcl-sr-box dcl-sr-list">'+group("projects",r.projects,pre)+group("datasets",r.datasets,pre)+group("pages",r.pages,pre)+"</div>"}
 input.addEventListener("input",render);if(clear)clear.addEventListener("click",function(){input.value="";render();input.focus()});
 out.addEventListener("click",function(e){var tg=e.target.closest&&e.target.closest("[data-tag]");if(tg){input.value=tg.getAttribute("data-tag");render();input.focus()}});render()});
 })();</script>`;
@@ -542,11 +543,16 @@ const TRAIL_BY_ID = [
   { id: "themes", trail: ["explorer"] },
   { id: "data-cards", trail: ["explorer"] },
   { id: "data-card", trail: ["explorer", "data-cards"] },
+  // U-05 lotto 3, B3 (P8): «Home › Projects › <progetto>», come in italiano.
+  { id: "project-detail", trail: ["projects"] },
+  // U-05 lotto 4: come in italiano, «Home › Methodology › Technical documentation › <guida>».
+  { id: "documentation", trail: ["methodology"] },
+  { id: "documentation-guide", trail: ["methodology", "documentation"] },
 ];
 
 function localizedTrail(p, locale) {
   const found = resolveRoute(p);
-  if (!found || found.locale !== locale || !found.route.translated) return [];
+  if (!found || found.locale !== locale || !isRouteTranslated(found.route, found.params)) return [];
   const rule = TRAIL_BY_ID.find((r) => r.id === found.route.id);
   if (!rule || !rule.trail.every((id) => routeById(id)?.translated)) return [];
   // Le etichette del dizionario usano camelCase dove l'id della rotta ha il trattino.

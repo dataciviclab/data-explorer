@@ -63,12 +63,12 @@ describe("pagina scheda inglese", () => {
       "<th>Column</th><th>Type</th><th>Role</th><th>Semantic type</th><th>Description</th>", "columns in total (first 20 shown).",
       "## Provenance and data", "<h3>Rows in the clean dataset</h3>", "<h3>Declared period</h3>", "<h3>Last run</h3>",
       "<strong>Data marts used by this sheet</strong>", "<strong>Source</strong>", "<strong>Licence</strong>", '"not declared"',
-      "<strong>Clean Parquet</strong>", ">public data</a>", "<strong>SQL query</strong>", ">query the data</a>", "<h2>Limitations</h2>",
+      "(declared, not verified)", "<strong>Clean Parquet</strong>", '"download not available (licence and path to be verified, I-12)"', "<strong>SQL query</strong>", ">query the data</a>", "<h2>Limitations</h2>",
       "Data values and column descriptions are shown in their original language.",
       'href="/en/themes/${card.theme}"', '`€${num(value, "en")} m`', 'anno, locale: "en" }',
       'FileAttachment("../../data/cards.json")',
     ]) assert.ok(md.includes(s), s);
-    for (const s of ["Scheda in preparazione", "Colonne del dataset", "Provenienza", "Limiti", "interroga i dati", "dato pubblico", "mln €", '"/temi/'])
+    for (const s of ["Scheda in preparazione", "Colonne del dataset", "Provenienza", "Limiti", "interroga i dati", "dato pubblico", "dichiarata, non verificata", "download non disponibile", ">public data</a>", "mln €", '"/temi/'])
       {assert.ok(!md.includes(s), s);}
   });
 

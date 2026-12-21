@@ -373,6 +373,14 @@ if (isMainModule()) {
       // Senza schede progetto la ricerca copre solo dataset e pagine.
     }
     const searchItems = buildSearchIndex({ catalog, projects, pages });
+    // U-05 lotto 5 (D-L5-1): indice inglese, inserito solo nelle pagine inglesi.
+    let docsManifest = null;
+    try {
+      docsManifest = JSON.parse(readFileSync(resolve(ROOT, "catalog/content-manifest.json"), "utf-8"));
+    } catch {
+      // Senza manifest le guide restano quelle del config, in italiano.
+    }
+    const searchItemsEn = buildSearchIndex({ catalog, projects, pages, locale: "en", manifest: docsManifest, themes });
     const assistantPreview = assistantPreviewEnabled();
     if (assistantPreview) buildAssistantPreview(ROOT, catalog, projects);
 
@@ -403,6 +411,9 @@ import { renderShellFooter, renderShellHeader } from "./scripts/shell.mjs";
 const UPDATED_AT = ${JSON.stringify(updatedAt)};
 const SNAPSHOT = ${JSON.stringify(snapshot)};
 const SEARCH_ITEMS = ${JSON.stringify(searchItems)};
+const SEARCH_ITEMS_EN = ${JSON.stringify(searchItemsEn)};
+// Un solo indice per pagina, nella lingua del percorso (U-05 lotto 5, D-L5-1).
+const searchItemsFor = (path = "/") => (String(path) === "/en" || String(path).startsWith("/en/") ? SEARCH_ITEMS_EN : SEARCH_ITEMS);
 const FRAMES = ${JSON.stringify(frames)};
 const framePath = (path = "/") => (String(path).endsWith("/index") ? String(path).slice(0, -5) : String(path));
 
@@ -417,7 +428,7 @@ export default {
   // temi, poi applica i colori di brand (lab-ops/standards/brand.md, sezione 3).
   style: "style.css",
   header: ({ path, title }) => renderShellHeader({ path, title, frame: FRAMES[framePath(path)] }),
-  footer: ({ path }) => renderShellFooter({ path, updatedAt: UPDATED_AT, searchItems: SEARCH_ITEMS, assistantPreview: ${JSON.stringify(assistantPreview)}, frame: FRAMES[framePath(path)], snapshot: SNAPSHOT }),
+  footer: ({ path }) => renderShellFooter({ path, updatedAt: UPDATED_AT, searchItems: searchItemsFor(path), assistantPreview: ${JSON.stringify(assistantPreview)}, frame: FRAMES[framePath(path)], snapshot: SNAPSHOT }),
   sidebar: false,
   toc: false,
   pager: false,
@@ -443,6 +454,20 @@ export default {
       }
     } catch {
       // Nessuna scheda generata: il sito resta valido, solo senza /schede/*
+    }
+    // Schede progetto inglesi (U-05 lotto 3, B3): solo se la rotta è tradotta.
+    // L'italiano resta fatto di file statici (src/progetti/<slug>.md); le
+    // pagine sorgente (indice, segnaposto ecosistema) non hanno controparte.
+    if (${JSON.stringify(Boolean(routeById("project-detail")?.translated))}) {
+      try {
+        const { readFileSync } = await import("node:fs");
+        const doc = JSON.parse(readFileSync(new URL("./src/data/projects.json", import.meta.url), "utf-8"));
+        for (const { slug } of doc.projects || []) {
+          if (slug && !["index", "ecosistema"].includes(slug)) yield \`/en/projects/\${slug}\`;
+        }
+      } catch {
+        // Nessun projects.json: il sito resta valido, solo senza /en/projects/<slug>
+      }
     }
   },
   pages: ${JSON.stringify(pages, null, 2)},

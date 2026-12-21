@@ -9,8 +9,9 @@ toc: false
 <!-- Homepage inglese (U-05, D-G). Stessa struttura di src/index.md, testi
 inglesi da src/i18n/en.json e src/pages/HomePage.tsx di platform-prototype.
 Le pagine non ancora tradotte sono collegate in italiano (hreflang="it");
-nomi e descrizioni di progetti e dataset restano in italiano (lang="it"),
-come dichiarato nelle note delle sezioni. -->
+nomi e descrizioni di progetti e dataset usano la traduzione inglese quando
+esiste, altrimenti restano in italiano (lang="it"), come dichiarato nelle
+note delle sezioni (DE#382). -->
 
 <div id="dcl-main-content" class="dcl-page dcl-home">
 <section class="dcl-hero">
@@ -90,12 +91,12 @@ come dichiarato nelle note delle sezioni. -->
 <p class="dcl-section-sub">Selection from the public project sheets (src/data/projects.json). Indicators come from the project catalogue.</p>
 </div>
 <div class="dcl-section-links">
-<a class="dcl-link" href="/progetti/" hreflang="it" data-dcl-route="projects"><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/><path d="M8 10v4"/><path d="M12 10v2"/><path d="M16 10v6"/></svg><span>Full catalogue (<span id="dcl-home-projects-count"></span>)</span><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+<a class="dcl-link" href="/en/projects/" data-dcl-route="projects"><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/><path d="M8 10v4"/><path d="M12 10v2"/><path d="M16 10v6"/></svg><span>Full catalogue (<span id="dcl-home-projects-count"></span>)</span><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
 <span class="dcl-link is-pending" title="Visualisations: I-13 (#16)"><span>Visualisations<span class="dcl-pending-label"> · coming soon</span></span><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>
 </div>
 </div>
 <div id="dcl-home-projects" class="dcl-card-grid"></div>
-<div class="dcl-source-note">Project catalogue source: src/data/projects.json · project names and descriptions are shown in Italian, their original language.</div>
+<div class="dcl-source-note">Project catalogue source: src/data/projects.json · project names and descriptions are shown in their original language unless an English translation is available.</div>
 </section>
 <section class="dcl-surface-band">
 <div class="dcl-container dcl-section">
@@ -107,7 +108,7 @@ come dichiarato nelle note delle sezioni. -->
 <a class="dcl-link" href="/en/catalog" data-dcl-route="catalog"><span>All catalogue datasets (<span id="dcl-home-datasets-count"></span>)</span><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
 </div>
 <div id="dcl-home-datasets" class="dcl-card-grid"></div>
-<div class="dcl-source-note">Dataset names, themes, and descriptions are shown in Italian, their original language.</div>
+<div class="dcl-source-note">Dataset names, themes, and descriptions are shown in their original language unless an English translation is available.</div>
 </div>
 </section>
 <section class="dcl-container dcl-section">

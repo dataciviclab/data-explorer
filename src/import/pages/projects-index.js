@@ -9,7 +9,7 @@
  */
 
 import { icon } from "../icons.js";
-import { filePrefix, jsBlock, pageText, rootPrefix } from "./page-kit.js";
+import { filePrefix, jsBlock, mountLocale, pageText, rootPrefix } from "./page-kit.js";
 
 export const TEXT = {
   it: {
@@ -34,6 +34,9 @@ export const TEXT = {
       ["rows", "più righe clean"],
       ["recent", "periodo più recente"],
     ],
+    fallbackNote: "",
+    // Commento HTML sulle rotte (non visibile); testo italiano invariato.
+    routesComment: "Le pagine\nprogetto restano su /progetti/<slug>; le pagine dataset su /dataset/*.",
   },
   // Testi inglesi rivisti da Matteo (G3, 15/12/2026; U05_LOTTO3_TESTI_EN.md).
   en: {
@@ -58,6 +61,10 @@ export const TEXT = {
       ["rows", "Most rows in clean datasets"],
       ["recent", "most recent period"],
     ],
+    // Nota di sezione sopra la griglia, sotto il contatore (P4; G3 del 16/12/2026,
+    // U05_LOTTO3_B3_TESTI_EN.md §1; posizione dall'OK grafico del 17/12).
+    fallbackNote: "Project names and descriptions are shown in their original language unless an English translation is available.",
+    routesComment: "Le pagine\nprogetto inglesi sono su /en/projects/<slug>; le pagine dataset restano su /dataset/* (italiane).",
   },
 };
 
@@ -84,8 +91,7 @@ head: '${description}'
 
 <!-- Catalogo progetti (U-03). Struttura trasposta da ProjectsCatalogPage in
 src/pages/ProjectPages.tsx di platform-prototype, riferimento vincolante.
-Dati reali da projects.json e catalog.json (src/import/projects.js). Le pagine
-progetto restano su /progetti/<slug>; le pagine dataset su /dataset/*. -->
+Dati reali da projects.json e catalog.json (src/import/projects.js). ${T.routesComment} -->
 
 <div id="dcl-main-content" class="dcl-page dcl-projects">
 <section class="dcl-pagehead">
@@ -108,7 +114,7 @@ progetto restano su /progetti/<slug>; le pagine dataset su /dataset/*. -->
 </div>
 </div>
 <div class="dcl-proj-count"><span class="dcl-tnum">${count}</span><label class="dcl-proj-sort"><span>${T.sortLabel}</span><select id="dcl-proj-sort" class="dcl-select is-inline">${options}</select></label></div>
-<div id="dcl-proj-grid"></div>
+${T.fallbackNote ? `<p class="dcl-source-note">${T.fallbackNote}</p>\n` : ""}<div id="dcl-proj-grid"></div>
 </section>
 </div>
 
@@ -116,7 +122,7 @@ ${jsBlock([
   `import {mountProjects} from "${root}import/projects.js";`,
   `const projects = await FileAttachment("${files}data/projects.json").json();`,
   `const catalog = await FileAttachment("${files}data/catalog.json").json();`,
-  "mountProjects({projects, catalog});",
+  `mountProjects({projects, catalog${mountLocale(locale)}});`,
 ])}
 `;
 }

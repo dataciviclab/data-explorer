@@ -14,17 +14,23 @@
  */
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { renderPage } from "./lib/content.mjs";
+import { parseFrontmatter, renderPage } from "./lib/content.mjs";
 import { icon } from "../src/import/icons.js";
+import { italianMarker } from "../src/import/i18n/strings.js";
+import { TEXT as DOC_TEXT } from "../src/import/pages/documentation.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT_DIR = join(ROOT, "src/metodo/documentazione");
 // Fuori da src/: il manifest serve al build (sidebar), non va pubblicato.
 const MANIFEST = join(ROOT, "catalog/content-manifest.json");
 const INDEX = join(OUT_DIR, "index.md");
+// U-05 lotto 4: testi inglesi delle guide (versionati, rivisti in G3) e pagine generate.
+const EN_SOURCE_DIR = join(ROOT, "catalog/i18n/docs/en");
+const EN_OUT_DIR = join(ROOT, "src/en/methodology/documentation");
+const EN_PATH = "/en/methodology/documentation";
 const FETCH_TIMEOUT_MS = 15000;
 const GROUPS = ["Iniziare", "Approfondire", "Reference"];
 const SAFE_PATH = /^docs\/[a-z0-9][a-z0-9-]*\.md$/;
@@ -39,6 +45,22 @@ export function loadSources(file = join(ROOT, "catalog/content-sources.json")) {
     }
   }
   return cfg;
+}
+
+/**
+ * Testi inglesi delle guide: `catalog/i18n/docs/en/<slug>.md`, con
+ * `source_sha256` = sha256 del sorgente italiano tradotto (D-L4-2). Chiave = slug.
+ */
+export function loadTranslations(dir = EN_SOURCE_DIR) {
+  if (!existsSync(dir)) return {};
+  const out = {};
+  for (const f of readdirSync(dir).filter((n) => n.endsWith(".md")).sort()) {
+    const slug = f.replace(/\.md$/, "");
+    const raw = readFileSync(join(dir, f), "utf-8");
+    const { data } = parseFrontmatter(raw);
+    out[slug] = { raw, sourceSha256: data.source_sha256 || "" };
+  }
+  return out;
 }
 
 async function fetchText(url) {
@@ -68,65 +90,59 @@ async function remoteTree(repo, ref) {
 /**
  * Indice della documentazione: DocumentationPage di platform-prototype
  * (U-03, D-FED-01). Dai soli metadati del manifest: nessun contenuto
- * scaricato, nessun file dati pubblicato.
+ * scaricato, nessun file dati pubblicato. Un solo template per le due lingue
+ * (U-05 lotto 4): i testi vengono da `src/import/pages/documentation.js`. In
+ * inglese una guida tradotta porta alla sua pagina inglese; le altre restano
+ * italiane, con titolo e descrizione marcati `lang="it"` e « · IT».
  */
-const LAB_TOOLS = [
-  ["source-observatory", "Monitoraggio delle fonti pubbliche italiane: il workflow Radar programma ogni giorno un controllo delle fonti monitorate"],
-  ["source-check", "Valutazione di copertura, formati e fattibilità di una fonte (esiti: intake, watchlist, no-go)"],
-  ["dataset-incubator", "Incubazione dataset con contratto dataset.yml, sql/clean.sql e sql/mart.sql (RAW → CLEAN → MART)"],
-  ["toolkit", "Esecuzione pipeline raw → clean → mart, validazione e sincronizzazione su GCS e registry"],
-  ["Data Explorer (Observable Framework)", "Sito statico di esplorazione con pagine /dataset/<slug> e /schede/<slug>"],
-  [".github (workflow condivisi)", "Automazioni condivise su Pull Request e post-merge tra i repository dell’organizzazione"],
-];
-
-export function renderIndex(pages) {
+export function renderIndex(pages, locale = "it", pagesEn = []) {
+  const en = locale === "en";
+  const T = DOC_TEXT[en ? "en" : "it"];
   const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   const arrow = icon("arrow-right");
   const groups = GROUPS.map((g) => {
     const items = pages.filter((p) => p.group === g);
     if (!items.length) return "";
-    const links = items.map((p) => `<a class="dcl-rel" href="${esc(p.path)}"><span class="dcl-rel-text"><span class="dcl-rel-name">${esc(p.title)}</span>${p.description ? `<span class="dcl-rel-desc">${esc(p.description)}</span>` : ""}</span>${arrow}</a>`).join("");
-    return `<div class="dcl-guide-group"><div class="dcl-aside-title">${esc(g)}</div><div class="dcl-aside-links">${links}</div></div>`;
+    const links = items.map((p) => {
+      const tr = en ? pagesEn.find((x) => x.slug === p.slug) : null;
+      if (en && !tr) {
+        return `<a class="dcl-rel" href="${esc(p.path)}" hreflang="it"><span class="dcl-rel-text"><span class="dcl-rel-name"><span lang="it">${esc(p.title)}</span>${italianMarker("en")}</span>${p.description ? `<span class="dcl-rel-desc" lang="it">${esc(p.description)}</span>` : ""}</span>${arrow}</a>`;
+      }
+      const v = tr || p;
+      return `<a class="dcl-rel" href="${esc(v.path)}"><span class="dcl-rel-text"><span class="dcl-rel-name">${esc(v.title)}</span>${v.description ? `<span class="dcl-rel-desc">${esc(v.description)}</span>` : ""}</span>${arrow}</a>`;
+    }).join("");
+    return `<div class="dcl-guide-group"><div class="dcl-aside-title">${esc(T.groups[g] || g)}</div><div class="dcl-aside-links">${links}</div></div>`;
   }).filter(Boolean).join("");
-  const tools = LAB_TOOLS.map(([n, r]) => `<div class="dcl-box is-p4 is-gap-xs"><div class="dcl-tool-name">${icon("terminal")}<span>${esc(n)}</span></div><p class="dcl-text-xs">${esc(r)}</p></div>`).join("");
-  const toc = [["strumenti", "Strumenti open source"], ["contratto", "Contratto dataset.yml & SQL"], ["guide", "Guide versionate"], ["console-sql", "Console SQL in Lab Ops"]]
-    .map(([id, l]) => `<li><a href="#${id}">${esc(l)}</a></li>`).join("");
-  const tree = [
-    "datasets/&lt;slug&gt;/",
-    "├── dataset.yml        # fonte, schema atteso, licenza, periodo, metadati",
-    "├── sql/",
-    "│   ├── clean.sql      # RAW  -&gt; CLEAN (tipizzazione, chiavi, normalizzazione)",
-    "│   └── mart.sql       # CLEAN -&gt; MART (tabelle analitiche per Data Explorer)",
-    "└── README.md          # note metodologiche, limiti noti e citazione fonte",
-  ].join("\n");
+  const tools = T.tools.map(([n, r]) => `<div class="dcl-box is-p4 is-gap-xs"><div class="dcl-tool-name">${icon("terminal")}<span>${esc(n)}</span></div><p class="dcl-text-xs">${esc(r)}</p></div>`).join("");
+  const toc = T.toc.map(([id, l]) => `<li><a href="#${id}">${esc(l)}</a></li>`).join("");
+  const tree = T.tree.join("\n");
   return [
     "---",
-    "title: Documentazione tecnica",
-    `head: '<meta name="description" content="Guide tecniche e di processo di DataCivicLab, mostrate dai repository di origine.">'`,
+    `title: ${T.title}`,
+    `head: '<meta name="description" content="${T.description.replace(/'/g, "''")}">'`,
     "toc: false",
     "---",
     "",
     "<!-- DocumentationPage trasposta da platform-prototype (U-03). Generata da scripts/build_docs.mjs (renderIndex). -->",
     "",
     `<div id="dcl-main-content" class="dcl-page dcl-inst">`,
-    `<section class="dcl-pagehead"><div class="dcl-container dcl-pagehead-inner"><div class="dcl-eyebrow-text">Metodo · documentazione tecnica</div><h1 class="dcl-h1">Documentazione tecnica</h1><p class="dcl-lead">Riferimento tecnico unico per gli strumenti open source e il contratto dati della pipeline DataCivicLab.</p></div></section>`,
+    `<section class="dcl-pagehead"><div class="dcl-container dcl-pagehead-inner"><div class="dcl-eyebrow-text">${T.eyebrow}</div><h1 class="dcl-h1">${T.h1}</h1><p class="dcl-lead">${T.lead}</p></div></section>`,
     `<section class="dcl-container dcl-inst-layout">`,
     `<div class="dcl-inst-main">`,
-    `<div id="strumenti" class="dcl-sec"><h2 class="dcl-h2-lg">1. Strumenti open source del laboratorio</h2><div class="dcl-grid-2 is-gap-35">${tools}</div></div>`,
-    `<div id="contratto" class="dcl-sec"><h2 class="dcl-h2-lg">2. Contratto tecnico dataset-incubator</h2><p class="dcl-text-sm dcl-measure">Ogni dataset incubato rispetta una struttura standard verificata automaticamente in Pull Request e processata dal toolkit dopo il merge verso Google Cloud Storage e il registry. Il Data Explorer (sito statico Observable Framework) genera quindi le pagine /dataset/&lt;slug&gt; e /schede/&lt;slug&gt;.</p><pre class="dcl-code-block">${tree}</pre></div>`,
-    `<div id="guide" class="dcl-sec"><h2 class="dcl-h2-lg">3. Guide versionate</h2><p class="dcl-text-sm dcl-measure">Le guide sono sincronizzate dai file Markdown dei repository di origine con <code class="dcl-code">npm run docs</code>: ogni pagina riporta in coda la fonte e la licenza.</p><p class="dcl-text-sm dcl-measure">Guide per partecipare e lavorare con il Lab, mostrate dai repository di origine con fonte, commit e licenza.</p><div class="dcl-guide-grid">${groups}</div></div>`,
-    `<div id="console-sql" class="dcl-sec"><h2 class="dcl-h2-lg">4. Console SQL dimostrativa</h2><div class="dcl-box"><p class="dcl-text-sm">Per ispezionare le query sugli schemi reali del catalogo e del radar fonti servirà la Console SQL dell'area tecnica Lab Ops.</p><span class="dcl-btn-outline is-tint is-pending" title="Lab Ops: I-20 (#19), Query SQL: I-19 (#18)"><span>Console SQL in Lab Ops · in arrivo</span>${arrow}</span></div></div>`,
+    `<div id="strumenti" class="dcl-sec"><h2 class="dcl-h2-lg">${T.toolsTitle}</h2><div class="dcl-grid-2 is-gap-35">${tools}</div></div>`,
+    `<div id="contratto" class="dcl-sec"><h2 class="dcl-h2-lg">${T.contractTitle}</h2><p class="dcl-text-sm dcl-measure">${T.contractText}</p><pre class="dcl-code-block">${tree}</pre></div>`,
+    `<div id="guide" class="dcl-sec"><h2 class="dcl-h2-lg">${T.guidesTitle}</h2><p class="dcl-text-sm dcl-measure">${T.guidesSync}</p><p class="dcl-text-sm dcl-measure">${T.guidesIntro}</p><div class="dcl-guide-grid">${groups}</div></div>`,
+    `<div id="console-sql" class="dcl-sec"><h2 class="dcl-h2-lg">${T.sqlTitle}</h2><div class="dcl-box"><p class="dcl-text-sm">${T.sqlText}</p><span class="dcl-btn-outline is-tint is-pending" title="${T.sqlPendingTitle}"><span>${T.sqlPending}</span>${arrow}</span></div></div>`,
     `</div>`,
     `<div class="dcl-inst-aside">`,
-    `<nav class="dcl-aside-card" aria-label="Indice documentazione"><div class="dcl-aside-title">In questa pagina</div><ul class="dcl-toc">${toc}</ul></nav>`,
-    `<div class="dcl-aside-card"><div class="dcl-aside-title">Architettura portabile</div><p class="dcl-aside-text">Le pagine statiche dell’Explorer sono progettate per Observable Framework con isole interattive isolate e tema di sistema predefinito al primo accesso.</p><span class="dcl-aside-link is-pending" title="Lab Ops: I-20 (#19)"><span>Area tecnica Lab Ops · in arrivo</span>${arrow}</span></div>`,
+    `<nav class="dcl-aside-card" aria-label="${T.tocAria}"><div class="dcl-aside-title">${T.tocTitle}</div><ul class="dcl-toc">${toc}</ul></nav>`,
+    `<div class="dcl-aside-card"><div class="dcl-aside-title">${T.asideTitle}</div><p class="dcl-aside-text">${T.asideText}</p><span class="dcl-aside-link is-pending" title="${T.asidePendingTitle}"><span>${T.asidePending}</span>${arrow}</span></div>`,
     `</div>`,
     `</section>`,
     `</div>`,
     "",
   ].join("\n");
 }
-
 const MAX_SOURCE_CHARS = 300_000;
 const sha256 = (s) => createHash("sha256").update(s).digest("hex");
 
@@ -143,6 +159,33 @@ async function resolveCommit(repo, ref, sourceDir) {
   return (await res.text()).trim();
 }
 
+/** Data ISO in UTC al secondo (`2026-10-16T22:29:49Z`), oppure `null`. */
+export function utcSeconds(value) {
+  const d = new Date(String(value || "").trim());
+  return Number.isNaN(d.getTime()) || !value ? null : d.toISOString().replace(/\.\d{3}Z$/, "Z");
+}
+
+/**
+ * Data dell'ultimo commit che ha modificato `path` nella storia fino a `commit`
+ * (U-06, D-U06-20): data del committer, in UTC. Serve al `lastmod` della guida.
+ * Se la storia non è disponibile (clone superficiale) o l'interrogazione fallisce
+ * restituisce `null`: la data si omette, mai una data sostitutiva.
+ */
+async function resolveCommitDate(repo, commit, path, sourceDir) {
+  if (sourceDir) {
+    const git = (...args) => execFileSync("git", ["-C", sourceDir, ...args], { encoding: "utf-8" }).trim();
+    if (git("rev-parse", "--is-shallow-repository") === "true") return null;
+    return utcSeconds(git("log", "-1", "--format=%cI", commit, "--", path));
+  }
+  const res = await fetch(
+    `https://api.github.com/repos/${repo}/commits?sha=${commit}&path=${encodeURIComponent(path)}&per_page=1`,
+    { headers: { "User-Agent": "dcl-build-docs", Accept: "application/vnd.github+json" }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) }
+  );
+  if (!res.ok) return null;
+  const list = await res.json();
+  return utcSeconds(list?.[0]?.commit?.committer?.date);
+}
+
 /** Contenuto grezzo non valido -> errore (la sincronizzazione si ferma senza scrivere). */
 export function validateRaw(raw, label) {
   if (typeof raw !== "string" || !raw.trim()) throw new Error(`${label}: contenuto vuoto`);
@@ -157,11 +200,20 @@ export function validateRaw(raw, label) {
  * l'ultima versione valida resta com'e'. Il manifest registra la provenienza:
  * repository, percorso, commit di origine, SHA-256 del sorgente e della pagina, licenza.
  */
-export async function buildDocs({ sourceDir = process.env.DCL_SITE_SOURCE, dryRun = false, log = console.log } = {}) {
+export async function buildDocs({ sourceDir = process.env.DCL_SITE_SOURCE, dryRun = false, log = console.log, translations = loadTranslations() } = {}) {
   const cfg = loadSources();
-  const manifest = { version: 2, pages: [], warnings: [] };
-  const outputs = [];
+  const known = new Set(cfg.sources.flatMap((s) => s.pages.map((p) => p.slug)));
   let failed = 0;
+  for (const slug of Object.keys(translations)) {
+    if (!known.has(slug)) {
+      failed += 1;
+      log(`✗ ${slug}: testo inglese senza guida italiana in content-sources.json`);
+    }
+  }
+  // `pages_en` (U-05 lotto 4): estensione additiva, le voci italiane di `pages` restano intatte.
+  const manifest = { version: 2, pages: [], warnings: [] };
+  const pagesEn = [];
+  const outputs = [];
 
   for (const src of cfg.sources) {
     let commit;
@@ -201,6 +253,8 @@ export async function buildDocs({ sourceDir = process.env.DCL_SITE_SOURCE, dryRu
         if (!out.title || !out.page.trim()) throw new Error(`${page.slug}: pagina generata vuota o senza titolo`);
         if (/<script\b|<iframe\b|<svg\b/i.test(out.page)) throw new Error(`${page.slug}: HTML attivo nella pagina generata`);
         outputs.push({ target: join(OUT_DIR, `${page.slug}.md`), text: out.page });
+        const commitDate = await resolveCommitDate(src.repo, commit, page.path, sourceDir);
+        if (!commitDate) manifest.warnings.push(`${page.slug}: data del commit di origine non verificabile, lastmod omesso`);
         manifest.pages.push({
           slug: page.slug,
           title: out.title,
@@ -212,13 +266,44 @@ export async function buildDocs({ sourceDir = process.env.DCL_SITE_SOURCE, dryRu
             ref: src.ref,
             path: page.path,
             commit,
+            ...(commitDate ? { commit_date: commitDate } : {}),
             sha256: sha256(raw),
             license: src.license,
           },
           page_sha256: sha256(out.page),
         });
         for (const w of out.warnings) manifest.warnings.push(`${page.slug}: ${w}`);
-        log(`✓ ${page.slug}`);
+        const tr = translations[page.slug];
+        if (tr) {
+          // Controllo bloccante (D-L4-2): la traduzione deve riferirsi al sorgente italiano attuale.
+          if (tr.sourceSha256 !== sha256(raw)) {
+            throw new Error(`traduzione inglese non allineata: source_sha256 ${tr.sourceSha256 || "assente"}, sorgente ${sha256(raw)}`);
+          }
+          validateRaw(tr.raw, `${page.slug} (en)`);
+          const enOut = renderPage({
+            raw: tr.raw,
+            source: { ...page, repo: src.repo, ref: src.ref },
+            linkMap: cfg.linkMap,
+            pageByPath,
+            hasFile,
+            license: src.license,
+            locale: "en",
+            commit,
+          });
+          if (!enOut.title || !enOut.page.trim()) throw new Error(`${page.slug} (en): pagina generata vuota o senza titolo`);
+          if (/<script\b|<iframe\b|<svg\b/i.test(enOut.page)) throw new Error(`${page.slug} (en): HTML attivo nella pagina generata`);
+          outputs.push({ target: join(EN_OUT_DIR, `${page.slug}.md`), text: enOut.page });
+          pagesEn.push({
+            slug: page.slug,
+            title: enOut.title,
+            description: enOut.description,
+            path: `${EN_PATH}/${page.slug}`,
+            source_sha256: tr.sourceSha256,
+            page_sha256: sha256(enOut.page),
+          });
+          for (const w of enOut.warnings) manifest.warnings.push(`${page.slug} (en): ${w}`);
+        }
+        log(`✓ ${page.slug}${tr ? " (it, en)" : ""}`);
       } catch (err) {
         failed += 1;
         log(`✗ ${page.slug}: ${err.message}`);
@@ -226,11 +311,14 @@ export async function buildDocs({ sourceDir = process.env.DCL_SITE_SOURCE, dryRu
     }
   }
 
+  if (pagesEn.length) manifest.pages_en = pagesEn;
   if (!dryRun && !failed) {
     mkdirSync(OUT_DIR, { recursive: true });
     mkdirSync(dirname(MANIFEST), { recursive: true });
     outputs.push({ target: MANIFEST, text: `${JSON.stringify(manifest, null, 2)}\n` });
     outputs.push({ target: INDEX, text: renderIndex(manifest.pages) });
+    mkdirSync(EN_OUT_DIR, { recursive: true });
+    outputs.push({ target: join(EN_OUT_DIR, "index.md"), text: renderIndex(manifest.pages, "en", manifest.pages_en) });
     // Scrittura atomica per file: temporaneo + rename. Nessuna scrittura se qualcosa e' fallito.
     for (const o of outputs) {
       const tmp = `${o.target}.tmp`;

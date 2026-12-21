@@ -301,3 +301,40 @@ jobs:
 
       - name: Smoke preservazione Explorer (R-09)
         run: node --test scripts/smoke-preservation.mjs
+
+      # U-06 (PR A): crawl SEO HTTP sul build, server su 127.0.0.1 con porta
+      # effimera, nessuna rete esterna (~30 s al massimo). Fallisce su link
+      # interni non 200, hreflang non reciproci, canonical mancanti o duplicati,
+      # sitemap diversa dalle pagine indicizzabili, noindex in sitemap, robots
+      # incoerente. Il resto lo verifica scripts/seo.mjs durante il build.
+      - name: Crawl SEO (HTTP locale)
+        run: node scripts/seo-crawl.mjs
+
+      # FU-L5-CI-SNAPSHOT: indice di ricerca inglese sui dati reali di questo
+      # build (catalogo scritto dai loader, progetti generati). Con
+      # DCL_REAL_DATA_DIRS i dati sono obbligatori: se mancano il test fallisce
+      # con un errore esplicito, non viene saltato. Nessun accesso GCS in più:
+      # legge solo i file già prodotti dal build.
+      - name: Indice di ricerca sui dati reali (FU-L5-CI-SNAPSHOT)
+        env:
+          DCL_REAL_DATA_DIRS: src/.observablehq/cache/data,src/data
+        run: node --test tests/i18n-lotto5.test.mjs
+
+      # Inventario SEO (D-U06-17): solo artefatto della CI, fuori dal sito.
+      - name: Inventario SEO (riepilogo)
+        if: always() && hashFiles('dist/seo/inventory.json') != ''
+        run: cat dist/seo/summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      # Obbligatorio: se il build è riuscito ma l'inventario manca, il job fallisce.
+      # `dist/seo/` potrebbe contenere solo summary.md: l'inventario si verifica da sé.
+      - name: Inventario SEO (presenza obbligatoria)
+        run: |
+          test -s dist/seo/inventory.json || { echo "::error::dist/seo/inventory.json assente o vuoto"; exit 1; }
+
+      - name: Inventario SEO (artefatto)
+        uses: actions/upload-artifact@v5
+        with:
+          name: seo-inventory-pr-${{ github.event.pull_request.head.sha || github.sha }}
+          path: dist/seo/
+          if-no-files-found: error
+          retention-days: 7

@@ -12,11 +12,16 @@
  * e i test leggono solo questa tabella.
  *
  * Copertura: la tabella elenca le rotte che hanno, o avranno, una controparte
- * nell'altra lingua. Non elenca le viste incrociate (`/cross-views/:slug`) né le
- * singole guide (`/metodo/documentazione/<doc>`): lì `resolveRoute` restituisce
- * `null` e il selettore mostra EN «in arrivo», come per ogni pagina senza
- * versione inglese (review di data-explorer#361). Le guide entrano con il
- * lotto 4.
+ * nell'altra lingua. Non elenca le viste incrociate (`/cross-views/:slug`): lì
+ * `resolveRoute` restituisce `null` e il selettore mostra EN «in arrivo», come
+ * per ogni pagina senza versione inglese (review di data-explorer#361).
+ *
+ * Traduzione per slug (U-05 lotto 4): una rotta parametrica con `slugs` è
+ * tradotta solo per gli slug elencati. Le guide della documentazione
+ * (`documentation-guide`) entrano una alla volta, quando esiste il loro testo
+ * inglese in `catalog/i18n/docs/en/<slug>.md` (lo verifica
+ * `tests/i18n-lotto4.test.mjs`); per le altre il selettore resta «in arrivo» e
+ * i link inglesi portano alla guida italiana con « · IT».
  */
 
 import { DEFAULT_LOCALE, EN_PREFIX, normalizeLocale } from "./locale.js";
@@ -25,14 +30,26 @@ export const ROUTE_TABLE = [
   { id: "home", it: "/", en: "/en/", translated: true },
   { id: "explorer", it: "/esplora", en: "/en/explore", translated: true },
   { id: "catalog", it: "/catalogo", en: "/en/catalog", translated: true },
-  { id: "projects", it: "/progetti/", en: "/en/projects/", translated: false },
-  { id: "project-detail", it: "/progetti/:slug", en: "/en/projects/:slug", translated: false },
+  { id: "projects", it: "/progetti/", en: "/en/projects/", translated: true },
+  // Segnaposto solo italiano (noindex): prima di `project-detail`, che lo
+  // intercetterebbe portando il selettore a /en/projects/ecosistema, inesistente.
+  { id: "project-ecosystem", it: "/progetti/ecosistema", en: null, translated: false },
+  { id: "project-detail", it: "/progetti/:slug", en: "/en/projects/:slug", translated: true },
   { id: "themes", it: "/temi/:slug", en: "/en/themes/:slug", translated: true },
   { id: "data-cards", it: "/schede/", en: "/en/data-cards/", translated: true },
   { id: "data-card", it: "/schede/:slug", en: "/en/data-cards/:slug", translated: true },
   { id: "dataset", it: "/dataset/:slug", en: null, translated: false },
   { id: "methodology", it: "/metodo/", en: "/en/methodology/", translated: true },
-  { id: "documentation", it: "/metodo/documentazione/", en: "/en/methodology/documentation/", translated: false },
+  { id: "documentation", it: "/metodo/documentazione/", en: "/en/methodology/documentation/", translated: true },
+  {
+    id: "documentation-guide",
+    it: "/metodo/documentazione/:slug",
+    en: "/en/methodology/documentation/:slug",
+    translated: true,
+    // Blocco A del lotto 4. Domande frequenti in attesa (R8); Agenti AI e
+    // Setup locale nel blocco B.
+    slugs: ["come-contribuire", "dataset-project-flow", "governance-model", "glossario"],
+  },
   { id: "about", it: "/chi-siamo", en: "/en/about", translated: true },
   { id: "collaborations", it: "/collaborazioni", en: "/en/collaborations", translated: true },
   { id: "community", it: "/community", en: "/en/community", translated: true },
@@ -92,13 +109,22 @@ export function resolveRoute(path) {
 }
 
 /**
+ * Rotta tradotta per questi parametri: `translated` e, se la rotta elenca gli
+ * slug tradotti (`slugs`), slug compreso nell'elenco.
+ */
+export function isRouteTranslated(route, params = {}) {
+  if (!route?.translated) return false;
+  return !route.slugs || route.slugs.includes(params.slug);
+}
+
+/**
  * Collegamento a una rotta nella lingua richiesta. In inglese, finché la
  * pagina non è tradotta, il link porta alla pagina italiana (`hreflang: "it"`).
  */
 export function localizedHref(id, locale = DEFAULT_LOCALE, params = {}) {
   const route = routeById(id);
   if (!route) return null;
-  const useEn = normalizeLocale(locale) === "en" && route.translated && route.en;
+  const useEn = normalizeLocale(locale) === "en" && isRouteTranslated(route, params) && route.en;
   return {
     href: fill(useEn ? route.en : route.it, params),
     hreflang: useEn || normalizeLocale(locale) === "it" ? normalizeLocale(locale) : "it",
@@ -114,8 +140,26 @@ export function counterpartHref(path, targetLocale) {
   if (!found) return null;
   const target = normalizeLocale(targetLocale);
   if (found.locale === target) return fill(found.route[target], found.params);
-  if (!found.route.translated || !found.route[target]) return null;
+  if (!isRouteTranslated(found.route, found.params) || !found.route[target]) return null;
   return fill(found.route[target], found.params);
+}
+
+/**
+ * Versioni linguistiche di una pagina (U-05 lotto 5, preparazione di U-06):
+ * `{ it, en }` con le sole controparti che esistono davvero (rotta tradotta, e
+ * per le rotte con `slugs` slug tradotto). `null` se il percorso non è in
+ * tabella. Nessun consumatore fino a U-06: niente hreflang né sitemap qui.
+ */
+export function alternates(path) {
+  const found = resolveRoute(path);
+  if (!found) return null;
+  const out = { [found.locale]: fill(found.route[found.locale], found.params) };
+  for (const target of ["it", "en"]) {
+    if (target === found.locale) continue;
+    const href = counterpartHref(path, target);
+    if (href) out[target] = href;
+  }
+  return out;
 }
 
 /** Percorsi inglesi pubblicati (pagine tradotte, senza parametri). */

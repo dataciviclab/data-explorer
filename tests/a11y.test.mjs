@@ -47,10 +47,13 @@ describe("documento: lingua e zoom (html-has-lang, meta-viewport)", () => {
       rmSync(dist, { recursive: true, force: true });
     }
   });
-  it("il build lo esegue: write-sitemap.mjs chiama fixDist", () => {
-    const src = readFileSync(new URL("../scripts/write-sitemap.mjs", import.meta.url), "utf-8");
-    assert.match(src, /import \{ fixDist \} from "\.\/postbuild-html\.mjs"/);
-    assert.match(src, /fixDist\(DIST\)/);
+  it("il build lo esegue: seo.mjs (ultimo passo di build:finish) chiama fixDist", () => {
+    // U-06: write-sitemap.mjs è sostituito da seo.mjs, che corregge lang e viewport prima dell'inventario.
+    const src = readFileSync(new URL("../scripts/seo.mjs", import.meta.url), "utf-8");
+    assert.match(src, /import \{ fixDist, langForFile \} from "\.\/postbuild-html\.mjs"/);
+    assert.match(src, /if \(fix\) fixDist\(dist\)/);
+    const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf-8"));
+    assert.match(pkg.scripts["build:finish"], /node scripts\/seo\.mjs$/);
   });
 });
 
