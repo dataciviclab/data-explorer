@@ -10,6 +10,8 @@
  * esistono, gli altri approvati in G3 (U05_LOTTO4_TESTI_EN.md).
  */
 
+import { pendingLabelText } from "../i18n/strings.js";
+
 /**
  * Etichette inglesi delle licenze di `catalog/content-sources.json`. Restano
  * fuori dal file delle fonti per non cambiare la provenienza italiana del
@@ -54,18 +56,18 @@ export const TEXT = {
     contractTitle: "2. Contratto tecnico dataset-incubator",
     contractText: "Ogni dataset incubato rispetta una struttura standard verificata automaticamente in Pull Request e processata dal toolkit dopo il merge verso Google Cloud Storage e il registry. Il Data Explorer (sito statico Observable Framework) genera quindi le pagine /dataset/&lt;slug&gt; e /schede/&lt;slug&gt;.",
     guidesTitle: "3. Guide versionate",
-    guidesSync: `Le guide sono sincronizzate dai file Markdown dei repository di origine con <code class="dcl-code">npm run docs</code>: ogni pagina riporta in coda la fonte e la licenza.`,
+    guidesSync: `Le guide provengono dai repository di origine: ogni pagina riporta in coda la fonte e la licenza.`,
     guidesIntro: "Guide per partecipare e lavorare con il Lab, mostrate dai repository di origine con fonte, commit e licenza.",
     sqlTitle: "4. Console SQL dimostrativa",
-    sqlText: "Per ispezionare le query sugli schemi reali del catalogo e del radar fonti servirà la Console SQL dell'area tecnica Lab Ops.",
-    sqlPendingTitle: "Lab Ops: I-20 (#19), Query SQL: I-19 (#18)",
-    sqlPending: "Console SQL in Lab Ops · in arrivo",
+    sqlText: "La Console SQL dell'area tecnica Lab Ops, pensata per ispezionare le query sugli schemi del catalogo e del radar fonti, non è disponibile al momento.",
+    sqlPendingTitle: "Strumenti tecnici del laboratorio",
+    sqlPending: `Console SQL in Lab Ops ${pendingLabelText("sqlQuery", "it")}`,
     tocAria: "Indice documentazione",
     tocTitle: "In questa pagina",
-    asideTitle: "Architettura portabile",
-    asideText: "Le pagine statiche dell’Explorer sono progettate per Observable Framework con isole interattive isolate e tema di sistema predefinito al primo accesso.",
-    asidePendingTitle: "Lab Ops: I-20 (#19)",
-    asidePending: "Area tecnica Lab Ops · in arrivo",
+    asideTitle: "Come funzionano le pagine",
+    asideText: "Le pagine dell’Explorer sono statiche, con alcune parti interattive; al primo accesso seguono il tema chiaro o scuro del tuo sistema.",
+    asidePendingTitle: "Strumenti tecnici del laboratorio",
+    asidePending: `Area tecnica Lab Ops ${pendingLabelText("labOps", "it")}`,
     // Contorno delle guide.
     frameEyebrow: "Metodo · documentazione tecnica",
     related: [["documentation", "Documentazione tecnica"], ["methodology", "Metodo"], ["guide:come-contribuire", "Come contribuire"]],
@@ -101,18 +103,18 @@ export const TEXT = {
     contractTitle: "2. dataset-incubator technical contract",
     contractText: "Every incubated dataset follows a standard layout, validated automatically in pull requests and processed by toolkit after merge to Google Cloud Storage and the registry. The Data Explorer (a static Observable Framework site) then generates the /dataset/&lt;slug&gt; and /schede/&lt;slug&gt; pages.",
     guidesTitle: "3. Versioned guides",
-    guidesSync: `The guides are synced from the Markdown files in their source repositories with <code class="dcl-code">npm run docs</code>: each page ends with its source and licence.`,
+    guidesSync: `The guides come from their source repositories: each page ends with its source and licence.`,
     guidesIntro: "Guides for taking part in the Lab and working with it, sourced from their original repositories with source, commit, and licence. The English versions are reviewed translations of the Italian originals.",
     sqlTitle: "4. Demo SQL console",
-    sqlText: "To inspect queries on the real schemas of the catalogue and the source radar, you will need the SQL Console in the Lab Ops technical area.",
-    sqlPendingTitle: "Lab Ops: I-20 (#19), SQL queries: I-19 (#18)",
-    sqlPending: "SQL Console in Lab Ops · coming soon",
+    sqlText: "The SQL Console in the Lab Ops technical area, designed for inspecting queries on the catalogue and source radar schemas, is not currently available.",
+    sqlPendingTitle: "The Lab's technical tools",
+    sqlPending: `SQL Console in Lab Ops ${pendingLabelText("sqlQuery", "en")}`,
     tocAria: "Documentation index",
     tocTitle: "On this page",
-    asideTitle: "Portable architecture",
-    asideText: "The Explorer’s static pages are designed for Observable Framework, with isolated interactive islands and the system theme as the default on first visit.",
-    asidePendingTitle: "Lab Ops: I-20 (#19)",
-    asidePending: "Lab Ops workbench · coming soon",
+    asideTitle: "How the pages work",
+    asideText: "The Explorer’s pages are static, with some interactive parts; on your first visit they follow your system’s light or dark theme.",
+    asidePendingTitle: "The Lab's technical tools",
+    asidePending: `Lab Ops workbench ${pendingLabelText("labOps", "en")}`,
     frameEyebrow: "Methodology · technical documentation",
     related: [["documentation", "Technical documentation"], ["methodology", "Methodology"], ["guide:come-contribuire", "How to contribute"]],
     attribution: ({ url, label, licence, commit, marker }) =>

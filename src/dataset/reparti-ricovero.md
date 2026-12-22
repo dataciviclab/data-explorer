@@ -307,5 +307,5 @@ Inputs.table(dataArricchiti, {
 ## Risorse
 
 - [Ministero della Salute — Open Data Reparti di ricovero](https://www.salute.gov.it/portale/lea/dettaglioContenutiLea.jsp?lingua=italiano&id=5551&area=Lea&menu=vuoto)
-- [Esplora i dati con Query SQL](https://dataciviclab-dashboard.streamlit.app/Query_SQL)
+- [Query SQL — strumento esterno](https://dataciviclab-dashboard.streamlit.app/Query_SQL). Potrebbe essere necessario accedere. Seleziona manualmente il dataset.
 - [Pipeline](https://github.com/dataciviclab/dataset-incubator/tree/main/candidates/reparti-ricovero)

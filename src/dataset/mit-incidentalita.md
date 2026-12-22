@@ -13,7 +13,7 @@ data_driven: true
 
 **Nel ${String(annoSel)} in Italia si sono registrati ${num(totIncidenti)} incidenti stradali, con ${num(totMorti)} morti e ${num(totFeriti)} feriti. Dal ${first} i morti sono diminuiti del ${numFix(caloMorti, 0)}%, ma la discesa si è fermata: nei ${SOGLIA - first} anni prima del ${SOGLIA} si risparmiavano ${num(viteAnnoPrima)} vite all'anno, nei ${last - SOGLIA} successivi appena ${num(Math.abs(viteAnnoDopo))}. Intanto ogni singolo incidente uccide meno — l'indice di mortalità cala del ${numFix(caloIndice, 0)}% — e ad ${mesePiuLetale.mese.toLowerCase()} è il ${numFix(letalitaExtra, 0)}% più letale che a ${meseMenoLetale.mese.toLowerCase()}.**
 
-Serie mensile di incidenti stradali, morti e feriti in Italia. I dati mostrano l'evoluzione della sicurezza stradale dal ${first} al ${last} e quali mesi concentrano il rischio. Ogni numero di questa pagina è calcolato dal dato a build-time.
+Serie mensile di incidenti stradali, morti e feriti in Italia. I dati mostrano l'evoluzione della sicurezza stradale dal ${first} al ${last} e quali mesi concentrano il rischio. Ogni numero di questa pagina è calcolato dai dati pubblicati.
 
 **Fonte**: [MIT](https://www.mit.gov.it/) · **Periodo**: ${first}–${last} · Dati mensili
 
@@ -410,5 +410,5 @@ Inputs.table(tabellaAnni, {
 ## Risorse
 
 - [MIT — Open Data](https://www.mit.gov.it/)
-- [Esplora i dati con Query SQL](https://dataciviclab-dashboard.streamlit.app/Query_SQL)
+- [Query SQL — strumento esterno](https://dataciviclab-dashboard.streamlit.app/Query_SQL). Potrebbe essere necessario accedere. Seleziona manualmente il dataset.
 - [Pipeline](https://github.com/dataciviclab/dataset-incubator/tree/main/candidates/mit-incidentalita-mensile-2001-2018)

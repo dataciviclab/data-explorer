@@ -141,5 +141,5 @@ Inputs.table(primoQuesito.map(d => ({
 ## Risorse
 
 - [open-politica](https://github.com/dataciviclab/open-politica)
-- [Esplora i dati con Query SQL](https://dataciviclab-dashboard.streamlit.app/Query_SQL)
+- [Query SQL — strumento esterno](https://dataciviclab-dashboard.streamlit.app/Query_SQL). Potrebbe essere necessario accedere. Seleziona manualmente il dataset.
 - [Pipeline](https://github.com/dataciviclab/open-politica/tree/main/datasets/elezioni-referendum)

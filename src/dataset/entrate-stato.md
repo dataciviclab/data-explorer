@@ -13,7 +13,7 @@ data_driven: true
 
 **In ${last - first} anni le entrate tributarie sono cresciute del ${numFix(deltaTrib, 0)}%, ma le accensioni di prestiti sono più che raddoppiate (+${numFix(deltaPres, 0)}%). Dal 2020 lo Stato si finanzia con debito quasi quanto con le tasse: la quota delle entrate tributarie sul totale è passata dal ${pct(pctTrib2008)} al ${pct(pctTribLast)}, scendendo per quattro anni su cinque sotto la soglia del 50%.**
 
-Previsioni definitive di **entrata dello Stato per titolo**, dal bilancio dello Stato (BDAP — RGS MEF). Ogni numero di questa pagina è calcolato dal dato a build-time: se si ripubblica il parquet, KPI e grafici si aggiornano da soli.
+Previsioni definitive di **entrata dello Stato per titolo**, dal bilancio dello Stato (BDAP — RGS MEF). Ogni numero di questa pagina è calcolato dai dati pubblicati: quando i dati vengono ripubblicati, indicatori e grafici si aggiornano di conseguenza.
 
 ```js
 import { euroCompact, pct, numFix, tableFormat } from "../import/format-utils.js";
@@ -149,7 +149,7 @@ Dai **${euroCompact(mediaPresPre)}** del periodo pre-COVID ai **${euroCompact(me
 
 ## Dettaglio annuale
 
-<small>Totale e componenti per esercizio (miliardi compatti). Il dettaglio completo per titolo è nel parquet collegato qui sotto.</small>
+<small>Totale e componenti per esercizio (miliardi compatti). Per il dettaglio completo per titolo consulta la fonte originale e la pipeline collegate qui sotto.</small>
 
 ```js
 const { header, format } = tableFormat({
@@ -190,5 +190,5 @@ Inputs.table(table, {
 ## Risorse
 
 - [RGS · BDAP — fonte originale](https://bdap.rgs.mef.gov.it/)
-- [Esplora i dati con Query SQL](https://dataciviclab-dashboard.streamlit.app/Query_SQL)
+- [Query SQL — strumento esterno](https://dataciviclab-dashboard.streamlit.app/Query_SQL). Potrebbe essere necessario accedere. Seleziona manualmente il dataset.
 - [Pipeline](https://github.com/dataciviclab/openbdap-saldi-storico-stato/tree/main/datasets/bdap-entrate-stato)

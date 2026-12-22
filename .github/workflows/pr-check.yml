@@ -310,6 +310,13 @@ jobs:
       - name: Crawl SEO (HTTP locale)
         run: node scripts/seo-crawl.mjs
 
+      # Testi pubblici senza riferimenti interni, sulle pagine generate (i
+      # sorgenti li verifica tests/internal-refs.test.mjs nel job offline).
+      # Testo dal codice o di origine non determinabile: errore (uscita 1); dai
+      # dati: avviso; guasto del controllo: errore (uscita 2), mai verde.
+      - name: Riferimenti interni nelle pagine generate
+        run: node scripts/check-internal-refs.mjs --site dist/observable
+
       # FU-L5-CI-SNAPSHOT: indice di ricerca inglese sui dati reali di questo
       # build (catalogo scritto dai loader, progetti generati). Con
       # DCL_REAL_DATA_DIRS i dati sono obbligatori: se mancano il test fallisce

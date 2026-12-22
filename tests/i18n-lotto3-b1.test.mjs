@@ -156,8 +156,8 @@ describe("singolare inglese con un solo dataset (B1-F01)", () => {
   it("contatori e annuncio A13 al singolare con 1, al plurale altrimenti", () => {
     assert.equal(T.announce("1", "1"), "Showing 1 of 1 dataset");
     assert.equal(T.announce("1", "2"), "Showing 1 of 2 datasets");
-    assert.equal(T.hubThemesCount("1", "1"), "1 of 1 dataset published in catalog.json");
-    assert.equal(T.hubThemesCount("0", "1,300"), "0 of 1,300 datasets published in catalog.json");
+    assert.equal(T.hubThemesCount("1", "1"), "1 of 1 dataset in the catalogue published");
+    assert.equal(T.hubThemesCount("0", "1,300"), "0 of 1,300 datasets in the catalogue published");
     assert.equal(T.topicTitle("0", "1"), "0 of 1 dataset published");
     assert.equal(T.countLabel("1"), " dataset in the catalogue");
     assert.equal(T.countLabel("0"), " datasets in the catalogue");

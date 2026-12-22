@@ -13,7 +13,7 @@ data_driven: true
 
 **La PA italiana ha smesso di rimpicciolirsi. Dopo un calo ininterrotto fino al ${minimo.anno} (${numFix(minimo.tot / 1e6, 2)} milioni di dipendenti), nel ${last} si supera quota ${numFix(totLast / 1e6, 2)} milioni. Ma la ripresa non è diffusa: la crescita è trainata quasi solo da Istruzione e Sanità, mentre funzioni centrali e locali continuano a perdere personale. E la PA resta un mondo a forte prevalenza femminile (${pct(donnePctLast)}), con divari enormi tra comparti.**
 
-Dati BDAP/RGS sul pubblico impiego per **comparto, genere e orario di lavoro**, dal 2010 al 2024. Ogni numero è calcolato dal dato a build-time: se si ripubblica il parquet, KPI e grafici si aggiornano da soli.
+Dati BDAP/RGS sul pubblico impiego per **comparto, genere e orario di lavoro**, dal 2010 al 2024. Ogni numero di questa pagina è calcolato dai dati pubblicati: quando i dati vengono ripubblicati, indicatori e grafici si aggiornano di conseguenza.
 
 ```js
 import { num, pct, numFix, tableFormat } from "../import/format-utils.js";
@@ -172,5 +172,5 @@ Inputs.table(data, {
 ## Risorse
 
 - [MEF · RGS · BDAP (fonte originale)](https://www.rgs.mef.gov.it/)
-- [Esplora i dati con Query SQL](https://dataciviclab-dashboard.streamlit.app/Query_SQL)
+- [Query SQL — strumento esterno](https://dataciviclab-dashboard.streamlit.app/Query_SQL). Potrebbe essere necessario accedere. Seleziona manualmente il dataset.
 - [Pipeline](https://github.com/dataciviclab/dataset-incubator/tree/main/candidates/dipendenti-pubblici)

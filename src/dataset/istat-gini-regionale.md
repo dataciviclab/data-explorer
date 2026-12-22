@@ -67,7 +67,7 @@ const trendNazionale = Array.from(
 
 **Nel ${String(annoSel)} la media regionale dell'indice di Gini è ${numFix(mediaRegionale, 3)} (${conFitti ? "con" : "senza"} fitti imputati). La regione con il Gini più alto è ${annoDataRegioni[0].regione} (${numFix(annoDataRegioni[0].gini, 3)}), quella più bassa è ${annoDataRegioni[annoDataRegioni.length - 1].regione} (${numFix(annoDataRegioni[annoDataRegioni.length - 1].gini, 3)}).**
 
-Disuguaglianza del reddito netto per regione, misurata con l'indice di Gini. I dati permettono di confrontare il livello di disuguaglianza tra territori e la sua evoluzione nel tempo. Ogni numero di questa pagina è calcolato dal dato a build-time.
+Disuguaglianza del reddito netto per regione, misurata con l'indice di Gini. I dati permettono di confrontare il livello di disuguaglianza tra territori e la sua evoluzione nel tempo. Ogni numero di questa pagina è calcolato dai dati pubblicati.
 
 **Fonte**: [ISTAT](https://esploradati.istat.it/) · **Periodo**: 2003–2024
 
@@ -196,5 +196,5 @@ Inputs.table(annoConDelta, {
 ## Risorse
 
 - [ISTAT — Esplora dati](https://esploradati.istat.it/)
-- [Esplora i dati con Query SQL](https://dataciviclab-dashboard.streamlit.app/Query_SQL)
+- [Query SQL — strumento esterno](https://dataciviclab-dashboard.streamlit.app/Query_SQL). Potrebbe essere necessario accedere. Seleziona manualmente il dataset.
 - [Pipeline](https://github.com/dataciviclab/dataset-incubator/tree/main/candidates/istat-gini-regionale)

@@ -25,18 +25,16 @@ export const GITHUB_TERMS = [
   "Discussion", "Issue", "Pull Request", "Maintainer", "Core contributor", "Contributor", "Reviewer", "Discussion → issue → PR",
 ];
 
-/** Identificatori: etichette, stati, slug, percorsi, file, riferimenti di attività. */
+/** Identificatori: etichette, stati, slug, percorsi, file. */
 export const IDENTIFIERS = [
   "good first issue", "core-team", "community", "social", "governance",
   "intake", "incubating", "ready-for-promotion", "promoted", "support dataset",
   "progetto-pilota", "rifiuti-urbani", "dataciviclab/dataciviclab · chi-siamo",
-  "I-16 (#6)",
 ];
 
 /** Termini tecnici e percorsi del sito. */
 export const TECHNICAL = [
   "RAW → CLEAN → MART", "dataset.yml", "sql/clean.sql", "sql/mart.sql", "source-observatory / source-check",
-  "src/data/projects.json", "· catalog.json, projects.json",
   "Observable Framework · /dataset/&lt;slug&gt; · /schede/&lt;slug&gt;",
 ];
 
@@ -53,8 +51,8 @@ const pick = (values) => new Set(values);
 
 /** Homepage (lotto 1): stessi valori ammessi dal 10/12. */
 export const NEUTRAL_HOME = pick([
-  ")", "01", "02", "03", "04", "·", "Scouting", "core-team", "good first issue", "I-16 (#6)", "Discussion → issue → PR",
-  "· catalog.json, projects.json", "Observable Framework · /dataset/&lt;slug&gt; · /schede/&lt;slug&gt;",
+  ")", "01", "02", "03", "04", "·", "Scouting", "core-team", "good first issue", "Discussion → issue → PR",
+  "Observable Framework · /dataset/&lt;slug&gt; · /schede/&lt;slug&gt;",
 ]);
 
 /** Pagine istituzionali (lotto 2): stessi valori ammessi dal 10/12. */
@@ -64,5 +62,5 @@ export const NEUTRAL_INSTITUTIONAL = pick([
   "good first issue", "core-team", "community", "social", "governance", "Scouting",
   "intake", "incubating", "ready-for-promotion", "promoted", "support dataset",
   "RAW → CLEAN → MART", "dataset.yml", "sql/clean.sql", "sql/mart.sql", "source-observatory / source-check", "Data Explorer",
-  "Radar", "dataciviclab/dataciviclab · chi-siamo", "progetto-pilota", "rifiuti-urbani", "Observable Framework · /dataset/&lt;slug&gt; · /schede/&lt;slug&gt;", "src/data/projects.json",
+  "Radar", "dataciviclab/dataciviclab · chi-siamo", "progetto-pilota", "rifiuti-urbani", "Observable Framework · /dataset/&lt;slug&gt; · /schede/&lt;slug&gt;",
 ]);

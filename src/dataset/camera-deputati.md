@@ -117,16 +117,6 @@ ${data.dep_per_gruppo.map(g => html`<span style="padding:0.3em 0.7em; border:1px
 ## Tabella — tutte le legislature
 
 ```js
-display(genere.map(d => ({
-  legislature: d.legislatura,
-  deputati: d.n,
-  uomini: d.uomini,
-  donne: d.donne,
-  pct_donne: d.pct_donne + "%"
-})))
-```
-
-```js
 Inputs.table(genere, {
   columns: ["legislatura", "n", "uomini", "donne", "pct_donne"],
   header: {legislatura: "Legislatura", n: "Deputati", uomini: "Uomini", donne: "Donne", pct_donne: "% Donne"},
@@ -150,5 +140,5 @@ Inputs.table(genere, {
 ## Risorse
 
 - [Camera dei Deputati — Dati aperti](https://dati.camera.it/)
-- [Esplora i dati con Query SQL](https://dataciviclab-dashboard.streamlit.app/Query_SQL)
+- [Query SQL — strumento esterno](https://dataciviclab-dashboard.streamlit.app/Query_SQL). Potrebbe essere necessario accedere. Seleziona manualmente il dataset.
 - [Pipeline](https://github.com/dataciviclab/open-politica/tree/main/datasets/camera-deputati-legislature)

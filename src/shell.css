@@ -3360,6 +3360,10 @@
   margin: 0.25rem 0 0;
   max-width: 48rem;
 }
+.dcl-frame-notice p a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 .dcl-frame-notice-title {
   font-weight: 600;
   color: var(--dcl-status-warning, var(--theme-foreground-muted));

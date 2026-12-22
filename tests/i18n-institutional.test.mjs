@@ -95,7 +95,7 @@ describe("lotto 2: selettore lingua e shell", () => {
       assert.match(languageSwitcher(p.enPath), new RegExp(`<a class="dcl-lang-btn" href="${p.itPath}" hreflang="it" lang="it" title="Italiano" data-dcl-lang="it">it</a>`), p.enPath);
       assert.match(languageSwitcher(p.enPath), /<span class="dcl-lang-btn" aria-current="true" lang="en" title="English">en<\/span>/);
     }
-    // Le pagine non tradotte restano con EN «in arrivo» (D-G, [U05-L1-GO]).
+    // Le guide non tradotte restano con EN «in arrivo» (D-G, [U05-L1-GO]).
     assert.match(languageSwitcher("/metodo/documentazione/guida-di-prova"), /class="dcl-lang-btn is-pending" lang="en"/);
   });
 
@@ -199,7 +199,8 @@ describe("lotto 2: parti dinamiche bilingui (institutional.js)", () => {
     assert.deepEqual(en.map((k) => k.label), ["Project sheets", "Datasets in the catalogue", "Published datasets", "Dataset sheets"]);
     assert.equal(it[1].value, "12.345");
     assert.equal(en[1].value, "12,345");
-    assert.deepEqual(en.map((k) => k.source), it.map((k) => k.source));
+    assert.deepEqual(it.map((k) => k.source), ["Catalogo progetti", "Catalogo dataset", "Catalogo dataset", "Schede dataset"]);
+    assert.deepEqual(en.map((k) => k.source), ["Project catalogue", "Dataset catalogue", "Dataset catalogue", "Dataset sheets"]);
   });
 
   it("dizionario delle parti dinamiche: stesse chiavi, nessun valore vuoto", () => {
@@ -229,7 +230,8 @@ describe("lotto 2: profili, en-GB e categoria «Domanda» (GO di Matteo)", () =>
   it("testi inglesi visibili in en-GB (shell, homepage, pagine istituzionali)", () => {
     const US = /\b(catalogs?|visualizations?|organizations?|organized|licenses?|labeled|colors?|centers?|prioritiz\w*|normaliz\w*|recogniz\w*|centraliz\w*|analyz\w*)\b/i;
     const values = (node) => Object.values(node).flatMap((v) => (v && typeof v === "object" ? values(v) : typeof v === "function" ? [v(1, 2, 3)] : [String(v)]));
-    for (const v of [...values(STRINGS.en), ...values(HOME_TEXT.en), ...values(INST_TEXT.en)]) assert.doesNotMatch(v.replace(/\bcatalog\.json\b/g, ""), US, v);
+    // `{license}` è un segnaposto del dizionario, non testo.
+    for (const v of [...values(STRINGS.en), ...values(HOME_TEXT.en), ...values(INST_TEXT.en)]) assert.doesNotMatch(v.replace(/\bcatalog\.json\b|\{license\}/g, ""), US, v);
     const visible = (file) => strip(read(file)).replace(/<[^>]*\b(?:href|data-dcl-route|id|class)="[^"]*"[^>]*>/g, " ").split(/<[^>]+>/).join(" ");
     for (const f of ["src/en/index.md", ...PAGES.map((p) => p.en)]) {
       const text = visible(f).replace(/\bcatalog\.json\b|\bLICENSE\b/g, "");

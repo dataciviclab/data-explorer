@@ -31,10 +31,10 @@ export const STRINGS = {
       dataCards: "Schede dataset",
     },
     pending: {
-      observatories: "Osservatorio fonti: I-17 (#7)",
-      visualizations: "Visualizzazioni: I-13 (#16)",
-      labOps: "Lab Ops: I-20 (#19)",
-      label: "· in arrivo",
+      observatories: "Stato delle fonti pubbliche monitorate",
+      visualizations: "Grafici e mappe dei dati pubblici",
+      labOps: "Strumenti tecnici del laboratorio",
+      label: { planned: "· in arrivo", unavailable: "· non disponibile" },
     },
     labSub: {
       collaborations: "Enti, PA, fondazioni e organizzazioni",
@@ -79,7 +79,8 @@ export const STRINGS = {
     lang: {
       it: "Italiano",
       en: "English",
-      enPending: "English — U-05 (#11)",
+      enPending: "English version of this page",
+      enUnavailable: "English version not available for this page",
       itPending: "Italiano",
       itShort: "IT",
       inItalian: "(in italiano)",
@@ -98,20 +99,43 @@ export const STRINGS = {
     // Cornici di schede e pagine dataset (scripts/frames.mjs).
     datasetFrame: {
       cardsEyebrow: "Data Explorer · schede dataset",
-      badge: "Generato dal catalogo · catalog.json",
+      badge: "Generato dal catalogo",
       cardTitle: "Scheda · ",
       noTheme: "Senza tema",
-      noticeTitle: "Licenza: da verificare",
-      noticeText: "La licenza di questo dataset non è ancora registrata nel catalogo. Prima di riutilizzare o ridistribuire i dati verifica i termini d'uso presso la fonte istituzionale originale.",
+      // Avviso sulla licenza, per stato (LIC/R8): lo sceglie `licenceState` in
+      // scripts/frames.mjs dal campo `license` di cards.json, unica fonte.
+      licence: {
+        declared: {
+          title: "Licenza: dichiarata, non verificata",
+          text: "La licenza indicata nella provenienza è dichiarata nei metadati della scheda ma non è ancora verificata. Prima di riutilizzare o ridistribuire i dati verifica i termini d'uso presso la fonte istituzionale originale.",
+          value: "dichiarata, non verificata",
+        },
+        // Dashboard il cui dataset ha una scheda con licenza: `cardLink` diventa il link alla scheda.
+        declaredInCard: {
+          title: "Licenza: dichiarata, non verificata",
+          cardLink: "La scheda di questo dataset",
+          text: "La scheda di questo dataset dichiara la licenza {license}, non ancora verificata. Prima di riutilizzare o ridistribuire i dati verifica i termini d'uso presso la fonte istituzionale originale.",
+          value: "dichiarata, non verificata",
+        },
+        notDeclared: {
+          title: "Licenza: non dichiarata",
+          text: "I metadati di questa scheda non dichiarano una licenza. Prima di riutilizzare o ridistribuire i dati verifica i termini d'uso presso la fonte istituzionale originale.",
+          value: "non dichiarata",
+        },
+        unregistered: {
+          title: "Licenza: da verificare",
+          text: "La licenza di questo dataset non è registrata nel catalogo. Prima di riutilizzare o ridistribuire i dati verifica i termini d'uso presso la fonte istituzionale originale.",
+          value: "Da verificare",
+        },
+      },
       pendingTitle: "Download e licenza",
-      pendingText: "I file scaricabili e la licenza verificata di questo dataset arrivano con I-12 (#14): qui non si pubblicano download non verificati.",
+      pendingText: "Al momento non sono disponibili file scaricabili né una licenza verificata per questo dataset. Pubblichiamo solo download verificati.",
       source: "Fonte",
       coverage: "Copertura",
       status: "Stato",
       published: "Pubblicato in Explorer",
       incubating: "In incubazione",
       license: "Licenza",
-      licenseToVerify: "Da verificare",
       updated: "Aggiornamento",
       datasetPage: "Pagina del dataset",
       themePrefix: "Tema: ",
@@ -124,7 +148,7 @@ export const STRINGS = {
       groupProjects: "Progetti e analisi",
       groupDatasets: "Dataset nel catalogo",
       groupPages: "Pagine della piattaforma",
-      hint: "Digita almeno 2 caratteri per cercare tra le {projects} schede progetto, i {datasets} dataset pubblicati e le {pages} pagine. Le fonti dell'Osservatorio arrivano con l'indice unico (U-07).",
+      hint: "Digita almeno 2 caratteri per cercare tra le {projects} schede progetto, i {datasets} dataset pubblicati e le {pages} pagine.",
       noResults: "Nessun risultato trovato per",
       noResultsHint: "Prova con un tema (rifiuti, energia, sanita) o uno slug (ispra-emissioni-ghg).",
       // B11: riepilogo breve per la regione di stato (letto una volta per pausa di digitazione).
@@ -157,10 +181,10 @@ export const STRINGS = {
       dataCards: "Dataset sheets",
     },
     pending: {
-      observatories: "Source observatory: I-17 (#7)",
-      visualizations: "Visualisations: I-13 (#16)",
-      labOps: "Lab Ops: I-20 (#19)",
-      label: "· coming soon",
+      observatories: "Status of monitored public sources",
+      visualizations: "Charts and maps of public data",
+      labOps: "The Lab's technical tools",
+      label: { planned: "· coming soon", unavailable: "· not available" },
     },
     labSub: {
       collaborations: "Public bodies, institutions & partners",
@@ -205,7 +229,8 @@ export const STRINGS = {
     lang: {
       it: "Italiano",
       en: "English",
-      enPending: "English — U-05 (#11)",
+      enPending: "English version of this page",
+      enUnavailable: "English version not available for this page",
       itPending: "Italiano",
       itShort: "IT",
       inItalian: "(in Italian)",
@@ -225,20 +250,40 @@ export const STRINGS = {
     // Testi rivisti da Matteo (G3, 16/12/2026; U05_LOTTO3_B2_TESTI_EN.md §8); stati e licenza da B1.
     datasetFrame: {
       cardsEyebrow: "Data Explorer · dataset sheets",
-      badge: "Generated from the catalogue · catalog.json",
+      badge: "Generated from the catalogue",
       cardTitle: "Dataset sheet · ",
       noTheme: "No theme",
-      noticeTitle: "Licence: to be verified",
-      noticeText: "The licence for this dataset is not yet recorded in the catalogue. Before reusing or redistributing the data, check the terms of use with the original institutional source.",
+      licence: {
+        declared: {
+          title: "Licence: declared, not verified",
+          text: "The licence shown under provenance is declared in this sheet's metadata but has not been verified yet. Before reusing or redistributing the data, check the terms of use with the original institutional source.",
+          value: "declared, not verified",
+        },
+        declaredInCard: {
+          title: "Licence: declared, not verified",
+          cardLink: "This dataset's sheet",
+          text: "This dataset's sheet declares the licence {license}, which has not been verified yet. Before reusing or redistributing the data, check the terms of use with the original institutional source.",
+          value: "declared, not verified",
+        },
+        notDeclared: {
+          title: "Licence: not declared",
+          text: "This sheet's metadata does not declare a licence. Before reusing or redistributing the data, check the terms of use with the original institutional source.",
+          value: "not declared",
+        },
+        unregistered: {
+          title: "Licence: to be verified",
+          text: "The licence for this dataset is not recorded in the catalogue. Before reusing or redistributing the data, check the terms of use with the original institutional source.",
+          value: "To be verified",
+        },
+      },
       pendingTitle: "Downloads and licence",
-      pendingText: "Downloadable files and verified licensing information will be available with I-12 (#14): unverified downloads are not published here.",
+      pendingText: "Downloadable files and verified licensing information are not currently available for this dataset. We only publish verified downloads.",
       source: "Source",
       coverage: "Coverage",
       status: "Status",
       published: "Published in Data Explorer",
       incubating: "Incubating",
       license: "Licence",
-      licenseToVerify: "To be verified",
       updated: "Updated",
       datasetPage: "Dataset page",
       themePrefix: "Theme: ",
@@ -251,7 +296,7 @@ export const STRINGS = {
       groupProjects: "Projects & analyses",
       groupDatasets: "Catalogue datasets",
       groupPages: "Platform pages",
-      hint: "Type at least 2 characters to search the {projects} project sheets, {datasets} published datasets and {pages} pages. Observatory sources arrive with the unified index (U-07).",
+      hint: "Type at least 2 characters to search the {projects} project sheets, {datasets} published datasets and {pages} pages.",
       noResults: "No results found for",
       noResultsHint: "Try a topic (rifiuti, energia, sanita) or a slug (ispra-emissioni-ghg).",
       status: "Results found: {n} (projects {projects}, datasets {datasets}, pages {pages})",
@@ -277,6 +322,25 @@ export function italianMarker(locale) {
   if (normalizeLocale(locale) === "it") return "";
   const d = STRINGS[normalizeLocale(locale)];
   return ` <span class="dcl-pending-label" aria-hidden="true">· ${d.lang.itShort}</span><span class="dcl-sr-only"> ${d.lang.inItalian}</span>`;
+}
+
+/**
+ * Stato delle voci senza pagina (R-06, DECISIONS [PULIZIA-EDITORIALE-GABRI-2212]).
+ * `planned` = funzione decisa e pianificata («in arrivo»); `unavailable` =
+ * funzione non implementata con decisione ancora aperta («non disponibile»).
+ * Unico punto: shell, Esplora e Documentazione leggono da qui.
+ */
+export const PENDING_STATE = {
+  observatories: "planned",
+  visualizations: "planned",
+  labOps: "unavailable",
+  sqlQuery: "unavailable",
+};
+
+/** Etichetta visibile dello stato di una voce senza pagina («· in arrivo», «· non disponibile»). */
+export function pendingLabelText(id, locale = "it") {
+  if (!Object.hasOwn(PENDING_STATE, id)) throw new Error(`stato non dichiarato per la voce «${id}» (PENDING_STATE)`);
+  return dict(locale).pending.label[PENDING_STATE[id]];
 }
 
 /** Dizionario di una lingua (italiano se la lingua non è supportata). */

@@ -13,7 +13,7 @@ data_driven: true
 
 **In ${last - first} anni la quota di elettricità da fonti rinnovabili è passata dal ${pct(rS2015)} al ${pct(rSLast)} (${dRinn >= 0 ? "+" : ""}${numFix(dRinn, 1)} punti). Il termoelettrico è calato in volume (da ${numFix(g(first, "Termoelettrico") / 1000, 0)} a ${numFix(g(last, "Termoelettrico") / 1000, 0)} TWh, ${numFix(termoD, 0)}%), il fotovoltaico è quasi raddoppiato (${numFix(fvD, 0)}%) e la produzione totale è scesa da ${numFix(tot2015 / 1000, 0)} a ${numFix(totLast / 1000, 0)} TWh.**
 
-Produzione netta di energia elettrica in **GWh per fonte e regione** (Terna). Ogni numero è calcolato dal dato a build-time: se si ripubblica il parquet, KPI e grafici si aggiornano da soli.
+Produzione netta di energia elettrica in **GWh per fonte e regione** (Terna). Ogni numero di questa pagina è calcolato dai dati pubblicati: quando i dati vengono ripubblicati, indicatori e grafici si aggiornano di conseguenza.
 
 ```js
 import { pct, numFix, tableFormat } from "../import/format-utils.js";
@@ -156,7 +156,7 @@ Inputs.table(searchQuery, {
 
 ## Limiti
 
-- **2017 escluso**: i dati 2017 presentano anomalie nelle rilevazioni Terna (probabile cambio metodologico) e sono esclusi da trend e mix per non distorcerli; riconosciuti sia qui sia nell'analisi hub.
+- **2017 escluso**: i dati 2017 presentano anomalie nelle rilevazioni Terna (probabile cambio metodologico) e sono esclusi da trend e mix per non distorcerli; l'anomalia è segnalata anche nell'analisi del Lab.
 - **Copertura**: serie 2015-2024; i dati 2024 sono preliminari e potrebbero essere rivisti.
 - **Produzione, non capacità**: i valori sono produzione effettiva (GWh), non capacità installata (MW). Per la capacità vedi [Capacità rinnovabile](/dataset/capacita-rinnovabile).
 - **Idrico = clima**: la produzione idroelettrica oscilla sensibilmente con la piovosità; le fluttuazioni nel trend riflettono condizioni meteorologiche, non cambiamenti strutturali.
@@ -165,5 +165,5 @@ Inputs.table(searchQuery, {
 ## Risorse
 
 - [Terna (fonte originale)](https://www.terna.it/)
-- [Esplora i dati con Query SQL](https://dataciviclab-dashboard.streamlit.app/Query_SQL)
+- [Query SQL — strumento esterno](https://dataciviclab-dashboard.streamlit.app/Query_SQL). Potrebbe essere necessario accedere. Seleziona manualmente il dataset.
 - [Pipeline](https://github.com/dataciviclab/dataset-incubator/tree/main/candidates/terna-electricity-by-source)

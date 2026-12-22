@@ -33,7 +33,7 @@ const PAGES = [
 ];
 
 /** Testi uguali nelle due lingue ammessi: solo identificatori (regola NEUTRAL). */
-const SAME_IN_BOTH = new Set(["Lab Ops: I-20 (#19)"]);
+const SAME_IN_BOTH = new Set();
 
 /** Stesse chiavi, stessi tipi, stesse firme e stessi valori delle opzioni; testi tradotti. */
 function assertParallel(it, en, where) {
@@ -173,7 +173,7 @@ describe("lotto 3: cache dei page loader (L3-F06)", () => {
 });
 
 describe("tabella delle rotte: copertura dichiarata (review di DE#361)", () => {
-  it("viste incrociate non sono in tabella: selettore EN «in arrivo» (le guide entrano col lotto 4)", () => {
+  it("viste incrociate non sono in tabella: selettore EN «non disponibile» (le guide entrano col lotto 4)", () => {
     assert.equal(resolveRoute("/cross-views/entrate-vs-spese"), null);
     assert.equal(resolveRoute("/metodo/documentazione/glossario").route.id, "documentation-guide");
     assert.equal(counterpartHref("/cross-views/entrate-vs-spese", "en"), null);

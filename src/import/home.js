@@ -41,19 +41,19 @@ export const HOME_TEXT = {
     kpiCatalog: "Catalogo Explorer",
     kpiCatalogPop: (pub, inc, pages) => `${pub} pubblicati · ${inc} in incubazione · ${pages} pagine Explorer`,
     kpiRepos: "Repository GitHub",
-    kpiAtBuild: "al build",
+    kpiAvailable: "disponibile",
     kpiPending: "in attesa",
-    kpiPendingTitle: (p) => `In attesa — ${p}`,
     kpiSourceTitle: (s) => `Fonte: ${s}`,
-    pendingKpi: "Producer KPI: I-16 (#6)",
-    pendingRadar: "Osservatorio fonti: I-17 (#7)",
+    pendingKpi: "Dato non ancora disponibile",
+    srcProjects: "Catalogo progetti",
+    srcCatalog: "Catalogo dataset",
     srcOrg: "organizzazione dataciviclab",
     projectChip: "Scheda progetto",
     projectActive: "● Attivo",
     projectPublished: "dataset pubblicati",
     projectPeriod: "periodo coperto",
     projectGo: "Scheda",
-    licensePendingTitle: "Licenza da verificare: la licenza per dataset arriva con I-12 (#14)",
+    licensePendingTitle: "Licenza da verificare: controlla i termini d'uso presso la fonte originale",
     licensePendingLabel: "Licenza da verificare",
     licenseShort: "Licenza ?",
     columns: "col.",
@@ -70,19 +70,19 @@ export const HOME_TEXT = {
     kpiCatalog: "Explorer catalogue",
     kpiCatalogPop: (pub, inc, pages) => `${pub} published · ${inc} incubating · ${pages} Explorer pages`,
     kpiRepos: "GitHub repositories",
-    kpiAtBuild: "at build",
+    kpiAvailable: "available",
     kpiPending: "pending",
-    kpiPendingTitle: (p) => `Pending — ${p}`,
     kpiSourceTitle: (s) => `Source: ${s}`,
-    pendingKpi: "KPI producer: I-16 (#6)",
-    pendingRadar: "Source observatory: I-17 (#7)",
+    pendingKpi: "Figure not yet available",
+    srcProjects: "Project catalogue",
+    srcCatalog: "Dataset catalogue",
     srcOrg: "dataciviclab organisation",
     projectChip: "Project sheet",
     projectActive: "● Active",
     projectPublished: "published datasets",
     projectPeriod: "period covered",
     projectGo: "Sheet",
-    licensePendingTitle: "Licence to be verified: per-dataset licences arrive with I-12 (#14)",
+    licensePendingTitle: "Licence to be verified: check the terms of use with the original source",
     licensePendingLabel: "Licence to be verified",
     licenseShort: "Licence ?",
     columns: "col.",
@@ -214,16 +214,16 @@ export function homeKpis(catalog, projectsDoc, locale = "it") {
   const pages = catalog.datasets.filter((d) => d.has_page).length;
   return [
     {
-      label: T.kpiProjects, status: T.kpiAtBuild, value: num(projects.length),
+      label: T.kpiProjects, status: T.kpiAvailable, value: num(projects.length),
       population: T.kpiProjectsPop(num(active), num(projects.length - active)),
-      source: "src/data/projects.json",
+      source: T.srcProjects,
     },
     { label: T.kpiRegistry, pending: T.pendingKpi, source: "dataset-incubator · registry" },
-    { label: T.kpiRadar, pending: T.pendingRadar, source: "source-observatory" },
+    { label: T.kpiRadar, pending: T.pendingKpi, source: "source-observatory" },
     {
-      label: T.kpiCatalog, status: T.kpiAtBuild, value: num(catalog.total),
+      label: T.kpiCatalog, status: T.kpiAvailable, value: num(catalog.total),
       population: T.kpiCatalogPop(num(catalog.published), num(catalog.incubating), num(pages)),
-      source: "src/data/catalog.json",
+      source: T.srcCatalog,
     },
     { label: T.kpiRepos, pending: T.pendingKpi, source: T.srcOrg },
   ];
@@ -233,7 +233,7 @@ export function renderKpis(target, kpis, locale = "it") {
   if (!target) return;
   const T = txt(locale);
   target.innerHTML = kpis.map((k) => `
-    <div class="dcl-kpi${k.pending ? " is-pending" : ""}" title="${esc(k.pending ? T.kpiPendingTitle(k.pending) : T.kpiSourceTitle(k.source))}">
+    <div class="dcl-kpi${k.pending ? " is-pending" : ""}" title="${esc(k.pending ? k.pending : T.kpiSourceTitle(k.source))}">
       <div class="dcl-kpi-top">
         <div class="dcl-kpi-head"><span class="dcl-kpi-label">${esc(k.label)}</span><span class="dcl-kpi-badge">${k.pending ? T.kpiPending : esc(k.status)}</span></div>
         <div class="dcl-kpi-value">${k.pending ? "—" : esc(k.value)}</div>

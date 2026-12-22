@@ -82,10 +82,10 @@ export const projectTeaser = (p, locale = "it") => (p.hook ? projectFieldHtml(p,
 export const projectHref = (slug, locale = "it") => localizedHref("project-detail", locale, { slug: encodeURIComponent(slug) }).href;
 
 export const PROJECT_SORTS = [
-  { id: "default", label: "attive in evidenza → slug" },
+  { id: "default", label: "attive in evidenza, poi per identificativo" },
   { id: "datasets", label: "più dataset" },
   { id: "published", label: "più dataset pubblicati" },
-  { id: "rows", label: "più righe clean" },
+  { id: "rows", label: "più righe di dati" },
   { id: "recent", label: "periodo più recente" },
 ];
 

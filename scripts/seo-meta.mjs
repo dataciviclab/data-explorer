@@ -20,6 +20,10 @@
  *    canonical; solo `name`, `description`, `temporalCoverage` verificati.
  */
 import { resolveRoute } from "../src/import/i18n/routes.js";
+import { internalReference } from "./lib/internal-refs.mjs";
+
+// Definizione unica dei riferimenti interni, condivisa con check-internal-refs.mjs.
+export { internalReference };
 
 export const SITE_NAME = "DataCivicLab";
 const SEP = " · ";
@@ -158,19 +162,6 @@ function derivedDescription({ route, lang, type, indexable, existing, intro }, d
   if (intro.runtime) return { omitted: "paragrafo introduttivo con valori calcolati nel browser: testo statico incompleto" };
   if (!intro.text) return { omitted: "paragrafo introduttivo vuoto" };
   return { value: intro.text, source: `paragrafo introduttivo pubblicato (${intro.kind})` };
-}
-
-/**
- * Riferimenti interni che non devono entrare nei metadati (inventario del
- * 22/12/2026): codici di attività e decisioni (I-19, U-05, R-06, D-G, F1, G0),
- * numeri di issue, percorsi e file del repository, termini di build e pipeline.
- * Vale per i testi che la PR B ricava dalle pagine o dai dati; i testi già
- * presenti nelle pagine restano a carico della PR di pulizia editoriale.
- */
-const INTERNAL_REF = /\b(?:[A-Z]{1,2}-\d{1,3}[A-Z]?|D-[A-Z]{1,6}(?:-\d+)?|[FG]\d)\b|\(#\d+\)|\b[A-Z]{2}#\d+|\b(?:src|docs|catalog)\/|\b[\w-]+\.(?:json|md|py|mjs|js|parquet)\b|\bdata loaders?\b|\bGCS\b|\bnpm run\b|\bbuild-time\b|\b(?:durante il|during the|al|at) build\b/i;
-export function internalReference(text) {
-  const m = INTERNAL_REF.exec(String(text || ""));
-  return m ? m[0] : null;
 }
 
 /**

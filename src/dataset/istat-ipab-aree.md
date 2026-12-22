@@ -139,5 +139,5 @@ Inputs.table(ultimiValori, {
 ## Risorse
 
 - [ISTAT — IPAB (fonte originale)](https://www.istat.it/it/archivio/16773)
-- [Esplora i dati con Query SQL](https://dataciviclab-dashboard.streamlit.app/Query_SQL)
+- [Query SQL — strumento esterno](https://dataciviclab-dashboard.streamlit.app/Query_SQL). Potrebbe essere necessario accedere. Seleziona manualmente il dataset.
 - [Pipeline](https://github.com/dataciviclab/dataset-incubator/tree/main/candidates/istat-ipab-aree)

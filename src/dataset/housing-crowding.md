@@ -34,7 +34,7 @@ const densityGap = maxVal - minVal;
 
 **Nel ${String(annoSel)} la densità abitativa media è di ${numFix(totale, 1)} componenti per 100 mq, con un divario di ${numFix(densityGap, 1)} punti tra chi affitta (${numFix(maxVal, 1)}) e chi possiede (${numFix(minVal, 1)}).**
 
-Indice di densità abitativa (componenti per 100 mq) per titolo di godimento. I dati mostrano come evolve l'affollamento abitativo in Italia e le differenze tra proprietà e affitto. Ogni numero di questa pagina è calcolato dal dato a build-time.
+Indice di densità abitativa (componenti per 100 mq) per titolo di godimento. I dati mostrano come evolve l'affollamento abitativo in Italia e le differenze tra proprietà e affitto. Ogni numero di questa pagina è calcolato dai dati pubblicati.
 
 **Fonte**: [ISTAT](https://esploradati.istat.it/) · **Periodo**: 2004–2025
 
@@ -158,5 +158,5 @@ Inputs.table(trend, {
 ## Risorse
 
 - [ISTAT — Esplora dati](https://esploradati.istat.it/)
-- [Esplora i dati con Query SQL](https://dataciviclab-dashboard.streamlit.app/Query_SQL)
+- [Query SQL — strumento esterno](https://dataciviclab-dashboard.streamlit.app/Query_SQL). Potrebbe essere necessario accedere. Seleziona manualmente il dataset.
 - [Pipeline](https://github.com/dataciviclab/dataset-incubator/tree/main/candidates/istat-housing-crowding)

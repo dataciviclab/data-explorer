@@ -136,8 +136,8 @@ describe("shell bilingue", () => {
       home: { href: "/", label: "DataCivicLab" },
       explorer: { href: "/esplora", label: "Esplora", match: ["/esplora", "/catalogo", "/temi", "/dataset", "/schede", "/cross-views"] },
       catalog: { href: "/catalogo", label: "Catalogo dataset", match: ["/catalogo"] },
-      observatories: { href: null, label: "Osservatori", pending: "Osservatorio fonti: I-17 (#7)" },
-      visualizations: { href: null, label: "Visualizzazioni", pending: "Visualizzazioni: I-13 (#16)" },
+      observatories: { href: null, label: "Osservatori", pending: "Stato delle fonti pubbliche monitorate", pendingLabel: "· in arrivo" },
+      visualizations: { href: null, label: "Visualizzazioni", pending: "Grafici e mappe dei dati pubblici", pendingLabel: "· in arrivo" },
       projects: { href: "/progetti/", label: "Progetti", match: ["/progetti"] },
       methodology: { href: "/metodo/", label: "Metodo", match: ["/metodo"] },
       collaborations: { href: "/collaborazioni", label: "Collaborazioni", match: ["/collaborazioni"] },
@@ -145,7 +145,7 @@ describe("shell bilingue", () => {
       community: { href: "/community", label: "Community open source", match: ["/community"] },
       documentation: { href: "/metodo/documentazione/", label: "Documentazione tecnica", match: ["/metodo/documentazione"] },
       contacts: { href: "/contatti", label: "Contatti e Domanda civica", match: ["/contatti"] },
-      labOps: { href: null, label: "Lab Ops", pending: "Lab Ops: I-20 (#19)" },
+      labOps: { href: null, label: "Lab Ops", pending: "Strumenti tecnici del laboratorio", pendingLabel: "· non disponibile" },
     });
     assert.deepEqual(ROUTES, routesFor("it"));
   });
@@ -180,6 +180,7 @@ describe("shell bilingue", () => {
     // Lotto 2: Contatti è tradotta, la CTA porta alla pagina inglese senza marcatore.
     assert.match(enHeader, /<a class="dcl-cta" href="\/en\/contacts">Ask a question<\/a>/);
     assert.match(enHeader, /<span class="dcl-pending-label">· coming soon<\/span>/);
+    assert.match(enHeader, /title="The Lab&#39;s technical tools"><span><span class="dcl-pending-name">Lab Ops<\/span> <span class="dcl-pending-label">· not available<\/span>/);
     assert.match(enFooter, /<a class="dcl-foot-lockup" href="\/en\/">/);
     assert.doesNotMatch(enShell, /aria-current="page"[^>]*hreflang="it"|hreflang="it"[^>]*aria-current="page"/);
   });

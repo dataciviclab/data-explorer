@@ -48,6 +48,7 @@ export const TEXT = {
     metaDomain: "dominio",
     metaStatus: "status",
     metaSource: "fonte",
+    metaSourceValue: "catalogo progetti",
     repo: "Repository GitHub",
     sources: "Fonti originali",
     site: "Sito o dashboard esterni",
@@ -72,6 +73,7 @@ export const TEXT = {
     metaDomain: "domain",
     metaStatus: "status",
     metaSource: "source",
+    metaSourceValue: "project catalogue",
     repo: "GitHub repository",
     sources: "Original sources",
     site: "External website or dashboard",
@@ -210,7 +212,7 @@ ${descriptionNote}${hook}${statusNote}</div>
 <div class="dcl-sec is-tight"><h2 class="dcl-h3-lg">${T.related}</h2><div id="dcl-proj-related" class="dcl-grid-2 is-gap-3"></div></div>
 </div>
 <div class="dcl-inst-aside">
-<div class="dcl-aside-card"><div class="dcl-aside-title">${T.meta}</div><dl class="dcl-meta-list"><div><dt>${T.metaSlug}</dt><dd class="is-mono">${slug}</dd></div><div><dt>${T.metaDomain}</dt><dd class="is-mono">${domain}</dd></div><div><dt>${T.metaStatus}</dt><dd class="is-mono">${status}</dd></div><div><dt>${T.metaSource}</dt><dd class="is-mono">src/data/projects.json</dd></div></dl></div>
+<div class="dcl-aside-card"><div class="dcl-aside-title">${T.meta}</div><dl class="dcl-meta-list"><div><dt>${T.metaSlug}</dt><dd class="is-mono">${slug}</dd></div><div><dt>${T.metaDomain}</dt><dd class="is-mono">${domain}</dd></div><div><dt>${T.metaStatus}</dt><dd class="is-mono">${status}</dd></div><div><dt>${T.metaSource}</dt><dd class="is-mono">${T.metaSourceValue}</dd></div></dl></div>
 <div class="dcl-aside-card project-meta"><div class="dcl-aside-title">${T.repo}</div><div class="dcl-aside-links"><a class="dcl-aside-link" href="${repoUrl}" target="_blank" rel="noopener noreferrer"><span class="dcl-mono">${repoLabel}</span></a></div>${sourcesBlock}</div>
 ${siteCard}</div>
 </section>

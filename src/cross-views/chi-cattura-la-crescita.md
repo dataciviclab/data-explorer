@@ -21,7 +21,7 @@ datasets:
 
 **Nel ${last.anno} la quota lavoro sul valore aggiunto è ${pct(last.quota_lavoro_pct)}; nel ${first.anno} era ${pct(first.quota_lavoro_pct)}. Tra il ${base.anno} e il ${idx2023.anno} la produttività reale per persona è cresciuta del ${numFix(idx2023.produttivita - 100, 1)}%, mentre il salario reale per dipendente è cambiato del ${numFix(idx2023.salari - 100, 1)}%: un divario di ${numFix(gap2023, 1)} punti percentuali. Nel ${idx2024.anno} il divario si è ridotto a ${numFix(gap2024, 1)} punti.**
 
-Questa pagina mette insieme contabilità nazionale, statistiche d'impresa, dichiarazioni fiscali e cuneo fiscale. L'obiettivo è separare tre cose che spesso vengono confuse: quanto cresce il valore aggiunto, come si divide tra lavoro e capitale, e quanto arriva davvero in busta paga. I numeri sono calcolati dal dato a build-time.
+Questa pagina mette insieme contabilità nazionale, statistiche d'impresa, dichiarazioni fiscali e cuneo fiscale. L'obiettivo è separare tre cose che spesso vengono confuse: quanto cresce il valore aggiunto, come si divide tra lavoro e capitale, e quanto arriva davvero in busta paga. Ogni numero di questa pagina è calcolato dai dati pubblicati.
 
 ```js
 import { num, euro, euroCompact, pct, numFix, tableFormat } from "../import/format-utils.js";
@@ -463,7 +463,7 @@ display(plot.plot({
 - **Ore lavorate = dipendenti**: non includono gli autonomi; il costo del lavoro include salari e contributi sociali.
 - **GOS è un risultato lordo**, non profitto netto.
 - **Deflatore settoriale approssimato**: usiamo il deflatore GVA dell'aggregato NACE più vicino; per B/D/E, G/H/I, M/N, P/Q, R/S non è esatto.
-- **Confronto reale 2014–2023**: il mart SBS contiene il 2024, ma il deflatore GVA 2024 non è completo per tutti i settori; il confronto reale si ferma al 2023.
+- **Confronto reale 2014–2023**: i dati SBS comprendono il 2024, ma il deflatore GVA 2024 non è completo per tutti i settori; il confronto reale si ferma al 2023.
 - **Quartili e classi dimensionali**: solo nazionale; i quartili coprono 2013–2024 e non sono un panel di imprese. Nelle classi piccole le quote possono superare il totale.
 - **Deflatore PIL, non CPI**: i salari reali macro sono una stima; con il CPI il potere d'acquisto sarebbe probabilmente più basso.
 - **IVA 2024 esclusa**: il file 2025 cambia copertura; il margine si ferma al ${iva2023.anno}.

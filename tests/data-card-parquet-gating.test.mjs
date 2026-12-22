@@ -19,13 +19,13 @@ const TEXT = {
   it: {
     declared: "Licenza: CC-BY-SA 4.0 (dichiarata, non verificata)",
     none: "Licenza: non dichiarata",
-    unavailable: "Parquet clean: download non disponibile (licenza e percorso da verificare, I-12)",
+    unavailable: "Parquet clean: download non disponibile (licenza e percorso da verificare)",
     noPath: "Parquet clean: —",
   },
   en: {
     declared: "Licence: CC-BY-SA 4.0 (declared, not verified)",
     none: "Licence: not declared",
-    unavailable: "Clean Parquet: download not available (licence and path to be verified, I-12)",
+    unavailable: "Clean Parquet: download not available (licence and path to be verified)",
     noPath: "Clean Parquet: —",
   },
 };

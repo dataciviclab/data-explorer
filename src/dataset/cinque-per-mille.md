@@ -12,7 +12,7 @@ data_driven: true
 
 **Nel ${anno} ${num(numEnti)} enti hanno ricevuto più di ${euroCompact(importoTot)} dal 5x1000, da ${numFix(totScelte / 1e6, 1)} milioni di scelte dei contribuenti. Ma la distribuzione è fortemente concentrata: Lombardia e Lazio da sole assorbono oltre la metà delle risorse, e i primi 10 enti prendono più di un quarto del totale.**
 
-Ogni anno i contribuenti italiani destinano il 5x1000 della propria IRPEF a enti del Terzo Settore, ricerca scientifica e sanitaria, comuni, associazioni sportive, beni culturali e aree protette. Questa pagina mostra come si distribuiscono i fondi per territorio, categoria e singolo ente. I numeri sono calcolati dal dato a build-time: se si ripubblica il parquet, KPI e grafici si aggiornano da soli.
+Ogni anno i contribuenti italiani destinano il 5x1000 della propria IRPEF a enti del Terzo Settore, ricerca scientifica e sanitaria, comuni, associazioni sportive, beni culturali e aree protette. Questa pagina mostra come si distribuiscono i fondi per territorio, categoria e singolo ente. Ogni numero di questa pagina è calcolato dai dati pubblicati: quando i dati vengono ripubblicati, indicatori e grafici si aggiornano di conseguenza.
 
 ```js
 import { num, euroCompact, pct, numFix, tableFormat } from "../import/format-utils.js";
@@ -184,6 +184,6 @@ Inputs.table(tableData, {
 ## Risorse
 
 - [Agenzia delle Entrate — 5x1000 (fonte originale)](https://www.agenziaentrate.gov.it/portale/area-tematica-5x1000)
-- [Esplora i dati con Query SQL](https://dataciviclab-dashboard.streamlit.app/Query_SQL)
+- [Query SQL — strumento esterno](https://dataciviclab-dashboard.streamlit.app/Query_SQL). Potrebbe essere necessario accedere. Seleziona manualmente il dataset.
 - [Pipeline](https://github.com/dataciviclab/dataset-incubator/tree/main/candidates/ade-cinque-per-mille)
 Nel ${anno} le entrate erogabili valgono **${euroCompact(importoTot)}** distribuite a **${num(numEnti)}** enti (in media **${euroCompact(importoMedio)}** a ente, ma la media nasconde una concentrazione estrema). La top 10 degli enti assorbe da sola **${pct(quotaTop10)}** del totale, e la regione in testa, **${topReg.regione.toLowerCase()}**, pesa da sola il **${pct(qTotale(topReg.importo_totale, importoTot))}**.

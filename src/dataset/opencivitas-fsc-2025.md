@@ -72,7 +72,7 @@ const trendFsc = Array.from(
 
 **Nel ${String(annoSel)} il Fondo di Solidarietà Comunale distribuisce ${euroCompact(totaleFsc)} tra ${num(nComuni)} comuni delle RSO. Il ${pct(percContribNetti)} dei comuni è contribuente netto: la capacità fiscale del fondo perequativo supera il fabbisogno standard.**
 
-Fondo di Solidarietà Comunale (FSC) per comune: capacità fiscale, fondo perequativo, dotazione finale e risorse storiche. I dati mostrano come si distribuiscono le risorse tra i comuni italiani e quali territori contribuiscono o ricevono dalla perequazione. Ogni numero di questa pagina è calcolato dal dato a build-time.
+Fondo di Solidarietà Comunale (FSC) per comune: capacità fiscale, fondo perequativo, dotazione finale e risorse storiche. I dati mostrano come si distribuiscono le risorse tra i comuni italiani e quali territori contribuiscono o ricevono dalla perequazione. Ogni numero di questa pagina è calcolato dai dati pubblicati.
 
 **Fonte**: [OpenCivitas](https://www.opencivitas.it/) · **Periodo**: dal 2017
 
@@ -229,5 +229,5 @@ Inputs.table(perRegione, {
 ## Risorse
 
 - [OpenCivitas (fonte originale)](https://www.opencivitas.it/)
-- [Esplora i dati con Query SQL](https://dataciviclab-dashboard.streamlit.app/Query_SQL)
+- [Query SQL — strumento esterno](https://dataciviclab-dashboard.streamlit.app/Query_SQL). Potrebbe essere necessario accedere. Seleziona manualmente il dataset.
 - [Pipeline](https://github.com/dataciviclab/opencivitas/tree/main/candidates/opencivitas-fsc-rso)

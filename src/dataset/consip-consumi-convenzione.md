@@ -41,7 +41,7 @@ const totOrdini = regioni
 
 **Nel ${String(annoSel)} la PA ha speso ${euroCompact(totAnno)} in convenzioni Consip, con ${num(totOrdini)} ordini. La regione PA con la spesa più alta è ${regFiltered[0]?.regione_pa || "—"} (${euroCompact(regFiltered[0]?.valore_economico_consumi || 0)}).**
 
-La spesa della Pubblica Amministrazione per beni e servizi acquistati attraverso le convenzioni Consip. I dati sono disaggregati per regione della PA, tipologia di amministrazione e fornitore. Ogni numero di questa pagina è calcolato dal dato a build-time.
+La spesa della Pubblica Amministrazione per beni e servizi acquistati attraverso le convenzioni Consip. I dati sono disaggregati per regione della PA, tipologia di amministrazione e fornitore. Ogni numero di questa pagina è calcolato dai dati pubblicati.
 
 **Fonte**: [Consip](https://dati.consip.it/) · **Periodo**: dal 2024
 
@@ -161,5 +161,5 @@ Inputs.table(regFiltered, {
 ## Risorse
 
 - [Consip — Dati (fonte originale)](https://dati.consip.it/)
-- [Esplora i dati con Query SQL](https://dataciviclab-dashboard.streamlit.app/Query_SQL)
+- [Query SQL — strumento esterno](https://dataciviclab-dashboard.streamlit.app/Query_SQL). Potrebbe essere necessario accedere. Seleziona manualmente il dataset.
 - [Pipeline](https://github.com/dataciviclab/dataset-incubator/tree/main/candidates/consip-consumi-convenzione)

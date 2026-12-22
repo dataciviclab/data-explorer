@@ -18,7 +18,7 @@
 import { icon } from "../src/import/icons.js";
 import { LOCALE_STORAGE_KEY, localeFromPath } from "../src/import/i18n/locale.js";
 import { ROUTE_TABLE, counterpartHref, isRouteTranslated, localizedHref, normalizeRoutePath, resolveRoute, routeById } from "../src/import/i18n/routes.js";
-import { STRINGS, dict, italianMarker } from "../src/import/i18n/strings.js";
+import { STRINGS, dict, italianMarker, pendingLabelText } from "../src/import/i18n/strings.js";
 
 /**
  * Pagine su cui la shell è attiva. R-07: verificata prima sulla homepage
@@ -45,7 +45,7 @@ const OFFICIAL = {
 /**
  * Rotte della piattaforma. `href: null` = pagina non ancora esistente in
  * Explorer: la voce resta nella struttura del prototipo ma non è un link
- * (niente link rotti, niente funzioni simulate). `pending` dice chi la porta.
+ * (niente link rotti, niente funzioni simulate). `pending` descrive la sezione.
  *
  * U-05 (D-G): percorsi dalla tabella unica `src/import/i18n/routes.js`,
  * etichette dal dizionario `src/import/i18n/strings.js`. In inglese una voce
@@ -84,7 +84,7 @@ export function routesFor(locale = "it") {
   const out = {};
   for (const id of ROUTE_IDS) {
     if (PENDING_IDS.has(id)) {
-      out[id] = { href: null, label: d.route[id], pending: d.pending[id] };
+      out[id] = { href: null, label: d.route[id], pending: d.pending[id], pendingLabel: pendingLabelText(id, locale) };
       continue;
     }
     const link = localizedHref(id, locale);
@@ -204,27 +204,28 @@ function tooltip(label, cls = "") {
 }
 
 /**
- * Etichetta testuale delle voci non ancora disponibili (R-06, WCAG 1.4.1 e
- * 1.3.1): lo stato non è affidato al solo colore ed è letto dagli screen
- * reader. Stesso schema « · in arrivo» della pagina Documentazione. Lo spazio sta
- * fuori dall'etichetta: se manca posto, «· in arrivo» scende a capo intero.
+ * Etichetta testuale delle voci senza pagina (R-06, WCAG 1.4.1 e 1.3.1): lo
+ * stato non è affidato al solo colore ed è letto dagli screen reader. Il testo
+ * dipende dallo stato della voce (`PENDING_STATE` in strings.js): «· in arrivo»
+ * per le funzioni pianificate, «· non disponibile» per quelle non implementate
+ * con decisione aperta. Lo spazio sta fuori dall'etichetta: se manca posto,
+ * l'etichetta scende a capo intera.
  */
-export const pendingLabel = (locale = "it") => ` <span class="dcl-pending-label">${dict(locale).pending.label}</span>`;
-export const PENDING_LABEL = pendingLabel("it");
+export const pendingLabel = (id, locale = "it") => ` <span class="dcl-pending-label">${pendingLabelText(id, locale)}</span>`;
 
 /**
  * Collegamento a una rotta. Se la pagina non esiste ancora, la voce resta
- * visibile ma non è un link né un elemento focalizzabile: testo seguito da
- * «in arrivo». Nel title solo l'attività che la porterà, senza ripetere lo
- * stato (il title è la descrizione accessibile). Con `inner` l'etichetta la
- * mette il chiamante.
+ * visibile ma non è un link né un elemento focalizzabile: testo seguito dallo
+ * stato. Il title descrive la sezione, senza codici interni e senza ripetere
+ * lo stato (è la descrizione accessibile). Con `inner` l'etichetta la mette il
+ * chiamante.
  */
 export function routeLink(id, path, cls, { label, inner } = {}) {
   const locale = localeFromPath(path);
   const route = routesOf(locale)[id];
   const text = inner ?? withMarker(escapeHtml(label ?? route.label), route, locale);
   if (!route.href) {
-    return `<span class="${cls} is-pending" title="${escapeHtml(route.pending)}">${inner ?? `<span><span class="dcl-pending-name">${text}</span>${pendingLabel(locale)}</span>`}</span>`;
+    return `<span class="${cls} is-pending" title="${escapeHtml(route.pending)}">${inner ?? `<span><span class="dcl-pending-name">${text}</span>${pendingLabel(id, locale)}</span>`}</span>`;
   }
   const current = isActive(route, path) ? ' aria-current="page"' : "";
   return `<a class="${cls}" href="${escapeHtml(route.href)}"${hreflangAttr(route)}${current}>${text}</a>`;
@@ -252,8 +253,10 @@ function githubIconLink(variant, locale = "it") {
  * Selettore di lingua (U-05, D-G). La lingua corrente resta marcata come
  * nella shell pubblicata (`aria-current="true"`, stesse misure: 40 px di
  * altezza, 36/28 px di larghezza). L'altra lingua è un link reale alla stessa
- * pagina, se esiste; altrimenti resta la voce «in arrivo», senza portare a una
- * pagina incompleta. Il clic salva la scelta esplicita (`dcl-locale`), che non
+ * pagina, se esiste; altrimenti resta una voce con lo stato, senza portare a una
+ * pagina incompleta: «non disponibile» se la pagina è fuori dal perimetro
+ * bilingue (D-G), «in arrivo» se la sua rotta ha una versione prevista ma non
+ * ancora tradotta. Il clic salva la scelta esplicita (`dcl-locale`), che non
  * cambia mai la lingua di un URL.
  */
 export function languageSwitcher(path) {
@@ -267,7 +270,9 @@ export function languageSwitcher(path) {
     if (href) {
       return `<a class="dcl-lang-btn" href="${escapeHtml(href)}" hreflang="${code}" lang="${code}" title="${d.lang[code]}" data-dcl-lang="${code}">${code}</a>`;
     }
-    return `<span class="dcl-lang-btn is-pending" lang="${code}" title="${d.lang[`${code}Pending`]}"><span>${code}<span class="dcl-pending-label" lang="${locale}"> ${d.pending.label}</span></span></span>`;
+    const planned = Boolean(resolveRoute(path)?.route[code]);
+    const title = d.lang[`${code}${planned ? "Pending" : "Unavailable"}`] ?? d.lang[code];
+    return `<span class="dcl-lang-btn is-pending" lang="${code}" title="${title}"><span>${code}<span class="dcl-pending-label" lang="${locale}"> ${d.pending.label[planned ? "planned" : "unavailable"]}</span></span></span>`;
   };
   return [
     `<div class="dcl-lang" role="group" aria-label="${d.aria.language}">`,
@@ -302,7 +307,7 @@ function labDropdown(path) {
   const routes = routesOf(locale);
   const groupActive = ["about", "community", "documentation", "contacts"].some((id) => isActive(routes[id], path));
   const items = LAB_MENU.map(({ id, onlyBelowXl }) => {
-    const inner = `<span class="dcl-lab-title">${escapeHtml(routes[id].label)}${routes[id].href ? langMarker(routes[id], locale) : pendingLabel(locale)}</span><span class="dcl-lab-sub">${escapeHtml(d.labSub[id])}</span>`;
+    const inner = `<span class="dcl-lab-title">${escapeHtml(routes[id].label)}${routes[id].href ? langMarker(routes[id], locale) : pendingLabel(id, locale)}</span><span class="dcl-lab-sub">${escapeHtml(d.labSub[id])}</span>`;
     return routeLink(id, path, `dcl-lab-item${onlyBelowXl ? " is-below-xl" : ""}`, { inner });
   }).join("");
   return [
@@ -596,6 +601,12 @@ const langAttr = (lang) => (lang ? ` lang="${escapeHtml(lang)}"` : "");
 /** Testo della cornice: stringa, oppure `{text, lang}` se la lingua è diversa da quella della pagina. */
 const frameText = (v) => (v && typeof v === "object" ? `<span${langAttr(v.lang)}>${escapeHtml(v.text)}</span>` : escapeHtml(v));
 
+/** Testo dell'avviso; con `link` la sua parte iniziale diventa il collegamento alla scheda. */
+function noticeText({ text, link }) {
+  if (!link || !text.startsWith(link.text)) return escapeHtml(text);
+  return `<a href="${escapeHtml(link.href)}">${escapeHtml(link.text)}</a>${escapeHtml(text.slice(link.text.length))}`;
+}
+
 export function renderFrameBand(frame) {
   if (!frame) return "";
   const top = frame.badge || frame.eyebrow
@@ -607,7 +618,7 @@ export function renderFrameBand(frame) {
   const tags = frame.tags?.length ? `<div class="dcl-frame-tags"${langAttr(frame.tagsLang)}>${frame.tags.map((t) => `<span>#${escapeHtml(t)}</span>`).join("")}</div>` : "";
   const h1 = frame.titleParts ? frame.titleParts.map(([text, lang]) => (lang ? `<span${langAttr(lang)}>${escapeHtml(text)}</span>` : escapeHtml(text))).join("") : escapeHtml(frame.title);
   const notice = frame.notice
-    ? `<div class="dcl-frame-notice" data-dcl-frame-notice>${icon("triangle-alert")}<div><div class="dcl-frame-notice-title">${escapeHtml(frame.notice.title)}</div><p>${escapeHtml(frame.notice.text)}</p></div></div>`
+    ? `<div class="dcl-frame-notice" data-dcl-frame-notice>${icon("triangle-alert")}<div><div class="dcl-frame-notice-title">${escapeHtml(frame.notice.title)}</div><p>${noticeText(frame.notice)}</p></div></div>`
     : "";
   return [
     `<div data-dcl-frame-band${frame.prose ? ' data-dcl-prose' : ""}>`,

@@ -13,7 +13,7 @@ data_driven: true
 
 **In ${last} la PA italiana ha pubblicato ${num(lastTrend.n_lotti)} bandi di gara per un totale di ${numFix(lastTrend.importo_totale / 1e9, 0)} miliardi di euro di importo stimato. Dal ${first} i lotti sono cresciuti del ${numFix(deltaLottiPct, 0)}%, mentre l'importo medio per lotto è calato del ${numFix(-mediaDeltaPct, 0)}%: è semplificazione del Codice Appalti o frammentazione della spesa?**
 
-Bandi di gara registrati dall'ANAC attraverso il sistema CIG (Codice Identificativo Gara), 2016-2025. I dati mostrano quanti bandi vengono pubblicati, a quanto ammontano, come si distribuiscono per procedura e categoria, e dove finisce la spesa. I numeri sono calcolati dal dato a build-time: se si ripubblica il parquet, KPI e grafici si aggiornano da soli.
+Bandi di gara registrati dall'ANAC attraverso il sistema CIG (Codice Identificativo Gara), 2016-2025. I dati mostrano quanti bandi vengono pubblicati, a quanto ammontano, come si distribuiscono per procedura e categoria, e dove finisce la spesa. Ogni numero di questa pagina è calcolato dai dati pubblicati: quando i dati vengono ripubblicati, indicatori e grafici si aggiornano di conseguenza.
 
 ```js
 import { num, numFix, pct, euroCompact, tableFormat } from "../import/format-utils.js";
@@ -134,7 +134,7 @@ Il Codice Appalti 2023 ha semplificato le procedure, ma ha prodotto un effetto c
 ## Limiti
 
 - **Copertura**: 2016-2025; i dati sono i bandi pubblicati, non i contratti effettivamente stipulati
-- **Importi**: valori stimati a pubblicazione; 65% dei lotti non ha `importo_lotto` e i lotti con importo sospetto (`flag_importo_sospetto`: valore fuori scala o rapporto anomalo con la gara) sono esclusi dalle somme — restano nel conteggio dei lotti. È la definizione del mart `mart_annuale`
+- **Importi**: valori stimati a pubblicazione; 65% dei lotti non ha l'importo (`importo_lotto`) e i lotti con importo sospetto (`flag_importo_sospetto`: valore fuori scala o rapporto anomalo con la gara) sono esclusi dalle somme, ma restano nel conteggio dei lotti. È la definizione usata nella tabella annuale dei dati (`mart_annuale`).
 - **Urgenza**: il flag urgenza è spesso compilato come "NON APPLICABILE"; vanno lette con cautela
 - **Stato**: la Sezione Centrale ANAC corrisponde alla sede ANAC competente, non alla localizzazione della stazione appaltante
 
@@ -143,5 +143,5 @@ Il Codice Appalti 2023 ha semplificato le procedure, ma ha prodotto un effetto c
 ## Risorse
 
 - [ANAC - dati aperti](https://dati.anticorruzione.it/)
-- [Esplora i dati con Query SQL](https://dataciviclab-dashboard.streamlit.app/Query_SQL)
+- [Query SQL — strumento esterno](https://dataciviclab-dashboard.streamlit.app/Query_SQL). Potrebbe essere necessario accedere. Seleziona manualmente il dataset.
 - [Pipeline](https://github.com/dataciviclab/dataset-incubator/tree/main/candidates/anac-bandi-gara)

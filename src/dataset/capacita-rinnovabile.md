@@ -13,7 +13,7 @@ data_driven: true
 
 **In ${annoMax - annoMin} anni la potenza rinnovabile italiana è cresciuta del ${numFix(crescitaPct)}%, passando da ${unit(tot2015, "MW")} a ${unit(tot2024, "MW")}. Il fotovoltaico traina la crescita, ma la distribuzione geografica è tutt'altro che uniforme: le regioni del Sud e delle Isole concentrano una quota crescente della capacità installata.**
 
-Dati Terna sulla capacità di generazione rinnovabile installata per regione e fonte (potenza netta). Ogni numero di questa pagina è calcolato dal dato a build-time: se si ripubblica il parquet, KPI e grafici si aggiornano da soli.
+Dati Terna sulla capacità di generazione rinnovabile installata per regione e fonte (potenza netta). Ogni numero di questa pagina è calcolato dai dati pubblicati: quando i dati vengono ripubblicati, indicatori e grafici si aggiornano di conseguenza.
 
 **Fonte**: [Terna](https://www.terna.it/) · **Periodo**: 2015–2024
 
@@ -214,5 +214,5 @@ Inputs.table(filtered, {
 ## Risorse
 
 - [Terna (fonte originale)](https://www.terna.it/)
-- [Esplora i dati con Query SQL](https://dataciviclab-dashboard.streamlit.app/Query_SQL)
+- [Query SQL — strumento esterno](https://dataciviclab-dashboard.streamlit.app/Query_SQL). Potrebbe essere necessario accedere. Seleziona manualmente il dataset.
 - [Pipeline](https://github.com/dataciviclab/dataset-incubator/tree/main/candidates/terna-capacita-rinnovabile)

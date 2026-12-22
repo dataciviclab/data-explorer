@@ -33,6 +33,9 @@ export const INST_TEXT = {
     kpiCatalog: "Dataset nel catalogo",
     kpiPublished: "Dataset pubblicati",
     kpiCards: "Schede dataset",
+    srcProjects: "Catalogo progetti",
+    srcCatalog: "Catalogo dataset",
+    srcCards: "Schede dataset",
     mdTitle: "[Titolo della domanda civica]",
     mdScope: "Ambito / Territorio",
     mdScopeEmpty: "Italia / da precisare",
@@ -60,6 +63,9 @@ export const INST_TEXT = {
     kpiCatalog: "Datasets in the catalogue",
     kpiPublished: "Published datasets",
     kpiCards: "Dataset sheets",
+    srcProjects: "Project catalogue",
+    srcCatalog: "Dataset catalogue",
+    srcCards: "Dataset sheets",
     mdTitle: "[Civic question title]",
     mdScope: "Scope / Territory",
     mdScopeEmpty: "Italy / to be defined",
@@ -141,10 +147,10 @@ export function collabEvidence({ catalog, projects, locale = "it" }) {
   const list = projects.projects || [];
   const T = tx(locale);
   return [
-    { value: num(list.length, locale), label: T.kpiProjects, source: "src/data/projects.json" },
-    { value: num(catalog.total, locale), label: T.kpiCatalog, source: "src/data/catalog.json" },
-    { value: num(catalog.published, locale), label: T.kpiPublished, source: "src/data/catalog.json" },
-    { value: num(catalog.datasets.filter((d) => d.has_card).length, locale), label: T.kpiCards, source: "catalog/cards" },
+    { value: num(list.length, locale), label: T.kpiProjects, source: T.srcProjects },
+    { value: num(catalog.total, locale), label: T.kpiCatalog, source: T.srcCatalog },
+    { value: num(catalog.published, locale), label: T.kpiPublished, source: T.srcCatalog },
+    { value: num(catalog.datasets.filter((d) => d.has_card).length, locale), label: T.kpiCards, source: T.srcCards },
   ];
 }
 
