@@ -98,7 +98,10 @@ display(plot.plot({
 Oltre allo stato generale, i progetti hanno una fase di iter specifica che indica dove si trovano nel processo.
 
 ```js
-const fasiPlot = data.per_fase.slice(0, 8);
+const fasiPlot = data.per_fase.slice(0, 8).map(d => ({
+  ...d,
+  fase: d.fase === "NON DISPONIBILE" ? "Non disponibile" : d.fase
+}));
 
 display(plot.plot({
   title: "Progetti per fase di iter",

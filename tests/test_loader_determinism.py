@@ -127,18 +127,27 @@ def test_mef_partecipazioni(tmp_path, monkeypatch):
 
 
 def test_pnrr_progetti(tmp_path, monkeypatch):
-    cols = {"cup": "VARCHAR", "fin_totale": "DOUBLE", "fin_pnrr": "DOUBLE", "stato_avanzamento": "VARCHAR",
-            "missione": "VARCHAR", "descrizione_missione": "VARCHAR", "descrizione_fase_iter": "VARCHAR"}
-    # Stati e fasi con lo stesso conteggio (pareggi), importi non associativi.
-    rows = [(f"C{s}{i}", v * 1e9, v * 1e9, stato, "M1", "Digitalizzazione", fase)
-            for s, (stato, fase) in enumerate((("In corso", "Esecuzione"), ("Concluso", "Collaudo"), ("Avviato", "Progetto")))
-            for i, v in enumerate(FLOATS)]
+    sintesi_cols = {"n_progetti": "INTEGER", "n_cup": "INTEGER", "tot_fin_pnrr": "DOUBLE",
+                    "tot_fin_totale": "DOUBLE"}
+    stato_cols = {"stato_avanzamento": "VARCHAR", "n_progetti": "INTEGER",
+                  "tot_fin_pnrr": "DOUBLE", "tot_fin_totale": "DOUBLE", "pct_fin_pnrr": "DOUBLE"}
+    missione_cols = {"missione": "VARCHAR", "descrizione_missione": "VARCHAR",
+                     "n_progetti": "INTEGER", "tot_fin_totale": "DOUBLE"}
+    fase_cols = {"fase_iter": "VARCHAR", "n_progetti": "INTEGER", "tot_fin_totale": "DOUBLE"}
+    sintesi = [(3, 2, 150.0, 200.0)]
+    stati = [("In corso", 2, 192e9, 192e9, 0.0), ("Concluso", 2, 15e9, 15e9, 0.0)]
+    missioni = [(m, d, 1, v * 1e9) for m, d in (("M1", "Digitale"), ("M2", "Verde")) for v in FLOATS]
+    fasi = [("Esecuzione", 2, 31e9), ("Collaudo", 2, 76e9)]
 
     def build(seed):
-        return {"pnrr_progetti": [write_parquet(tmp_path / f"pnrr-{seed}.parquet", cols, rows, seed)]}
+        return {
+            "pnrr_progetti__mart_sintesi": [write_parquet(tmp_path / f"ps-{seed}.parquet", sintesi_cols, sintesi, seed)],
+            "pnrr_progetti__mart_stato_avanzamento": [write_parquet(tmp_path / f"pa-{seed}.parquet", stato_cols, stati, seed)],
+            "pnrr_progetti__mart_missione": [write_parquet(tmp_path / f"pm-{seed}.parquet", missione_cols, missioni, seed)],
+            "pnrr_progetti__mart_composizione_fase_iter": [write_parquet(tmp_path / f"pf-{seed}.parquet", fase_cols, fasi, seed)],
+        }
 
-    assert_deterministic(build, lambda refs: run_loader("pnrr-progetti", monkeypatch, refs=refs))
-
+    assert_deterministic(build, lambda marts: run_loader("pnrr-progetti", monkeypatch, refs={}, marts=marts))
 
 def _camera_deputati(tmp_path, seed):
     cols = {"persona_id": "BIGINT", "legislatura": "VARCHAR", "nome": "VARCHAR", "cognome": "VARCHAR"}
@@ -346,40 +355,60 @@ def test_fts_eu_grants(tmp_path, monkeypatch):
 
 
 def test_pnrr_gare(tmp_path, monkeypatch):
-    cols = {"cup": "VARCHAR", "importo_complessivo_gara": "DOUBLE", "importo_aggiudicazione": "DOUBLE",
-            "data_pubblicazione_cig": "DATE", "descrizione_submisura": "VARCHAR",
-            "descrizione_procedura_aggiudicazione": "VARCHAR"}
-    rows = [
-        ("CUP1", 100.0, 50.0, "2024-01-01", "Sub A", "Procedura 1"),
-        ("CUP2", 100.0, 50.0, "2024-01-02", "Sub B", "Procedura 1"),
-        ("CUP3", 100.0, 50.0, "2024-01-03", "Sub A", "Procedura 2"),
-        ("CUP4", 100.0, 50.0, "2024-01-04", "Sub B", "Procedura 2"),
-    ]
+    sintesi_cols = {"n_gare": "INTEGER", "n_cup": "INTEGER", "tot_importo_complessivo": "DOUBLE",
+                    "tot_importo_aggiudicazione": "DOUBLE", "pct_aggiudicazione": "DOUBLE",
+                    "min_data_pubblicazione": "TIMESTAMP", "max_data_pubblicazione": "TIMESTAMP"}
+    serie_cols = {"anno": "INTEGER", "n_gare": "INTEGER", "n_cup": "INTEGER",
+                  "tot_importo_complessivo": "DOUBLE", "tot_importo_aggiudicazione": "DOUBLE",
+                  "pct_aggiudicazione": "DOUBLE"}
+    sub_cols = {"codice_univoco_submisura": "VARCHAR", "descrizione_submisura": "VARCHAR",
+                "n_gare": "INTEGER", "n_cup": "INTEGER", "tot_importo_complessivo": "DOUBLE",
+                "tot_importo_aggiudicazione": "DOUBLE", "media_importo_aggiudicazione": "DOUBLE",
+                "n_aggiudicate": "INTEGER"}
+    proc_cols = {"descrizione_procedura_aggiudicazione": "VARCHAR", "n_gare": "INTEGER",
+                 "tot_importo_aggiudicazione": "DOUBLE", "media_importo_aggiudicazione": "DOUBLE",
+                 "n_aggiudicate": "INTEGER"}
+    sintesi = [(2, 2, 1000.0, 500.0, 50.0, "2024-01-01 00:00:00", "2024-12-31 00:00:00")]
+    serie = [(2017, 1, 1, 10.0, 5.0, 50.0), (2018, 2, 2, 20.0, 10.0, 50.0),
+             (2024, 3, 2, 30.0, 15.0, 50.0)]
+    sub = [(f"A{i}", "Sub A", 1, 1, v * 1e9, v * 1e9 / 2, 0.0, 1) for i, v in enumerate(FLOATS)]
+    sub += [("B1", "Sub B", 3, 1, 5.0, 2.0, 0.0, 1)]
+    proc = [("AFFIDAMENTO DIRETTO", 3, 10.0, 0.0, 1), ("PROCEDURA APERTA", 2, 5.0, 0.0, 1),
+            ("NON DICHIARATA", 5, 1.0, 0.0, 0), ("VUOTA", 0, 0.0, 0.0, 0)]
 
     def build(seed):
-        return {"pnrr_gare": [write_parquet(tmp_path / f"pnrr-gare-{seed}.parquet", cols, rows, seed)]}
+        return {
+            "pnrr_gare__mart_sintesi": [write_parquet(tmp_path / f"gs-{seed}.parquet", sintesi_cols, sintesi, seed)],
+            "pnrr_gare__mart_serie_anno": [write_parquet(tmp_path / f"gy-{seed}.parquet", serie_cols, serie, seed)],
+            "pnrr_gare__mart_submisura": [write_parquet(tmp_path / f"gu-{seed}.parquet", sub_cols, sub, seed)],
+            "pnrr_gare__mart_procedura": [write_parquet(tmp_path / f"gp-{seed}.parquet", proc_cols, proc, seed)],
+        }
 
-    assert_deterministic(build, lambda refs: run_loader("pnrr-gare", monkeypatch, refs=refs))
-
+    assert_deterministic(build, lambda marts: run_loader("pnrr-gare", monkeypatch, refs={}, marts=marts))
 
 def test_pnrr_pagamenti(tmp_path, monkeypatch):
-    cols = {"cup": "VARCHAR", "finanziamento_totale": "DOUBLE", "pagamento_totale": "DOUBLE",
-            "pagamento_pnrr": "DOUBLE", "pagamento_stato": "DOUBLE", "pagamento_ue": "DOUBLE",
-            "pagamento_fpop": "DOUBLE", "pagamento_regione": "DOUBLE", "pagamento_privato": "DOUBLE",
-            "pagamento_comune": "DOUBLE", "pagamento_provincia": "DOUBLE",
-            "pagamento_altro_pubblico": "DOUBLE", "pagamento_pnc": "DOUBLE",
-            "pagamento_altri_fondi": "DOUBLE", "pagamento_da_reperire": "DOUBLE",
-            "descrizione_submisura": "VARCHAR"}
-    rows = [
-        ("CUP1", 100.0, 50.0, 50.0, 10.0, 10.0, 10.0, 10.0, 0.0, 5.0, 5.0, 0.0, 0.0, 0.0, 0.0, "Sub A"),
-        ("CUP2", 100.0, 50.0, 50.0, 10.0, 10.0, 10.0, 10.0, 0.0, 5.0, 5.0, 0.0, 0.0, 0.0, 0.0, "Sub B"),
-    ]
+    sintesi_cols = {"tot_finanziamento": "DOUBLE", "tot_finanziamento_pnrr": "DOUBLE",
+                    "tot_pagamenti": "DOUBLE", "tot_pagamenti_pnrr": "DOUBLE",
+                    "tasso_assorbimento_pnrr_pct": "DOUBLE", "n_progetti_con_pagamenti": "INTEGER"}
+    sub_cols = {"codice_univoco_submisura": "VARCHAR", "descrizione_submisura": "VARCHAR",
+                "n_progetti": "INTEGER", "tot_finanziamento": "DOUBLE",
+                "tot_finanziamento_pnrr": "DOUBLE", "tot_pagamenti": "DOUBLE",
+                "tot_pagamenti_pnrr": "DOUBLE", "tasso_assorbimento_pnrr_pct": "DOUBLE"}
+    fonti_cols = {"fonte": "VARCHAR", "importo_eur": "DOUBLE", "quota_pct": "DOUBLE"}
+    sintesi = [(1000.0, 800.0, 500.0, 400.0, 50.0, 2)]
+    sub = [(f"A{i}", "Sub A", 1, v * 1e6, v * 1e6, v * 1e6 / 2, v * 1e6 / 2, 0.0)
+           for i, v in enumerate(FLOATS)]
+    sub += [("B1", "Sub B", 3, 5e6, 5e6, 2.5e6, 2.5e6, 0.0)]
+    fonti = [("PNRR", 400.0, 40.0), ("Stato", 200.0, 20.0), ("Privato", 100.0, 10.0)]
 
     def build(seed):
-        return {"pnrr_pagamenti": [write_parquet(tmp_path / f"pnrr-pag-{seed}.parquet", cols, rows, seed)]}
+        return {
+            "pnrr_pagamenti__mart_sintesi": [write_parquet(tmp_path / f"as-{seed}.parquet", sintesi_cols, sintesi, seed)],
+            "pnrr_pagamenti__mart_submisura": [write_parquet(tmp_path / f"au-{seed}.parquet", sub_cols, sub, seed)],
+            "pnrr_pagamenti__mart_composizione_fonte": [write_parquet(tmp_path / f"af-{seed}.parquet", fonti_cols, fonti, seed)],
+        }
 
-    assert_deterministic(build, lambda refs: run_loader("pnrr-pagamenti", monkeypatch, refs=refs))
-
+    assert_deterministic(build, lambda marts: run_loader("pnrr-pagamenti", monkeypatch, refs={}, marts=marts))
 
 def test_silos_infrastrutture(tmp_path, monkeypatch):
     cols = {"livello": "VARCHAR", "progressivo": "INTEGER", "cup": "VARCHAR",

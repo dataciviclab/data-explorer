@@ -1,86 +1,111 @@
 #!/usr/bin/env python3
 """Data loader: PNRR Progetti — stato di avanzamento dei progetti PNRR.
 
-Singolo file parquet (2026). Aggrega progetti per stato, missione e finanziamento.
+Legge i mart della pipeline: `mart_sintesi`, `mart_stato_avanzamento`,
+`mart_missione` e `mart_composizione_fase_iter`. Prima leggeva il clean
+(291.398 righe) con SQL e somme ordinate per determinismo.
 """
-import sys; sys.path.insert(0, "src/data")
-from _util import get_location, single_file_ref
-from lab_connectors.duckdb import safe_connect
-import json
+import sys
+from decimal import ROUND_HALF_UP, Decimal
 
-slug = "pnrr_progetti"
-location = get_location(slug)
-url = single_file_ref(slug, location)
-if not url:
-    json.dump({"error": "parquet not found"}, sys.stdout)
-    sys.exit(0)
+sys.path.insert(0, "src/data")
+from _views import mart_rows, write
 
-# Determinismo (U-02, come #327): a parità di conteggio o di importo l'etichetta
-# chiude l'ordinamento, e le somme DOUBLE seguono un ordine fisso (valore assoluto
-# crescente), perché con la scansione parallela l'ordine degli addendi cambiava
-# le ultime cifre (e in rari casi il valore arrotondato). Gli arrotondamenti a
-# 1-2 decimali sono quelli di prima (unità della pagina): nessuno nuovo.
-with safe_connect() as con:
-    # KPI totali
-    kpi_row = con.execute(f"""
-        SELECT COUNT(*) AS n_progetti,
-               COUNT(DISTINCT cup) AS n_cup,
-               ROUND(COALESCE(SUM(fin_totale ORDER BY ABS(fin_totale), fin_totale), 0) / 1e9, 2) AS fin_mld,
-               ROUND(COALESCE(SUM(fin_pnrr ORDER BY ABS(fin_pnrr), fin_pnrr), 0) / 1e9, 2) AS fin_pnrr_mld
-        FROM read_parquet('{url}')
-    """).fetchall()[0]
 
-    kpi = {
-        "n_progetti": int(kpi_row[0]),
-        "n_cup": int(kpi_row[1]),
-        "fin_mld": float(kpi_row[2]),
-        "fin_pnrr_mld": float(kpi_row[3]),
+def _round1(value: float) -> float:
+    """Arrotondamento SQL (half-up) come il ROUND(x, 1) del clean."""
+    return float(Decimal(str(value)).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP))
+
+# KPI totali (mart_sintesi, riga singola)
+sintesi = mart_rows("pnrr_progetti__mart_sintesi")[0]
+kpi = {
+    "n_progetti": int(sintesi.get("n_progetti") or 0),
+    "n_cup": int(sintesi.get("n_cup") or 0),
+    "fin_mld": round((sintesi.get("tot_fin_totale") or 0) / 1e9, 2),
+    "fin_pnrr_mld": round((sintesi.get("tot_fin_pnrr") or 0) / 1e9, 2),
+}
+
+# Progetti per stato
+per_stato = [
+    {
+        "stato": row["stato_avanzamento"],
+        "n": int(row.get("n_progetti") or 0),
+        "fin_mld": _round1((row.get("tot_fin_totale") or 0) / 1e9),
     }
+    for row in mart_rows(
+        "pnrr_progetti__mart_stato_avanzamento",
+        select={
+            "stato_avanzamento": "stato_avanzamento",
+            "n_progetti": "n_progetti",
+            "tot_fin_totale": "tot_fin_totale",
+        },
+    )
+    if row.get("stato_avanzamento")
+]
+per_stato.sort(key=lambda r: (-r["n"], r["stato"]))
 
-    # Progetti per stato
-    stato_rows = con.sql(f"""
-        SELECT stato_avanzamento,
-               COUNT(*) AS n,
-               ROUND(COALESCE(SUM(fin_totale ORDER BY ABS(fin_totale), fin_totale), 0) / 1e9, 1) AS fin_mld
-        FROM read_parquet('{url}')
-        WHERE stato_avanzamento IS NOT NULL AND stato_avanzamento != ''
-        GROUP BY 1 ORDER BY 2 DESC, 1
-    """).fetchall()
+# Progetti per missione: il mart è per missione × componente, la vista aggrega
+# sul solo binomio missione — descrizione.
+missioni_rows = mart_rows(
+    "pnrr_progetti__mart_missione",
+    select={
+        "missione": "missione",
+        "descrizione_missione": "descrizione_missione",
+        "n_progetti": "n_progetti",
+        "tot_fin_totale": "tot_fin_totale",
+    },
+)
+per_missione_map: dict[str, list[float]] = {}
+for row in sorted(
+    missioni_rows,
+    key=lambda r: (
+        str(r.get("missione") or ""),
+        str(r.get("descrizione_missione") or ""),
+        int(r.get("n_progetti") or 0),
+        r.get("tot_fin_totale") or 0,
+    ),
+):
+    if not row.get("missione"):
+        continue
+    label = f"{row['missione']} — {row.get('descrizione_missione') or ''}"
+    acc = per_missione_map.setdefault(label, [0, 0.0])
+    acc[0] += int(row.get("n_progetti") or 0)
+    acc[1] += row.get("tot_fin_totale") or 0
 
-    per_stato = [
-        {"stato": r[0], "n": int(r[1]), "fin_mld": float(r[2])}
-        for r in stato_rows
-    ]
+per_missione = [
+    {
+        "missione": label,
+        "n": int(acc[0]),
+        "fin_mld": _round1(acc[1] / 1e9),
+    }
+    for label, acc in per_missione_map.items()
+]
+per_missione.sort(key=lambda r: (-r["fin_mld"], r["missione"]))
 
-    # Progetti per missione
-    miss_rows = con.sql(f"""
-        SELECT missione || ' — ' || descrizione_missione AS missione,
-               COUNT(*) AS n,
-               ROUND(COALESCE(SUM(fin_totale ORDER BY ABS(fin_totale), fin_totale), 0) / 1e9, 1) AS fin_mld
-        FROM read_parquet('{url}')
-        WHERE missione IS NOT NULL
-        GROUP BY 1 ORDER BY 3 DESC, 1
-    """).fetchall()
+# Progetti per fase iter
+per_fase = [
+    {
+        "fase": row["fase_iter"],
+        "n": int(row.get("n_progetti") or 0),
+        "fin_mld": _round1((row.get("tot_fin_totale") or 0) / 1e9),
+    }
+    for row in mart_rows(
+        "pnrr_progetti__mart_composizione_fase_iter",
+        select={
+            "fase_iter": "fase_iter",
+            "n_progetti": "n_progetti",
+            "tot_fin_totale": "tot_fin_totale",
+        },
+    )
+    if row.get("fase_iter")
+]
+per_fase.sort(key=lambda r: (-r["n"], r["fase"]))
 
-    per_missione = [
-        {"missione": r[0], "n": int(r[1]), "fin_mld": float(r[2])}
-        for r in miss_rows
-    ]
-
-    # Progetti per fase iter
-    fase_rows = con.sql(f"""
-        SELECT descrizione_fase_iter AS fase,
-               COUNT(*) AS n,
-               ROUND(COALESCE(SUM(fin_totale ORDER BY ABS(fin_totale), fin_totale), 0) / 1e9, 1) AS fin_mld
-        FROM read_parquet('{url}')
-        WHERE descrizione_fase_iter IS NOT NULL AND descrizione_fase_iter != ''
-        GROUP BY 1 ORDER BY 2 DESC, 1
-    """).fetchall()
-
-    per_fase = [
-        {"fase": r[0], "n": int(r[1]), "fin_mld": float(r[2])}
-        for r in fase_rows
-    ]
-
-json.dump({"kpi": kpi, "per_stato": per_stato, "per_missione": per_missione,
-           "per_fase": per_fase}, sys.stdout, ensure_ascii=False)
+write(
+    {
+        "kpi": kpi,
+        "per_stato": per_stato,
+        "per_missione": per_missione,
+        "per_fase": per_fase,
+    }
+)

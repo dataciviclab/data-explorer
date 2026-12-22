@@ -878,15 +878,15 @@
   },
   {
    "path": "src/dataset/pnrr-gare.md",
-   "sha256": "14dc2a2bf32a6af23853d1fdbc4ed3373ace663e493090ab91621cffa5384173"
+   "sha256": "4490bc4a85d67c5d01314f34022c2d375c5fc9971535017a8a179463ed88d55e"
   },
   {
    "path": "src/dataset/pnrr-pagamenti.md",
-   "sha256": "8120d83a56db2dc43457b495262d1a742da80aa71ca6a8e57abeb2e7d12b3b27"
+   "sha256": "c42c5a86e429632ad19433cc12e5e5e892d821c4c2f121f7c27067c8f7676598"
   },
   {
    "path": "src/dataset/pnrr-progetti.md",
-   "sha256": "27ba881958729f763658edbe8075b04ceadc55eafc8b74aa7bd686b2c61e42c9"
+   "sha256": "d32d5e7ba4e75f407d4fd62eb2fb0d80e2359014db918d10b546e53efef6f7eb"
   },
   {
    "path": "src/dataset/popolazione-istat.md",
