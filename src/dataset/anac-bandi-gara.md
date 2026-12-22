@@ -16,7 +16,10 @@ data_driven: true
 Bandi di gara registrati dall'ANAC attraverso il sistema CIG (Codice Identificativo Gara), 2016-2025. I dati mostrano quanti bandi vengono pubblicati, a quanto ammontano, come si distribuiscono per procedura e categoria, e dove finisce la spesa. Ogni numero di questa pagina è calcolato dai dati pubblicati: quando i dati vengono ripubblicati, indicatori e grafici si aggiornano di conseguenza.
 
 ```js
-import { num, numFix, pct, euroCompact, tableFormat } from "../import/format-utils.js";
+import { num, numFix, euroCompact, tableFormat } from "../import/format-utils.js";
+import { renderBlock } from "../import/blocks.js";
+import { notaEsclusi } from "../import/quote-annuali.js";
+import { quoteAnac, testoAnacDomanda, testoAnacIntro, testoAnacLimiti, testoAnacNota } from "../import/testi-quote.js";
 ```
 
 ```js
@@ -33,15 +36,8 @@ const first = firstTrend.anno;
 
 ```js
 const trendN = trend.map(d => ({ anno: d.anno, lotti: d.n_lotti, importo: d.importo_totale }));
-// per_tipo è già aggregato per anno×tipo nel data loader: qui solo rinomina.
-const tipoPerAnno = perTipo.map(d => ({ anno: d.anno, tipo: d.tipo, lotti: d.n_lotti, importo: d.importo }));
-const tipoNorm = Array.from(
-  d3.rollup(tipoPerAnno, v => {
-    const tot = d3.sum(v, d => d.lotti);
-    return tot ? v[0].lotti / tot * 100 : 0;
-  }, d => d.anno, d => d.tipo),
-  ([anno, m]) => Array.from(m, ([tipo, pct]) => ({anno, tipo, pct}))
-).flat().sort((a, b) => a.anno - b.anno);
+// Lotti assoluti per anno e procedura: le quote le calcola il blocco condiviso.
+const mix = quoteAnac(perTipo);
 const saLast = topSa.filter(d => d.anno == last).sort((a, b) => b.importo - a.importo).slice(0, 20);
 const mediaLotto = lastTrend.n_lotti > 0 ? lastTrend.importo_totale / lastTrend.n_lotti : null;
 const mediaFirst = firstTrend.n_lotti > 0 ? firstTrend.importo_totale / firstTrend.n_lotti : null;
@@ -84,22 +80,26 @@ La discontinuità dal 2023 riflette l'effetto del nuovo Codice Appalti (D.Lgs. 3
 
 ## 2. Il mix delle procedure: dal ${first} al ${last}
 
-Come cambia il tipo di procedura nel tempo? L'affidamento diretto è diventato la normalità — un cambiamento strutturale nel modo in cui la PA spende.
+${testoAnacIntro(mix)}
 
 ```js
-display(plot.plot({
-  title: "Mix procedurale per anno (100%)",
-  width: 800, height: 400,
-  x: {tickFormat: String, label: null},
-  y: {grid: true, percent: true, label: "Quota su lotti"},
-  color: {legend: true, scheme: "Set2"},
-  marks: [
-    plot.barY(tipoNorm, {x: "anno", y: "pct", fill: "tipo", stack: "normalize"})
-  ]
-}))
+const mixTitolo = "Mix procedurale per anno (100%)";
+// Titolo nella figura, come negli altri grafici della pagina, e non nel blocco.
+const mixBlocco = html`<figure><h2>${mixTitolo}</h2>${renderBlock({
+  type: "composition",
+  x_label: null,
+  y_label: "Quota su lotti",
+  by_label: "tipo di procedura",
+  normalize: true,
+  groups: mix.gruppi,
+  data: mix.righe.map((d) => ({ x: d.anno, group: d.gruppo, y: d.valore }))
+}, { html, plot, width: Math.min(width, 800), fmt: num })}</figure>`;
+// Il grafico del blocco ha una figura propria, senza titolo: il nome accessibile va assegnato qui.
+mixBlocco.querySelector("figure figure > svg")?.setAttribute("aria-label", mixTitolo);
+display(mixBlocco);
 ```
 
-> Ogni barra è altezza 100% (tutti i lotti); i segmenti mostrano la quota relativa di ciascuna procedura. L'affidamento diretto cresce a scapito delle procedure aperte dopo il 2023.
+> ${testoAnacNota(mix)} ${notaEsclusi(mix.esclusi)}
 
 ---
 
@@ -127,7 +127,7 @@ Inputs.table(saLast, {
 
 ## La domanda che resta
 
-Il Codice Appalti 2023 ha semplificato le procedure, ma ha prodotto un effetto collaterale: la moltiplicazione degli affidamenti diretti con importi minori. È una semplificazione che riduce la concorrenza? E la qualità della spesa pubblica ne beneficia o ne risente?
+${testoAnacDomanda(mix)}
 
 ---
 
@@ -135,6 +135,7 @@ Il Codice Appalti 2023 ha semplificato le procedure, ma ha prodotto un effetto c
 
 - **Copertura**: 2016-2025; i dati sono i bandi pubblicati, non i contratti effettivamente stipulati
 - **Importi**: valori stimati a pubblicazione; 65% dei lotti non ha l'importo (`importo_lotto`) e i lotti con importo sospetto (`flag_importo_sospetto`: valore fuori scala o rapporto anomalo con la gara) sono esclusi dalle somme, ma restano nel conteggio dei lotti. È la definizione usata nella tabella annuale dei dati (`mart_annuale`).
+- **Quote per procedura**: ${testoAnacLimiti(mix, trend)}
 - **Urgenza**: il flag urgenza è spesso compilato come "NON APPLICABILE"; vanno lette con cautela
 - **Stato**: la Sezione Centrale ANAC corrisponde alla sede ANAC competente, non alla localizzazione della stazione appaltante
 

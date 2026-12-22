@@ -758,7 +758,7 @@
   },
   {
    "path": "src/dataset/anac-bandi-gara.md",
-   "sha256": "e45b3d7c7de6a586449139fcb598bf0820b059ea32daeaebf91497433ca7951a"
+   "sha256": "6b8faff90245bd6374238ea7093a3ea84e584fd0f6c57d5cadc6b24bb248667f"
   },
   {
    "path": "src/dataset/attivita-aula.md",
@@ -906,7 +906,7 @@
   },
   {
    "path": "src/dataset/rna-aiuti-stato.md",
-   "sha256": "77ba259b52d87ab97c309959ec44d3579c0973ed659a97f725bc8a2904fc0823"
+   "sha256": "0755c1529e8fcdbb0c622123accea9d85a0ef36b76a658181fa6696baad76ea4"
   },
   {
    "path": "src/dataset/silos-infrastrutture.md",
@@ -926,7 +926,7 @@
   },
   {
    "path": "src/dataset/terna-elettricita-per-fonte.md",
-   "sha256": "bc9845898daeec82fc1aa9054a6c4c753dcec121363d4e4d58059e265ceedcf9"
+   "sha256": "7bcf92ad4b6ddf9c621e49e1152512b6bbab8a6d899e75ca10afe7695f18faf2"
   },
   {
    "path": "src/dataset/votazioni-camera.md",
