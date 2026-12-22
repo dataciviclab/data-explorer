@@ -209,6 +209,8 @@ describe("contenitori scorrevoli e codice evidenziato (scrollable-region-focusab
     return el;
   };
   const runWith = (els) => new Function("qa", "UI", `${body}; return scrollRegions;`)((sel) => {
+    if (sel === "pre") return els.filter((e) => e.tagName === "PRE");
+    if (sel === ".tabella-scroll") return els.filter((e) => e.tagName !== "PRE");
     assert.equal(sel, "pre, .tabella-scroll");
     return els;
   }, UI);
@@ -219,6 +221,16 @@ describe("contenitori scorrevoli e codice evidenziato (scrollable-region-focusab
     runWith([pre, table])(null);
     assert.deepEqual(pre.attrs, { "data-dcl-scroll": "trl", tabindex: "0", role: "region", "aria-label": UI.scrollCode });
     assert.deepEqual(table.attrs, { "data-dcl-scroll": "trl", tabindex: "0", role: "region", "aria-label": UI.scrollTable });
+  });
+
+  it("più blocchi dello stesso tipo: nomi numerati e distinti (landmark-unique, FU-L4-AXE-CODE)", () => {
+    const pres = [make("PRE", 600, 340), make("PRE", 300, 340), make("PRE", 640, 340)];
+    const table = make("DIV", 520, 343);
+    runWith([...pres, table])(null);
+    assert.equal(pres[0].attrs["aria-label"], `${UI.scrollCode} 1`);
+    assert.deepEqual(pres[1].attrs, {});
+    assert.equal(pres[2].attrs["aria-label"], `${UI.scrollCode} 3`);
+    assert.equal(table.attrs["aria-label"], UI.scrollTable);
   });
 
   it("nessuna fermata di tabulazione se il contenuto entra (desktop) e ritorno allo stato iniziale", () => {

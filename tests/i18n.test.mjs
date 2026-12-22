@@ -105,7 +105,7 @@ describe("tabella unica delle rotte", () => {
     // Lotto 4: indice della documentazione e guide tradotte, le altre no.
     assert.equal(counterpartHref("/metodo/documentazione/", "en"), "/en/methodology/documentation/");
     assert.equal(counterpartHref("/metodo/documentazione/glossario", "en"), "/en/methodology/documentation/glossario");
-    assert.equal(counterpartHref("/metodo/documentazione/local-setup", "en"), null);
+    assert.equal(counterpartHref("/metodo/documentazione/domande-frequenti", "en"), null);
     // Blocco 3: progetti tradotti, salvo il segnaposto solo italiano.
     assert.equal(counterpartHref("/progetti/", "en"), "/en/projects/");
     assert.equal(counterpartHref("/progetti/ecosistema", "en"), null);
@@ -118,7 +118,7 @@ describe("tabella unica delle rotte", () => {
   });
   it("in inglese le pagine non tradotte sono collegate in italiano con hreflang", () => {
     assert.deepEqual(localizedHref("dataset", "en", { slug: "farmacie" }), { href: "/dataset/farmacie", hreflang: "it" });
-    assert.deepEqual(localizedHref("documentation-guide", "en", { slug: "agenti-ai" }), { href: "/metodo/documentazione/agenti-ai", hreflang: "it" });
+    assert.deepEqual(localizedHref("documentation-guide", "en", { slug: "domande-frequenti" }), { href: "/metodo/documentazione/domande-frequenti", hreflang: "it" });
     assert.deepEqual(localizedHref("documentation-guide", "en", { slug: "glossario" }), { href: "/en/methodology/documentation/glossario", hreflang: "en" });
     assert.deepEqual(localizedHref("catalog", "en"), { href: "/en/catalog", hreflang: "en" });
     assert.deepEqual(localizedHref("home", "en"), { href: "/en/", hreflang: "en" });
@@ -164,7 +164,7 @@ describe("shell bilingue", () => {
     assert.match(enHeader, /role="group" aria-label="Language"/);
     assert.match(languageSwitcher("/index"), /<a class="dcl-lang-btn" href="\/en\/" hreflang="en" lang="en" title="English" data-dcl-lang="en">en<\/a>/);
     assert.match(languageSwitcher("/catalogo"), /<a class="dcl-lang-btn" href="\/en\/catalog" hreflang="en" lang="en" title="English" data-dcl-lang="en">en<\/a>/);
-    assert.match(languageSwitcher("/metodo/documentazione/local-setup"), /class="dcl-lang-btn is-pending" lang="en"/);
+    assert.match(languageSwitcher("/metodo/documentazione/domande-frequenti"), /class="dcl-lang-btn is-pending" lang="en"/);
     assert.match(languageSwitcher("/metodo/documentazione/"), /<a class="dcl-lang-btn" href="\/en\/methodology\/documentation\/" hreflang="en"/);
   });
 

@@ -52,7 +52,7 @@ To contribute to a dataset project:
 2. look at the open issues in the dedicated repository
 3. if there is no dedicated repository yet, start from the linked Discussion
 
-For the local technical setup: <a href="/metodo/documentazione/local-setup" hreflang="it">Local setup <span class="dcl-pending-label" aria-hidden="true">· IT</span><span class="dcl-sr-only"> (in Italian)</span></a>.
+For the local technical setup: [Local setup](/en/methodology/documentation/local-setup).
 
 ## You want to contribute code
 
@@ -68,7 +68,7 @@ cd <repo>
 make setup && make check   # if the repository has a standard Makefile
 ```
 
-Then fork, branch, PR. Details: <a href="/metodo/documentazione/local-setup" hreflang="it">Local setup <span class="dcl-pending-label" aria-hidden="true">· IT</span><span class="dcl-sr-only"> (in Italian)</span></a>.
+Then fork, branch, PR. Details: [Local setup](/en/methodology/documentation/local-setup).
 
 ### Multi-repo workspace (only if you need it)
 
@@ -90,7 +90,7 @@ make clone-core && make setup && make doctor
 4. **Branch**: never work directly on `main`
 5. **PR** from your fork to the original repository
 
-Technical setup: <a href="/metodo/documentazione/local-setup" hreflang="it">Local setup <span class="dcl-pending-label" aria-hidden="true">· IT</span><span class="dcl-sr-only"> (in Italian)</span></a>.
+Technical setup: [Local setup](/en/methodology/documentation/local-setup).
 
 ## You want to use an AI agent
 
@@ -99,7 +99,7 @@ Claude, OpenCode and other MCP agents connect to the Lab through the
 (`gcs_query`) and Discussions (`github_*`). You don't need the multi-repo workspace
 to take part in chat.
 
-See <a href="/metodo/documentazione/agenti-ai" hreflang="it">AI agents in the Lab <span class="dcl-pending-label" aria-hidden="true">· IT</span><span class="dcl-sr-only"> (in Italian)</span></a>.
+See [AI agents in the Lab](/en/methodology/documentation/agenti-ai).
 
 ## How decisions are made
 

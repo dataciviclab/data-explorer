@@ -9,17 +9,18 @@
  */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
-import { loadTranslations, renderIndex } from "../scripts/build_docs.mjs";
-import { attributionBlock, parseFrontmatter, rewriteLinks } from "../scripts/lib/content.mjs";
+import { loadSources, loadTranslations, orphanEnPages, renderIndex } from "../scripts/build_docs.mjs";
+import { attributionBlock, parseFrontmatter, renderPage, rewriteLinks } from "../scripts/lib/content.mjs";
 import { breadcrumbItems, languageSwitcher } from "../scripts/shell.mjs";
 import { buildFrames } from "../scripts/frames.mjs";
 import { counterpartHref, routeById } from "../src/import/i18n/routes.js";
-import { flatKeys } from "../src/import/i18n/strings.js";
-import { TEXT } from "../src/import/pages/documentation.js";
+import { flatKeys, italianMarker } from "../src/import/i18n/strings.js";
+import { LICENCE_EN, TEXT, licenceLabelEn } from "../src/import/pages/documentation.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (p) => readFileSync(join(ROOT, p), "utf-8");
@@ -63,6 +64,49 @@ describe("lotto 4: testi inglesi e provenienza (controllo bloccante)", () => {
       assert.deepEqual(Object.keys(p), ["slug", "title", "description", "group", "path", "source", "page_sha256"]);
       assert.equal(p.path, `/metodo/documentazione/${p.slug}`);
     }
+  });
+
+  it("le pagine inglesi versionate sono quelle che il generatore produce oggi (FU-384-L3)", () => {
+    // Rigenera ogni guida inglese dal testo versionato: una modifica al template
+    // (content.mjs) senza `npm run docs` non passa inosservata.
+    const cfg = loadSources();
+    for (const src of cfg.sources) {
+      const pageByPath = Object.fromEntries(src.pages.map((p) => [p.path, `/metodo/documentazione/${p.slug}`]));
+      for (const page of src.pages) {
+        const tr = translations[page.slug];
+        if (!tr) continue;
+        const commit = manifest.pages.find((p) => p.slug === page.slug).source.commit;
+        const { page: text } = renderPage({
+          raw: tr.raw,
+          source: { ...page, repo: src.repo, ref: src.ref },
+          linkMap: cfg.linkMap,
+          pageByPath,
+          hasFile: () => true,
+          license: src.license,
+          locale: "en",
+          commit,
+        });
+        assert.equal(text, read(`${EN_DIR}/${page.slug}.md`), `${page.slug}: pagina inglese non rigenerata dopo una modifica al template`);
+      }
+    }
+  });
+
+  it("le pagine inglesi senza testo versionato vengono rimosse dalla sincronizzazione (FU-384-L2)", () => {
+    const dir = mkdtempSync(join(tmpdir(), "dcl-en-orphans-"));
+    for (const f of ["index.md", "glossario.md", "vecchia-guida.md", "note.txt"]) writeFileSync(join(dir, f), "x");
+    assert.deepEqual(orphanEnPages(dir, ["glossario"]), ["vecchia-guida.md"]);
+    assert.deepEqual(orphanEnPages(join(dir, "assente"), []), []);
+  });
+
+  it("licenza senza etichetta inglese: originale marcato come italiano (FU-384-L1)", () => {
+    const known = Object.keys(LICENCE_EN)[0];
+    assert.equal(licenceLabelEn(known, italianMarker("en")), LICENCE_EN[known]);
+    const other = "CC BY 4.0, licenza della fonte";
+    const out = licenceLabelEn(other, italianMarker("en"));
+    assert.ok(out.startsWith(`<span lang="it">${other}</span>`), out);
+    assert.ok(out.includes("· IT"), out);
+    const attr = TEXT.en.attribution({ url: "https://example.org", label: "x", licence: { url: "https://example.org/l", label: other }, commit: "abcdef0", marker: italianMarker("en") });
+    assert.match(attr, /Licence: <a href="https:\/\/example.org\/l"><span lang="it">CC BY 4.0, licenza della fonte<\/span>/);
   });
 
   it("comandi identici all'italiano, commenti tradotti (D-L4-11)", () => {
@@ -111,11 +155,11 @@ describe("lotto 4: un solo template IT/EN", () => {
   });
 
   it("link delle guide inglesi: tradotte in inglese, non tradotte in italiano marcato, GitHub invariato (D-L4-9)", () => {
-    const linkMap = { "/docs/glossario/": "/metodo/documentazione/glossario", "/docs/local-setup/": "/metodo/documentazione/local-setup" };
+    const linkMap = { "/docs/glossario/": "/metodo/documentazione/glossario", "/docs/domande-frequenti/": "/metodo/documentazione/domande-frequenti" };
     const opts = { sourcePath: "docs/a.md", repo: "o/r", ref: "main", linkMap, locale: "en" };
-    const { text } = rewriteLinks("[G](/docs/glossario/) [L](/docs/local-setup/) [W](../workspace/README.md) [I](https://github.com/o/r/issues)", opts);
+    const { text } = rewriteLinks("[G](/docs/glossario/) [L](/docs/domande-frequenti/) [W](../workspace/README.md) [I](https://github.com/o/r/issues)", opts);
     assert.match(text, /\[G\]\(\/en\/methodology\/documentation\/glossario\)/);
-    assert.match(text, /<a href="\/metodo\/documentazione\/local-setup" hreflang="it">L <span class="dcl-pending-label" aria-hidden="true">· IT<\/span>/);
+    assert.match(text, /<a href="\/metodo\/documentazione\/domande-frequenti" hreflang="it">L <span class="dcl-pending-label" aria-hidden="true">· IT<\/span>/);
     assert.match(text, /<a href="https:\/\/github.com\/o\/r\/blob\/main\/workspace\/README.md" hreflang="it">W /);
     assert.match(text, /\[I\]\(https:\/\/github.com\/o\/r\/issues\)/);
     const itText = rewriteLinks("[G](/docs/glossario/)", { ...opts, locale: "it" }).text;
@@ -141,7 +185,7 @@ describe("lotto 4: shell, cornici e pagine dei lotti precedenti", () => {
     assert.deepEqual(frames["/metodo/documentazione/glossario"].aside.related, [
       ["Documentazione tecnica", "/metodo/documentazione/"], ["Metodo", "/metodo/"], ["Come contribuire", "/metodo/documentazione/come-contribuire"],
     ], "italiano invariato");
-    assert.equal(frames["/en/methodology/documentation/agenti-ai"], undefined);
+    assert.equal(frames["/en/methodology/documentation/domande-frequenti"], undefined);
   });
 
   it("le pagine inglesi non portano più alla documentazione italiana se la guida è tradotta", () => {
