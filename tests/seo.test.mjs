@@ -327,7 +327,7 @@ describe("runSeo su un build di prova", () => {
   it("scrive head, sitemap, robots e inventario fuori dal sito; due esecuzioni identiche", () => {
     const { root, dist, out } = fixtureDist();
     try {
-      const opts = { dist, outDir: out, site: SITE, artifacts: null, guideDates: new Map(), snapshot: null };
+      const opts = { dist, outDir: out, site: SITE, artifacts: null, guideDates: new Map(), snapshot: null, data: { catalog: null, cards: null, themes: null } };
       const first = runSeo(opts);
       assert.deepEqual(first.errors, []);
       const snap = () =>
@@ -355,7 +355,7 @@ describe("runSeo su un build di prova", () => {
     try {
       writeFileSync(join(dist, "progetti/nuovo-progetto.html"), doc("it"));
       const before = readFileSync(join(dist, "esplora.html"), "utf-8");
-      const r = runSeo({ dist, outDir: out, site: SITE, artifacts: null, guideDates: new Map(), snapshot: null });
+      const r = runSeo({ dist, outDir: out, site: SITE, artifacts: null, guideDates: new Map(), snapshot: null, data: { catalog: null, cards: null, themes: null } });
       assert.ok(r.errors.length > 0);
       assert.equal(readFileSync(join(dist, "esplora.html"), "utf-8"), before);
       assert.ok(!existsSync(join(dist, "sitemap.xml")) && !existsSync(join(out, "inventory.json")));
