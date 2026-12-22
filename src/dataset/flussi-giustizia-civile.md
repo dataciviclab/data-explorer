@@ -41,7 +41,7 @@ const raggioDefSop = totSopravvenuti > 0 ? totDefiniti / totSopravvenuti : null;
 
 **Nel ${String(annoSel)} nei tribunali italiani sono sopravvenuti ${num(totSopravvenuti)} nuovi procedimenti civili e ne sono stati definiti ${num(totDefiniti)} — un rapporto di ${raggioDefSop?.toFixed(2) ?? "—"} a favore dello smaltimento. Con ${num(totPendenti)} procedimenti ancora pendenti, il sistema riesce a tenere il passo, ma il margine è sottile.**
 
-I flussi civili misurano l'ingresso (sopravvenuti), l'uscita (definiti) e lo stock (pendenti) di cause nei distretti di Corte d'Appello. Ogni numero di questa pagina è calcolato dai dati pubblicati; fonte, analisi completa e pipeline sono collegate in fondo alla pagina.
+I flussi civili misurano l'ingresso (sopravvenuti), l'uscita (definiti) e lo stock (pendenti) di cause nei distretti di Corte d'Appello. Ogni numero di questa pagina è calcolato dai dati pubblicati; fonte, discussione e pipeline sono collegate in fondo alla pagina.
 
 ```js
 const plot = await import("npm:@observablehq/plot");
@@ -180,5 +180,5 @@ Inputs.table(filtered, {
 
 - [Ministero della Giustizia (fonte originale)](https://datiestatistiche.giustizia.it)
 - [Query SQL — strumento esterno](https://dataciviclab-dashboard.streamlit.app/Query_SQL). Potrebbe essere necessario accedere. Seleziona manualmente il dataset.
-- [Analisi completa](https://github.com/dataciviclab/dataciviclab/tree/main/analisi/civile-flussi)
-- [Pipeline](https://github.com/dataciviclab/dataset-incubator/tree/main/candidates/civile-flussi)
+- [Discussione: il carico della giustizia civile sta migliorando o peggiorando nei territori?](https://github.com/orgs/dataciviclab/discussions/94) (dati fino al 2024)
+- [Pipeline](https://github.com/dataciviclab/giustizia-statistiche/tree/main/datasets/civile-flussi)

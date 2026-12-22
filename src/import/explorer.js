@@ -69,7 +69,7 @@ export const EXPLORER_TEXT = {
     licenseShort: "Licence ?",
     published: "Published",
     incubating: "Incubating",
-    hubThemesCount: (p, t) => `${p} of ${t} ${t === "1" ? "dataset" : "datasets"} in the catalogue published`,
+    hubThemesCount: (p, t) => `${p} of ${t} ${t === "1" ? "dataset" : "datasets"} published in the catalogue`,
     topicTitle: (p, t) => `${p} of ${t} ${t === "1" ? "dataset" : "datasets"} published`,
     pagePage: "Dataset page",
     pageCard: "Dataset sheet",
