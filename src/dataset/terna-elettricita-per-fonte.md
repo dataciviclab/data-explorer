@@ -11,27 +11,27 @@ data_driven: true
 
 # Produzione elettrica per fonte — come cambia il mix
 
-**In ${last - first} anni la quota di elettricità da fonti rinnovabili è passata dal ${pct(rS2015)} al ${pct(rSLast)} (${dRinn >= 0 ? "+" : ""}${numFix(dRinn, 1)} punti). Il termoelettrico è calato in volume (da ${numFix(g(first, "Termoelettrico") / 1000, 0)} a ${numFix(g(last, "Termoelettrico") / 1000, 0)} TWh, ${numFix(termoD, 0)}%), il fotovoltaico è quasi raddoppiato (${numFix(fvD, 0)}%) e la produzione totale è scesa da ${numFix(tot2015 / 1000, 0)} a ${numFix(totLast / 1000, 0)} TWh.**
+**In ${last - first} anni la quota di elettricità da fonti rinnovabili è passata dal ${pct(rS2015)} al ${pct(rSLast)} (${dRinn >= 0 ? "+" : ""}${numFix(dRinn, 1)} punti). Il termoelettrico è ${verso(termoD, "cresciuto", "calato")} in volume (da ${numFix(g(first, "Termoelettrico") / 1000, 0)} a ${numFix(g(last, "Termoelettrico") / 1000, 0)} TWh, ${numFix(termoD, 0)}%), il fotovoltaico ${variazione(fvD)} e la produzione totale è ${verso(totLast - tot2015, "salita", "scesa")} da ${numFix(tot2015 / 1000, 0)} a ${numFix(totLast / 1000, 0)} TWh.**
 
 Produzione netta di energia elettrica in **GWh per fonte e regione** (Terna). Ogni numero di questa pagina è calcolato dai dati pubblicati: quando i dati vengono ripubblicati, indicatori e grafici si aggiornano di conseguenza.
 
 ```js
 import { pct, numFix, tableFormat } from "../import/format-utils.js";
+import { notaEsclusi } from "../import/quote-annuali.js";
+import { quoteTerna, testoTernaMix, variazione, verso } from "../import/testi-quote.js";
 import { normalizzaReg, loadItalianRegions, buildMapLookup } from "../import/geo-utils.js";
 ```
 
 ```js
 const data = await FileAttachment("../data/produzione-elettrica-fonti.json").json();
-// 2017 escluso: anomalie nelle rilevazioni Terna (vedi Limiti)
-const valid = data.filter(d => d.anno !== 2017);
 ```
 
 ```js
 const stackData = Array.from(
-  d3.rollup(valid, v => d3.sum(v, d => d.produzione_gwh), d => d.anno, d => d.fonte),
+  d3.rollup(data, v => d3.sum(v, d => d.produzione_gwh), d => d.anno, d => d.fonte),
   ([anno, m]) => Array.from(m, ([fonte, gwh]) => ({ anno, fonte, gwh }))
 ).flat();
-const byAnno = Array.from(d3.rollup(valid, v => d3.sum(v, d => d.produzione_gwh), d => d.anno))
+const byAnno = Array.from(d3.rollup(data, v => d3.sum(v, d => d.produzione_gwh), d => d.anno))
   .map(([anno, gwh]) => ({ anno, gwh })).sort((a, b) => a.anno - b.anno);
 const first = byAnno[0].anno;
 const last = byAnno[byAnno.length - 1].anno;
@@ -50,9 +50,10 @@ const fvD = pctD("Fotovoltaico");
 const eolD = pctD("Eolico");
 const termoShareAt = (a) => { const t = byAnno.find(p => p.anno === a)?.gwh ?? 0; return t ? (g(a, "Termoelettrico") / t) * 100 : null; };
 
+const mixAnni = quoteTerna(data);
 const mixLast = stackData.filter(d => d.anno === last).sort((a, b) => b.gwh - a.gwh);
 const perRegione = Array.from(
-  d3.rollup(valid.filter(d => d.anno === last), v => d3.sum(v, d => d.produzione_gwh), d => d.regione),
+  d3.rollup(data.filter(d => d.anno === last), v => d3.sum(v, d => d.produzione_gwh), d => d.regione),
   ([regione, gwh]) => ({ regione, gwh })
 ).sort((a, b) => b.gwh - a.gwh);
 ```
@@ -87,22 +88,26 @@ display(plot.plot({
 
 ## 2. Come cambia il mix nel tempo (${first}–${last})
 
-Qui vediamo la **composizione a 100% anno per anno**: la quota di ciascuna fonte sul totale (escluso il 2017, anomalo). Il termoelettrico cede progressivamente terreno alle rinnovabili, con l'idrico che oscilla per il clima e il fotovoltaico che sale in modo costante.
+Qui vediamo la **composizione a 100% anno per anno**: la quota di ciascuna fonte sul totale. ${testoTernaMix(mixAnni)} ${notaEsclusi(mixAnni.esclusi)}
 
 ```js
 display(plot.plot({
   title: `Mix elettrico per anno (100%) — ${first}–${last}`,
-  width: 800, height: 360,
+  width: Math.min(width, 800), height: 360,
   x: {tickFormat: String, label: "Anno"},
-  y: {grid: true, percent: true, label: "Quota sul totale"},
+  y: {grid: true, label: "Quota sul totale", tickFormat: (d) => pct(d * 100, 0)},
   color: {legend: true, scheme: "Set2"},
   marks: [
-    plot.barY(stackData, {x: "anno", y: "gwh", fill: "fonte", stack: "normalize", tip: true, sort: null})
+    plot.barY(mixAnni.righe, {
+      x: "anno", y: "valore", fill: "gruppo", offset: "normalize",
+      channels: {Quota: (d) => pct(d.quota), GWh: (d) => numFix(d.valore, 1)},
+      tip: {format: {y: false}}
+    })
   ]
 }))
 ```
 
-> **Nota di lettura**: ogni barra (anno) è altezza totale 100%; i segmenti colorati mostrano il peso relativo di ciascuna fonte. Fuori dal grafico il 2017 (dato Terna anomalo). La quota rinnovabili sale da ${pct(rS2015)} a ${pct(rSLast)}.
+> **Nota di lettura**: ogni barra (anno) è altezza totale 100%; i segmenti colorati mostrano il peso relativo di ciascuna fonte. La quota rinnovabili ${verso(dRinn, "sale", "scende")} da ${pct(rS2015)} a ${pct(rSLast)}.
 
 ## 3. Dove si produce — per regione (${last})
 
@@ -133,7 +138,7 @@ display(plot.plot({
 <small>Produzione netta in GWh, per regione e fonte, anno più recente (${last}).</small>
 
 ```js
-const lastRows = valid.filter(d => d.anno === last);
+const lastRows = data.filter(d => d.anno === last);
 const { header, format } = tableFormat({
   regione: { label: "Regione", fmt: "string" },
   fonte: { label: "Fonte", fmt: "string" },
@@ -156,7 +161,6 @@ Inputs.table(searchQuery, {
 
 ## Limiti
 
-- **2017 escluso**: i dati 2017 presentano anomalie nelle rilevazioni Terna (probabile cambio metodologico) e sono esclusi da trend e mix per non distorcerli; l'anomalia è segnalata anche nell'analisi del Lab.
 - **Copertura**: serie 2015-2024; i dati 2024 sono preliminari e potrebbero essere rivisti.
 - **Produzione, non capacità**: i valori sono produzione effettiva (GWh), non capacità installata (MW). Per la capacità vedi [Capacità rinnovabile](/dataset/capacita-rinnovabile).
 - **Idrico = clima**: la produzione idroelettrica oscilla sensibilmente con la piovosità; le fluttuazioni nel trend riflettono condizioni meteorologiche, non cambiamenti strutturali.

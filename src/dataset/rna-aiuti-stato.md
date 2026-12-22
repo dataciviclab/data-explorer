@@ -14,6 +14,9 @@ dataset_slug: rna_aiuti_stato
 
 ```js
 import { euroCompact, pct, numFix, tableFormat } from "../import/format-utils.js";
+import { seriesColor } from "../import/palette.js";
+import { notaEsclusi } from "../import/quote-annuali.js";
+import { ETICHETTE_RNA, quoteRna, testoRnaLimiti, testoRnaQuote, testoRnaTrend } from "../import/testi-quote.js";
 ```
 
 ```js
@@ -63,7 +66,7 @@ display(plot.plot({
 }))
 ```
 
-L'andamento mostra tre fasi: il regime **pre-COVID** (2017-2019, sotto i ${euroCompact(trendFirst.importo)} annui), l'**emergenza** (2020-2021, oltre ${(covidImporto / 1e9).toFixed(0)} miliardi in due anni) e il **rientro graduale** (2022-2026), con volumi ancora 5-10 volte superiori al pre-pandemia.
+${testoRnaTrend(byAnno)}
 
 ## 2. Distribuzione regionale — dove vanno i soldi
 
@@ -105,19 +108,35 @@ display(plot.plot({
 
 ## 4. PMI vs Grande Impresa — come cambia nel tempo
 
-Le PMI (piccole e medie imprese) assorbono la maggior parte degli aiuti, ma la proporzione cambia con le crisi. Durante il COVID le grandi imprese hanno avuto accesso a garanzie di dimensioni maggiori (es. il programma SACE), riducendo la quota PMI. Ora torna a stabilizzarsi.
+${testoRnaQuote(quoteTipo)} ${notaEsclusi(quoteTipo.esclusi)}
 
 ```js
-const tipoDomains = [...new Set(byTipoAnno.map(d => d.tipo))].filter(t => t !== "-");
+const quoteTipo = quoteRna(byTipoAnno);
+const coloriTipo = {
+  [ETICHETTE_RNA["Grande impresa"]]: "#2c7fb8",
+  [ETICHETTE_RNA.PMI]: "#d62728",
+  [ETICHETTE_RNA["Non classificata"]]: "#999"
+};
+```
+
+```js
 display(plot.plot({
   title: "Quota per tipo di beneficiario",
-  width: 800, height: 320,
-  x: {tickFormat: String},
-  y: {grid: true, label: "quota sul totale", tickFormat: ".0%"},
-  color: {domain: tipoDomains, range: ["#2c7fb8", "#d62728", "#999"]},
+  subtitle: "Quota dell'importo degli aiuti per cui è indicato il tipo di beneficiario (%)",
+  width: Math.min(width, 800), height: 320,
+  x: {tickFormat: String, label: null},
+  y: {grid: true, label: null, tickFormat: d => pct(d * 100, 0)},
+  color: {
+    legend: true,
+    domain: quoteTipo.gruppi,
+    // Una categoria nuova della fonte entra in legenda con un colore proprio.
+    range: quoteTipo.gruppi.map((g, i) => coloriTipo[g] ?? seriesColor(i + 1))
+  },
   marks: [
-    plot.barY(byTipoAnno.filter(d => tipoDomains.includes(d.tipo)), {
-      x: "anno", y: "importo", fill: "tipo", stack: "normalize", tip: true
+    plot.barY(quoteTipo.righe, {
+      x: "anno", y: "valore", fill: "gruppo", offset: "normalize",
+      channels: {Quota: d => pct(d.quota), Importo: d => euroCompact(d.valore)},
+      tip: {format: {y: false}}
     }),
   ]
 }))
@@ -169,7 +188,8 @@ Solo **${byConcedente[0]?.concedente}** ha erogato ${euroCompact(byConcedente[0]
 
 - **Dati misti**: includono sia aiuti effettivamente erogati che impegni formali.
 - **ESL**: gli importi sono in "elemento aiuto" (equivalente sovvenzione lordo), non flussi di cassa.
-- **Aggiornamento**: i dati 2026 sono parziali (estratti a giugno 2026).
+- **Tipo di beneficiario**: ${testoRnaLimiti(quoteTipo, byAnno)}
+- **Aggiornamento**: i dati non indicano fino a quale mese arriva il ${last}. L'ultimo anno può essere incompleto e il confronto con gli anni precedenti richiede cautela.
 
 ## Risorse
 
