@@ -11,6 +11,19 @@
 
 import { filePrefix, jsBlock, pageText, rootPrefix } from "./page-kit.js";
 
+/**
+ * Lingua effettiva di fonte e licenza delle schede pubblicate (FU-U05-LANG-ENTE),
+ * per slug DI. Il registro non la dichiara e il suo contratto non cambia: qui
+ * si registra solo dove il valore non è in italiano. "en" = valore in inglese;
+ * null = identificatore tecnico senza lingua (es. codice di licenza). Un valore
+ * non elencato è considerato italiano. Limite: un valore multilingue riceve la
+ * lingua prevalente (es. la licenza Eurostat, inglese con «Decisione»).
+ */
+export const VALUE_LANG = {
+  eurostat_crime_nuts3: { source: "en", license: "en" },
+  anac_bandi_gara: { license: null },
+};
+
 const IT = {
   title: '"Scheda dataset"',
   extraImport: "",
@@ -56,6 +69,7 @@ const IT = {
   license: "Licenza",
   licenseNone: "non dichiarata",
   licenseDeclared: "(dichiarata, non verificata)",
+  sourceValue: '${card.source_url ? html`<a href="${card.source_url}">${card.source || card.source_id}</a>` : (card.source || card.source_id || "—")}',
   parquet: "Parquet clean",
   parquetUnavailable: "download non disponibile (licenza e percorso da verificare, I-12)",
   query: "Query SQL",
@@ -116,6 +130,17 @@ const EN = {
   queryLink: "query the data",
   limits: 'if ((card.notes || []).length) display(html`<h2>Limitations</h2><ul>${cardNotes(card, html)}</ul>`);',
 };
+
+// Riga della licenza: in italiano il valore com'è, in inglese marcato come
+// valore originale (FU-U05-LANG-ENTE). Le diciture restano quelle di LIC/R8.
+IT.licenseValue = `\${card.license ? \`\${card.license} ${IT.licenseDeclared}\` : "${IT.licenseNone}"}`;
+// In inglese nome della fonte e licenza restano nella loro lingua effettiva:
+// italiano marcato `lang="it"` (default per i valori del registro), inglese
+// senza marcatura, identificatori tecnici (source_id, codici di licenza) mai
+// marcati. Fonte: VALUE_LANG, per slug DI della scheda.
+const valueLang = (field) => `((m) => m && Object.hasOwn(m, "${field}") ? m.${field} : "it")((${JSON.stringify(VALUE_LANG)})[card.slug])`;
+EN.sourceValue = `\${((lang) => { const name = card.source ? html\`<span lang=\${lang === "it" ? "it" : null}>\${card.source}</span>\` : card.source_id || "—"; return card.source_url ? html\`<a href="\${card.source_url}">\${name}</a>\` : name; })(${valueLang("source")})}`;
+EN.licenseValue = `\${card.license ? html\`<span lang=\${${valueLang("license")} === "it" ? "it" : null}>\${card.license}</span> ${EN.licenseDeclared}\` : "${EN.licenseNone}"}`;
 
 export const TEXT = { it: IT, en: EN };
 
@@ -255,8 +280,8 @@ display(html\`<div class="grid grid-cols-3">
 \`\`\`js
 display(html\`<ul>
   <li><strong>${T.marts}</strong>: \${(card.marts || []).length ? html\`\${(card.marts || []).map((mart) => html\`<code>\${mart}</code> \`)}\` : "—"}</li>
-  <li><strong>${T.source}</strong>: \${card.source_url ? html\`<a href="\${card.source_url}">\${card.source || card.source_id}</a>\` : (card.source || card.source_id || "—")}</li>
-  <li><strong>${T.license}</strong>: \${card.license ? \`\${card.license} ${T.licenseDeclared}\` : "${T.licenseNone}"}</li>
+  <li><strong>${T.source}</strong>: ${T.sourceValue}</li>
+  <li><strong>${T.license}</strong>: ${T.licenseValue}</li>
   <li><strong>Pipeline</strong>: \${card.links.pipeline ? html\`<a href="\${card.links.pipeline}">\${card.registry_source}</a>\` : "—"}</li>
   <li><strong>${T.parquet}</strong>: \${card.links.parquet ? "${T.parquetUnavailable}" : "—"}</li>
   <li><strong>${T.query}</strong>: <a href="\${card.links.query}">${T.queryLink}</a></li>
