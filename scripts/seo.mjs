@@ -12,8 +12,10 @@
  *  - nel head di ogni pagina, dentro un blocco delimitato
  *    (`<!-- dcl-seo:start -->` … `<!-- dcl-seo:end -->`): canonical
  *    auto-riferito, hreflang `it`/`en`/`x-default` per le coppie verificate
- *    (D-U06-1), `noindex` per le pagine tecniche (D-U06-7). Niente titoli,
- *    description, Open Graph o JSON-LD: sono della PR B;
+ *    (D-U06-1), `noindex` per le pagine tecniche (D-U06-7) e, dalla PR B
+ *    (`seo-meta.mjs`), description mancante, Open Graph e JSON-LD; fuori dal
+ *    blocco la PR B sostituisce solo il testo di `<title>` e toglie i meta
+ *    Open Graph/Twitter non gestiti, per averne un solo set per pagina;
  *  - `sitemap.xml` con le sole pagine indicizzabili, gli alternates delle coppie
  *    e `lastmod` solo quando la data è verificabile (D-U06-8, D-U06-19, D-U06-20);
  *  - `robots.txt` senza `Disallow`, con la riga `Sitemap:` assoluta (D-U06-13);
@@ -44,6 +46,7 @@ import { parse } from "parse5";
 
 import { alternates, resolveRoute } from "../src/import/i18n/routes.js";
 import { fixDist, langForFile } from "./postbuild-html.mjs";
+import { checkPageUrl, datasetJsonLd, indexData, metaTags, pageDescription, pageTitle, routeInfo } from "./seo-meta.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 export const DEFAULT_SITE = "https://explorer.dataciviclab.org";
@@ -194,8 +197,13 @@ export function readPage(html) {
     ...links.filter((l) => rels(l).includes("alternate") && l.hreflang).map((l) => `link rel=alternate hreflang=${l.hreflang}`),
   ];
   const files = [...clean.matchAll(/registerFile\("([^"]+)"/g)].map((m) => m[1]);
+  const descMeta = metas.find((m) => String(m.name || "").toLowerCase() === "description");
   return {
     clean,
+    h1: firstH1(root),
+    title: (() => { const t = descendants(head, (n) => n.tagName === "title")[0]; return t ? squash(textOf(t)) || null : null; })(),
+    intro: introParagraph(root),
+    description: descMeta ? String(descMeta.content || "").trim() : null,
     lang: attrsOf(root).lang || null,
     noindex: robots.some((c) => c.split(/[\s,]+/).includes("noindex")),
     conflicts,
@@ -210,6 +218,65 @@ export function readPage(html) {
 }
 
 const escAttr = (s) => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const escText = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+// ── Lettura del corpo per i metadati (PR B) ───────────────────────────────────
+
+const VOID_OR_MEDIA = new Set(["br", "img", "svg", "hr", "wbr", "input", "picture", "video", "audio", "canvas"]);
+
+function textOf(node) {
+  if (node.nodeName === "#text") return node.value;
+  if (node.tagName === "script" || node.tagName === "style" || node.tagName === "template") return "";
+  return (node.childNodes || []).map(textOf).join("");
+}
+const squash = (s) => String(s).replace(/\s+/g, " ").trim();
+const classesOf = (node) => String(attrsOf(node).class || "").split(/\s+/);
+
+function bodyOf(root) {
+  return (root?.childNodes || []).find((n) => n.tagName === "body") || null;
+}
+
+/** Testo del primo `<h1>` del corpo (nome della pagina). */
+function firstH1(root) {
+  const body = bodyOf(root);
+  if (!body) return null;
+  const h1 = descendants(body, (n) => n.tagName === "h1")[0];
+  return h1 ? squash(textOf(h1)) || null : null;
+}
+
+/** Lingua dichiarata più vicina a un nodo del corpo (esclusa `<html>`). */
+function langOf(node) {
+  for (let n = node; n && n.tagName !== "html"; n = n.parentNode) {
+    const lang = attrsOf(n).lang;
+    if (lang) return lang.toLowerCase().slice(0, 2);
+  }
+  return null;
+}
+
+/** Elementi vuoti nel paragrafo: valori calcolati nel browser, testo statico incompleto. */
+function hasRuntimeHoles(node) {
+  return descendants(node, (n) => n.tagName && !VOID_OR_MEDIA.has(n.tagName) && !squash(textOf(n))).length > 0;
+}
+
+/**
+ * Paragrafo introduttivo pubblicato: `p.dcl-hero-sub` o `p.dcl-lead`, altrimenti
+ * il primo `<p>` dopo il primo `<h1>`. Con la lingua dichiarata e l'indicazione
+ * di contenuto calcolato nel browser.
+ */
+function introParagraph(root) {
+  const body = bodyOf(root);
+  if (!body) return null;
+  const all = descendants(body, (n) => n.tagName === "h1" || n.tagName === "p");
+  let node = all.find((n) => n.tagName === "p" && classesOf(n).some((c) => c === "dcl-hero-sub" || c === "dcl-lead"));
+  let kind = node ? (classesOf(node).includes("dcl-hero-sub") ? "p.dcl-hero-sub" : "p.dcl-lead") : null;
+  if (!node) {
+    const i = all.findIndex((n) => n.tagName === "h1");
+    node = i >= 0 ? all.slice(i + 1).find((n) => n.tagName === "p" && squash(textOf(n))) : null;
+    kind = node ? "primo paragrafo dopo h1" : null;
+  }
+  if (!node) return null;
+  return { text: squash(textOf(node)), lang: langOf(node), runtime: hasRuntimeHoles(node), kind };
+}
 
 /** Blocco gestito del head per un record dell'inventario. */
 export function headBlock(record) {
@@ -219,13 +286,43 @@ export function headBlock(record) {
     parts.push(`<link rel="alternate" hreflang="${escAttr(code)}" href="${escAttr(href)}">`);
   }
   if (record.add_noindex) parts.push('<meta name="robots" content="noindex">');
+  parts.push(...metaTags(record));
   if (!parts.length) return "";
   return `<!--${MARK_START}-->${parts.join("")}<!--${MARK_END}-->`;
 }
 
+/**
+ * PR B: testo di `<title>` dal record e meta Open Graph/Twitter non gestiti tolti
+ * (un solo set per pagina, D-U06-10). Il resto del head resta byte per byte.
+ */
+export function rewriteUnmanaged(html, record) {
+  if (!record?.seo) return html;
+  const { head } = headNode(html);
+  const edits = [];
+  const title = descendants(head, (n) => n.tagName === "title")[0];
+  if (title) {
+    const loc = title.sourceCodeLocation;
+    edits.push([loc.startTag.endOffset, loc.endTag.startOffset, escText(record.seo.title)]);
+  }
+  for (const m of descendants(head, (n) => n.tagName === "meta")) {
+    const a = attrsOf(m);
+    const prop = String(a.property || "").toLowerCase();
+    const name = String(a.name || "").toLowerCase();
+    if (prop.startsWith("og:") || name.startsWith("twitter:")) edits.push([m.sourceCodeLocation.startOffset, m.sourceCodeLocation.endOffset, ""]);
+  }
+  let out = html;
+  for (const [from, to, text] of edits.sort((x, y) => y[0] - x[0])) out = out.slice(0, from) + text + out.slice(to);
+  if (!title) {
+    const { head: h } = headNode(out);
+    const at = h.sourceCodeLocation.startTag.endOffset;
+    out = `${out.slice(0, at)}<title>${escText(record.seo.title)}</title>${out.slice(at)}`;
+  }
+  return out;
+}
+
 /** Documento con il blocco gestito al posto di quello precedente, subito prima di `</head>`. */
 export function applyHead(html, record) {
-  const clean = stripManaged(html);
+  const clean = rewriteUnmanaged(stripManaged(html), record);
   const block = headBlock(record);
   if (!block) return clean;
   const { head } = headNode(clean);
@@ -319,7 +416,7 @@ function lastmodFor(rec, { artifacts, guideDates }) {
  * `dist/observable` e contenuto). Restituisce `{ records, errors }`: con errori
  * non si scrive nulla.
  */
-export function buildInventory(pages, { site = DEFAULT_SITE, artifacts = null, guideDates = new Map() } = {}) {
+export function buildInventory(pages, { site = DEFAULT_SITE, artifacts = null, guideDates = new Map(), data = null } = {}) {
   const origin = siteOrigin(site);
   const errors = [];
   const records = [];
@@ -355,6 +452,7 @@ export function buildInventory(pages, { site = DEFAULT_SITE, artifacts = null, g
       lastmod_omitted: null,
       _rel: rel,
       _files: dataFilesOf(rel, page.files),
+      _page: { h1: page.h1, title: page.title, intro: page.intro, description: page.description },
     });
   }
   const byPath = new Map(records.map((r) => [r.path, r]));
@@ -426,8 +524,60 @@ export function buildInventory(pages, { site = DEFAULT_SITE, artifacts = null, g
     }
   }
 
+  // PR B: titoli, description, Open Graph e JSON-LD (seo-meta.mjs), solo con i dati del build.
+  let pageUrlCheck = null;
+  if (data) {
+    const idx = indexData(data);
+    for (const rec of records) {
+      const route = routeInfo(rec.path);
+      const t = pageTitle({ route, lang: rec.lang, h1: rec._page.h1, title: rec._page.title }, idx);
+      const d = pageDescription(
+        { route, lang: rec.lang, type: rec.type, indexable: rec.indexable, existing: rec._page.description, intro: rec._page.intro },
+        idx
+      );
+      const effective = d.keep ? rec._page.description : d.value || null;
+      const ld = datasetJsonLd({ route, lang: rec.lang, canonical: rec.canonical }, idx, effective);
+      rec.seo = {
+        title: t.title,
+        description_emit: d.value || null,
+        description_effective: effective,
+        jsonld: ld?.value || null,
+      };
+      rec.metadata = { title: true, description: Boolean(effective), og: true, jsonld: Boolean(ld?.value) };
+      rec.metadata_sources = {
+        title: t.source,
+        description: d.keep || d.value ? d.source : null,
+        description_omitted: d.omitted || null,
+        jsonld: ld?.value ? `J2, identifier dcl:slug=${ld.identifier}` : null,
+        jsonld_omitted: ld?.omitted || null,
+      };
+      rec.title = t.title;
+      rec.structured_data = ld?.value ? { type: "Dataset", identifier: ld.identifier, url: ld.value.url } : null;
+    }
+    // Contratto `page_url` (D-ROTTA-11, DE#338): ogni dataset pubblicato ha la sua
+    // pagina nel build e, sulla pagina indicata da `page_url`, il JSON-LD con lo
+    // stesso slug DI e `url` = canonical. Vale sia per le 45 dashboard sia per i
+    // dataset che hanno solo la scheda; una scheda di un dataset che ha anche la
+    // dashboard è un'altra rappresentazione (D-U06-24) con lo stesso identifier.
+    if (idx.available.catalog) {
+      const all = Array.isArray(data.catalog?.datasets) ? data.catalog.datasets : Array.isArray(data.catalog) ? data.catalog : [];
+      const check = checkPageUrl(records, all, (p) => absolute(origin, p));
+      errors.push(...check.errors);
+      pageUrlCheck = { checked: all.length - check.unpublished, unpublished: check.unpublished, notes: check.notes };
+    }
+
+    // Titoli unici per lingua (G2): i duplicati si registrano nell'inventario e
+    // nel riepilogo; il test sul build reale li rende bloccanti.
+    const seen = new Map();
+    for (const rec of records) {
+      const key = `${rec.lang}\u0000${rec.title}`;
+      if (seen.has(key)) rec.metadata_sources.title_duplicate_of = seen.get(key);
+      else seen.set(key, rec.path);
+    }
+  }
+
   records.sort((a, b) => (a.canonical < b.canonical ? -1 : a.canonical > b.canonical ? 1 : 0));
-  return { records, errors };
+  return { records, errors, pageUrlCheck };
 }
 
 function sortKeys(obj) {
@@ -468,12 +618,12 @@ export function robotsTxt(site = DEFAULT_SITE) {
 
 /** Inventario pubblicabile come artefatto della CI (senza campi interni). */
 export function inventoryJson(records, { site, snapshot }) {
-  const pages = records.map(({ _rel, _files, add_noindex, ...r }) => ({ ...r, file: _rel.split(sep).join("/"), noindex_added: add_noindex }));
+  const pages = records.map(({ _rel, _files, _page, seo: _seo, add_noindex, ...r }) => ({ ...r, file: _rel.split(sep).join("/"), noindex_added: add_noindex }));
   return `${JSON.stringify({ version: 1, site: siteOrigin(site), snapshot, pages }, null, 2)}\n`;
 }
 
 /** Riepilogo per `$GITHUB_STEP_SUMMARY`. */
-export function summaryMd(records) {
+export function summaryMd(records, pageUrlCheck = null) {
   const n = (f) => records.filter(f).length;
   const byType = {};
   for (const r of records) byType[r.type] = (byType[r.type] || 0) + 1;
@@ -485,6 +635,9 @@ export function summaryMd(records) {
     `- Coppie hreflang verificate: ${n((r) => r.alternates_case === "coppia verificata") / 2}`,
     `- Con lastmod: ${n((r) => r.lastmod)}; lastmod omesso (motivo nell'inventario): ${n((r) => r.indexable && !r.lastmod)}`,
     `- Tipologie: ${Object.entries(byType).sort().map(([k, v]) => `${k} ${v}`).join(", ")}`,
+    `- Titoli duplicati per lingua: ${n((r) => r.metadata_sources?.title_duplicate_of)}`,
+    ...(pageUrlCheck ? [`- Contratto page_url: ${pageUrlCheck.checked} dataset pubblicati verificati, ${pageUrlCheck.unpublished} non pubblicati esclusi, ${pageUrlCheck.notes.length} JSON-LD omessi con motivo`] : []),
+    `- Metadati (PR B): description ${n((r) => r.metadata?.description)}, Open Graph ${n((r) => r.metadata?.og)}, JSON-LD ${n((r) => r.metadata?.jsonld)}; description omesse (motivo nell'inventario): ${n((r) => r.metadata_sources?.description_omitted)}`,
     "",
   ].join("\n");
 }
@@ -502,13 +655,14 @@ export function runSeo({
   artifacts = loadArtifacts(),
   guideDates = loadGuideDates(),
   snapshot = snapshotInfo(),
+  data = loadSeoData(),
   fix = true,
 } = {}) {
   const origin = siteOrigin(site);
   if (fix) fixDist(dist);
   const files = walk(dist).sort();
   const pages = files.map((f) => ({ rel: relative(dist, f), html: readFileSync(f, "utf-8"), file: f }));
-  const { records, errors } = buildInventory(pages, { site: origin, artifacts, guideDates });
+  const { records, errors, pageUrlCheck } = buildInventory(pages, { site: origin, artifacts, guideDates, data });
   if (errors.length) return { records, errors, changed: 0 };
 
   const byRel = new Map(records.map((r) => [r._rel, r]));
@@ -527,8 +681,21 @@ export function runSeo({
   writeFileSync(join(dist, "robots.txt"), robotsTxt(origin), "utf-8");
   mkdirSync(outDir, { recursive: true });
   writeFileSync(join(outDir, "inventory.json"), inventoryJson(records, { site: origin, snapshot }), "utf-8");
-  writeFileSync(join(outDir, "summary.md"), summaryMd(records), "utf-8");
+  writeFileSync(join(outDir, "summary.md"), summaryMd(records, pageUrlCheck), "utf-8");
   return { records, errors, changed: writes.length };
+}
+
+/**
+ * Dati dei metadati della PR B prodotti dal build: `src/data` (snapshot
+ * installato) oppure la cache dei loader (build con i loader, job `integration`).
+ */
+export function loadSeoData(dirs = [join(ROOT, "src/data"), join(ROOT, "src/.observablehq/cache/data")]) {
+  const read = (name) => {
+    const dir = [].concat(dirs).find((d) => existsSync(join(d, name)));
+    return dir ? JSON.parse(readFileSync(join(dir, name), "utf-8")) : null;
+  };
+  const data = { catalog: read("catalog.json"), cards: read("cards.json"), themes: read("themes.json") };
+  return data.catalog || data.cards || data.themes ? data : { catalog: null, cards: null, themes: null };
 }
 
 function snapshotInfo(file = join(ROOT, ".snapshot/installed.json")) {

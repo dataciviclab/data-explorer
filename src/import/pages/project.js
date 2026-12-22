@@ -99,11 +99,25 @@ export function projectField(project, key, locale = "it") {
 
 const langAttr = (field) => (field.lang ? ` lang="${field.lang}"` : "");
 
-/** Meta description e Open Graph: stessa composizione di `_meta_head`. */
+/**
+ * Meta description e Open Graph: stessa composizione di `_meta_head`. In inglese,
+ * senza `description_en` la description è omessa (nessun testo italiano nei
+ * metadati di una pagina inglese, D-U06-21); Open Graph e titolo sono poi
+ * riscritti dal passo SEO (U-06 PR B).
+ */
 function metaHead(project, site, locale) {
   const title = escapeHtml(projectField(project, "name", locale).value);
-  const description = escapeHtml(projectField(project, "description", locale).value);
+  const descField = projectField(project, "description", locale);
+  const description = escapeHtml(descField.value);
   const url = `${site.replace(/\/+$/, "")}${localizedHref("project-detail", locale, { slug: project.slug }).href}`;
+  if (descField.lang) {
+    return (
+      `<meta property="og:title" content="${title}">`
+      + '<meta property="og:type" content="website">'
+      + `<meta property="og:url" content="${url}">`
+      + '<meta name="twitter:card" content="summary_large_image">'
+    );
+  }
   return (
     `<meta name="description" content="${description}">`
     + `<meta property="og:title" content="${title}">`

@@ -32,7 +32,7 @@ function build() {
     mkdirSync(dirname(join(dist, rel)), { recursive: true });
     writeFileSync(join(dist, rel), html);
   }
-  const r = runSeo({ dist, outDir: join(root, "seo"), site: SITE, artifacts: null, guideDates: new Map(), snapshot: null });
+  const r = runSeo({ dist, outDir: join(root, "seo"), site: SITE, artifacts: null, guideDates: new Map(), snapshot: null, data: { catalog: null, cards: null, themes: null } });
   assert.deepEqual(r.errors, []);
   return { root, dist };
 }
