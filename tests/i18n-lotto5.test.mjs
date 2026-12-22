@@ -29,10 +29,10 @@ const pages = [
   // Come la sidebar reale: le pagine dei dataset stanno sotto il loro tema (review di Gabri su DE#385).
   { name: "Finanza pubblica", pages: [{ name: "Bandi di gara ANAC", path: "/dataset/anac-bandi-gara" }, { name: "Farmacie", path: "/dataset/farmacie" }] },
   { name: "Visioni incrociate", pages: [{ name: "Entrate vs Spese", path: "/cross-views/entrate-vs-spese" }] },
-  { name: "Metodo", pages: [{ name: "Glossario", path: "/metodo/documentazione/glossario" }, { name: "Domande frequenti", path: "/metodo/documentazione/domande-frequenti" }] },
+  { name: "Metodo", pages: [{ name: "Glossario", path: "/metodo/documentazione/glossario" }, { name: "Guida di prova", path: "/metodo/documentazione/guida-di-prova" }] },
 ];
 const themes = [{ slug: "sanita", name: "Sanità", name_en: "Health" }];
-const manifest = { pages_en: [{ slug: "glossario", title: "Glossary", path: "/en/methodology/documentation/glossario" }, { slug: "domande-frequenti", title: "Frequently asked questions", path: "/en/methodology/documentation/domande-frequenti" }] };
+const manifest = { pages_en: [{ slug: "glossario", title: "Glossary", path: "/en/methodology/documentation/glossario" }, { slug: "guida-di-prova", title: "Test guide", path: "/en/methodology/documentation/guida-di-prova" }] };
 const en = () => buildSearchIndex({ catalog, projects, pages, locale: "en", manifest, themes });
 const byHref = (items, href) => items.find((x) => x[3] === href);
 
@@ -80,16 +80,16 @@ describe("lotto 5: indice inglese", () => {
   });
 
   it("guide del blocco B e FAQ entrano da sole quando sono pubblicate (precisazione 5)", () => {
-    // Oggi domande-frequenti non è tradotta (lotto 4C): resta italiana e marcata, anche se il manifest la elenca.
-    assert.deepEqual(byHref(en(), "/metodo/documentazione/domande-frequenti").slice(1), ["Domande frequenti", "Methodology", "/metodo/documentazione/domande-frequenti", byHref(en(), "/metodo/documentazione/domande-frequenti")[4], "it", "it"]);
+    // Una guida senza testo inglese (slug fittizio, fuori da documentation-guide) resta italiana e marcata, anche se il manifest la elenca.
+    assert.deepEqual(byHref(en(), "/metodo/documentazione/guida-di-prova").slice(1), ["Guida di prova", "Methodology", "/metodo/documentazione/guida-di-prova", byHref(en(), "/metodo/documentazione/guida-di-prova")[4], "it", "it"]);
     // Quando la rotta la pubblica (slug tradotto), la voce passa all'inglese senza altri elenchi.
     const route = routeById("documentation-guide");
-    route.slugs.push("domande-frequenti");
+    route.slugs.push("guida-di-prova");
     try {
-      const x = byHref(en(), "/en/methodology/documentation/domande-frequenti");
-      assert.deepEqual([x[1], x[5], x[6]], ["Frequently asked questions", "", ""]);
+      const x = byHref(en(), "/en/methodology/documentation/guida-di-prova");
+      assert.deepEqual([x[1], x[5], x[6]], ["Test guide", "", ""]);
     } finally {
-      route.slugs.splice(route.slugs.indexOf("domande-frequenti"), 1);
+      route.slugs.splice(route.slugs.indexOf("guida-di-prova"), 1);
     }
   });
 
@@ -168,7 +168,7 @@ describe("lotto 5: alternates(path), preparazione di U-06 (precisazione 6)", () 
     assert.deepEqual(alternates("/esplora"), { it: "/esplora", en: "/en/explore" });
     assert.deepEqual(alternates("/en/explore"), { en: "/en/explore", it: "/esplora" });
     assert.deepEqual(alternates("/metodo/documentazione/glossario"), { it: "/metodo/documentazione/glossario", en: "/en/methodology/documentation/glossario" });
-    assert.deepEqual(alternates("/metodo/documentazione/domande-frequenti"), { it: "/metodo/documentazione/domande-frequenti" });
+    assert.deepEqual(alternates("/metodo/documentazione/guida-di-prova"), { it: "/metodo/documentazione/guida-di-prova" });
     assert.deepEqual(alternates("/dataset/farmacie"), { it: "/dataset/farmacie" });
     assert.deepEqual(alternates("/progetti/ecosistema"), { it: "/progetti/ecosistema" });
     assert.equal(alternates("/cross-views/entrate-vs-spese"), null);

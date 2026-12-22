@@ -46,9 +46,10 @@ export const ROUTE_TABLE = [
     it: "/metodo/documentazione/:slug",
     en: "/en/methodology/documentation/:slug",
     translated: true,
-    // Lotto 4: blocco A (le prime quattro) e blocco B (Agenti AI, Setup
-    // locale). Domande frequenti in attesa (lotto 4C).
-    slugs: ["come-contribuire", "dataset-project-flow", "governance-model", "glossario", "agenti-ai", "local-setup"],
+    // Lotto 4: blocco A (le prime quattro), blocco B (Agenti AI, Setup
+    // locale) e 4C (Domande frequenti). Una guida nuova resta italiana finché
+    // non ha il suo testo inglese.
+    slugs: ["come-contribuire", "dataset-project-flow", "governance-model", "glossario", "agenti-ai", "local-setup", "domande-frequenti"],
   },
   { id: "about", it: "/chi-siamo", en: "/en/about", translated: true },
   { id: "collaborations", it: "/collaborazioni", en: "/en/collaborations", translated: true },
