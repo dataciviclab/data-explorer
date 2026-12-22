@@ -169,6 +169,14 @@
       "page_sha256": "cb42ecf43a9d46717bb5279686ca0b83f98ff31439aa4f3583bb673785c5efb1"
     },
     {
+      "slug": "domande-frequenti",
+      "title": "Frequently asked questions",
+      "description": "Answers to the most common questions about DataCivicLab.",
+      "path": "/en/methodology/documentation/domande-frequenti",
+      "source_sha256": "fe19a6aeea745f2d3337f18010c18ceb3a2cc2a9d8cb0b5266c2d5aa2717b860",
+      "page_sha256": "e31a5c1a5979321753d6bbba642b2969263b5bb0b413c32d12b0f6364ce93cf2"
+    },
+    {
       "slug": "agenti-ai",
       "title": "AI agents in the Lab",
       "description": "How AI agents (Claude, OpenCode, …) take part in DataCivicLab through MCP: navigation, public data, and discussions.",

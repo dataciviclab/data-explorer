@@ -78,13 +78,13 @@ describe("lotto 2: rotte e pagine", () => {
     assert.equal(counterpartHref("/en/methodology/index.html", "it"), "/metodo/");
     // Lotto 4: la documentazione ha la controparte inglese; le guide non tradotte no.
     assert.equal(counterpartHref("/metodo/documentazione/", "en"), "/en/methodology/documentation/");
-    assert.equal(counterpartHref("/metodo/documentazione/domande-frequenti", "en"), null);
+    assert.equal(counterpartHref("/metodo/documentazione/guida-di-prova", "en"), null);
   });
 
   it("i link italiani verso le pagine tradotte passano da soli all'inglese", () => {
     for (const p of PAGES) assert.deepEqual(localizedHref(p.id, "en"), { href: p.enPath, hreflang: "en" });
     assert.deepEqual(localizedHref("documentation", "en"), { href: "/en/methodology/documentation/", hreflang: "en" });
-    assert.deepEqual(localizedHref("documentation-guide", "en", { slug: "domande-frequenti" }), { href: "/metodo/documentazione/domande-frequenti", hreflang: "it" });
+    assert.deepEqual(localizedHref("documentation-guide", "en", { slug: "guida-di-prova" }), { href: "/metodo/documentazione/guida-di-prova", hreflang: "it" });
   });
 });
 
@@ -96,7 +96,7 @@ describe("lotto 2: selettore lingua e shell", () => {
       assert.match(languageSwitcher(p.enPath), /<span class="dcl-lang-btn" aria-current="true" lang="en" title="English">en<\/span>/);
     }
     // Le pagine non tradotte restano con EN «in arrivo» (D-G, [U05-L1-GO]).
-    assert.match(languageSwitcher("/metodo/documentazione/domande-frequenti"), /class="dcl-lang-btn is-pending" lang="en"/);
+    assert.match(languageSwitcher("/metodo/documentazione/guida-di-prova"), /class="dcl-lang-btn is-pending" lang="en"/);
   });
 
   it("shell inglese: voce corrente, skip link, nessun marcatore sulle pagine tradotte", () => {

@@ -155,11 +155,11 @@ describe("lotto 4: un solo template IT/EN", () => {
   });
 
   it("link delle guide inglesi: tradotte in inglese, non tradotte in italiano marcato, GitHub invariato (D-L4-9)", () => {
-    const linkMap = { "/docs/glossario/": "/metodo/documentazione/glossario", "/docs/domande-frequenti/": "/metodo/documentazione/domande-frequenti" };
+    const linkMap = { "/docs/glossario/": "/metodo/documentazione/glossario", "/docs/guida-di-prova/": "/metodo/documentazione/guida-di-prova" };
     const opts = { sourcePath: "docs/a.md", repo: "o/r", ref: "main", linkMap, locale: "en" };
-    const { text } = rewriteLinks("[G](/docs/glossario/) [L](/docs/domande-frequenti/) [W](../workspace/README.md) [I](https://github.com/o/r/issues)", opts);
+    const { text } = rewriteLinks("[G](/docs/glossario/) [L](/docs/guida-di-prova/) [W](../workspace/README.md) [I](https://github.com/o/r/issues)", opts);
     assert.match(text, /\[G\]\(\/en\/methodology\/documentation\/glossario\)/);
-    assert.match(text, /<a href="\/metodo\/documentazione\/domande-frequenti" hreflang="it">L <span class="dcl-pending-label" aria-hidden="true">· IT<\/span>/);
+    assert.match(text, /<a href="\/metodo\/documentazione\/guida-di-prova" hreflang="it">L <span class="dcl-pending-label" aria-hidden="true">· IT<\/span>/);
     assert.match(text, /<a href="https:\/\/github.com\/o\/r\/blob\/main\/workspace\/README.md" hreflang="it">W /);
     assert.match(text, /\[I\]\(https:\/\/github.com\/o\/r\/issues\)/);
     const itText = rewriteLinks("[G](/docs/glossario/)", { ...opts, locale: "it" }).text;
@@ -185,7 +185,14 @@ describe("lotto 4: shell, cornici e pagine dei lotti precedenti", () => {
     assert.deepEqual(frames["/metodo/documentazione/glossario"].aside.related, [
       ["Documentazione tecnica", "/metodo/documentazione/"], ["Metodo", "/metodo/"], ["Come contribuire", "/metodo/documentazione/come-contribuire"],
     ], "italiano invariato");
-    assert.equal(frames["/en/methodology/documentation/domande-frequenti"], undefined);
+    // Guida senza testo inglese (slug fittizio, fuori dalla rotta): cornice solo italiana.
+    const page = manifest.pages.find((p) => p.slug === "glossario");
+    const withDraft = { ...manifest, pages: [...manifest.pages, { ...page, slug: "guida-di-prova", title: "Guida di prova", path: "/metodo/documentazione/guida-di-prova" }] };
+    const draftFrames = buildFrames({ catalog: { datasets: [] }, manifest: withDraft });
+    assert.equal(draftFrames["/metodo/documentazione/guida-di-prova"].title, "Guida di prova");
+    assert.equal(draftFrames["/en/methodology/documentation/guida-di-prova"], undefined);
+    // Tutte le guide tradotte hanno la loro cornice inglese.
+    for (const p of pagesEn) assert.ok(frames[p.path], `${p.slug}: cornice inglese mancante`);
   });
 
   it("le pagine inglesi non portano più alla documentazione italiana se la guida è tradotta", () => {
