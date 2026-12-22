@@ -55,7 +55,7 @@ const IT = {
   yearLabel: "Anno",
   blocksCtx: "{ html, plot, width, fmt, geo, d3, anno }",
   columnsTitle: "Colonne del dataset clean",
-  columnsNote: "Le descrizioni sono quelle dichiarate nel registry: se mancano, la scheda non le inventa.",
+  columnsNote: "Le descrizioni sono quelle dichiarate nei metadati del dataset; quelle mancanti non vengono dedotte.",
   th: "<th>Colonna</th><th>Tipo</th><th>Ruolo</th><th>Tipo semantico</th><th>Descrizione</th>",
   descCell: '<td>${c.description || "—"}</td>',
   columnsCount: "${(card.dictionary || []).length} colonne in totale (prime 20 mostrate).",
@@ -71,9 +71,9 @@ const IT = {
   licenseDeclared: "(dichiarata, non verificata)",
   sourceValue: '${card.source_url ? html`<a href="${card.source_url}">${card.source || card.source_id}</a>` : (card.source || card.source_id || "—")}',
   parquet: "Parquet clean",
-  parquetUnavailable: "download non disponibile (licenza e percorso da verificare, I-12)",
-  query: "Query SQL",
-  queryLink: "interroga i dati",
+  parquetUnavailable: "download non disponibile (licenza e percorso da verificare)",
+  queryLink: "Query SQL — strumento esterno",
+  queryNote: "Potrebbe essere necessario accedere. Seleziona manualmente il dataset.",
   limits: 'if ((card.notes || []).length) display(html`<h2>Limiti</h2><ul>${(card.notes || []).map((note) => html`<li>${note}</li>`)}</ul>`);',
 };
 
@@ -110,7 +110,7 @@ const EN = {
   yearLabel: "Year",
   blocksCtx: '{ html, plot, width, fmt, geo, d3, anno, locale: "en" }',
   columnsTitle: "Clean dataset columns",
-  columnsNote: "Descriptions are those declared in the registry: missing descriptions are not inferred.",
+  columnsNote: "Descriptions are those declared in the dataset's metadata; missing descriptions are not inferred.",
   th: "<th>Column</th><th>Type</th><th>Role</th><th>Semantic type</th><th>Description</th>",
   descCell: '<td>${c.description ? html`<span lang="it">${c.description}</span>` : "—"}</td>',
   columnsCount: "${(card.dictionary || []).length} columns in total (first 20 shown).",
@@ -125,9 +125,9 @@ const EN = {
   licenseNone: "not declared",
   licenseDeclared: "(declared, not verified)",
   parquet: "Clean Parquet",
-  parquetUnavailable: "download not available (licence and path to be verified, I-12)",
-  query: "SQL query",
-  queryLink: "query the data",
+  parquetUnavailable: "download not available (licence and path to be verified)",
+  queryLink: "SQL queries — external tool",
+  queryNote: "Sign-in may be required. Select the dataset manually.",
   limits: 'if ((card.notes || []).length) display(html`<h2>Limitations</h2><ul>${cardNotes(card, html)}</ul>`);',
 };
 
@@ -284,7 +284,7 @@ display(html\`<ul>
   <li><strong>${T.license}</strong>: ${T.licenseValue}</li>
   <li><strong>Pipeline</strong>: \${card.links.pipeline ? html\`<a href="\${card.links.pipeline}">\${card.registry_source}</a>\` : "—"}</li>
   <li><strong>${T.parquet}</strong>: \${card.links.parquet ? "${T.parquetUnavailable}" : "—"}</li>
-  <li><strong>${T.query}</strong>: <a href="\${card.links.query}">${T.queryLink}</a></li>
+  <li><a href="\${card.links.query}">${T.queryLink}</a>. ${T.queryNote}</li>
 </ul>\`);
 \`\`\`
 

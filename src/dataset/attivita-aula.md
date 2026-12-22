@@ -111,14 +111,14 @@ Inputs.table(topRel, {
 
 - **Copertura**: XIX legislatura, dal 2022. Il 2022 è parziale (inizio legislatura)${data.kpi.ultimo_anno_dati > data.kpi.anno_completo ? ` e il ${data.kpi.ultimo_anno_dati} è in corso` : ""}: KPI e classifiche usano gli ultimi due anni completi (${data.kpi.anni_kpi.join("-")}).
 - **Interventi**: il dataset registra gli interventi in aula. Non include interventi in commissione o scritti.
-- **Relatori**: il tipo è sempre "Relatore" nel clean. Il dataset non distingue tra relatore di maggioranza e di minoranza.
-- **Nomini**: i nomi derivano dal join con `camera_deputati_legislature` sulla legislatura XIX. Deputati non presenti nella XIX non hanno nome.
+- **Relatori**: nei dati il tipo è sempre "Relatore". Il dataset non distingue tra relatore di maggioranza e di minoranza.
+- **Nominativi**: i nomi sono ricavati dal dataset dei deputati (`camera_deputati_legislature`), limitatamente alla XIX legislatura. Deputati non presenti nella XIX non hanno nome.
 
 ---
 
 ## Risorse
 
 - [Camera dei Deputati — Dati aperti](https://dati.camera.it/)
-- [Esplora i dati con Query SQL](https://dataciviclab-dashboard.streamlit.app/Query_SQL)
+- [Query SQL — strumento esterno](https://dataciviclab-dashboard.streamlit.app/Query_SQL). Potrebbe essere necessario accedere. Seleziona manualmente il dataset.
 - [Pipeline interventi](https://github.com/dataciviclab/open-politica/tree/main/datasets/camera-interventi)
 - [Pipeline relatori](https://github.com/dataciviclab/open-politica/tree/main/datasets/camera-relatori)

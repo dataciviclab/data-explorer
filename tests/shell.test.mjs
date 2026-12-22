@@ -73,14 +73,22 @@ describe("header (PublicShell del prototipo)", () => {
     assert.match(header, /class="dcl-cta" href="\/contatti">Proponi una domanda</);
   });
   it("Osservatori, Visualizzazioni, Lab Ops ed EN sono predisposti ma non sono link rotti", () => {
-    for (const id of ["observatories", "visualizations", "labOps"]) {
+    // Stato per voce: pianificata «in arrivo», decisione aperta «non disponibile» (R-06, Gabri 22/12/2026).
+    for (const [id, state, title] of [
+      ["observatories", "in arrivo", "Stato delle fonti pubbliche monitorate"],
+      ["visualizations", "in arrivo", "Grafici e mappe dei dati pubblici"],
+      ["labOps", "non disponibile", "Strumenti tecnici del laboratorio"],
+    ]) {
       assert.equal(ROUTES[id].href, null);
-      assert.match(routeLink(id, "/", "x"), /^<span class="x is-pending" title="[^"]+"><span><span class="dcl-pending-name">[^<]+<\/span> <span class="dcl-pending-label">· in arrivo<\/span><\/span><\/span>$/);
+      assert.match(routeLink(id, "/", "x"), new RegExp(`^<span class="x is-pending" title="${title}"><span><span class="dcl-pending-name">[^<]+</span> <span class="dcl-pending-label">· ${state}</span></span></span>$`));
     }
-    // U-05: dove la versione inglese non esiste ancora, EN resta «in arrivo» (lotto 4: guida non tradotta).
-    assert.match(renderShellHeader({ path: "/metodo/documentazione/guida-di-prova", title: "Guida di prova" }), /lang="en" title="English — U-05 \(#11\)"><span>en<span class="dcl-pending-label" lang="it"> · in arrivo<\/span>/);
-    // U-05 lotto 3, B3: anche il segnaposto /progetti/ecosistema, che non ha controparte inglese.
-    assert.match(renderShellHeader({ path: "/progetti/ecosistema", title: "Ecosistema" }), /lang="en" title="English — U-05 \(#11\)"><span>en<span class="dcl-pending-label" lang="it"> · in arrivo<\/span>/);
+    // U-05: pagina nel perimetro bilingue ma non ancora tradotta, EN «in arrivo» (lotto 4: guida non tradotta).
+    assert.match(renderShellHeader({ path: "/metodo/documentazione/guida-di-prova", title: "Guida di prova" }), /lang="en" title="English version of this page"><span>en<span class="dcl-pending-label" lang="it"> · in arrivo<\/span>/);
+    // Fuori dal perimetro bilingue (D-G): dashboard, viste incrociate, segnaposto /progetti/ecosistema.
+    for (const path of ["/dataset/rifiuti-urbani", "/cross-views/entrate-vs-spese"]) {
+      assert.match(renderShellHeader({ path, title: "X" }), /title="English version not available for this page"><span>en<span class="dcl-pending-label" lang="it"> · non disponibile<\/span>/);
+    }
+    assert.match(renderShellHeader({ path: "/progetti/ecosistema", title: "Ecosistema" }), /lang="en" title="English version not available for this page"><span>en<span class="dcl-pending-label" lang="it"> · non disponibile<\/span>/);
   });
   it("R-06: voci in arrivo con etichetta testuale, senza aria-disabled e senza focus", () => {
     const html = header + renderShellFooter({ path: "/" });
@@ -293,7 +301,7 @@ describe("pagine istituzionali: ogni pagina dal suo componente TSX del prototipo
     const html = renderIndex([{ group: "Iniziare", title: "Guida", description: "D", path: "/metodo/documentazione/guida" }]);
     for (const id of ["strumenti", "contratto", "guide", "console-sql"]) assert.ok(html.includes(`id="${id}"`), id);
     assert.match(html, /href="\/metodo\/documentazione\/guida"/);
-    assert.match(html, /is-pending" title="Lab Ops: I-20/, "Console SQL e Lab Ops non sono link rotti");
+    assert.match(html, /is-pending" title="Strumenti tecnici del laboratorio"><span>Console SQL in Lab Ops · non disponibile</, "Console SQL e Lab Ops non sono link rotti");
     assert.doesNotMatch(html, /aria-disabled/);
   });
 });
@@ -344,7 +352,7 @@ describe("cornici di pagina (guide, dataset, schede, temi, viste)", () => {
     const html = renderFrameBand(frames["/dataset/x"]) + renderFrameAside(frames["/dataset/x"]);
     assert.ok(!/download=|\.csv|\.parquet|CC BY|CC0|IODL/i.test(html));
     assert.match(html, /Da verificare/);
-    assert.match(html, /I-12 \(#14\)/);
+    assert.match(html, /Pubblichiamo solo download verificati\./);
   });
   it("titolo: quello curato della pagina dataset, quello dei metadati per le pagine dinamiche", () => {
     assert.equal(frameTitle(frames["/dataset/x"], "Rifiuti urbani nei comuni"), "Rifiuti urbani nei comuni");

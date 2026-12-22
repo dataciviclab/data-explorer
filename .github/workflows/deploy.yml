@@ -131,6 +131,22 @@ jobs:
           node scripts/seo-crawl.mjs
           cat dist/seo/summary.md >> "$GITHUB_STEP_SUMMARY"
 
+      # Solo avvisi tracciabili (riepilogo della run e dist/seo/internal-refs.json,
+      # nell'artefatto SEO): un testo arrivato con i dati non ferma il deploy
+      # giornaliero, si corregge alla fonte. Il codice è già verificato in PR.
+      - name: Riferimenti interni nelle pagine generate (avvisi)
+        id: internal_refs
+        continue-on-error: true
+        run: node scripts/check-internal-refs.mjs --site dist/observable --deploy
+
+      # `continue-on-error` lascerebbe verde anche un guasto dello script: qui
+      # diventa un'annotazione di errore e una riga nel riepilogo della run.
+      - name: Riferimenti interni — controllo non eseguito
+        if: steps.internal_refs.outcome == 'failure'
+        run: |
+          echo "::error::controllo dei riferimenti interni non riuscito: il sito viene pubblicato senza questa verifica, vedi il passo precedente"
+          echo "**Riferimenti interni: controllo NON riuscito in questa run.**" >> "$GITHUB_STEP_SUMMARY"
+
       # `dist/seo/` potrebbe contenere solo summary.md: l'inventario va
       # verificato da sé, non vuoto, prima del caricamento.
       - name: Inventario SEO (presenza obbligatoria)

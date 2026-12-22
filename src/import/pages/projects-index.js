@@ -16,8 +16,9 @@ export const TEXT = {
     title: "Progetti",
     description: "I progetti del DataCivicLab: repo, dataset e pagine pubbliche, generati dal catalogo.",
     eyebrow: (n) => `Progetti e analisi · ${n} schede reali`,
+    badge: "Catalogo progetti",
     h1: "Catalogo progetti e analisi civiche",
-    lead: (n) => `Tutte le ${n.total} schede progetto del DataCivicLab (${n.active} attive e ${n.reference} riferimento storico), generate dal catalogo: i numeri vengono dai registry dei repo, non da un elenco scritto a mano. Ogni progetto parte da una domanda civica e produce dati aperti e riproducibili.`,
+    lead: (n) => `Tutte le ${n.total} schede progetto del DataCivicLab (${n.active} attive e ${n.reference} riferimento storico), generate dal catalogo: i numeri vengono dai registri dei progetti, non da un elenco compilato a mano. Ogni progetto parte da una domanda civica e produce dati aperti e riproducibili.`,
     searchPlaceholder: "Filtra per titolo, tema, slug, repo o dataset...",
     searchLabel: "Filtra le schede progetto",
     searchClear: "Cancella la ricerca",
@@ -28,10 +29,10 @@ export const TEXT = {
     count: (n) => `${n.shown} di ${n.total} schede progetto visualizzate`,
     sortLabel: "Ordinamento:",
     sort: [
-      ["default", "attive in evidenza → slug"],
+      ["default", "attive in evidenza, poi per identificativo"],
       ["datasets", "più dataset"],
       ["published", "più dataset pubblicati"],
-      ["rows", "più righe clean"],
+      ["rows", "più righe di dati"],
       ["recent", "periodo più recente"],
     ],
     fallbackNote: "",
@@ -43,8 +44,9 @@ export const TEXT = {
     title: "Projects",
     description: "DataCivicLab projects: repositories, datasets and public pages, generated from the catalogue.",
     eyebrow: (n) => `Projects &amp; analyses · ${n} project sheets`,
+    badge: "Project catalogue",
     h1: "Catalogue of civic projects and analyses",
-    lead: (n) => `All ${n.total} DataCivicLab project sheets (${n.active} active and ${n.reference} historical reference), generated from the catalogue: the figures come from the repositories' registries, not from a hand-written list. Every project starts from a civic question and produces open, reproducible data.`,
+    lead: (n) => `All ${n.total} DataCivicLab project sheets (${n.active} active and ${n.reference} historical reference), generated from the catalogue: the figures come from the project registries, not from a hand-written list. Every project starts from a civic question and produces open, reproducible data.`,
     searchPlaceholder: "Filter by title, theme, slug, repo or dataset...",
     searchLabel: "Filter project sheets",
     searchClear: "Clear search",
@@ -55,10 +57,10 @@ export const TEXT = {
     count: (n) => `Showing ${n.shown} of ${n.total} project sheets`,
     sortLabel: "Sort:",
     sort: [
-      ["default", "Active projects first, then by slug"],
+      ["default", "Active projects first, then by identifier"],
       ["datasets", "most datasets"],
       ["published", "most published datasets"],
-      ["rows", "Most rows in clean datasets"],
+      ["rows", "Most rows of data"],
       ["recent", "most recent period"],
     ],
     // Nota di sezione sopra la griglia, sotto il contatore (P4; G3 del 16/12/2026,
@@ -96,7 +98,7 @@ Dati reali da projects.json e catalog.json (src/import/projects.js). ${T.routesC
 <div id="dcl-main-content" class="dcl-page dcl-projects">
 <section class="dcl-pagehead">
 <div class="dcl-container dcl-pagehead-inner">
-<div class="dcl-pagehead-top"><div class="dcl-eyebrow-text">${T.eyebrow('<span id="dcl-proj-total"></span>')}</div><span class="dcl-badge">src/data/projects.json</span></div>
+<div class="dcl-pagehead-top"><div class="dcl-eyebrow-text">${T.eyebrow('<span id="dcl-proj-total"></span>')}</div><span class="dcl-badge">${T.badge}</span></div>
 <h1 class="dcl-h1">${T.h1}</h1>
 <p class="dcl-lead">${lead}</p>
 </div>

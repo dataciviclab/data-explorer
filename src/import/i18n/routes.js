@@ -13,8 +13,8 @@
  *
  * Copertura: la tabella elenca le rotte che hanno, o avranno, una controparte
  * nell'altra lingua. Non elenca le viste incrociate (`/cross-views/:slug`): lì
- * `resolveRoute` restituisce `null` e il selettore mostra EN «in arrivo», come
- * per ogni pagina senza versione inglese (review di data-explorer#361).
+ * `resolveRoute` restituisce `null` e il selettore mostra EN «non disponibile»,
+ * come per ogni pagina fuori dal perimetro bilingue (`en: null`).
  *
  * Traduzione per slug (U-05 lotto 4): una rotta parametrica con `slugs` è
  * tradotta solo per gli slug elencati. Le guide della documentazione

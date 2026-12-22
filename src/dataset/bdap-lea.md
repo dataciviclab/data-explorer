@@ -206,12 +206,12 @@ Inputs.table(regFiltered, {
 - **Copertura**: la serie copre il periodo 2019-2024. I dati 2024 sono preliminari.
 - **Doppia contabilizzazione**: la spesa totale include le prestazioni sanitarie tra enti SSN (mobilità sanitaria), contate sia dall'ente pagante sia dall'ente erogante.
 - **Enti esclusi**: le voci aggregate (codice ente '000' e '999') sono escluse per evitare duplicazioni contabili.
-- **Pro capite**: il dato di spesa pro capite non è ancora disponibile in questo dataset (richiederebbe un join con la popolazione ISTAT).
+- **Pro capite**: il dato di spesa pro capite non è ancora disponibile in questo dataset (richiederebbe di combinarlo con la popolazione ISTAT).
 
 ---
 
 ## Risorse
 
 - [BDAP — Open Data (fonte originale)](https://bdap-opendata.rgs.mef.gov.it/)
-- [Esplora i dati con Query SQL](https://dataciviclab-dashboard.streamlit.app/Query_SQL)
+- [Query SQL — strumento esterno](https://dataciviclab-dashboard.streamlit.app/Query_SQL). Potrebbe essere necessario accedere. Seleziona manualmente il dataset.
 - [Pipeline](https://github.com/dataciviclab/dataset-incubator/tree/main/candidates/bdap-lea)

@@ -47,7 +47,7 @@ const quotaCoperta = totali.costi_mln_euro ? (totali.disponibilita_mln_euro / to
 
 **Al livello ${livelloSel} il SILOS censa ${num(totali.interventi)} interventi per un costo di ${euroMln(totali.costi_mln_euro)}. La disponibilità finanziaria copre il ${pct(quotaCoperta)} del totale, con ${euroMln(totali.fabbisogno_mln_euro)} di fabbisogno residuo.**
 
-Il dataset raccoglie le infrastrutture strategiche e prioritarie censite nel sistema SILOS: ferrovie, strade, sistemi urbani, porti, aeroporti, opere idriche e altri interventi. La struttura è gerarchica: livelli alti descrivono programmi, direttrici o macro-opere; livelli più bassi descrivono articolazioni operative e sotto-interventi. Ogni numero di questa pagina è calcolato dal dato a build-time.
+Il dataset raccoglie le infrastrutture strategiche e prioritarie censite nel sistema SILOS: ferrovie, strade, sistemi urbani, porti, aeroporti, opere idriche e altri interventi. La struttura è gerarchica: livelli alti descrivono programmi, direttrici o macro-opere; livelli più bassi descrivono articolazioni operative e sotto-interventi. Ogni numero di questa pagina è calcolato dai dati pubblicati.
 
 **Fonte**: [SILOS — Camera dei Deputati](https://silos.infrastrutturestrategiche.it/) · **Periodo**: 2004–2024 · Snapshot 2024
 
@@ -302,7 +302,7 @@ Inputs.table(topInterventi, {
 ## Limiti
 
 - **Gerarchia**: i livelli SILOS non vanno sommati tra loro. La pagina li differenzia con un selettore, ma una lettura contabile rigorosa richiede di decidere prima quale livello rappresenta l'unità di analisi.
-- **Snapshot**: il parquet pubblicato è uno snapshot 2024 di un censimento che documenta opere con storia pluriennale.
+- **Aggiornamento**: i dati fotografano al 2024 un censimento che documenta opere con storia pluriennale.
 - **Localizzazione**: `luogo_lavori` può indicare aree vaste, combinazioni di regioni o voci non ripartibili. Non è una ripartizione territoriale contabile.
 - **Stati**: lo stato di attuazione non è compilato in modo uniforme su tutti i livelli della gerarchia.
 - **Importi**: costi, disponibilità e fabbisogno sono espressi dalla fonte in milioni di euro e non sono rivalutati.
@@ -314,4 +314,4 @@ Inputs.table(topInterventi, {
 - [SILOS — Infrastrutture strategiche](https://silos.infrastrutturestrategiche.it/)
 - [Dump dati.camera.it](https://dati.camera.it/ocd/dump/silos/PISRapportoCSV2024.zip)
 - [Pipeline](https://github.com/dataciviclab/dataset-incubator/tree/main/candidates/silos-infrastrutture)
-- [Esplora i dati con Query SQL](https://dataciviclab-dashboard.streamlit.app/Query_SQL)
+- [Query SQL — strumento esterno](https://dataciviclab-dashboard.streamlit.app/Query_SQL). Potrebbe essere necessario accedere. Seleziona manualmente il dataset.

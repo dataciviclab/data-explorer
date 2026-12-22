@@ -53,7 +53,12 @@ export const DEFAULT_SITE = "https://explorer.dataciviclab.org";
 export const MARK_START = "dcl-seo:start";
 export const MARK_END = "dcl-seo:end";
 
-/** Pagine tecniche: raggiungibili, `noindex`, fuori sitemap, mai bloccate in robots (D-U06-7). */
+/**
+ * Pagine tecniche: raggiungibili, `noindex`, fuori sitemap, mai bloccate in robots
+ * (D-U06-7). Oggi il build non ne pubblica: la guida ai loader sta in
+ * `docs/data-loader.md`. La voce resta come protezione, perché Framework pubblica
+ * ogni `.md` sotto `src/` e un README rimesso lì non deve finire in sitemap.
+ */
 export const TECHNICAL_NOINDEX = new Set(["/data/README"]);
 const EXCLUDED_FILES = new Set(["404"]);
 

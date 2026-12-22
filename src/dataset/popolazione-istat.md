@@ -48,7 +48,7 @@ const trend = Array.from(
 
 **Nel ${String(annoSel)} l'Italia conta ${unit(totale, "")} residenti. Le donne rappresentano il ${pct(pctFemmine, 1)} della popolazione, ma il vero squilibrio è nelle fasce d'età: gli over 60 (${unit(over60, "")}) superano i giovani under 30 (${unit(under30, "")}), e la popolazione continua a invecchiare.**
 
-Popolazione residente italiana per fascia d'età, sesso e anno. I dati mostrano la struttura demografica del paese e la sua evoluzione nel tempo. Ogni numero di questa pagina è calcolato dal dato a build-time.
+Popolazione residente italiana per fascia d'età, sesso e anno. I dati mostrano la struttura demografica del paese e la sua evoluzione nel tempo. Ogni numero di questa pagina è calcolato dai dati pubblicati.
 
 **Fonte**: [ISTAT](https://esploradati.istat.it/) · **Periodo**: 2019–2025
 
@@ -196,5 +196,5 @@ Inputs.table(filtered, {
 ## Risorse
 
 - [ISTAT — Esplora dati](https://esploradati.istat.it/)
-- [Esplora i dati con Query SQL](https://dataciviclab-dashboard.streamlit.app/Query_SQL)
+- [Query SQL — strumento esterno](https://dataciviclab-dashboard.streamlit.app/Query_SQL). Potrebbe essere necessario accedere. Seleziona manualmente il dataset.
 - [Pipeline](https://github.com/dataciviclab/dataset-incubator/tree/main/candidates/popolazione-istat-comunale-2019-2025)

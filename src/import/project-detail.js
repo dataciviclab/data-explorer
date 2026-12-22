@@ -40,7 +40,7 @@ export const PROJECT_DETAIL_TEXT = {
     refEmptyText: "Nessun dato pubblicato per questo progetto: i dati e le analisi sono nel progetto che ne continua il lavoro.",
     vizOpen: "Apri analisi",
     vizEmptyTitle: "Nessuna visualizzazione pubblicata per questo progetto",
-    vizEmptyText: "Le serie e i grafici compaiono qui quando i dataset del progetto hanno una pagina nell'Explorer. Le visualizzazioni dedicate arrivano con I-13 (#16).",
+    vizEmptyText: "Le serie e i grafici compaiono qui quando i dataset del progetto hanno una pagina nell'Explorer.",
     dsCount: (n, m) => `${n} collegati · ${m} pubblicati`,
     dsRows: (n) => `${num(n)} righe`,
     dsIncubating: "In incubazione",
@@ -61,7 +61,7 @@ export const PROJECT_DETAIL_TEXT = {
     refEmptyText: "No data published for this project: the data and analyses are in the project that continues its work.",
     vizOpen: "Open analysis",
     vizEmptyTitle: "No visualisations published for this project",
-    vizEmptyText: "Series and charts appear here once the project's datasets have a page in Data Explorer. Dedicated visualisations arrive with I-13 (#16).",
+    vizEmptyText: "Series and charts appear here once the project's datasets have a page in Data Explorer.",
     dsCount: (n, m) => `${n} linked · ${m} published`,
     // R5 (17/12/2026): «1 row», «0 rows», «2 rows».
     dsRows: (n) => (n === 1 ? "1 row" : `${num(n, "en")} rows`),

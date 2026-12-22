@@ -102,7 +102,7 @@ display(html`${renderBlocks(card.blocks, { html, plot, width, fmt, geo, d3, anno
 
 ## Colonne del dataset clean
 
-<p style="opacity:0.75; font-size:0.92rem">Le descrizioni sono quelle dichiarate nel registry: se mancano, la scheda non le inventa.</p>
+<p style="opacity:0.75; font-size:0.92rem">Le descrizioni sono quelle dichiarate nei metadati del dataset; quelle mancanti non vengono dedotte.</p>
 
 ```js
 // Tabella statica (niente Inputs): le pagine dinamiche OF non iniettano
@@ -140,8 +140,8 @@ display(html`<ul>
   <li><strong>Fonte</strong>: ${card.source_url ? html`<a href="${card.source_url}">${card.source || card.source_id}</a>` : (card.source || card.source_id || "—")}</li>
   <li><strong>Licenza</strong>: ${card.license ? `${card.license} (dichiarata, non verificata)` : "non dichiarata"}</li>
   <li><strong>Pipeline</strong>: ${card.links.pipeline ? html`<a href="${card.links.pipeline}">${card.registry_source}</a>` : "—"}</li>
-  <li><strong>Parquet clean</strong>: ${card.links.parquet ? "download non disponibile (licenza e percorso da verificare, I-12)" : "—"}</li>
-  <li><strong>Query SQL</strong>: <a href="${card.links.query}">interroga i dati</a></li>
+  <li><strong>Parquet clean</strong>: ${card.links.parquet ? "download non disponibile (licenza e percorso da verificare)" : "—"}</li>
+  <li><a href="${card.links.query}">Query SQL — strumento esterno</a>. Potrebbe essere necessario accedere. Seleziona manualmente il dataset.</li>
 </ul>`);
 ```
 

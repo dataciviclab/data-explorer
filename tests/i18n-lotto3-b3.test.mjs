@@ -209,7 +209,7 @@ describe("B3: corpo dinamico della scheda progetto", () => {
   it("testi G3 (§3) paralleli all'italiano; R1, R4, R5", () => {
     assert.deepEqual(Object.keys(PROJECT_DETAIL_TEXT.en).sort(), Object.keys(PROJECT_DETAIL_TEXT.it).sort());
     const T = PROJECT_DETAIL_TEXT.en;
-    assert.ok(T.vizEmptyText.endsWith("Dedicated visualisations arrive with I-13 (#16)."));
+    assert.ok(T.vizEmptyText.endsWith("once the project's datasets have a page in Data Explorer."));
     assert.equal(T.dsNote, "Dataset names, themes, and descriptions are shown in their original language unless an English translation is available.");
     assert.deepEqual([T.dsRows(1), T.dsRows(0), T.dsRows(2), T.dsRows(12345)], ["1 row", "0 rows", "2 rows", "12,345 rows"]);
     assert.deepEqual([PROJECT_DETAIL_TEXT.it.dsRows(1), PROJECT_DETAIL_TEXT.it.dsRows(12345)], ["1 righe", "12.345 righe"], "italiano invariato");

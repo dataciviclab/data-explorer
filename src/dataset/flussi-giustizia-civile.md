@@ -41,7 +41,7 @@ const raggioDefSop = totSopravvenuti > 0 ? totDefiniti / totSopravvenuti : null;
 
 **Nel ${String(annoSel)} nei tribunali italiani sono sopravvenuti ${num(totSopravvenuti)} nuovi procedimenti civili e ne sono stati definiti ${num(totDefiniti)} — un rapporto di ${raggioDefSop?.toFixed(2) ?? "—"} a favore dello smaltimento. Con ${num(totPendenti)} procedimenti ancora pendenti, il sistema riesce a tenere il passo, ma il margine è sottile.**
 
-I flussi civili misurano l'ingresso (sopravvenuti), l'uscita (definiti) e lo stock (pendenti) di cause nei distretti di Corte d'Appello. Ogni numero di questa pagina è calcolato dal dato a build-time: il parquet collegato qui sotto alimenta KPI e grafici.
+I flussi civili misurano l'ingresso (sopravvenuti), l'uscita (definiti) e lo stock (pendenti) di cause nei distretti di Corte d'Appello. Ogni numero di questa pagina è calcolato dai dati pubblicati; fonte, analisi completa e pipeline sono collegate in fondo alla pagina.
 
 ```js
 const plot = await import("npm:@observablehq/plot");
@@ -179,6 +179,6 @@ Inputs.table(filtered, {
 ## Risorse
 
 - [Ministero della Giustizia (fonte originale)](https://datiestatistiche.giustizia.it)
-- [Esplora i dati con Query SQL](https://dataciviclab-dashboard.streamlit.app/Query_SQL)
+- [Query SQL — strumento esterno](https://dataciviclab-dashboard.streamlit.app/Query_SQL). Potrebbe essere necessario accedere. Seleziona manualmente il dataset.
 - [Analisi completa](https://github.com/dataciviclab/dataciviclab/tree/main/analisi/civile-flussi)
 - [Pipeline](https://github.com/dataciviclab/dataset-incubator/tree/main/candidates/civile-flussi)

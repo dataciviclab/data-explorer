@@ -59,16 +59,16 @@ describe("pagina scheda inglese", () => {
   it("testi G3, formati en-GB, percorsi inglesi e nota sulla lingua dei valori (P2)", () => {
     for (const s of [
       'title: "Dataset sheet"', '"Published" : "Incubating"', "· source ${card.source_id}", "<strong>Dataset sheet in preparation.</strong>",
-      'label: "Year"', "## Clean dataset columns", "Descriptions are those declared in the registry: missing descriptions are not inferred.",
+      'label: "Year"', "## Clean dataset columns", "Descriptions are those declared in the dataset's metadata; missing descriptions are not inferred.",
       "<th>Column</th><th>Type</th><th>Role</th><th>Semantic type</th><th>Description</th>", "columns in total (first 20 shown).",
       "## Provenance and data", "<h3>Rows in the clean dataset</h3>", "<h3>Declared period</h3>", "<h3>Last run</h3>",
       "<strong>Data marts used by this sheet</strong>", "<strong>Source</strong>", "<strong>Licence</strong>", '"not declared"',
-      "(declared, not verified)", "<strong>Clean Parquet</strong>", '"download not available (licence and path to be verified, I-12)"', "<strong>SQL query</strong>", ">query the data</a>", "<h2>Limitations</h2>",
+      "(declared, not verified)", "<strong>Clean Parquet</strong>", '"download not available (licence and path to be verified)"', ">SQL queries — external tool</a>. Sign-in may be required. Select the dataset manually.", "<h2>Limitations</h2>",
       "Data values and column descriptions are shown in their original language.",
       'href="/en/themes/${card.theme}"', '`€${num(value, "en")} m`', 'anno, locale: "en" }',
       'FileAttachment("../../data/cards.json")',
     ]) assert.ok(md.includes(s), s);
-    for (const s of ["Scheda in preparazione", "Colonne del dataset", "Provenienza", "Limiti", "interroga i dati", "dato pubblico", "dichiarata, non verificata", "download non disponibile", ">public data</a>", "mln €", '"/temi/'])
+    for (const s of ["Scheda in preparazione", "Colonne del dataset", "Provenienza", "Limiti", "strumento esterno", "dato pubblico", "dichiarata, non verificata", "download non disponibile", ">public data</a>", "mln €", '"/temi/'])
       {assert.ok(!md.includes(s), s);}
   });
 
@@ -156,8 +156,8 @@ describe("cornici delle schede", () => {
     const f = frames["/en/data-cards/anac-bandi-gara"];
     assert.equal(f.title, "Dataset sheet · Public tenders");
     assert.equal(f.lead, "Lots");
-    assert.equal(f.badge, "Generated from the catalogue · catalog.json");
-    assert.deepEqual(f.notice, { title: "Licence: to be verified", text: "The licence for this dataset is not yet recorded in the catalogue. Before reusing or redistributing the data, check the terms of use with the original institutional source." });
+    assert.equal(f.badge, "Generated from the catalogue");
+    assert.deepEqual(f.notice, { title: "Licence: to be verified", text: "The licence for this dataset is not recorded in the catalogue. Before reusing or redistributing the data, check the terms of use with the original institutional source." });
     assert.deepEqual(f.aside.pending.title, "Downloads and licence");
     assert.deepEqual(f.aside.metadata.map(([k]) => k), ["Slug", "Source", "Coverage", "Status", "Licence", "Updated"]);
     assert.equal(f.aside.metadata[3][1], "Published in Data Explorer");

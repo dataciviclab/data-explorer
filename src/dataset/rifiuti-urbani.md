@@ -13,7 +13,7 @@ data_driven: true
 
 **Nel ${String(annoSel)} i comuni italiani hanno prodotto ${unit(totRU, "t")} di rifiuti urbani, con una quota di raccolta differenziata del ${pct(mediaRd)}. Ma il divario tra regioni è enorme: dalla Val d'Aosta con oltre ${pct(maxRd)} al Sud dove si resta spesso sotto ${pct(minRd)}.**
 
-Dati ISPRA sui rifiuti urbani dei comuni italiani. Produzione totale, raccolta differenziata e percentuale per regione. Ogni numero di questa pagina è calcolato dal dato a build-time.
+Dati ISPRA sui rifiuti urbani dei comuni italiani. Produzione totale, raccolta differenziata e percentuale per regione. Ogni numero di questa pagina è calcolato dai dati pubblicati.
 
 **Fonte**: [ISPRA](https://www.isprambiente.gov.it/it/dati/dati-sui-rifiuti-urbani) · **Periodo**: 2020–2024
 
@@ -176,5 +176,5 @@ Inputs.table(regFiltered, {
 ## Risorse
 
 - [ISPRA — Rifiuti Urbani (fonte originale)](https://www.isprambiente.gov.it/it/dati/dati-sui-rifiuti-urbani)
-- [Esplora i dati con Query SQL](https://dataciviclab-dashboard.streamlit.app/Query_SQL)
+- [Query SQL — strumento esterno](https://dataciviclab-dashboard.streamlit.app/Query_SQL). Potrebbe essere necessario accedere. Seleziona manualmente il dataset.
 - [Pipeline](https://github.com/dataciviclab/dataset-incubator/tree/main/candidates/ispra-ru-base)

@@ -1,6 +1,6 @@
 # Data Loader
 
-Ogni file `.json.py` in questa directory è un **data loader** per una pagina specifica: produce JSON consumato dalle pagine Observable. Due regimi:
+Ogni file `.json.py` in `src/data/` è un **data loader** per una pagina specifica: produce JSON consumato dalle pagine Observable. Due regimi:
 
 - **mart** (preferito) — legge una tabella mart dichiarata nella pipeline, nessuna SQL nel frontend;
 - **clean** (legacy) — aggrega dal clean con DuckDB, per i dataset senza mart equivalente.
@@ -121,7 +121,7 @@ Vedi `src/dataset/entrate-stato.md` come esempio di pagina che li usa.
 
 ## Asset geografici
 
-File statici in questa directory: non sono loader, il build li copia così come
+File statici in `src/data/`: non sono loader, il build li copia così come
 sono e la pagina li legge con `FileAttachment`.
 
 ### `nuts3-2021-60M.geojson`

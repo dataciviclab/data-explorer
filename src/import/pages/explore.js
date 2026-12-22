@@ -8,58 +8,61 @@
  * 3): cambiano solo i testi, non la struttura.
  */
 
+import { pendingLabelText } from "../i18n/strings.js";
 import { icon } from "../icons.js";
 import { filePrefix, jsBlock, mountLocale, pageText, rootPrefix, routeLink } from "./page-kit.js";
 
 export const TEXT = {
   it: {
     title: "Esplora",
-    description: "Hub di esplorazione del Data Explorer: catalogo dei dataset, temi, visualizzazioni e osservatorio delle fonti.",
+    description: "Il Data Explorer raccoglie i dataset pubblici del Lab con indicatori, serie, mappe e classifiche, divisi per tema.",
     eyebrow: "Data Explorer · hub di esplorazione",
+    badge: "Catalogo",
     h1: "Esplora dataset pubblici, visualizzazioni e interrogazioni",
-    lead: (n) => `Il Data Explorer è un sito statico Observable Framework con pagine /dataset/&lt;slug&gt; e /schede/&lt;slug&gt; (KPI, serie, mappe, classifiche). Qui esplori il catalogo reale: ${n.total} dataset censiti, ${n.published} pubblicati con una pagina, divisi per tema.`,
+    lead: (n) => `Il Data Explorer raccoglie i dataset pubblici del Lab con indicatori, serie, mappe e classifiche: ${n.total} dataset censiti, ${n.published} pubblicati con una pagina, divisi per tema.`,
     catalogTitle: "Catalogo dataset",
     catalogDesc: "Filtra per tema, stato nel catalogo e periodo storico; vista griglia o lista.",
     catalogLink: "Apri catalogo con filtri",
     vizTitle: "Visualizzazioni e mappe",
     vizDesc: "Grafici, mappa regionale italiana GeoJSON, alternativa testuale e tabella equivalente.",
-    vizPending: "In arrivo con I-13",
-    vizPendingTitle: "Visualizzazioni: I-13 (#16)",
+    vizPending: "In arrivo",
+    vizPendingTitle: "Grafici e mappe dei dati pubblici",
     obsTitle: "Osservatorio fonti",
-    obsDesc: "Stato operativo delle fonti monitorate e protocolli reali, quando source-observatory pubblica il suo snapshot.",
-    obsPending: "In arrivo con I-17",
-    obsPendingTitle: "Osservatorio fonti: I-17 (#7)",
+    obsDesc: "Stato operativo e protocolli delle fonti pubbliche monitorate.",
+    obsPending: "In arrivo",
+    obsPendingTitle: "Stato delle fonti pubbliche monitorate",
     themesTitle: "Temi coperti dal catalogo",
     sqlTitle: "Query SQL in sola lettura",
-    sqlPendingTitle: "Lab Ops: I-20 (#19)",
-    sqlPendingLabel: " · in arrivo",
-    sqlNoteStrong: "In attesa della decisione sulla Query SQL.",
-    sqlNote: " L'interrogazione in sola lettura dei dataset arriva quando la postura di sicurezza è definita: I-19 (#18), con Lab Ops I-20 (#19).",
+    sqlPendingTitle: "Strumenti tecnici del laboratorio",
+    sqlPendingLabel: ` ${pendingLabelText("sqlQuery", "it")}`,
+    sqlNoteStrong: "Interrogazione SQL non disponibile.",
+    sqlNote: " Al momento non è possibile interrogare i dataset in SQL da questa pagina. Puoi consultarli dal catalogo.",
   },
   // Testi inglesi rivisti da Matteo (G3, 15/12/2026; U05_LOTTO3_TESTI_EN.md).
   en: {
     title: "Explore",
-    description: "Explore Data Explorer's dataset catalogue, themes, visualisations and source observatory.",
+    description: "Data Explorer brings together the Lab's public datasets with indicators, series, maps and rankings, grouped by theme.",
     eyebrow: "Data Explorer · exploration hub",
+    badge: "Catalogue",
     h1: "Explore public datasets, visualisations and queries",
-    lead: (n) => `Data Explorer is a static Observable Framework site with /dataset/&lt;slug&gt; and /schede/&lt;slug&gt; pages (KPIs, series, maps, rankings). Here you can explore the catalogue: ${n.total} catalogued datasets, ${n.published} published with a page or dataset sheet, grouped by theme.`,
+    lead: (n) => `Data Explorer brings together the Lab's public datasets with indicators, series, maps and rankings: ${n.total} catalogued datasets, ${n.published} published with a page or dataset sheet, grouped by theme.`,
     catalogTitle: "Dataset catalogue",
     catalogDesc: "Filter by theme, catalogue status and time period; grid or list view.",
     catalogLink: "Browse the catalogue",
     vizTitle: "Visualisations & maps",
     vizDesc: "Charts, a GeoJSON map of Italian regions, text alternatives and equivalent tables.",
-    vizPending: "Coming soon (I-13)",
-    vizPendingTitle: "Visualisations: I-13 (#16)",
+    vizPending: "Coming soon",
+    vizPendingTitle: "Charts and maps of public data",
     obsTitle: "Source observatory",
-    obsDesc: "Operational status of monitored data sources and their protocols, once source-observatory publishes its snapshot.",
-    obsPending: "Coming soon (I-17)",
-    obsPendingTitle: "Source observatory: I-17 (#7)",
+    obsDesc: "Operational status and protocols of monitored public sources.",
+    obsPending: "Coming soon",
+    obsPendingTitle: "Status of monitored public sources",
     themesTitle: "Themes covered by the catalogue",
     sqlTitle: "Read-only SQL queries",
-    sqlPendingTitle: "Lab Ops: I-20 (#19)",
-    sqlPendingLabel: " · coming soon",
-    sqlNoteStrong: "SQL query access pending approval.",
-    sqlNote: " Read-only access to datasets will become available once the security requirements have been defined: I-19 (#18), with Lab Ops I-20 (#19).",
+    sqlPendingTitle: "The Lab's technical tools",
+    sqlPendingLabel: ` ${pendingLabelText("sqlQuery", "en")}`,
+    sqlNoteStrong: "SQL queries are not available.",
+    sqlNote: " Datasets cannot currently be queried in SQL from this page. You can browse them in the catalogue.",
   },
 };
 
@@ -77,7 +80,7 @@ export function renderExplorePage(locale = "it") {
   const lead = T.lead({ total: '<span id="dcl-hub-total"></span>', published: '<span id="dcl-hub-published"></span>' });
   return `---
 title: ${T.title}
-description: "${T.description}"
+head: ${JSON.stringify(`<meta name="description" content="${T.description}">`)}
 ---
 
 <!-- Esplora (U-03). Struttura trasposta da ExplorerHubPage in
@@ -87,7 +90,7 @@ Dati reali da catalog.json e themes.json (src/import/explorer.js). -->
 <div id="dcl-main-content" class="dcl-page dcl-hub">
 <section class="dcl-pagehead">
 <div class="dcl-container dcl-pagehead-inner">
-<div class="dcl-pagehead-top"><div class="dcl-eyebrow-text">${T.eyebrow}</div><span class="dcl-badge">catalog.json · <span id="dcl-hub-date"></span></span></div>
+<div class="dcl-pagehead-top"><div class="dcl-eyebrow-text">${T.eyebrow}</div><span class="dcl-badge">${T.badge} · <span id="dcl-hub-date"></span></span></div>
 <h1 class="dcl-h1">${T.h1}</h1>
 <p class="dcl-lead">${lead}</p>
 </div>

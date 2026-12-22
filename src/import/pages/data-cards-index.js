@@ -11,31 +11,34 @@ import { filePrefix, jsBlock, pageText } from "./page-kit.js";
 
 export const TEXT = {
   it: {
-    title: '"Schede dataset (pilota)"',
-    h1: "Schede dataset — pilota",
-    intro: "Schede **generate** da catalogo + mart: nessun data loader, nessuna query a GCS durante il build. Il modello è descritto in `docs/dataset-card.md`.",
+    title: '"Schede dataset"',
+    h1: "Schede dataset",
+    intro: "Ogni scheda riassume un dataset del catalogo: dati principali, provenienza, licenza dichiarata e limiti.",
     spanComment: "// Il periodo si legge dal primo blocco con un asse temporale (series/composition).",
     incubating: " · in incubazione",
-    empty: "Nessuna scheda generata. Esegui <code>npm run cards</code> e ricarica.",
-    note: "Le pagine curate esistenti restano su `/dataset/*`: questo pilota **non le sostituisce**.",
+    empty: "Nessuna scheda disponibile.",
+    note: "Per alcuni dataset è disponibile anche una pagina di analisi, raggiungibile dal catalogo.",
   },
   // Testi inglesi rivisti da Matteo (G3, 15/12/2026; U05_LOTTO3_TESTI_EN.md).
   en: {
-    title: '"Dataset sheets (pilot)"',
-    h1: "Dataset sheets — pilot",
-    intro: "Sheets **generated** from the catalogue and data marts: no data loaders or GCS queries during the build. The model is described in `docs/dataset-card.md`.",
+    title: '"Dataset sheets"',
+    h1: "Dataset sheets",
+    intro: "Each sheet summarises a dataset in the catalogue: key figures, provenance, declared licence and limitations.",
     spanComment: "// The period comes from the first block with a time axis (series/composition).",
     incubating: " · incubating",
-    empty: "No sheets generated. Run <code>npm run cards</code> and reload.",
-    note: "Existing curated pages remain at `/dataset/*`: this pilot **does not replace them**.",
+    empty: "No dataset sheets available.",
+    note: "Some datasets also have an analysis page, available from the catalogue.",
   },
 };
 
+// `formerAnchor`: ancora del titolo precedente, conservata per i collegamenti già in circolazione.
+// Sta sul paragrafo: un elemento vuoto al suo interno farebbe omettere la description (seo.mjs, `hasRuntimeHoles`).
 // Nome della scheda: in inglese `name_en` se scritto, altrimenti l'italiano con `lang="it"` (D-G).
 const PAGE = {
-  it: { dir: "schede", cards: "/schede/", collator: "it", sortName: "a.name", sortOther: "b.name", name: "${card.name}" },
+  it: { dir: "schede", formerAnchor: "schede-dataset-pilota", cards: "/schede/", collator: "it", sortName: "a.name", sortOther: "b.name", name: "${card.name}" },
   en: {
     dir: "en/data-cards",
+    formerAnchor: "dataset-sheets-pilot",
     cards: "/en/data-cards/",
     collator: "en",
     sortName: "(a.name_en || a.name)",
@@ -68,7 +71,7 @@ ${jsBlock([
 
 # ${T.h1}
 
-${T.intro}
+<p id="${P.formerAnchor}">${T.intro}</p>
 
 ${jsBlock([
   "display(",

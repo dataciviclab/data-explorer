@@ -13,7 +13,7 @@ data_driven: true
 
 **Nel ${String(annoMax)} le emissioni da processi energetici ammontano a ${unit(ultimoAnno.totale, "Mt CO₂eq")}, in ${varPct > 0 ? "aumento" : "diminuzione"} del ${Math.abs(varPct)}% rispetto al ${String(annoMin)}. I trasporti sono il settore più stabile, mentre industrie energetiche e manifatturiere sono in calo strutturale.**
 
-Emissioni di gas serra da processi energetici in Italia, per settore economico: industrie energetiche, industrie manifatturiere, residenziale e servizi, trasporti. Ogni numero di questa pagina è calcolato dal dato a build-time.
+Emissioni di gas serra da processi energetici in Italia, per settore economico: industrie energetiche, industrie manifatturiere, residenziale e servizi, trasporti. Ogni numero di questa pagina è calcolato dai dati pubblicati.
 
 **Fonte**: [ISPRA](https://indicatoriambientali.isprambiente.it/) · **Periodo**: 1990–2023
 
@@ -185,5 +185,5 @@ Inputs.table(data.slice().sort((a, b) => b.anno - a.anno), {
 ## Risorse
 
 - [ISPRA — Indicatori Ambientali (fonte originale)](https://indicatoriambientali.isprambiente.it/)
-- [Esplora i dati con Query SQL](https://dataciviclab-dashboard.streamlit.app/Query_SQL)
+- [Query SQL — strumento esterno](https://dataciviclab-dashboard.streamlit.app/Query_SQL). Potrebbe essere necessario accedere. Seleziona manualmente il dataset.
 - [Pipeline](https://github.com/dataciviclab/dataset-incubator/tree/main/candidates/ispra-emissioni-ghg)

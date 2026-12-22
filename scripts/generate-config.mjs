@@ -399,7 +399,11 @@ if (isMainModule()) {
         ...readFrontMatter(readFileSync(resolve(crossDir, f), "utf-8")),
       }))
       : [];
-    const frames = buildFrames({ catalog, themes, manifest, crossViews });
+    // Licenza dichiarata nelle schede: cards.json è l'unica fonte (come la
+    // provenienza in pagina). Se manca, il build delle schede fallisce già in
+    // dynamicPaths; qui un file illeggibile è un errore, non una licenza ignota.
+    const cards = JSON.parse(readFileSync(resolve(ROOT, "src/data/cards.json"), "utf-8"));
+    const frames = buildFrames({ catalog, themes, manifest, crossViews, cards });
 
     // Font (U-01, D-B) e favicon adattive non passano da qui: li dichiara in ogni
     // pagina scripts/inject-head.mjs (head composto con parse5) e li copia

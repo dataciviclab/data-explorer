@@ -13,7 +13,7 @@ data_driven: true
 
 **In ${last - first} anni la spesa statale è cresciuta del ${numFix(deltaPct, 0)}% (da ${numFix(d2008.spesa / 1e9, 0)} a ${numFix(totLast / 1e9, 0)} miliardi), con il salto del 2020 legato alle misure pandemiche. Ma la spesa è fortemente concentrata: ${top.macroaggregato.toLowerCase()} vale da solo ${pct(topShare)} del totale, e le prime voci obbligate — debito pubblico, relazioni finanziarie e previdenza — assorbono ${pct(voceShare)} della spesa.**
 
-Previsioni definitive di **spesa dello Stato per macroaggregato e missione** (BDAP — RGS MEF). Ogni numero è calcolato dal dato a build-time: se si ripubblica il parquet, KPI e grafici si aggiornano da soli.
+Previsioni definitive di **spesa dello Stato per macroaggregato e missione** (BDAP — RGS MEF). Ogni numero di questa pagina è calcolato dai dati pubblicati: quando i dati vengono ripubblicati, indicatori e grafici si aggiornano di conseguenza.
 
 ```js
 import { num, euroCompact, pct, numFix, tableFormat } from "../import/format-utils.js";
@@ -163,6 +163,6 @@ Inputs.table(searchQuery, {
 ## Risorse
 
 - [MEF · RGS · BDAP (fonte originale)](https://www.rgs.mef.gov.it/)
-- [Esplora i dati con Query SQL](https://dataciviclab-dashboard.streamlit.app/Query_SQL)
+- [Query SQL — strumento esterno](https://dataciviclab-dashboard.streamlit.app/Query_SQL). Potrebbe essere necessario accedere. Seleziona manualmente il dataset.
 - [Pipeline](https://github.com/dataciviclab/bilancio-pubblico/tree/main/datasets/bdap-spese-stato)
 La spesa è passata da **${euroCompact(d2008.spesa)}** nel ${first} a **${euroCompact(totLast)}** nel ${last}, toccando il minimo della serie nel **${minimo.anno}** (${euroCompact(minimo.spesa)}). Il **2020** segna lo scatto pandemico: da lì il livello non è più sceso. La crescita, però, è trainata soprattutto da voci "obbligate" concentrate al centro: ${top.macroaggregato.toLowerCase()} vale ${pct(topShare)} e debito+relazioni+previdenza pesano ${pct(voceShare)}.

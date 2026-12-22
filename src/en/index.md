@@ -29,7 +29,7 @@ note delle sezioni (DE#382). -->
 <div class="dcl-hero-ctas">
 <a class="dcl-btn dcl-btn-primary" href="/en/catalog" data-dcl-route="catalog"><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></svg><span>Explore the catalogue</span><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
 <a class="dcl-btn dcl-btn-secondary" href="/en/contacts" data-dcl-route="contacts"><span>Submit a civic question</span></a>
-<span class="dcl-btn-link is-pending" title="Source observatory: I-17 (#7)"><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"/><path d="M19.075 4.933a10 10 0 0 1 0 14.134"/><path d="M4.925 19.067a10 10 0 0 1 0-14.134"/><path d="M7.753 16.239a6 6 0 0 1 0-8.478"/><circle cx="12" cy="12" r="2"/></svg><span>Source observatory<span class="dcl-pending-label"> · coming soon</span></span></span>
+<span class="dcl-btn-link is-pending" title="Status of monitored public sources"><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"/><path d="M19.075 4.933a10 10 0 0 1 0 14.134"/><path d="M4.925 19.067a10 10 0 0 1 0-14.134"/><path d="M7.753 16.239a6 6 0 0 1 0-8.478"/><circle cx="12" cy="12" r="2"/></svg><span>Source observatory<span class="dcl-pending-label"> · coming soon</span></span></span>
 </div>
 </div>
 <div class="dcl-hero-side">
@@ -38,12 +38,12 @@ note delle sezioni (DE#382). -->
 <div class="dcl-map-frame">
 <div id="dcl-home-map" class="dcl-map-canvas"></div>
 <div class="dcl-map-inspector" role="status" aria-live="polite"><span class="dcl-map-hint">Hover or Tab onto any region to inspect ISTAT code, NUTS2, and macro-area.</span></div>
-<div class="dcl-map-protocols"><span class="dcl-map-protocols-label">Source protocols:</span><span class="dcl-pending-text">pending the source observatory (I-17)</span></div>
+<div class="dcl-map-protocols"><span class="dcl-map-protocols-label">Source protocols:</span><span class="dcl-pending-text">not yet available</span></div>
 </div>
 </div>
 <div class="dcl-panel dcl-observatory">
 <div class="dcl-obs-head"><span class="dcl-obs-title">Source observatory · probe</span><div class="dcl-obs-legend" aria-hidden="true"><span><svg width="9" height="9" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" class="dcl-dot-ok"/></svg>Green</span><span><svg width="9" height="9" viewBox="0 0 10 10"><polygon points="5,1 9,9 1,9" class="dcl-dot-warn"/></svg>Yellow</span><span><svg width="9" height="9" viewBox="0 0 10 10"><rect x="1.5" y="1.5" width="7" height="7" class="dcl-dot-alert"/></svg>Red</span></div></div>
-<div class="dcl-obs-pending" role="note"><strong>Waiting for the observatory snapshot.</strong> The matrix of monitored sources (probe status, persistent alerts) lights up when source-observatory publishes its snapshot: I-17 (#7) on U-02 (#4).</div>
+<div class="dcl-obs-pending" role="note"><strong>Observatory data not yet available.</strong> This panel is for the status of monitored sources and persistent alerts.</div>
 </div>
 </div>
 </div>
@@ -51,9 +51,9 @@ note delle sezioni (DE#382). -->
 </section>
 <section class="dcl-band" aria-label="Platform indicators (distinct populations)">
 <div class="dcl-container dcl-band-inner">
-<div class="dcl-band-head"><span class="dcl-band-title">Platform indicators (distinct populations)</span><span class="dcl-band-date">Reference as of <span id="dcl-home-kpi-date"></span> · catalog.json, projects.json</span></div>
+<div class="dcl-band-head"><span class="dcl-band-title">Platform indicators (distinct populations)</span><span class="dcl-band-date">Reference as of <span id="dcl-home-kpi-date"></span> · Dataset catalogue, project catalogue</span></div>
 <div id="dcl-home-kpis" class="dcl-kpi-grid"></div>
-<div class="dcl-band-foot"><span><strong>Public site counters:</strong> <span class="dcl-band-secondary">never added to the indicators above; they arrive with the KPI producer.</span></span><span class="dcl-band-mono">I-16 (#6)</span></div>
+<div class="dcl-band-foot"><span><strong>Public site counters:</strong> <span class="dcl-band-secondary">not yet available; they are separate from the indicators above.</span></span></div>
 </div>
 </section>
 <section class="dcl-container dcl-section">
@@ -88,15 +88,15 @@ note delle sezioni (DE#382). -->
 <div class="dcl-section-title">
 <div class="dcl-eyebrow-text">Projects &amp; analyses · real sheets</div>
 <h2 class="dcl-h2">Projects &amp; analyses</h2>
-<p class="dcl-section-sub">Selection from the public project sheets (src/data/projects.json). Indicators come from the project catalogue.</p>
+<p class="dcl-section-sub">Selection from the public project sheets. Indicators come from the project catalogue.</p>
 </div>
 <div class="dcl-section-links">
 <a class="dcl-link" href="/en/projects/" data-dcl-route="projects"><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/><path d="M8 10v4"/><path d="M12 10v2"/><path d="M16 10v6"/></svg><span>Full catalogue (<span id="dcl-home-projects-count"></span>)</span><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
-<span class="dcl-link is-pending" title="Visualisations: I-13 (#16)"><span>Visualisations<span class="dcl-pending-label"> · coming soon</span></span><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>
+<span class="dcl-link is-pending" title="Charts and maps of public data"><span>Visualisations<span class="dcl-pending-label"> · coming soon</span></span><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>
 </div>
 </div>
 <div id="dcl-home-projects" class="dcl-card-grid"></div>
-<div class="dcl-source-note">Project catalogue source: src/data/projects.json · project names and descriptions are shown in their original language unless an English translation is available.</div>
+<div class="dcl-source-note">Source: project catalogue · project names and descriptions are shown in their original language unless an English translation is available.</div>
 </section>
 <section class="dcl-surface-band">
 <div class="dcl-container dcl-section">

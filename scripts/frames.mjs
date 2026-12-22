@@ -72,8 +72,30 @@ function localHref(href, locale) {
   return en ? { href: en, hreflang: "" } : { href, hreflang: "it" };
 }
 
-function datasetFrame(d, catalog, kind, locale = "it") {
+/**
+ * Stato della licenza (LIC/R8) dal campo `license` di cards.json, unica fonte e
+ * la stessa della provenienza nella scheda: la cornice non può contraddirla.
+ * - scheda: `declared` o `notDeclared`;
+ * - dashboard: `declaredInCard` se il dataset ha una scheda con licenza,
+ *   altrimenti `unregistered` (il catalogo non ha un campo licenza).
+ * Senza i dati della scheda lo stato non si deduce: `unregistered`.
+ */
+export function licenceState(card, kind) {
+  if (kind === "scheda") return card ? (card.license ? "declared" : "notDeclared") : "unregistered";
+  return card?.license ? "declaredInCard" : "unregistered";
+}
+
+function licenceNotice(state, card, d, F) {
+  const L = F.licence[state];
+  const notice = { title: L.title, text: L.text.replace("{license}", () => card?.license ?? "") };
+  if (state === "declaredInCard") notice.link = { text: L.cardLink, href: `/schede/${d.url_slug}` };
+  return notice;
+}
+
+function datasetFrame(d, catalog, kind, locale = "it", cards = {}) {
   const F = dict(locale).datasetFrame;
+  const card = Object.hasOwn(cards, d.url_slug) ? cards[d.url_slug] : null;
+  const licence = licenceState(card, kind);
   const en = locale !== "it";
   const related = catalog.datasets
     .filter((x) => x !== d && x.published && x.page_url && x.theme && x.theme === d.theme)
@@ -108,7 +130,7 @@ function datasetFrame(d, catalog, kind, locale = "it") {
     title: kind === "scheda" ? `${F.cardTitle}${name.text}` : name.text,
     lead: lead.text,
     tags: (d.tags || []).slice(0, 6),
-    notice: { title: F.noticeTitle, text: F.noticeText },
+    notice: licenceNotice(licence, card, d, F),
     aside: {
       pending: { title: F.pendingTitle, text: F.pendingText },
       metadata: [
@@ -116,7 +138,7 @@ function datasetFrame(d, catalog, kind, locale = "it") {
         [F.source, (d.source || d.source_id || "—").toUpperCase(), false],
         [F.coverage, periodLabel(d.period), true],
         [F.status, d.published ? F.published : F.incubating, false],
-        [F.license, F.licenseToVerify, false],
+        [F.license, F.licence[licence].value, false],
         [F.updated, String(catalog.updated_at || "").slice(0, 10), true],
       ],
       links,
@@ -133,7 +155,7 @@ function datasetFrame(d, catalog, kind, locale = "it") {
 }
 
 /** Mappa path → cornice. */
-export function buildFrames({ catalog, themes = [], manifest = { pages: [] }, crossViews = [] }) {
+export function buildFrames({ catalog, themes = [], manifest = { pages: [] }, crossViews = [], cards = {} }) {
   const frames = {};
   for (const p of manifest.pages || []) {
     frames[p.path] = {
@@ -153,11 +175,11 @@ export function buildFrames({ catalog, themes = [], manifest = { pages: [] }, cr
   // cui slug coincide con la pagina, altrimenti la prima pubblicata.
   for (const d of catalog.datasets || []) {
     const own = d.page_url && d.page_url === `/dataset/${d.url_slug}`;
-    if (d.page_url && (own || !frames[d.page_url])) frames[d.page_url] = datasetFrame(d, catalog, "dataset");
-    if (d.has_card && d.url_slug) frames[`/schede/${d.url_slug}`] = datasetFrame(d, catalog, "scheda");
+    if (d.page_url && (own || !frames[d.page_url])) frames[d.page_url] = datasetFrame(d, catalog, "dataset", "it", cards);
+    if (d.has_card && d.url_slug) frames[`/schede/${d.url_slug}`] = datasetFrame(d, catalog, "scheda", "it", cards);
     // Schede inglesi (U-05 lotto 3, B2.2): solo se la rotta è tradotta.
     if (d.has_card && d.url_slug && routeById("data-card")?.translated) {
-      frames[localizedHref("data-card", "en", { slug: d.url_slug }).href] = datasetFrame(d, catalog, "scheda", "en");
+      frames[localizedHref("data-card", "en", { slug: d.url_slug }).href] = datasetFrame(d, catalog, "scheda", "en", cards);
     }
   }
   frames["/schede/"] = {

@@ -12,7 +12,7 @@ data_driven: true
 
 **Nel ${anno} in Italia **${num(contribNaz)}** contribuenti hanno dichiarato ${euroCompact(redditoNaz)} di reddito imponibile IRPEF. Il reddito medio è **${euro(medioNaz)}** all'anno, in crescita del **${numFix(pctMedio, 1)}%** rispetto al ${primo}. Ma dietro quella media c'è un divario territoriale marcato: la regione con il reddito medio più alto, **${topReg.regione}**, supera la media nazionale di quasi un quinto, e a **${capMax.comune}** si dichiara più del doppio che a **${capMin.comune}**.**
 
-Ogni anno i contribuenti italiani dichiarano redditi all'IRPEF (imposta personale sul reddito) al MEF — Dipartimento delle Finanze. Questa pagina mostra come si distribuisce il reddito dichiarato per territorio: prima la fotografia per regione, poi l'evoluzione nel tempo e infine il dettaglio sui capoluoghi di regione. I numeri sono calcolati dal dato a build-time: se si ripubblica il parquet, KPI e grafici si aggiornano da soli.
+Ogni anno i contribuenti italiani dichiarano redditi all'IRPEF (imposta personale sul reddito) al MEF — Dipartimento delle Finanze. Questa pagina mostra come si distribuisce il reddito dichiarato per territorio: prima la fotografia per regione, poi l'evoluzione nel tempo e infine il dettaglio sui capoluoghi di regione. Ogni numero di questa pagina è calcolato dai dati pubblicati: quando i dati vengono ripubblicati, indicatori e grafici si aggiornano di conseguenza.
 
 ```js
 import { num, euro, euroCompact, pct, numFix, tableFormat } from "../import/format-utils.js";
@@ -199,12 +199,12 @@ Inputs.table(searchCap, {
 - **Copertura**: la serie parte dal 2019; l'ultimo anno è quello pubblicato dal MEF ed è selezionabile in pagina.
 - **Reddito medio**: è il rapporto tra reddito imponibile totale e numero di contribuenti. Non tiene conto della distribuzione interna (disuguaglianza) né delle differenze del costo della vita tra territori; è un reddito imponibile, non disponibile.
 - **Contribuenti**: i totali per regione si ottengono sommando le dichiarazioni per comune; un contribuente con più fonti di reddito può essere conteggiato una sola volta a seconda della metodologia di deduplicazione del MEF.
-- **Capoluoghi**: la lista comprende i comuni capoluogo di regione presenti nei dati; Aosta non è disponibile nel data loader.
+- **Capoluoghi**: la lista comprende 18 dei 20 capoluoghi di regione: mancano Aosta e Catanzaro.
 
 ---
 
 ## Risorse
 
 - [MEF — Dipartimento delle Finanze (fonte originale)](https://www1.finanze.gov.it/)
-- [Esplora i dati con Query SQL](https://dataciviclab-dashboard.streamlit.app/Query_SQL)
+- [Query SQL — strumento esterno](https://dataciviclab-dashboard.streamlit.app/Query_SQL). Potrebbe essere necessario accedere. Seleziona manualmente il dataset.
 - [Pipeline](https://github.com/dataciviclab/dataset-incubator/tree/main/candidates/irpef-comunale)

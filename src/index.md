@@ -26,7 +26,7 @@ src/import/home.js su dati reali; dove il producer manca, stato di attesa. -->
 <div class="dcl-hero-ctas">
 <a class="dcl-btn dcl-btn-primary" href="/catalogo"><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></svg><span>Esplora il catalogo</span><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
 <a class="dcl-btn dcl-btn-secondary" href="/contatti"><span>Proponi una domanda civica</span></a>
-<span class="dcl-btn-link is-pending" title="Osservatorio fonti: I-17 (#7)"><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"/><path d="M19.075 4.933a10 10 0 0 1 0 14.134"/><path d="M4.925 19.067a10 10 0 0 1 0-14.134"/><path d="M7.753 16.239a6 6 0 0 1 0-8.478"/><circle cx="12" cy="12" r="2"/></svg><span>Osservatorio fonti<span class="dcl-pending-label"> · in arrivo</span></span></span>
+<span class="dcl-btn-link is-pending" title="Stato delle fonti pubbliche monitorate"><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"/><path d="M19.075 4.933a10 10 0 0 1 0 14.134"/><path d="M4.925 19.067a10 10 0 0 1 0-14.134"/><path d="M7.753 16.239a6 6 0 0 1 0-8.478"/><circle cx="12" cy="12" r="2"/></svg><span>Osservatorio fonti<span class="dcl-pending-label"> · in arrivo</span></span></span>
 </div>
 </div>
 <div class="dcl-hero-side">
@@ -35,12 +35,12 @@ src/import/home.js su dati reali; dove il producer manca, stato di attesa. -->
 <div class="dcl-map-frame">
 <div id="dcl-home-map" class="dcl-map-canvas"></div>
 <div class="dcl-map-inspector" role="status" aria-live="polite"><span class="dcl-map-hint">Passa il cursore o usa Tab su una regione per codice ISTAT, NUTS2 e macro-area.</span></div>
-<div class="dcl-map-protocols"><span class="dcl-map-protocols-label">Protocolli delle fonti:</span><span class="dcl-pending-text">in attesa dell'Osservatorio fonti (I-17)</span></div>
+<div class="dcl-map-protocols"><span class="dcl-map-protocols-label">Protocolli delle fonti:</span><span class="dcl-pending-text">non ancora disponibili</span></div>
 </div>
 </div>
 <div class="dcl-panel dcl-observatory">
 <div class="dcl-obs-head"><span class="dcl-obs-title">Osservatorio fonti · probe</span><div class="dcl-obs-legend" aria-hidden="true"><span><svg width="9" height="9" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" class="dcl-dot-ok"/></svg>Verdi</span><span><svg width="9" height="9" viewBox="0 0 10 10"><polygon points="5,1 9,9 1,9" class="dcl-dot-warn"/></svg>Gialle</span><span><svg width="9" height="9" viewBox="0 0 10 10"><rect x="1.5" y="1.5" width="7" height="7" class="dcl-dot-alert"/></svg>Rosse</span></div></div>
-<div class="dcl-obs-pending" role="note"><strong>In attesa dello snapshot dell'Osservatorio.</strong> La matrice delle fonti monitorate (stato delle probe, allerte persistenti) si accende quando source-observatory pubblica il suo snapshot: I-17 (#7) su U-02 (#4).</div>
+<div class="dcl-obs-pending" role="note"><strong>Dati dell'Osservatorio non ancora disponibili.</strong> Questo riquadro è dedicato allo stato delle fonti monitorate e alle segnalazioni persistenti.</div>
 </div>
 </div>
 </div>
@@ -48,9 +48,9 @@ src/import/home.js su dati reali; dove il producer manca, stato di attesa. -->
 </section>
 <section class="dcl-band" aria-label="Indicatori della piattaforma (popolazioni distinte)">
 <div class="dcl-container dcl-band-inner">
-<div class="dcl-band-head"><span class="dcl-band-title">Indicatori della piattaforma (popolazioni distinte)</span><span class="dcl-band-date">Riferimento al <span id="dcl-home-kpi-date"></span> · catalog.json, projects.json</span></div>
+<div class="dcl-band-head"><span class="dcl-band-title">Indicatori della piattaforma (popolazioni distinte)</span><span class="dcl-band-date">Riferimento al <span id="dcl-home-kpi-date"></span> · Catalogo dataset, catalogo progetti</span></div>
 <div id="dcl-home-kpis" class="dcl-kpi-grid"></div>
-<div class="dcl-band-foot"><span><strong>Contatori del sito pubblico:</strong> <span class="dcl-band-secondary">mai sommati agli indicatori sopra; arrivano con il producer KPI.</span></span><span class="dcl-band-mono">I-16 (#6)</span></div>
+<div class="dcl-band-foot"><span><strong>Contatori del sito pubblico:</strong> <span class="dcl-band-secondary">non ancora disponibili; sono distinti dagli indicatori sopra.</span></span></div>
 </div>
 </section>
 <section class="dcl-container dcl-section">
@@ -85,15 +85,15 @@ src/import/home.js su dati reali; dove il producer manca, stato di attesa. -->
 <div class="dcl-section-title">
 <div class="dcl-eyebrow-text">Progetti e analisi · schede reali</div>
 <h2 class="dcl-h2">Progetti e analisi</h2>
-<p class="dcl-section-sub">Selezione dalle schede progetto pubbliche (src/data/projects.json). Gli indicatori sono quelli del catalogo progetti.</p>
+<p class="dcl-section-sub">Selezione dalle schede progetto pubbliche. Gli indicatori sono quelli del catalogo progetti.</p>
 </div>
 <div class="dcl-section-links">
 <a class="dcl-link" href="/progetti/"><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/><path d="M8 10v4"/><path d="M12 10v2"/><path d="M16 10v6"/></svg><span>Tutto il catalogo (<span id="dcl-home-projects-count"></span>)</span><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
-<span class="dcl-link is-pending" title="Visualizzazioni: I-13 (#16)"><span>Visualizzazioni<span class="dcl-pending-label"> · in arrivo</span></span><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>
+<span class="dcl-link is-pending" title="Grafici e mappe dei dati pubblici"><span>Visualizzazioni<span class="dcl-pending-label"> · in arrivo</span></span><svg class="dcl-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>
 </div>
 </div>
 <div id="dcl-home-projects" class="dcl-card-grid"></div>
-<div class="dcl-source-note">Fonte catalogo progetti: src/data/projects.json</div>
+<div class="dcl-source-note">Fonte: catalogo progetti</div>
 </section>
 <section class="dcl-surface-band">
 <div class="dcl-container dcl-section">

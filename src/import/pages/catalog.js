@@ -14,10 +14,11 @@ import { filePrefix, jsBlock, mountLocale, pageText, rootPrefix } from "./page-k
 export const TEXT = {
   it: {
     title: "Catalogo dataset",
-    description: "Catalogo dei dataset pubblici italiani del Data Explorer, con ricerca, filtri per tema e stato, vista griglia o lista.",
+    description: "Tutti i dataset del catalogo DataCivicLab, compresi quelli pubblicati con una pagina nell'Explorer.",
     eyebrow: "Data Explorer · catalogo dataset",
+    badge: "Catalogo",
     h1: "Catalogo dataset pubblici italiani",
-    lead: (n) => `Tutte le voci di catalog.json: ${n.total} dataset, di cui ${n.published} pubblicati con una pagina nell'Explorer. Ogni voce è generata dai metadati del catalogo.`,
+    lead: (n) => `Tutte le voci del catalogo: ${n.total} dataset, di cui ${n.published} pubblicati con una pagina nell'Explorer. Ogni voce è generata dai metadati del catalogo.`,
     filters: "Filtri",
     reset: "Azzera filtri",
     filtersLabel: "Filtri catalogo",
@@ -37,10 +38,11 @@ export const TEXT = {
   // Testi inglesi rivisti da Matteo (G3, 15/12/2026; U05_LOTTO3_TESTI_EN.md).
   en: {
     title: "Dataset catalogue",
-    description: "Catalogue of Italian public datasets in Data Explorer, with search, theme and status filters, and grid or list views.",
+    description: "All the datasets in the DataCivicLab catalogue, including those published with a page in Data Explorer.",
     eyebrow: "Data Explorer · dataset catalogue",
+    badge: "Catalogue",
     h1: "Catalogue of Italian public datasets",
-    lead: (n) => `Every entry in catalog.json: ${n.total} datasets, ${n.published} of which are published with a page or dataset sheet in Data Explorer. Each entry is generated from the catalogue metadata.`,
+    lead: (n) => `Every entry in the catalogue: ${n.total} datasets, ${n.published} of which are published with a page or dataset sheet in Data Explorer. Each entry is generated from the catalogue metadata.`,
     filters: "Filters",
     reset: "Reset filters",
     filtersLabel: "Catalogue filters",
@@ -73,7 +75,7 @@ export function renderCatalogPage(locale = "it") {
   const options = T.sort.map(([value, label]) => `<option value="${value}">${label}</option>`).join("");
   return `---
 title: ${T.title}
-description: "${T.description}"
+head: ${JSON.stringify(`<meta name="description" content="${T.description}">`)}
 ---
 
 <!-- Catalogo dataset (U-03). Struttura trasposta da CatalogPage in
@@ -83,7 +85,7 @@ Sostituisce "Tutti i dataset" della vecchia homepage con le stesse funzioni. -->
 <div id="dcl-main-content" class="dcl-page dcl-catalog">
 <section class="dcl-pagehead">
 <div class="dcl-container dcl-pagehead-inner">
-<div class="dcl-pagehead-top"><div class="dcl-eyebrow-text">${T.eyebrow}</div><span class="dcl-badge">catalog.json · <span id="dcl-cat-date"></span></span></div>
+<div class="dcl-pagehead-top"><div class="dcl-eyebrow-text">${T.eyebrow}</div><span class="dcl-badge">${T.badge} · <span id="dcl-cat-date"></span></span></div>
 <h1 class="dcl-h1">${T.h1}</h1>
 <p class="dcl-lead">${lead}</p>
 </div>
