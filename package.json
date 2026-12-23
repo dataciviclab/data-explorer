@@ -51,7 +51,7 @@
     "@observablehq/plot": "^0.6.19",
     "acorn": "^8.16.0",
     "esbuild": "^0.28.2",
-    "markdown-it": "^14.3.3",
+    "markdown-it": "^15.1.1",
     "parse5": "^8.1.1"
   },
   "devDependencies": {
