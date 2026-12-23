@@ -21,7 +21,7 @@ toc: false
 <div class="dcl-sec is-tight"><h2 class="dcl-h3-lg">Altre schede sugli stessi temi</h2><div id="dcl-proj-related" class="dcl-grid-2 is-gap-3"></div></div>
 </div>
 <div class="dcl-inst-aside">
-<div class="dcl-aside-card"><div class="dcl-aside-title">Metadati tecnici scheda</div><dl class="dcl-meta-list"><div><dt>slug</dt><dd class="is-mono">giustizia-statistiche</dd></div><div><dt>dominio</dt><dd class="is-mono">giustizia</dd></div><div><dt>status</dt><dd class="is-mono">active</dd></div><div><dt>fonte</dt><dd class="is-mono">src/data/projects.json</dd></div></dl></div>
+<div class="dcl-aside-card"><div class="dcl-aside-title">Metadati tecnici scheda</div><dl class="dcl-meta-list"><div><dt>slug</dt><dd class="is-mono">giustizia-statistiche</dd></div><div><dt>dominio</dt><dd class="is-mono">giustizia</dd></div><div><dt>status</dt><dd class="is-mono">active</dd></div><div><dt>fonte</dt><dd class="is-mono">catalogo progetti</dd></div></dl></div>
 <div class="dcl-aside-card project-meta"><div class="dcl-aside-title">Repository GitHub</div><div class="dcl-aside-links"><a class="dcl-aside-link" href="https://github.com/dataciviclab/giustizia-statistiche" target="_blank" rel="noopener noreferrer"><span class="dcl-mono">dataciviclab/giustizia-statistiche</span></a></div><div class="dcl-aside-sub">Fonti originali</div><div class="dcl-proj-topics"><span class="dcl-topic-chip is-static">dataciviclab_composite</span><span class="dcl-topic-chip is-static">giustizia_statistiche</span></div></div>
 </div>
 </section>

@@ -6,7 +6,7 @@
   "description": "Come si distribuisce il fondo del 5x1000 tra gli enti beneficiari.",
   "intro": "",
   "notes": [
-   "Il mart aggrega gli enti beneficiari per anno."
+   "I dati aggregano gli enti beneficiari per anno."
   ],
   "category": "terzo-settore",
   "theme": "terzo-settore",
@@ -21,9 +21,9 @@
   "license": "",
   "source_id": "ade",
   "registry_source": "terzo-settore",
-  "rows_clean": 338706,
-  "generated_at": "2026-12-17T10:42:35+00:00",
-  "fingerprint": "b6dd35dc22c941919db7aaa63faff830",
+  "rows_clean": 338716,
+  "generated_at": "2026-12-23T11:04:26+00:00",
+  "fingerprint": "f12810ccc726f599c45973d03b6e6157",
   "marts": [
    "ade_cinque_per_mille__ade_cinque_per_mille",
    "ade_cinque_per_mille__five_per_mille_top_enti",
@@ -36,24 +36,24 @@
     "items": [
      {
       "label": "Importo erogato",
-      "value": 601377394.0,
+      "value": 602470220.0,
       "format": "euroCompact",
       "series": [
        {
         "x": 2022,
-        "y": 510660589.0
+        "y": 510660711.0
        },
        {
         "x": 2023,
-        "y": 521237890.0
+        "y": 522240018.0
        },
        {
         "x": 2024,
-        "y": 521963238.0
+        "y": 522929471.0
        },
        {
         "x": 2025,
-        "y": 601377394.0
+        "y": 602470220.0
        }
       ],
       "delta": true,
@@ -89,7 +89,7 @@
      },
      {
       "region": "EMILIA ROMAGNA",
-      "value": 39771098.42
+      "value": 39771911.38
      },
      {
       "region": "FRIULI VENEZIA GIULIA",
@@ -97,7 +97,7 @@
      },
      {
       "region": "LAZIO",
-      "value": 112848586.91
+      "value": 113940269.54
      },
      {
       "region": "LIGURIA",
@@ -149,7 +149,7 @@
      },
      {
       "region": "VENETO",
-      "value": 35842903.68
+      "value": 35843233.98
      }
     ],
     "title_en": "Payable amount by region",
@@ -516,7 +516,7 @@
   "run": {
    "run_id": "",
    "status": "SUCCESS",
-   "finished_at": "2026-12-02T00:49:40.182438+00:00",
+   "finished_at": "2026-12-22T23:34:26.605333+00:00",
    "quality": {},
    "rows": {}
   },
@@ -529,7 +529,7 @@
   "name_en": "5x1000 — beneficiaries and amounts",
   "description_en": "How the 5x1000 fund is distributed among beneficiary organisations.",
   "notes_en": [
-   "The mart aggregates beneficiary organisations by year."
+   "The data aggregate beneficiary organisations by year."
   ],
   "theme_name_en": "Third sector"
  },
@@ -541,7 +541,7 @@
   "intro": "",
   "notes": [
    "Gli importi escludono i lotti con importo sospetto (flag_importo_sospetto); i lotti restano nel conteggio.",
-   "Il mart copre dal 2007 all'ultimo anno completo: il periodo dichiarato nel registry può essere più stretto dei file pubblicati."
+   "I dati coprono dal 2007 all'ultimo anno completo: il periodo dichiarato nel catalogo può essere più breve di quello dei file pubblicati."
   ],
   "category": "appalti",
   "theme": "finanza-pubblica",
@@ -557,8 +557,8 @@
   "source_id": "anac",
   "registry_source": "appalti-pubblici",
   "rows_clean": 12233443,
-  "generated_at": "2026-12-21T11:24:19+00:00",
-  "fingerprint": "32e2b3406ae320e1685fb71c67f4a496",
+  "generated_at": "2026-12-23T11:04:30+00:00",
+  "fingerprint": "0510d3d948f86b3d2f8afb410dc042a1",
   "marts": [
    "anac_bandi_gara__mart_annuale",
    "anac_bandi_gara__mart_top_stazioni"
@@ -3173,7 +3173,7 @@
   "description_en": "Lots, amounts and procedures of tenders published by contracting authorities.",
   "notes_en": [
    "Amounts exclude lots flagged for suspicious amounts (flag_importo_sospetto); those lots are still counted.",
-   "The mart covers 2007 to the last complete year: the period declared in the registry may be narrower than the published files."
+   "The data cover 2007 to the last complete year: the period declared in the catalogue may be shorter than that of the published files."
   ],
   "theme_name_en": "Public finance"
  },
