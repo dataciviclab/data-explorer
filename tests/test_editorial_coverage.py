@@ -203,6 +203,56 @@ def test_include_slugs_can_still_raise_a_class_a_dataset(baseline):
     assert again["items"] == [] and again["already_requested"][0]["slug"] == "nuovo"
 
 
+def test_class_a_from_include_slugs_passes_validation_and_publish_dry_run(baseline):
+    cat, base = one_dataset(baseline)
+    plan = run_plan(cat, base, NO_ISSUES, include_slugs="nuovo")
+    assert ec.validate_plan_items(plan["items"]) == []
+    client = FakeClient()
+    results = ec.publish(plan, client=client, repo="o/r")
+    assert results["mode"] == "dry-run" and results["status"] == "ok"
+    assert [(r["slug"], r["outcome"]) for r in results["items"]] == [("nuovo", "planned")]
+    assert client.calls == []
+
+
+def test_summary_marks_class_a_slugs_selected_by_hand(baseline):
+    cat, base = one_dataset(baseline)
+    cat["datasets"].append(dataset("nuovo_bis"))
+    summary = ec.render_summary(run_plan(cat, base, NO_ISSUES, include_slugs="nuovo"))
+    assert ("**Nuovi, non ancora pubblicati** (2, nessuna richiesta automatica): "
+            "`nuovo` (selezionato a mano con `include_slugs`), `nuovo_bis`\n") in summary
+
+
+@pytest.mark.parametrize("origin", ["auto", None, ""])
+def test_class_a_item_without_include_origin_is_refused_before_any_call(baseline, origin):
+    assert ec.CANDIDATE_CLASSES == ("B",)
+    cat, base = one_dataset(baseline)
+    plan = run_plan(cat, base, NO_ISSUES, include_slugs="nuovo")
+    plan["items"][0]["origin"] = origin
+    client = FakeClient()
+    for apply in (False, True):
+        results = ec.publish(plan, client=client, repo="o/r", apply=apply, aliases={})
+        assert results["status"] == "blocked"
+        assert "ammesso solo con `include_slugs`" in json.dumps(results, ensure_ascii=False)
+    assert client.calls == []
+
+
+def test_cli_include_slugs_class_a_dry_run(tmp_path, catalog, baseline, issues):
+    # Stessa sequenza del workflow: detect → plan → publish → check.
+    for name, doc in (("catalog", catalog), ("baseline", baseline), ("issues", issues)):
+        (tmp_path / f"{name}.json").write_text(json.dumps(doc), encoding="utf-8")
+    p = lambda name: str(tmp_path / name)  # noqa: E731
+    assert ec.main(["detect", "--catalog", p("catalog.json"), "--baseline", p("baseline.json"), "--out",
+                    p("findings.json"), "--acb-sha-before", SHA, "--acb-sha-after", SHA,
+                    "--now", "2026-12-15T10:00:00Z"]) == 0
+    assert ec.main(["plan", "--findings", p("findings.json"), "--issues", p("issues.json"), "--include-slugs",
+                    "nu_unpublished", "--out", p("plan.json"), "--summary", p("summary.md")]) == 0
+    assert ec.main(["publish", "--plan", p("plan.json"), "--results", p("results.json")]) == 0
+    assert ec.main(["check", "--plan", p("plan.json"), "--results", p("results.json")]) == 0
+    results = json.loads((tmp_path / "results.json").read_text(encoding="utf-8"))
+    assert results["mode"] == "dry-run" and results["status"] == "ok"
+    assert "nu_unpublished" in [r["slug"] for r in results["items"]]
+
+
 def test_unresolved_reference_similar_to_class_a_is_only_reported(baseline):
     cat, base = one_dataset(baseline, url_slug="altro-nome")
     listing = {"complete": True, "issues": [{"number": 1, "title": "follow-up: pagina e tema per altro_nome", "body": "",

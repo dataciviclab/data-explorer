@@ -100,7 +100,7 @@ Una issue chiusa non viene mai riaperta. Se il dataset è ancora senza pagina, c
 ## Limite
 
 - Al massimo 5 richieste per run, ordinate per slug canonico (non esiste una data affidabile di prima comparsa). Le altre sono «rinviate» alla run successiva.
-- `include_slugs` accetta al massimo 5 slug del catalogo senza pagina, passa per la stessa deduplica e rientra nello stesso tetto. È l'eccezione manuale: può sollevare anche un dataset di classe A o del backlog. Uno slug sconosciuto, coperto, in regressione o uscito dal catalogo blocca la run.
+- `include_slugs` accetta al massimo 5 slug del catalogo senza pagina, passa per la stessa deduplica e rientra nello stesso tetto. È l'eccezione manuale: può sollevare anche un dataset di classe A o del backlog. Nel piano una voce di tipo A è valida solo se arriva da `include_slugs`: `publish` blocca una voce A automatica. Nel riepilogo lo slug è segnato come selezionato a mano. Uno slug sconosciuto, coperto, in regressione o uscito dal catalogo blocca la run.
 
 ## Pubblicazione (dopo il GO sulle scritture)
 

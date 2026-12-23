@@ -76,6 +76,9 @@ URL_SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 # (nuovi non ancora pubblicati) resta nel riepilogo: quando il dataset viene
 # pubblicato senza pagina passa in B. `include_slugs` può sollevarla a mano.
 CANDIDATE_CLASSES = ("B",)
+# Tipi ammessi nelle voci del piano: più ampi della selezione automatica, perché
+# `include_slugs` può produrre voci di tipo A. Una voce A automatica è un errore.
+PLAN_KINDS = ("A", "B")
 # Ordine di valutazione delle classi (F06): la prima che vale vince.
 CLASS_ORDER = ("E", "D", "covered", "B", "A", "new_not_candidate", "C")
 
@@ -728,8 +731,10 @@ def render_summary(plan_doc: dict, results: dict | None = None) -> str:
     w = plan_doc["warnings"]
     waiting = sorted(w["new_unpublished"] + w["new_not_candidate"])
     if waiting:
+        by_hand = {i["slug"] for i in plan_doc["items"] + plan_doc["deferred"] if i["origin"] == "include"}
         out += ["", f"**Nuovi, non ancora pubblicati** ({len(waiting)}, nessuna richiesta automatica): "
-                + ", ".join(f"`{slug}`" for slug in waiting)]
+                + ", ".join(f"`{slug}`" + (" (selezionato a mano con `include_slugs`)" if slug in by_hand else "")
+                            for slug in waiting)]
     if w["regressions"]:
         out += ["", f"**Regressioni rispetto alla baseline**: {', '.join(w['regressions'])}"]
     if w["missing_from_catalog"]:
@@ -1068,8 +1073,10 @@ def validate_plan_items(items: Any) -> list[str]:
         if not isinstance(slug, str) or not SLUG_RE.match(slug):
             errors.append(f"piano[{index}]: slug non valido")
             continue
-        if kind not in CANDIDATE_CLASSES:
+        if kind not in PLAN_KINDS:
             errors.append(f"piano[{slug}]: kind non valido")
+        elif kind not in CANDIDATE_CLASSES and item.get("origin") != "include":
+            errors.append(f"piano[{slug}]: kind {kind} ammesso solo con `include_slugs`")
         if item.get("title") != f"{TITLE_PREFIX}{slug}":
             errors.append(f"piano[{slug}]: titolo inatteso")
         body = item.get("body")
