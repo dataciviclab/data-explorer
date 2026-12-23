@@ -9,6 +9,7 @@
  * l'italiano con `lang="it"`, D-G). I grafici restano quelli dei blocchi.
  */
 
+import { GEOMETRIE } from "../geometrie.js";
 import { filePrefix, jsBlock, pageText, rootPrefix } from "./page-kit.js";
 
 /**
@@ -144,6 +145,11 @@ EN.licenseValue = `\${card.license ? html\`<span lang=\${${valueLang("license")}
 
 export const TEXT = { it: IT, en: EN };
 
+// Geometria di ogni livello delle mappe: id di `geometrie.js`, da cui vengono
+// il file caricato, l'avviso sotto la mappa e la voce «Confini della mappa».
+const GEOMETRIA = { regioni: "istat-regioni-2026", nuts3: "gisco-nuts3-2021-60m" };
+const fileGeometria = (livello) => GEOMETRIE[GEOMETRIA[livello]].file;
+
 const PAGE = { it: { dir: "schede" }, en: { dir: "en/data-cards" } };
 
 /** Markdown della pagina scheda nella lingua richiesta (uguale per ogni slug). */
@@ -160,7 +166,8 @@ toc: false
 ${jsBlock([
   `import { num, euroCompact, pct, numFix } from "${root}import/format-utils.js";`,
   `import { loadItalianRegions } from "${root}import/geo-utils.js";`,
-  `import { renderBlocks } from "${root}import/blocks.js";${T.extraImport}`,
+  `import { renderBlocks } from "${root}import/blocks.js";`,
+  `import { confiniMappa } from "${root}import/geometrie.js";${T.extraImport}`,
 ])}
 
 \`\`\`js
@@ -198,15 +205,19 @@ const plot = await import("npm:@observablehq/plot");
 
 \`\`\`js
 // La geometria si carica solo se la scheda ha una mappa, e solo quella che serve.
+// \`geometrie\`: provenienza dei confini, un id di geometrie.js per livello.
 const mappe = (card.blocks || []).filter((block) => block.type === "map");
+const geometrie = {};
 let geo = null;
 if (mappe.some((block) => (block.level || "regioni") === "regioni")) {
-  const topo = await FileAttachment("${files}data/regioni.topojson").json();
-  geo = await loadItalianRegions(topo);
+  geometrie.regioni = "${GEOMETRIA.regioni}";
+  const topo = await FileAttachment("${files}data/${fileGeometria("regioni")}").json();
+  geo = { ...(await loadItalianRegions(topo)), geometrie };
 }
 if (mappe.some((block) => block.level === "nuts3")) {
-  const nuts3 = await FileAttachment("${files}data/nuts3-2021-60M.geojson").json();
-  geo = { ...(geo || {}), nuts3 };
+  geometrie.nuts3 = "${GEOMETRIA.nuts3}";
+  const nuts3 = await FileAttachment("${files}data/${fileGeometria("nuts3")}").json();
+  geo = { ...(geo || {}), nuts3, geometrie };
 }
 \`\`\`
 
@@ -281,7 +292,7 @@ display(html\`<div class="grid grid-cols-3">
 display(html\`<ul>
   <li><strong>${T.marts}</strong>: \${(card.marts || []).length ? html\`\${(card.marts || []).map((mart) => html\`<code>\${mart}</code> \`)}\` : "—"}</li>
   <li><strong>${T.source}</strong>: ${T.sourceValue}</li>
-  <li><strong>${T.license}</strong>: ${T.licenseValue}</li>
+  <li><strong>${T.license}</strong>: ${T.licenseValue}</li>\${confiniMappa(geometrie, "${locale}", html)}
   <li><strong>Pipeline</strong>: \${card.links.pipeline ? html\`<a href="\${card.links.pipeline}">\${card.registry_source}</a>\` : "—"}</li>
   <li><strong>${T.parquet}</strong>: \${card.links.parquet ? "${T.parquetUnavailable}" : "—"}</li>
   <li><a href="\${card.links.query}">${T.queryLink}</a>. ${T.queryNote}</li>

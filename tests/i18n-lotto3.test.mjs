@@ -29,7 +29,7 @@ const PAGES = [
   { loader: "progetti/index.md.js", path: "/progetti/", enLoader: "en/projects/index", enDir: "en/projects", render: renderProjectsIndexPage, text: PROJECTS, imports: ["import/projects.js"], files: ["projects.json", "catalog.json"] },
   { loader: "schede/index.md.js", path: "/schede/", enLoader: "en/data-cards/index", enDir: "en/data-cards", render: renderDataCardsIndexPage, text: CARDS, imports: [], files: ["cards.json"] },
   { loader: "temi/[slug].md.js", path: "/temi/sanita", enLoader: "en/themes/[slug]", enDir: "en/themes", render: renderThemePage, text: THEME, imports: ["import/explorer.js"], files: ["catalog.json", "themes.json"] },
-  { loader: "schede/[slug].md.js", path: "/schede/entrate-stato", enLoader: "en/data-cards/[slug]", enDir: "en/data-cards", render: renderDataCardPage, text: DATA_CARD, imports: ["import/format-utils.js", "import/geo-utils.js", "import/blocks.js"], files: ["cards.json", "regioni.topojson", "nuts3-2021-60M.geojson"] },
+  { loader: "schede/[slug].md.js", path: "/schede/entrate-stato", enLoader: "en/data-cards/[slug]", enDir: "en/data-cards", render: renderDataCardPage, text: DATA_CARD, imports: ["import/format-utils.js", "import/geo-utils.js", "import/blocks.js", "import/geometrie.js"], files: ["cards.json", "regioni.topojson", "nuts3-2021-60M.geojson"] },
 ];
 
 /** Testi uguali nelle due lingue ammessi: solo identificatori (regola NEUTRAL). */
