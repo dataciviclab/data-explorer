@@ -3,9 +3,10 @@
 
 Confronta il catalogo corrente (``src/data/catalog.json.py`` → ``build_catalog``)
 con una baseline congelata (``docs/editorial-coverage-baseline.json``), separa i
-dataset nuovi dal backlog storico e prepara al massimo ``CAP`` richieste
-``follow-up: pagina e tema per <slug>``, deduplicate contro tutte le issue del
-repository, aperte e chiuse. Contratto operativo: ``docs/editorial-coverage.md``.
+dataset nuovi dal backlog storico e, per quelli pubblicati senza pagina,
+prepara al massimo ``CAP`` richieste ``follow-up: pagina e tema per <slug>``,
+deduplicate contro tutte le issue del repository, aperte e chiuse.
+Contratto operativo: ``docs/editorial-coverage.md``.
 
 Fasi separate, solo l'ultima può scrivere su GitHub:
 
@@ -71,7 +72,10 @@ CHECKLIST_RE = re.compile(r"^\s*[-*] \[[ xX]\] `?([A-Za-z0-9_\-]+)`?\s*:", re.MU
 SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9_]*$")
 URL_SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 
-CANDIDATE_CLASSES = ("A", "B")
+# Solo i pubblicati senza pagina generano richieste automatiche. La classe A
+# (nuovi non ancora pubblicati) resta nel riepilogo: quando il dataset viene
+# pubblicato senza pagina passa in B. `include_slugs` può sollevarla a mano.
+CANDIDATE_CLASSES = ("B",)
 # Ordine di valutazione delle classi (F06): la prima che vale vince.
 CLASS_ORDER = ("E", "D", "covered", "B", "A", "new_not_candidate", "C")
 
@@ -506,10 +510,10 @@ def render_issue(slug: str, kind: str, origin: str, findings: dict, context: dic
     case = (
         "B: pubblicato con sola scheda, senza pagina curata"
         if kind == "B"
-        else "A: nuovo dataset in catalogo, senza pagina né scheda"
+        else "A: dataset in catalogo non ancora pubblicato, senza pagina né scheda"
     )
     if origin == "include":
-        case += " (sollevato a mano dal backlog storico con `include_slugs`)"
+        case += " (sollevato a mano con `include_slugs`)"
     theme = d.get("theme_name") or "nessun tema mappato"
     lines = [
         MARKER_FMT.format(slug=slug, kind=kind),
@@ -656,6 +660,7 @@ def _plan(
         "regressions": classes["D"],
         "missing_from_catalog": findings["missing_from_catalog"],
         "repo_deltas": findings["repo_deltas"],
+        "new_unpublished": classes["A"],
         "new_not_candidate": classes["new_not_candidate"],
         "unresolved_similar": [{"ref": ref, "slug": slug} for ref, slug in similar],
     }
@@ -721,6 +726,10 @@ def render_summary(plan_doc: dict, results: dict | None = None) -> str:
             f"`{a['slug']}` (#{', #'.join(str(r['number']) for r in a['issues'])})" for a in plan_doc["already_requested"]
         )]
     w = plan_doc["warnings"]
+    waiting = sorted(w["new_unpublished"] + w["new_not_candidate"])
+    if waiting:
+        out += ["", f"**Nuovi, non ancora pubblicati** ({len(waiting)}, nessuna richiesta automatica): "
+                + ", ".join(f"`{slug}`" for slug in waiting)]
     if w["regressions"]:
         out += ["", f"**Regressioni rispetto alla baseline**: {', '.join(w['regressions'])}"]
     if w["missing_from_catalog"]:

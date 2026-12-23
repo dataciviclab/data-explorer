@@ -4,7 +4,7 @@ Issue: #372. Script: `scripts/editorial_coverage.py`. Workflow: `.github/workflo
 
 ## Cosa fa
 
-Ogni giorno alle 07:30 UTC confronta il catalogo corrente con una baseline congelata e prepara al massimo 5 richieste `follow-up: pagina e tema per <slug>` per i dataset nuovi senza pagina. Le richieste vengono deduplicate contro tutte le issue del repository, aperte e chiuse.
+Ogni giorno alle 07:30 UTC confronta il catalogo corrente con una baseline congelata e prepara al massimo 5 richieste `follow-up: pagina e tema per <slug>` per i dataset pubblicati senza pagina, nuovi o appena pubblicati rispetto alla baseline. I dataset nuovi non ancora pubblicati compaiono solo nel riepilogo. Le richieste vengono deduplicate contro tutte le issue del repository, aperte e chiuse.
 
 **La v1 è solo dry-run.** Il piano finisce nello step summary e nell'artifact `editorial-coverage-plan` (90 giorni). Nessuna issue viene creata: il workflow non ha permessi di scrittura e non passa mai `--apply`. Abilitare le scritture richiede un GO separato e una PR distinta.
 
@@ -55,9 +55,11 @@ Una sola classe per slug. Le regole si valutano in quest'ordine e vince la prima
 | 2 | D | nella baseline `has_page`, ora no | avviso (prevale su B) |
 | 3 | coperto | `has_page` | solo totali |
 | 4 | B | `published` senza pagina, e lo slug è nuovo oppure nella baseline non era in questo stato | candidato |
-| 5 | A | slug nuovo, senza pagina né scheda | candidato |
+| 5 | A | slug nuovo, non pubblicato, senza pagina né scheda | solo riepilogo |
 | 6 | nuovo, non candidato | slug nuovo, non pubblicato, con sola scheda | solo riepilogo |
 | 7 | C | resto della baseline senza pagina | backlog, mai issue automatiche |
+
+Solo la classe B genera richieste automatiche. Un dataset di classe A resta nel riepilogo, tra i «Nuovi, non ancora pubblicati», finché non viene pubblicato: se a quel punto ha una pagina è coperto, altrimenti passa in B e la richiesta parte.
 
 ## Baseline e stato precedente
 
@@ -67,7 +69,7 @@ La v1 non ha memoria tra le run: lo stato precedente non esiste e l'unica tracci
 
 - ogni transizione è misurata solo rispetto alla baseline;
 - una regressione (D) ricompare a ogni run finché la pagina non torna o la baseline non viene aggiornata;
-- un dataset nuovo che ottiene una pagina e poi la perde non è una regressione: rientra in A o B ed è coperto dalla deduplica;
+- un dataset nuovo che ottiene una pagina e poi la perde non è una regressione: rientra in A o B e, se torna candidato, è coperto dalla deduplica;
 - uno stato che cambia e torna come prima tra due run non lascia traccia;
 - una rinomina in ACB appare come E (vecchio slug) più A (nuovo slug).
 
@@ -98,7 +100,7 @@ Una issue chiusa non viene mai riaperta. Se il dataset è ancora senza pagina, c
 ## Limite
 
 - Al massimo 5 richieste per run, ordinate per slug canonico (non esiste una data affidabile di prima comparsa). Le altre sono «rinviate» alla run successiva.
-- `include_slugs` accetta al massimo 5 slug del catalogo senza pagina, passa per la stessa deduplica e rientra nello stesso tetto. Uno slug sconosciuto, coperto, in regressione o uscito dal catalogo blocca la run.
+- `include_slugs` accetta al massimo 5 slug del catalogo senza pagina, passa per la stessa deduplica e rientra nello stesso tetto. È l'eccezione manuale: può sollevare anche un dataset di classe A o del backlog. Uno slug sconosciuto, coperto, in regressione o uscito dal catalogo blocca la run.
 
 ## Pubblicazione (dopo il GO sulle scritture)
 
