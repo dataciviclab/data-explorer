@@ -91,8 +91,9 @@ def test_classes_of_the_fixture(catalog, baseline):
     assert classes["E"] == ["omega_gone"]
     assert classes["D"] == ["delta_regressed"]
     assert classes["covered"] == ["alpha_covered"]
-    assert classes["B"] == ["eta_promoted", "zeta_new_card"]
-    assert classes["A"] == ["eps_new", "iota_x", "kappa_vuota", "lambda_marker", "mu_notplanned", "theta_storico"]
+    assert classes["B"] == ["eps_new", "eta_promoted", "iota_x", "kappa_vuota", "lambda_marker", "mu_notplanned",
+                            "theta_storico", "zeta_new_card"]
+    assert classes["A"] == ["nu_unpublished"]
     assert classes["C"] == ["beta_backlog", "gamma_card_backlog"]
 
 
@@ -148,6 +149,121 @@ def test_rename_shows_as_gone_plus_new(baseline, issues):
     assert findings["classes"]["A"] == ["nuovo_nome"]
 
 
+# ── 1b. Classe A: solo riepilogo, mai richieste automatiche ──────────────────
+
+
+NO_ISSUES = {"complete": True, "issues": []}
+
+
+def one_dataset(baseline, **over):
+    """Catalogo con `nuovo` fuori baseline e un dataset storico già coperto."""
+    old = dataset("storico", published=True, has_page=True)
+    base = {**copy.deepcopy(baseline), "datasets": [baseline_entry(old)]}
+    return {"updated_at": "2026-12-15T09:00:00", "datasets": [dataset("nuovo", **over), old]}, base
+
+
+def test_new_unpublished_dataset_is_only_in_the_summary(baseline):
+    cat, base = one_dataset(baseline)
+    plan = run_plan(cat, base, NO_ISSUES)
+    assert plan["status"] == "ok"
+    assert plan["items"] == [] and plan["deferred"] == []
+    assert plan["totals"]["class_A"] == 1
+    assert plan["warnings"]["new_unpublished"] == ["nuovo"]
+    summary = ec.render_summary(plan)
+    assert "**Nuovi, non ancora pubblicati** (1, nessuna richiesta automatica): `nuovo`" in summary
+    assert "**Richieste pianificate** (0, tetto 5):" in summary
+    assert ec.publish(plan)["items"] == []
+
+
+@pytest.mark.parametrize("in_baseline", [False, True])
+def test_publication_without_page_moves_to_b_and_plans_one_request(baseline, in_baseline):
+    cat, base = one_dataset(baseline, published=True, has_card=True)
+    if in_baseline:
+        base["datasets"] = [baseline_entry(dataset("nuovo"))] + base["datasets"]
+    plan = run_plan(cat, base, NO_ISSUES)
+    assert [(i["slug"], i["kind"], i["origin"]) for i in plan["items"]] == [("nuovo", "B", "auto")]
+    assert "non ancora pubblicati" not in ec.render_summary(plan)
+
+
+def test_publication_with_page_is_covered(baseline):
+    cat, base = one_dataset(baseline, published=True, has_page=True)
+    findings = run_detect(cat, base)
+    assert "nuovo" in findings["classes"]["covered"]
+    assert ec.plan(findings, NO_ISSUES)["items"] == []
+
+
+def test_include_slugs_can_still_raise_a_class_a_dataset(baseline):
+    cat, base = one_dataset(baseline)
+    plan = run_plan(cat, base, NO_ISSUES, include_slugs="nuovo")
+    assert [(i["slug"], i["kind"], i["origin"]) for i in plan["items"]] == [("nuovo", "A", "include")]
+    assert "sollevato a mano con `include_slugs`" in plan["items"][0]["body"]
+    # la deduplica vale anche per l'eccezione manuale
+    listing = {"complete": True, "issues": [created_issue(plan["items"][0], 700)]}
+    again = run_plan(cat, base, listing, include_slugs="nuovo")
+    assert again["items"] == [] and again["already_requested"][0]["slug"] == "nuovo"
+
+
+def test_class_a_from_include_slugs_passes_validation_and_publish_dry_run(baseline):
+    cat, base = one_dataset(baseline)
+    plan = run_plan(cat, base, NO_ISSUES, include_slugs="nuovo")
+    assert ec.validate_plan_items(plan["items"]) == []
+    client = FakeClient()
+    results = ec.publish(plan, client=client, repo="o/r")
+    assert results["mode"] == "dry-run" and results["status"] == "ok"
+    assert [(r["slug"], r["outcome"]) for r in results["items"]] == [("nuovo", "planned")]
+    assert client.calls == []
+
+
+def test_summary_marks_class_a_slugs_selected_by_hand(baseline):
+    cat, base = one_dataset(baseline)
+    cat["datasets"].append(dataset("nuovo_bis"))
+    summary = ec.render_summary(run_plan(cat, base, NO_ISSUES, include_slugs="nuovo"))
+    assert ("**Nuovi, non ancora pubblicati** (2, nessuna richiesta automatica): "
+            "`nuovo` (selezionato a mano con `include_slugs`), `nuovo_bis`\n") in summary
+
+
+@pytest.mark.parametrize("origin", ["auto", None, ""])
+def test_class_a_item_without_include_origin_is_refused_before_any_call(baseline, origin):
+    assert ec.CANDIDATE_CLASSES == ("B",)
+    cat, base = one_dataset(baseline)
+    plan = run_plan(cat, base, NO_ISSUES, include_slugs="nuovo")
+    plan["items"][0]["origin"] = origin
+    client = FakeClient()
+    for apply in (False, True):
+        results = ec.publish(plan, client=client, repo="o/r", apply=apply, aliases={})
+        assert results["status"] == "blocked"
+        assert "ammesso solo con `include_slugs`" in json.dumps(results, ensure_ascii=False)
+    assert client.calls == []
+
+
+def test_cli_include_slugs_class_a_dry_run(tmp_path, catalog, baseline, issues):
+    # Stessa sequenza del workflow: detect → plan → publish → check.
+    for name, doc in (("catalog", catalog), ("baseline", baseline), ("issues", issues)):
+        (tmp_path / f"{name}.json").write_text(json.dumps(doc), encoding="utf-8")
+    p = lambda name: str(tmp_path / name)  # noqa: E731
+    assert ec.main(["detect", "--catalog", p("catalog.json"), "--baseline", p("baseline.json"), "--out",
+                    p("findings.json"), "--acb-sha-before", SHA, "--acb-sha-after", SHA,
+                    "--now", "2026-12-15T10:00:00Z"]) == 0
+    assert ec.main(["plan", "--findings", p("findings.json"), "--issues", p("issues.json"), "--include-slugs",
+                    "nu_unpublished", "--out", p("plan.json"), "--summary", p("summary.md")]) == 0
+    assert ec.main(["publish", "--plan", p("plan.json"), "--results", p("results.json")]) == 0
+    assert ec.main(["check", "--plan", p("plan.json"), "--results", p("results.json")]) == 0
+    results = json.loads((tmp_path / "results.json").read_text(encoding="utf-8"))
+    assert results["mode"] == "dry-run" and results["status"] == "ok"
+    assert "nu_unpublished" in [r["slug"] for r in results["items"]]
+
+
+def test_unresolved_reference_similar_to_class_a_is_only_reported(baseline):
+    cat, base = one_dataset(baseline, url_slug="altro-nome")
+    listing = {"complete": True, "issues": [{"number": 1, "title": "follow-up: pagina e tema per altro_nome", "body": "",
+                                             "state": "closed", "state_reason": "completed"}]}
+    plan = run_plan(cat, base, listing)
+    assert plan["status"] == "ok" and plan["items"] == []
+    assert {"ref": "altro_nome", "slug": "nuovo"} in plan["warnings"]["unresolved_similar"]
+    # se viene sollevato a mano, l'ambiguità torna a bloccare
+    assert run_plan(cat, base, listing, include_slugs="nuovo")["status"] == "blocked"
+
+
 # ── 2. Identità e alias (F02) ────────────────────────────────────────────────
 
 
@@ -182,7 +298,7 @@ def test_unresolved_reference_similar_to_candidate_blocks(catalog, baseline, iss
     for d in cat["datasets"]:
         if d["slug"] == "eps_new":
             d["url_slug"] = "eps-nuovo"
-            d["page_url"] = None
+            d["page_url"] = "/schede/eps-nuovo"
     extra = copy.deepcopy(issues)
     extra["issues"].append({"number": 400, "title": "follow-up: pagina e tema per eps-new", "body": "",
                             "state": "closed", "state_reason": "completed"})
@@ -285,9 +401,9 @@ def test_missing_slugs_and_repo_deltas_are_reported(catalog, baseline, issues):
     plan = run_plan(catalog, baseline, issues)
     assert plan["warnings"]["missing_from_catalog"] == ["omega_gone"]
     deltas = {d["registry_source"]: d for d in plan["warnings"]["repo_deltas"]}
-    assert deltas["repo-b"] == {"registry_source": "repo-b", "baseline": 0, "current": 7, "delta": 7}
+    assert deltas["repo-b"] == {"registry_source": "repo-b", "baseline": 0, "current": 8, "delta": 8}
     summary = ec.render_summary(plan)
-    assert "omega_gone" in summary and "repo-b 0→7" in summary
+    assert "omega_gone" in summary and "repo-b 0→8" in summary
 
 
 # ── 4. Deduplica (F07) ───────────────────────────────────────────────────────
@@ -330,9 +446,9 @@ def test_closed_issue_is_never_reopened_and_backlog_is_listed(catalog, baseline,
 
 
 def many_new(n, baseline):
-    """n dataset nuovi senza superficie, più `riempitivo` nel backlog della baseline."""
+    """n dataset nuovi con sola scheda (classe B), più `riempitivo` nel backlog della baseline."""
     cat = {"updated_at": "2026-12-15T09:00:00",
-           "datasets": [dataset(f"nuovo_{i:02d}") for i in range(n)] + [dataset("riempitivo")]}
+           "datasets": [dataset(f"nuovo_{i:02d}", published=True, has_card=True) for i in range(n)] + [dataset("riempitivo")]}
     base = copy.deepcopy(baseline)
     base["datasets"] = [baseline_entry(dataset("riempitivo"))]
     return cat, base
