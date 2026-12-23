@@ -122,7 +122,12 @@ Vedi `src/dataset/entrate-stato.md` come esempio di pagina che li usa.
 ## Asset geografici
 
 File statici in `src/data/`: non sono loader, il build li copia così come
-sono e la pagina li legge con `FileAttachment`.
+sono e la pagina li legge con `FileAttachment`. Ogni file ha una voce in
+`src/import/geometrie.js` (fonte, avviso, condizioni, ridistribuzione): da lì
+vengono l'avviso sotto la mappa e la voce «Confini della mappa» delle schede.
+Una geometria senza voce fa fallire i test, e nel sito quella mappa non viene
+disegnata. Riepilogo in
+[`NOTICE.md`](../NOTICE.md).
 
 ### `nuts3-2021-60M.geojson`
 
@@ -130,8 +135,14 @@ Confini delle regioni europee, usati dalle mappe con `level: nuts3`.
 
 - **Fonte**: Eurostat — GISCO, dataset NUTS, edizione **2021**, scala **1:60M**,
   CRS **EPSG:4326** (<https://gisco-services.ec.europa.eu/distribution/v2/nuts/>).
-- **Licenza**: CC BY 4.0, riuso consentito con citazione della fonte
-  ([copyright Eurostat](https://ec.europa.eu/eurostat/help/copyright-notice)).
+- **Condizioni**: solo uso non commerciale, con l'avviso «© EuroGeographics per
+  i limiti amministrativi» («© EuroGeographics for the administrative
+  boundaries» nelle pagine inglesi). Fonte:
+  [condizioni GISCO](https://ec.europa.eu/eurostat/web/gisco/geodata/statistical-units),
+  consultate il 22/12/2026. La formula italiana è una nostra proposta di
+  traduzione, in attesa di conferma.
+- **Ridistribuzione**: da chiarire. Le condizioni non la menzionano; la domanda
+  a Eurostat e a EuroGeographics è aperta.
 - **Derivato, non copia**: solo NUTS3 — 1.502 delle 1.514 unità GISCO. Escluse
   le 12 che la mappa continentale non inquadra (Canarie, Guyana, Guadalupa,
   Martinica, Riunione, Mayotte). Coordinate arrotondate a 3 decimali (~110 m),
@@ -141,6 +152,30 @@ Confini delle regioni europee, usati dalle mappe con `level: nuts3`.
 
 ### `regioni.topojson`
 
-Confini delle regioni italiane (`level: regioni`). **Provenienza non
-documentata**: il file precede questa nota e nessun documento del repo ne
-dichiara fonte e licenza. Da ricostruire con lo stesso criterio del file NUTS3.
+Confini delle regioni italiane (`level: regioni` e mappe delle dashboard).
+Provenienza ricostruita il 22/12/2026.
+
+- **Fonte**: ISTAT, confini delle unità amministrative a fini statistici al
+  **1° gennaio 2026**, versione generalizzata, regioni
+  ([pagina](https://www.istat.it/notizia/confini-delle-unita-amministrative-a-fini-statistici-al-1-gennaio-2018-2/),
+  [archivio](https://www.istat.it/storage/cartografia/confini_amministrativi/generalizzati/2026/Limiti01012026_g.zip)).
+  Shapefile `Reg01012026_g_WGS84`, WGS84 / UTM 32N; sha256 dell'archivio
+  `b011a590656c3a3ebc297fba80726a376aa843b6f164641cf6a4a990021a81d6`.
+- **Licenza**: CC BY 4.0 secondo le
+  [note legali ISTAT](https://www.istat.it/note-legali/), con menzione della
+  fonte e indicazione delle modifiche.
+- **Trasformazione**: riproiezione in WGS84 (EPSG:4326), separazione dei
+  poligoni multipli (da 20 regioni a 426 geometrie), uscita TopoJSON
+  quantizzata. Nessuna semplificazione. Comando equivalente, verificato con
+  mapshaper 0.7.22:
+
+  ```bash
+  mapshaper regioni.shp -proj wgs84 -explode -o regioni.topojson format=topojson
+  ```
+
+- **Verifica**: archi e oggetti identici al nostro file; differisce solo
+  l'ultima cifra di `scale[0]` e `translate[0]`. Rispetto all'originale: stessi
+  65.740 vertici e 436 anelli, scostamento massimo 2,60 m (mediana 0,81 m),
+  area totale +0,08 km² su 302.094,29 km².
+- **Non dimostrato**: strumento, versione e comando usati in origine. Il commit
+  che ha aggiunto il file (`a2f2838`) non li riporta.

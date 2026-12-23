@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
 import { html } from "htl";
 
+import { confiniMappa } from "../src/import/geometrie.js";
 import { VALUE_LANG, renderDataCardPage } from "../src/import/pages/data-card.js";
 
 function renderProvenance(locale, card) {
@@ -20,9 +21,9 @@ function renderProvenance(locale, card) {
   const prev = Object.fromEntries(keys.map((k) => [k, globalThis[k]]));
   for (const k of keys) globalThis[k] = dom.window[k];
   try {
-    const build = new Function("html", "card", `return html\`${match[1]}\`;`);
+    const build = new Function("html", "card", "geometrie", "confiniMappa", `return html\`${match[1]}\`;`);
     const root = dom.window.document.createElement("div");
-    root.append(build(html, card));
+    root.append(build(html, card, {}, confiniMappa));
     return root;
   } finally {
     for (const k of keys) globalThis[k] = prev[k];

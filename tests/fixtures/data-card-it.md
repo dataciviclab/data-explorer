@@ -7,6 +7,7 @@ toc: false
 import { num, euroCompact, pct, numFix } from "../import/format-utils.js";
 import { loadItalianRegions } from "../import/geo-utils.js";
 import { renderBlocks } from "../import/blocks.js";
+import { confiniMappa } from "../import/geometrie.js";
 ```
 
 ```js
@@ -55,15 +56,19 @@ const plot = await import("npm:@observablehq/plot");
 
 ```js
 // La geometria si carica solo se la scheda ha una mappa, e solo quella che serve.
+// `geometrie`: provenienza dei confini, un id di geometrie.js per livello.
 const mappe = (card.blocks || []).filter((block) => block.type === "map");
+const geometrie = {};
 let geo = null;
 if (mappe.some((block) => (block.level || "regioni") === "regioni")) {
+  geometrie.regioni = "istat-regioni-2026";
   const topo = await FileAttachment("../data/regioni.topojson").json();
-  geo = await loadItalianRegions(topo);
+  geo = { ...(await loadItalianRegions(topo)), geometrie };
 }
 if (mappe.some((block) => block.level === "nuts3")) {
+  geometrie.nuts3 = "gisco-nuts3-2021-60m";
   const nuts3 = await FileAttachment("../data/nuts3-2021-60M.geojson").json();
-  geo = { ...(geo || {}), nuts3 };
+  geo = { ...(geo || {}), nuts3, geometrie };
 }
 ```
 
@@ -138,7 +143,7 @@ display(html`<div class="grid grid-cols-3">
 display(html`<ul>
   <li><strong>Mart della scheda</strong>: ${(card.marts || []).length ? html`${(card.marts || []).map((mart) => html`<code>${mart}</code> `)}` : "—"}</li>
   <li><strong>Fonte</strong>: ${card.source_url ? html`<a href="${card.source_url}">${card.source || card.source_id}</a>` : (card.source || card.source_id || "—")}</li>
-  <li><strong>Licenza</strong>: ${card.license ? `${card.license} (dichiarata, non verificata)` : "non dichiarata"}</li>
+  <li><strong>Licenza</strong>: ${card.license ? `${card.license} (dichiarata, non verificata)` : "non dichiarata"}</li>${confiniMappa(geometrie, "it", html)}
   <li><strong>Pipeline</strong>: ${card.links.pipeline ? html`<a href="${card.links.pipeline}">${card.registry_source}</a>` : "—"}</li>
   <li><strong>Parquet clean</strong>: ${card.links.parquet ? "download non disponibile (licenza e percorso da verificare)" : "—"}</li>
   <li><a href="${card.links.query}">Query SQL — strumento esterno</a>. Potrebbe essere necessario accedere. Seleziona manualmente il dataset.</li>

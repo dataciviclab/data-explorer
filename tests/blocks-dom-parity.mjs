@@ -6,7 +6,8 @@
  * tutti i tipi di blocco, negli stati con e senza selettore d'anno e nei
  * blocchi vuoti, e restituisce l'HTML prodotto. Il test lo confronta con
  * `fixtures/blocks-dom-parity-it.json`, generato con lo stesso modulo dal
- * codice di `main` prima di B2.2: in italiano l'HTML resta identico.
+ * codice di `main` prima di B2.2: in italiano l'HTML resta identico, salvo
+ * l'avviso di copyright sotto la mappa NUTS 3 (geometria GISCO, geometrie.js).
  * `render(root, ctxExtra)` serve anche ai test dell'inglese.
  *
  * Rigenerare il riferimento solo da un checkout di `main` non modificato:
@@ -26,6 +27,8 @@ export const GEO = {
       { type: "Feature", properties: { DEN_REG: "Abruzzo" }, geometry: square(14, 42) },
     ],
   },
+  // Provenienza dei confini, come la dichiara la pagina scheda (geometrie.js).
+  geometrie: { regioni: "istat-regioni-2026", nuts3: "gisco-nuts3-2021-60m" },
   confiniReg: { type: "MultiLineString", coordinates: [[[14, 42], [14, 43]]] },
   nuts3: {
     type: "FeatureCollection",

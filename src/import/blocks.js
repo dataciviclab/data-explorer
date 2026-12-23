@@ -12,6 +12,7 @@
  */
 
 import { normalizzaReg, buildMapLookup } from "./geo-utils.js";
+import { avvisoGeometria, geometria } from "./geometrie.js";
 import { categorical, scheme, sequential } from "./palette.js";
 
 // Colori dei dati dalla palette del Lab (lab-ops/standards/data-palette.md).
@@ -70,7 +71,7 @@ function inLang(html, text, lang) {
 export function localizeBlock(block, locale = "it") {
   if (!locale || locale === "it" || !BLOCK_TEXT[locale]) return block;
   const values = block.dimension_lang || "it";
-  const out = { ...block, _text: BLOCK_TEXT[locale], _it: new Set(), _values: values === locale ? "" : values };
+  const out = { ...block, _locale: locale, _text: BLOCK_TEXT[locale], _it: new Set(), _values: values === locale ? "" : values };
   for (const key of BLOCK_TEXT_FIELDS) {
     const translated = block[`${key}_${locale}`];
     if (translated) out[key] = translated;
@@ -383,6 +384,17 @@ export function aggregateMapRows(rows) {
 }
 
 /**
+ * Avviso di copyright subito sotto legenda e mappa. Lo decide la provenienza
+ * della geometria dichiarata dalla pagina (`geo.geometrie[livello]`, id di
+ * `geometrie.js`), non il livello: gli stessi NUTS 3 con una geometria aperta
+ * non hanno avviso.
+ */
+function avvisoMappa(html, block, geo, livello) {
+  const testo = avvisoGeometria(geo.geometrie?.[livello], block._locale);
+  return testo ? html`<p class="avviso-geometria" style="font-size:0.85rem; margin:-0.5rem 0 1rem; color:var(--theme-foreground-muted)">${testo}</p>` : "";
+}
+
+/**
  * Mappa NUTS3: la geometria è in EPSG:4326, il join è sul **codice** (`geo`),
  * non sul nome, e l'inquadratura è continentale (Azzorre, Canarie, Madera e
  * Svalbard allargano il riquadro fino a rendere l'Europa illeggibile).
@@ -444,11 +456,18 @@ function renderNuts3Map(block, { html, plot, width, fmt, geo, d3 }) {
       }),
     ],
   });
-  return html`${head}<p style="opacity:0.7; font-size:0.9rem">${textOf(block).mapCoverage(valori.length, features.length)}${inLang(html, block.dimension_label || "NUTS3", langOf(block, "dimension_label"))}</p>${chart}`;
+  return html`${head}<p style="opacity:0.7; font-size:0.9rem">${textOf(block).mapCoverage(valori.length, features.length)}${inLang(html, block.dimension_label || "NUTS3", langOf(block, "dimension_label"))}</p>${chart}${avvisoMappa(html, block, geo, "nuts3")}`;
 }
 
 function renderMap(block, { html, plot, width, fmt, geo, d3 }) {
-  if ((block.level || "regioni") === "nuts3") {
+  const livello = block.level || "regioni";
+  // Geometria senza voce in geometrie.js: la mappa non si disegna per intero
+  // (nemmeno il titolo); gli altri blocchi della pagina restano.
+  if (geo && !geometria(geo.geometrie?.[livello])) {
+    console.error(`Mappa non disegnata, geometria non registrata: ${geo.geometrie?.[livello]} (livello ${livello})`);
+    return "";
+  }
+  if (livello === "nuts3") {
     return renderNuts3Map(block, { html, plot, width, fmt, geo, d3 });
   }
   const head = blockHead(html, block);
@@ -491,7 +510,7 @@ function renderMap(block, { html, plot, width, fmt, geo, d3 }) {
       plot.geo(geo.confiniReg, { stroke: "#555", strokeWidth: 0.5 }),
     ],
   });
-  return html`${head}<p style="opacity:0.7; font-size:0.9rem">${inLang(html, block.dimension_label, langOf(block, "dimension_label"))}${textOf(block).mapLatest}</p>${chart}`;
+  return html`${head}<p style="opacity:0.7; font-size:0.9rem">${inLang(html, block.dimension_label, langOf(block, "dimension_label"))}${textOf(block).mapLatest}</p>${chart}${avvisoMappa(html, block, geo, "regioni")}`;
 }
 
 function renderRanking(block, { html, plot, width, fmt, anno }) {

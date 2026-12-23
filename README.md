@@ -64,4 +64,10 @@ Apri http://localhost:3000
 - [docs/dataset-page-standard.md](docs/dataset-page-standard.md) — principi guida di una pagina dataset
 - [docs/TEMPLATE-dataset-page.md](docs/TEMPLATE-dataset-page.md) — template operativo per nuove pagine
 
+## Licenza
+
+Il codice è sotto licenza [MIT](LICENSE). I confini geografici di terzi usati
+dalle mappe non rientrano nella licenza MIT: fonti e condizioni in
+[NOTICE.md](NOTICE.md).
+
 Parte del [DataCivicLab](https://github.com/dataciviclab).
