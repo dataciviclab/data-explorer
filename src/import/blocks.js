@@ -18,6 +18,10 @@ import { categorical, scheme, sequential } from "./palette.js";
 // Colori dei dati dalla palette del Lab (lab-ops/standards/data-palette.md).
 // L'accento di marca non è un colore di serie (lab-ops#114).
 const series = (index = 0) => categorical[scheme()][index % categorical[scheme()].length];
+// Seconda serie di confronto (media UE, media paese): neutro del Lab, non una
+// categoria. Stessi valori di `--dcl-chart-muted-1` del prototipo nei due temi;
+// oltre 3:1 sullo sfondo (WCAG 1.4.11), verificato in tests/blocks-contrast.test.mjs.
+const SECONDARY_SERIES = "var(--dcl-ink-muted, var(--theme-foreground-muted))";
 
 /**
  * Testi dei blocchi per lingua (U-05 lotto 3, B2.2). L'italiano è quello
@@ -302,7 +306,7 @@ function renderSeries(block, { html, plot, width, fmt }) {
         ? plot.lineY(block.data, {
             x: "x",
             y: "s",
-            stroke: "#9aa5b1",
+            stroke: SECONDARY_SERIES,
             strokeDasharray: "4 3",
             tip: true,
           })
@@ -315,7 +319,7 @@ function renderSeries(block, { html, plot, width, fmt }) {
       ? html`<p style="opacity:0.8; font-size:0.85rem; margin:0.2rem 0 0">
           <span style="color:${series(0)}">━</span> ${inLang(html, block.y_label, langOf(block, "y_label"))}
           &nbsp;·&nbsp;
-          <span style="color:#9aa5b1">┄</span> ${inLang(html, block.secondary_label, langOf(block, "secondary_label"))}, ${first}–${last}
+          <span style="color:${SECONDARY_SERIES}">┄</span> ${inLang(html, block.secondary_label, langOf(block, "secondary_label"))}, ${first}–${last}
         </p>`
       : html`<p style="opacity:0.7; font-size:0.9rem">${inLang(html, block.y_label, langOf(block, "y_label"))}, ${first}–${last}</p>`;
   return html`${head}${legenda}${chart}`;
