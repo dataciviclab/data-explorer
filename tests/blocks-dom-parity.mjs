@@ -13,7 +13,8 @@
  * Rigenerare il riferimento solo da un checkout di `main` non modificato:
  *   node tests/blocks-dom-parity.mjs <radice del checkout> > tests/fixtures/blocks-dom-parity-it.json
  *
- * Aggiornato a mano dopo B2.2: colore della seconda serie (blocks-contrast.test.mjs).
+ * Aggiornato dopo B2.2: colore della seconda serie (blocks-contrast.test.mjs) e
+ * altezza di mappa NUTS 3, linee e barre (blocks-width.test.mjs).
  */
 import { JSDOM } from "jsdom";
 import { pathToFileURL } from "node:url";

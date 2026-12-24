@@ -180,7 +180,8 @@ function renderBars(block, { html, plot, width, fmt }) {
     : [Math.min(0, minimo), massimo]);
   const chart = plot.plot({
     width: larghezza,
-    height: block.height ?? 360,
+    // Più alto dei grafici a linea: i nomi a sinistra tolgono larghezza alle barre.
+    height: block.height ?? Math.round(Math.min(460, Math.max(360, larghezza * 0.58))),
     marginLeft: margine,
     marginRight: margineDestro,
     x: {
@@ -274,6 +275,9 @@ function renderKpi(block, { html, fmt, anno }) {
   </div>`;
 }
 
+/** Altezza dei grafici per anno: cresce con la larghezza, così su desktop non sono schiacciati. */
+const altezzaSerie = (width, minima) => Math.round(Math.min(420, Math.max(minima, width * 0.53)));
+
 function renderSeries(block, { html, plot, width, fmt }) {
   const head = blockHead(html, block);
   if (block.data.length < 2) {
@@ -283,8 +287,8 @@ function renderSeries(block, { html, plot, width, fmt }) {
   const last = block.data[block.data.length - 1].x;
   const chart = plot.plot({
     width,
-    height: 300,
-    marginLeft: 76,
+    height: altezzaSerie(width, 300),
+    marginLeft: block.margin_left ?? 76,
     x: { tickFormat: String, label: block.x_label },
     y: {
       grid: true,
@@ -332,7 +336,7 @@ function renderComposition(block, { html, plot, width, fmt }) {
   }
   const chart = plot.plot({
     width,
-    height: 340,
+    height: altezzaSerie(width, 340),
     x: { tickFormat: String, label: block.x_label },
     y: block.normalize
       ? {
@@ -423,9 +427,9 @@ function renderNuts3Map(block, { html, plot, width, fmt, geo, d3 }) {
   const valori = features
     .map((f) => byCode.get(f.properties.id))
     .filter((v) => typeof v === "number");
-  // Altezza dall'aspetto reale dell'area (Europa ~0.58 di rapporto): con 540px
-  // fissi a 375px di larghezza restavano due bande bianche sopra e sotto.
-  const altezza = Math.round(Math.min(540, Math.max(240, width * 0.62)));
+  // Altezza dall'aspetto reale dell'area disegnata, quasi quadrata: con un
+  // riquadro largo e basso l'Europa ne occupava poco più di metà.
+  const altezza = Math.round(Math.min(640, Math.max(240, width * 0.98)));
   const proiezione = d3
     ? d3.geoAzimuthalEqualArea()
         .rotate([-10, -52])
@@ -565,6 +569,13 @@ export function renderBlock(block, ctx) {
   return render(local, ctx);
 }
 
+/** Margine per l'etichetta più lunga dell'asse: con 76 px «2.000.000 mln €» era tagliata. */
+function conMargine(block, fmt) {
+  if (block.type !== "series" || !block.data?.length) return block;
+  const lunga = Math.max(...block.data.map((d) => fmt(d.y, block.y_format).length));
+  return { ...block, margin_left: Math.max(76, Math.round(12 + lunga * 6.2)) };
+}
+
 export function renderBlocks(blocks, ctx) {
-  return (blocks || []).map((block) => renderBlock(block, ctx));
+  return (blocks || []).map((block) => renderBlock(conMargine(block, ctx.fmt), ctx));
 }

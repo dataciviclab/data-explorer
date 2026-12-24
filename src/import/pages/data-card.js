@@ -245,11 +245,13 @@ const anno = anni.length > 1
 \`\`\`
 
 \`\`\`js
-// \`d3\` e \`html\`/\`plot\`/\`width\` sono builtin della standard library di
+// \`d3\` e \`html\`/\`plot\`/\`resize\` sono builtin della standard library di
 // Framework: si risolvono per nome, senza import. Serve alla proiezione
 // equal-area della mappa NUTS3 — se lo si toglie, la mappa non rompe:
 // cade sul mercator del fallback, in silenzio.
-display(html\`\${renderBlocks(card.blocks, ${T.blocksCtx})}\`);
+// \`resize\` dà la larghezza della colonna; il \`width\` di Framework è quella
+// di tutta la pagina, e i grafici finivano rimpiccioliti accanto alla barra laterale.
+display(resize((width) => html\`<div class="dcl-blocks">\${renderBlocks(card.blocks, ${T.blocksCtx})}</div>\`));
 \`\`\`
 
 ---

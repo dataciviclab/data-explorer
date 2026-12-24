@@ -3465,6 +3465,16 @@
   border: 0;
   border-top: 1px solid var(--dcl-divider, var(--theme-foreground-faintest));
 }
+/* Blocchi delle schede dataset: stacco fra un grafico e il titolo successivo. */
+.dcl-blocks > span {
+  display: block;
+}
+.dcl-blocks > * + * {
+  margin-top: 4.5rem;
+}
+.dcl-blocks > .grid + * {
+  margin-top: 3rem;
+}
 .dcl-page .dcl-prose :is(table) {
   width: 100%;
   border-collapse: collapse;
