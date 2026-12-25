@@ -390,7 +390,7 @@ class TestPublishedEquivalenzaManifest:
 
 
 class TestSchedaPubblicata:
-    """Una scheda in catalog/cards/*.yml è una superficie pubblica esplicita."""
+    """Una scheda in catalog/cards/*/*.yml è una superficie pubblica esplicita."""
 
     def test_scheda_locale_marca_published(self, monkeypatch):
         import src.data._registry as mod

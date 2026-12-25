@@ -77,7 +77,7 @@ def _write(path, text):
 @pytest.fixture
 def repo(tmp_path):
     _write(tmp_path / "src" / "dataset" / "demo.md", '---\ntitle: "Demo"\ndataset_slug: demo\n---\n')
-    _write(tmp_path / "catalog" / "cards" / "scheda.yml", 'dataset: scheda_ds\ntitle: "Scheda"\ndescription: "Descrizione"\n')
+    _write(tmp_path / "catalog" / "cards" / "repo-a" / "scheda.yml", 'dataset: scheda_ds\ntitle: "Scheda"\ndescription: "Descrizione"\n')
     themes = {"schema_version": 1, "temi": [{"slug": "sanita", "name": "Sanità", "categories": ["sanita"], "intro": "Testo"}]}
     _write(tmp_path / "catalog" / "themes.json", json.dumps(themes, ensure_ascii=False))
     return tmp_path
@@ -99,7 +99,7 @@ class TestBuilder:
         assert not any(key.endswith("_en") for key in manifest["themes"][0])
 
     def test_en_della_scheda_e_del_tema_nel_manifest(self, repo):
-        _write(repo / "catalog" / "cards" / "scheda.yml", 'dataset: scheda_ds\ntitle: "Scheda"\ntitle_en: "Card"\ndescription: "Descrizione"\n')
+        _write(repo / "catalog" / "cards" / "repo-a" / "scheda.yml", 'dataset: scheda_ds\ntitle: "Scheda"\ntitle_en: "Card"\ndescription: "Descrizione"\n')
         themes = json.loads((repo / "catalog" / "themes.json").read_text(encoding="utf-8"))
         themes["temi"][0].update({"name_en": "Health", "intro_en": "Text"})
         _write(repo / "catalog" / "themes.json", json.dumps(themes, ensure_ascii=False))
@@ -110,7 +110,7 @@ class TestBuilder:
         assert manifest["themes"][0]["intro_en"] == "Text"
 
     def test_en_vuoto_ferma_il_build(self, repo):
-        _write(repo / "catalog" / "cards" / "scheda.yml", 'dataset: scheda_ds\ntitle: "Scheda"\ntitle_en: ""\n')
+        _write(repo / "catalog" / "cards" / "repo-a" / "scheda.yml", 'dataset: scheda_ds\ntitle: "Scheda"\ntitle_en: ""\n')
         with pytest.raises(Exception):
             _build(repo)
 
@@ -134,7 +134,7 @@ REGISTRY = {
 @pytest.fixture
 def catalog_sources(tmp_path, monkeypatch):
     cards = tmp_path / "cards"
-    _write(cards / "scheda.yml", 'dataset: scheda_ds\ntitle: "Scheda"\ndescription: "Descrizione"\n')
+    _write(cards / "repo-a" / "scheda.yml", 'dataset: scheda_ds\ntitle: "Scheda"\ndescription: "Descrizione"\n')
     themes = {"schema_version": 1, "temi": [{"slug": "sanita", "name": "Sanità", "categories": ["sanita"], "intro": "Testo"}]}
     _write(tmp_path / "themes.json", json.dumps(themes, ensure_ascii=False))
     monkeypatch.setattr(reg, "CARDS_DIR", str(cards))
@@ -153,7 +153,7 @@ class TestCatalogo:
 
     def test_en_della_scheda_e_del_tema_nel_catalogo(self, catalog_sources):
         _write(
-            catalog_sources / "cards" / "scheda.yml",
+            catalog_sources / "cards" / "repo-a" / "scheda.yml",
             'dataset: scheda_ds\ntitle: "Scheda"\ntitle_en: "Card"\ndescription: "Descrizione"\ndescription_en: \'Description\'\n',
         )
         themes = json.loads((catalog_sources / "themes.json").read_text(encoding="utf-8"))
@@ -171,7 +171,7 @@ class TestCatalogo:
 
     def test_published_invariato_con_en(self, catalog_sources):
         before = [(d["slug"], d["published"], d["page_url"]) for d in reg.build_catalog(REGISTRY)["datasets"]]
-        _write(catalog_sources / "cards" / "scheda.yml", 'dataset: scheda_ds\ntitle: "Scheda"\ntitle_en: "Card"\n')
+        _write(catalog_sources / "cards" / "repo-a" / "scheda.yml", 'dataset: scheda_ds\ntitle: "Scheda"\ntitle_en: "Card"\n')
         after = [(d["slug"], d["published"], d["page_url"]) for d in reg.build_catalog(REGISTRY)["datasets"]]
         assert before == after
 
@@ -181,7 +181,7 @@ class TestRegolaUnica:
 
     @pytest.mark.parametrize("value", ["", "   ", "\t\n"])
     def test_scheda_en_vuota_rifiutata_dal_catalogo(self, catalog_sources, value):
-        _write(catalog_sources / "cards" / "scheda.yml", f'dataset: scheda_ds\ntitle: "Scheda"\ntitle_en: {json.dumps(value)}\n')
+        _write(catalog_sources / "cards" / "repo-a" / "scheda.yml", f'dataset: scheda_ds\ntitle: "Scheda"\ntitle_en: {json.dumps(value)}\n')
         with pytest.raises(ValueError, match="title_en"):
             reg.build_catalog(REGISTRY)
 
@@ -213,7 +213,7 @@ class TestCoerenzaParser:
 
     def test_stessi_testi_nel_manifest_e_nel_catalogo(self, repo, monkeypatch):
         for name, text in TRICKY_CARDS.items():
-            _write(repo / "catalog" / "cards" / f"{name}.yml", text)
+            _write(repo / "catalog" / "cards" / "repo-a" / f"{name}.yml", text)
         manifest = {card["dataset"]: card for card in _build(repo)["cards"]}
         monkeypatch.setattr(reg, "CARDS_DIR", str(repo / "catalog" / "cards"))
         catalog_cards = reg.local_cards()
@@ -228,8 +228,29 @@ class TestCoerenzaParser:
         assert catalog_cards["d_ds"]["description_en"] == "First line\nsecond line"
         assert catalog_cards["d_ds"]["title"] == "Titolo", "il titolo annidato nei blocchi non conta"
 
+    @pytest.mark.parametrize(
+        ("rel", "message"),
+        [
+            ("piatta.yml", "piatta.yml: atteso <registry_source>/piatta.yml"),
+            ("repo-a/sotto/bassa.yaml", "bassa.yaml: atteso <registry_source>/bassa.yaml"),
+            ("repo-b/scheda.yml", "url_slug già usato da repo-a/scheda.yml"),
+            ("repo-b/scheda.yaml", "url_slug già usato da"),
+            ("repo-b/Scheda.yml", "url_slug già usato da"),
+        ],
+    )
+    def test_file_fuori_posto_o_doppio_ferma_catalogo_e_temi(self, catalog_sources, rel, message):
+        """DE#390: catalogo e temi leggono da `card_files`, senza scorciatoie."""
+        _write(catalog_sources / "cards" / rel, "dataset: altro_ds\n")
+        for read in (reg.local_cards, lambda: reg.build_catalog(REGISTRY), lambda: reg.build_themes(REGISTRY)):
+            with pytest.raises(ValueError, match=message):
+                read()
+
+    def test_scheda_yaml_letta_dal_catalogo(self, catalog_sources):
+        _write(catalog_sources / "cards" / "repo-b" / "altra.yaml", 'dataset: altro_ds\ntitle: "Altra"\n')
+        assert reg.local_cards()["altro_ds"]["title"] == "Altra"
+
     def test_yaml_non_valido_ferma_il_catalogo(self, catalog_sources):
-        _write(catalog_sources / "cards" / "scheda.yml", 'dataset: scheda_ds\ntitle: "non chiuso\n')
+        _write(catalog_sources / "cards" / "repo-a" / "scheda.yml", 'dataset: scheda_ds\ntitle: "non chiuso\n')
         with pytest.raises(ValueError, match="YAML non valido"):
             reg.local_cards()
 
@@ -322,6 +343,8 @@ class TestFontiReali:
         from scripts import build_cards as bc
 
         assert {"title_en", "description_en"} <= bc.ALLOWED_KEYS
-        for path in sorted((bem.ROOT / "catalog" / "cards").glob("*.yml")):
+        paths = reg.card_files(bem.ROOT / "catalog" / "cards")
+        assert len(paths) >= 5
+        for path in paths:
             spec = _yaml.safe_load(path.read_text(encoding="utf-8"))
             assert not set(spec) - bc.ALLOWED_KEYS, path.name

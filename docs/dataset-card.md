@@ -10,7 +10,7 @@ Una scheda deve costare ~0 in codice e non deve far interrogare GCS al build:
 ```
 pipeline → registry + mart
                │
-     catalog/cards/<url_slug>.yml   (editoriale, opzionale, DE)
+     catalog/cards/<registry_source>/<url_slug>.yml   (editoriale, opzionale, DE)
                │
      scripts/build_cards.py         (1 query per blocco, fuori dal build)
                │
@@ -21,8 +21,19 @@ pipeline → registry + mart
 
 ## Il file editoriale (opzionale)
 
-`catalog/cards/<url_slug>.yml` contiene **solo ciò che il catalogo non ha**.
-Se il file manca, non c'è scheda. Se c'è, i campi presenti vincono sul catalogo.
+`catalog/cards/<registry_source>/<url_slug>.yml` contiene **solo ciò che il
+catalogo non ha**. Se il file manca, non c'è scheda. Se c'è, i campi presenti
+vincono sul catalogo.
+
+La cartella è il `registry_source` del dataset (il repository che lo registra):
+serve all'ordine dei file e non entra in URL, `page_url` o contenuti.
+
+- Un file fuori posto (direttamente in `catalog/cards/` o più in basso) o lo
+  stesso `url_slug` in due file è un errore ovunque. `.yml` e `.yaml` valgono
+  uguale e il confronto ignora le maiuscole.
+- Una cartella diversa dal `registry_source` corrente è un errore nella CI
+  delle PR (`npm run cards -- --strict-folders`) e un avviso nella giornaliera:
+  si corregge spostando il file.
 
 ```yaml
 dataset: anac_bandi_gara        # obbligatorio: slug DI
@@ -193,7 +204,7 @@ npm run cards:dry        # tabella slug → blocchi/mart/punti/stato, non scrive
 npm run cards            # aggiorna solo ciò che è cambiato
 npm run cards -- --only anac-bandi-gara   # forza quel dataset, riusa gli altri
 npm run cards -- --force                  # ignora la cache (tutte le schede)
-npm run card:new <slug>  # crea lo stub editoriale
+npm run card:new <slug>  # crea lo stub nella cartella del registry_source
 npm run build:loaders    # legge cards.json, nessuna query GCS per le schede
 ```
 

@@ -5,6 +5,7 @@ dataset, determinismo, invarianti di unicità e copertura dei file reali.
 """
 
 import json
+import subprocess
 
 import pytest
 import yaml
@@ -54,7 +55,7 @@ def _write(path, text):
 @pytest.fixture
 def repo(tmp_path):
     _write(tmp_path / "src" / "dataset" / "anac-bandi-gara.md", PAGE)
-    _write(tmp_path / "catalog" / "cards" / "anac-bandi-gara.yml", CARD)
+    _write(tmp_path / "catalog" / "cards" / "appalti-pubblici" / "anac-bandi-gara.yml", CARD)
     _write(tmp_path / "catalog" / "themes.json", json.dumps(THEMES, ensure_ascii=False))
     return tmp_path
 
@@ -101,7 +102,7 @@ class TestBuildManifest:
     def test_provenance_covers_every_source(self, repo):
         manifest = _build(repo)
         assert [item["path"] for item in manifest["provenance"]] == [
-            "catalog/cards/anac-bandi-gara.yml",
+            "catalog/cards/appalti-pubblici/anac-bandi-gara.yml",
             "catalog/themes.json",
             "src/dataset/anac-bandi-gara.md",
         ]
@@ -171,19 +172,19 @@ class TestFailClosed:
             _build(repo)
 
     def test_card_without_dataset_raises(self, repo):
-        _write(repo / "catalog" / "cards" / "vuota.yml", "title: Solo titolo\n")
+        _write(repo / "catalog" / "cards" / "appalti-pubblici" / "vuota.yml", "title: Solo titolo\n")
         with pytest.raises(ValueError, match="non dichiara 'dataset'"):
             _build(repo)
 
     def test_card_not_a_mapping_raises(self, repo):
-        _write(repo / "catalog" / "cards" / "lista.yml", "- dataset: anac_bandi_gara\n")
+        _write(repo / "catalog" / "cards" / "appalti-pubblici" / "lista.yml", "- dataset: anac_bandi_gara\n")
         with pytest.raises(ValueError, match="non è una mappa"):
             _build(repo)
 
 
 class TestInvariants:
     def test_duplicate_card_dataset_raises(self, repo):
-        _write(repo / "catalog" / "cards" / "doppione.yml", "dataset: anac_bandi_gara\n")
+        _write(repo / "catalog" / "cards" / "appalti-pubblici" / "doppione.yml", "dataset: anac_bandi_gara\n")
         with pytest.raises(ValueError, match="due schede per lo stesso dataset"):
             _build(repo)
 
@@ -193,6 +194,35 @@ class TestInvariants:
             json.dumps({"temi": [{"name": "Senza slug"}]}),
         )
         with pytest.raises(ValueError, match="tema senza slug"):
+            _build(repo)
+
+    @pytest.mark.parametrize("folder", ["", "appalti-pubblici/sotto"])
+    def test_card_fuori_posto_raises(self, repo, folder):
+        """Contata a ogni livello: mai esclusa in silenzio (DE#390)."""
+        _write(repo / "catalog" / "cards" / folder / "persa.yml", "dataset: altro_ds\n")
+        with pytest.raises(ValueError, match="persa.yml: atteso <registry_source>/persa.yml"):
+            _build(repo)
+
+    def test_card_yaml_nel_manifest(self, repo):
+        _write(repo / "catalog" / "cards" / "eurostat" / "altra.yaml", "dataset: altro_ds\n")
+        manifest = _build(repo)
+        assert [card["slug"] for card in manifest["cards"]] == ["altra", "anac-bandi-gara"]
+        assert "catalog/cards/eurostat/altra.yaml" in [item["path"] for item in manifest["provenance"]]
+
+    @pytest.mark.parametrize("name", ["anac-bandi-gara.yaml", "Anac-Bandi-Gara.yml"])
+    def test_collisione_tra_estensioni_e_maiuscole_raises(self, repo, name):
+        _write(repo / "catalog" / "cards" / "eurostat" / name, "dataset: altro_ds\n")
+        with pytest.raises(ValueError, match="url_slug già usato da"):
+            _build(repo)
+
+    def test_stesso_url_slug_in_due_cartelle_raises(self, repo):
+        _write(repo / "catalog" / "cards" / "eurostat" / "anac-bandi-gara.yml", "dataset: altro_ds\n")
+        with pytest.raises(ValueError, match="url_slug già usato da appalti-pubblici/anac-bandi-gara.yml"):
+            _build(repo)
+
+    def test_nessuna_scheda_raises(self, repo):
+        (repo / "catalog" / "cards" / "appalti-pubblici" / "anac-bandi-gara.yml").unlink()
+        with pytest.raises(ValueError, match="nessuna scheda trovata"):
             _build(repo)
 
 
@@ -259,6 +289,18 @@ class TestCheck:
 class TestRealRepository:
     """Il file committato deve corrispondere ai sorgenti correnti."""
 
+    def test_sorgenti_con_fine_riga_lf_su_ogni_piattaforma(self):
+        """Gli sha256 valgono sui byte del checkout: la regola di `.gitattributes`
+        deve raggiungere anche le schede nelle cartelle (DE#390)."""
+        paths = [item["path"] for item in bem.build_manifest()["provenance"]]
+        assert any(path.startswith("catalog/cards/") for path in paths)
+        paths += [f"catalog/cards/repo-a/{name}" for name in ("x.yml", "x.yaml", "x.YML")]
+        out = subprocess.run(
+            ["git", "check-attr", "eol", "--", *paths],
+            cwd=bem.ROOT, capture_output=True, text=True, encoding="utf-8", check=True,
+        ).stdout.splitlines()
+        assert out == [f"{path}: eol: lf" for path in paths]
+
     def test_artifact_matches_sources(self):
         expected = bem.render(bem.build_manifest())
         assert bem.OUTPUT.read_text(encoding="utf-8") == expected
@@ -270,9 +312,10 @@ class TestRealRepository:
             for path in bem.PAGES_DIR.glob("*.md")
             if not path.name.startswith("TEMPLATE")
         }
-        cards = {path.stem for path in bem.CARDS_DIR.glob("*.yml")}
+        # Lettura indipendente da `card_files`: ogni YAML, a qualunque livello.
+        cards = [path for path in bem.CARDS_DIR.rglob("*") if path.is_file() and path.suffix.lower() in (".yml", ".yaml")]
+        assert len(manifest["cards"]) == len(cards) >= 5
         assert {page["slug"] for page in manifest["pages"]} == pages
         assert {card["dataset"] for card in manifest["cards"]} == {
-            str(yaml.safe_load((bem.CARDS_DIR / f"{slug}.yml").read_text(encoding="utf-8"))["dataset"])
-            for slug in cards
+            str(yaml.safe_load(path.read_text(encoding="utf-8"))["dataset"]) for path in cards
         }

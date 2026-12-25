@@ -9,7 +9,7 @@ Closes #
 ## Cosa cambia
 
 - [ ] Nuovo dataset — pagina explorer
-- [ ] Nuova scheda dataset (`/schede/`, `catalog/cards/`)
+- [ ] Nuova scheda dataset (`/schede/`, `catalog/cards/<registry_source>/`)
 - [ ] Bug fix frontend (data loader / layout / performance)
 - [ ] Aggiornamento config / catalogo
 - [ ] Modifica struttura dati upstream
@@ -31,6 +31,7 @@ Se la PR aggiunge un nuovo dataset in explorer:
 
 Se la PR aggiunge o modifica una scheda:
 
+- [ ] il file sta in `catalog/cards/<registry_source>/`: una cartella diversa fa fallire la CI (`--strict-folders`)
 - [ ] `npm run cards:dry` — nessun errore di validazione, tabella sensata
 - [ ] `npm run cards` — `src/data/cards.json` generato
 - [ ] `npm run build:loaders` — le pagine `/schede/*` esistono, nessuna query GCS nel build

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Genera le schede dataset statiche consumate da `/schede/[slug]`.
 
-La cura editoriale vive in `catalog/cards/<url_slug>.yml` (opzionale): il file
+La cura editoriale vive in `catalog/cards/<registry_source>/<url_slug>.yml`
+(opzionale; la cartella è il repository del dataset nel registry): il file
 referenzia lo slug del dataset e dichiara **solo** ciò che il catalogo non ha.
 
 La pagina è una composizione di **blocchi** dichiarati nel file (v0: `kpi`,
@@ -20,6 +21,7 @@ Uso:
     python3 scripts/build_cards.py --only anac-bandi-gara,entrate-stato
     python3 scripts/build_cards.py --force         # ignora le schede in cache
     python3 scripts/build_cards.py --new anac_bandi_gara   # stub editoriale
+    python3 scripts/build_cards.py --strict-folders  # CI delle PR: cartella errata = errore
 
 `--only` non filtra l'output: **forza** il rebuild di quei dataset e riusa gli
 altri (serve a un `data_updated` mirato). Le schede non più dichiarate in
@@ -30,6 +32,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
+import re
 import sys
 from datetime import UTC, datetime
 from functools import lru_cache
@@ -41,7 +45,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src" / "data"))
 
-from _registry import build_catalog, load_registry  # noqa: E402
+from _registry import build_catalog, card_files, load_registry  # noqa: E402
 from _views import jsonable, last_complete_year, latest_run, mart_rows  # noqa: E402
 
 CARDS_DIR = ROOT / "catalog" / "cards"
@@ -324,13 +328,15 @@ def _validate_block(path: Path, block: dict, entry: dict, errors: list[str]) -> 
 
 
 def load_specs(catalog_by_slug: dict[str, dict]) -> tuple[dict[str, dict], list[str]]:
-    """Legge `catalog/cards/*.yml` e valida i contratti. Ritorna (specs, errori)."""
+    """Legge le schede (`card_files`) e valida i contratti. Ritorna (specs, errori)."""
     specs: dict[str, dict] = {}
     errors: list[str] = []
-    if not CARDS_DIR.exists():
-        return specs, errors
+    try:
+        paths = card_files(CARDS_DIR)
+    except ValueError as exc:
+        return specs, [str(exc)]
 
-    for path in sorted(CARDS_DIR.glob("*.yml")):
+    for path in paths:
         raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
         if not isinstance(raw, dict):
             errors.append(f"{path.name}: il file deve essere una mappa YAML")
@@ -773,12 +779,41 @@ def build_card(entry: dict, spec: dict, fetch: Fetch, *, fingerprint: str = "") 
 # ── Fingerprint e riuso (schede incrementali) ───────────────────────────────
 
 
+def _card_path(url_slug: str) -> Path | None:
+    """File della scheda, in qualunque cartella si trovi (stesso confronto di `card_files`)."""
+    return next((path for path in card_files(CARDS_DIR) if path.stem.lower() == url_slug.lower()), None)
+
+
+def misplaced_cards(specs: dict[str, dict], by_slug: dict[str, dict]) -> list[str]:
+    """Schede in una cartella diversa dal `registry_source` del dataset.
+
+    Separato da `load_specs`: se un dataset cambia repository in ACB è una
+    questione di ordine, non di dati. Errore nella CI delle PR
+    (`--strict-folders`), avviso nella giornaliera (DE#390, D2).
+    """
+    out: list[str] = []
+    for slug in sorted(specs):
+        entry = by_slug[slug]
+        path = _card_path(entry["url_slug"])
+        expected = entry.get("registry_source") or ""
+        if path is not None and path.parent.name != expected:
+            out.append(
+                f"{path.relative_to(CARDS_DIR).as_posix()}: il registry_source di {slug!r} è "
+                f"{expected or 'assente'!r}, la scheda va in {expected or '<registry_source>'}/{path.name}"
+            )
+    return out
+
+
 def _spec_text(entry: dict) -> str:
-    """File editoriale grezzo: ogni modifica deve invalidare la scheda."""
-    try:
-        return (CARDS_DIR / f"{entry['url_slug']}.yml").read_text(encoding="utf-8")
-    except OSError:
-        return ""
+    """File editoriale grezzo: ogni modifica deve invalidare la scheda.
+
+    Dal percorso trovato, non da quello atteso: con una cartella non allineata
+    il testo uscirebbe dal fingerprint senza errori.
+    """
+    path = _card_path(entry["url_slug"])
+    if path is None:
+        raise FileNotFoundError(f"catalog/cards: nessuna scheda {entry['url_slug']!r}")
+    return path.read_text(encoding="utf-8")
 
 
 @lru_cache(maxsize=1)
@@ -903,11 +938,20 @@ def new_stub(datasets: list[dict], key: str) -> int:
     if entry is None:
         print(f"! {key!r}: dataset assente dal catalogo ACB", file=sys.stderr)
         return 1
-    path = CARDS_DIR / f"{entry['url_slug']}.yml"
-    if path.exists():
-        print(f"! {path.relative_to(ROOT)} esiste già", file=sys.stderr)
+    try:
+        existing = _card_path(entry["url_slug"])
+    except ValueError as exc:
+        print(f"! {exc}", file=sys.stderr)
         return 1
-    CARDS_DIR.mkdir(parents=True, exist_ok=True)
+    if existing is not None:
+        print(f"! catalog/cards/{existing.relative_to(CARDS_DIR).as_posix()} esiste già", file=sys.stderr)
+        return 1
+    folder = entry.get("registry_source") or ""
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", folder):
+        print(f"! {key!r}: registry_source {folder!r} non utilizzabile come cartella", file=sys.stderr)
+        return 1
+    path = CARDS_DIR / folder / f"{entry['url_slug']}.yml"
+    path.parent.mkdir(parents=True, exist_ok=True)
     marts = entry.get("mart_refs") or []
     lines = [
         f"# Scheda editoriale — {entry['url_slug']}",
@@ -923,7 +967,7 @@ def new_stub(datasets: list[dict], key: str) -> int:
         "#     y: <misura>",
     ]
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print(f"✓ creato {path.relative_to(ROOT)}")
+    print(f"✓ creato catalog/cards/{path.relative_to(CARDS_DIR).as_posix()}")
     return 0
 
 
@@ -932,9 +976,6 @@ def require_client_name() -> bool:
     """Identità obbligatoria per chi legge GCS (U-02, accordo su platform-prototype#4):
     senza `DCL_CLIENT_NAME` valido lab-connectors userebbe `dcl-unknown/0`,
     non attribuibile nei log. Nessun ripiego: il comando si ferma."""
-    import os  # noqa: PLC0415
-    import re  # noqa: PLC0415
-
     value = (os.environ.get("DCL_CLIENT_NAME") or "").strip()
     if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._/-]{0,80}", value) and not value.startswith("dcl-unknown"):
         return True
@@ -967,6 +1008,15 @@ def main(argv: list[str]) -> int:
     if errors:
         for error in errors:
             print(f"! {error}", file=sys.stderr)
+        return 1
+
+    strict = "--strict-folders" in argv
+    misplaced = misplaced_cards(specs, by_slug)
+    for message in misplaced:
+        annotate = os.environ.get("GITHUB_ACTIONS") == "true"
+        prefix = f"::{'error' if strict else 'warning'}::" if annotate else "! "
+        print(f"{prefix}{message}", file=sys.stderr)
+    if misplaced and strict:
         return 1
 
     dry_run = "--dry-run" in argv

@@ -24,6 +24,7 @@ import json
 import os
 import re
 import time
+from pathlib import Path
 
 import requests
 import yaml
@@ -218,24 +219,50 @@ def page_description(url_slug: str) -> str:
     return description
 
 
+def card_files(cards_dir: str | Path) -> list[Path]:
+    """Schede in ``catalog/cards/<registry_source>/<url_slug>.yml`` (DE#390).
+
+    Unica lettura della cartella, per catalogo, produttore e manifest. Cerca a
+    ogni livello: un file fuori posto (direttamente in ``catalog/cards/`` o più
+    in basso) o uno ``url_slug`` ripetuto è un errore, mai una scheda ignorata.
+    ``.yml`` e ``.yaml`` valgono uguale; il confronto degli slug ignora le
+    maiuscole, perché su Windows e macOS due nomi così sono lo stesso file. Che
+    la cartella sia il ``registry_source`` corrente lo verifica
+    ``build_cards.py``, che ha il catalogo ACB.
+
+    Ordine per nome file: non dipende dalla cartella.
+    """
+    root = Path(cards_dir)
+    files = sorted(
+        (path for path in root.rglob("*") if path.suffix.lower() in (".yml", ".yaml") and path.is_file()),
+        key=lambda path: (path.name, path.as_posix()),
+    )
+    errors: list[str] = []
+    seen: dict[str, str] = {}
+    for path in files:
+        rel = path.relative_to(root).as_posix()
+        if rel.count("/") != 1:
+            errors.append(f"{rel}: atteso <registry_source>/{path.name}")
+        slug = path.stem.lower()
+        if slug in seen:
+            errors.append(f"{rel}: url_slug già usato da {seen[slug]}")
+        seen.setdefault(slug, rel)
+    if errors:
+        raise ValueError("catalog/cards: " + "; ".join(errors))
+    return files
+
+
 def local_cards() -> dict[str, dict[str, str]]:
-    """Schede editoriali in ``catalog/cards/*.yml``: slug DI → {title, description}.
+    """Schede editoriali (``card_files``): slug DI → {title, description}.
 
     Una scheda è una superficie pubblica esplicita: il dataset va contato come
     pubblicato (come per una pagina curata), e il ``title`` editoriale è il
     nome pubblico (catalogo, temi, home), non lo slug del registry.
     """
     cards: dict[str, dict[str, str]] = {}
-    if not os.path.isdir(CARDS_DIR):
-        return cards
-    for name in sorted(os.listdir(CARDS_DIR)):
-        if not name.endswith((".yml", ".yaml")):
-            continue
-        try:
-            with open(os.path.join(CARDS_DIR, name), encoding="utf-8") as handle:
-                text = handle.read()
-        except OSError:
-            continue
+    for path in card_files(CARDS_DIR):
+        name = path.name
+        text = path.read_text(encoding="utf-8")
         slug_match = _CARD_SLUG.search(text)
         if not slug_match:
             continue

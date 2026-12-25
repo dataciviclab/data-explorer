@@ -273,8 +273,10 @@ jobs:
       - name: Refresh metadata cache (catalog/themes)
         run: rm -f src/.observablehq/cache/data/catalog.json src/.observablehq/cache/data/themes.json
 
+      # Una scheda fuori dalla cartella del suo `registry_source` è un errore
+      # qui e solo un avviso nella giornaliera (DE#390).
       - name: Generate dataset cards
-        run: npm run cards
+        run: npm run cards -- --strict-folders
 
       # Percorso con i loader, come il deploy attuale (fino al cutover U-02).
       - name: Build

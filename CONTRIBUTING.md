@@ -64,7 +64,8 @@ Apri http://localhost:3000
 
 Per i dataset che non meritano una pagina narrativa c'è la **scheda** generata:
 `/schede/<url-slug>`, con metadati dal catalogo e dati dai mart. Non si scrive
-codice: si dichiarano i blocchi in `catalog/cards/<url-slug>.yml`.
+codice: si dichiarano i blocchi in `catalog/cards/<registry_source>/<url-slug>.yml`
+(la cartella è il repository del dataset; `card:new` la crea da sé).
 
 ```bash
 npm run card:new <slug>   # crea lo stub (solo `dataset:`)

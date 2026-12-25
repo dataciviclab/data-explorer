@@ -6,6 +6,7 @@ identico allo snapshot precedente ne conserva l'origine.
 """
 
 import json
+import sys
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -469,3 +470,10 @@ class TestTempiEProvenienza:
     def test_registry_senza_cache_acquisito_adesso(self, tmp_path):
         assert sn.registry_acquired_at(tmp_path / "assente.json", NOW) == NOW
         assert sn.registry_acquired_at(None, NOW) == NOW
+
+
+def test_gli_avvisi_dei_produttori_arrivano_intatti_al_runner(capfd):
+    """`run` non cattura né prefissa lo stderr: il runner GitHub interpreta i
+    comandi `::warning::` anche lì, se stanno a inizio riga (DE#390)."""
+    sn.run([sys.executable, "-c", "import sys; print('::warning::scheda fuori cartella', file=sys.stderr)"])
+    assert "::warning::scheda fuori cartella" in capfd.readouterr().err.splitlines()

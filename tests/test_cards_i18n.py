@@ -42,7 +42,9 @@ def cards_dir(tmp_path, monkeypatch):
 
 
 def _write(cards_dir, text):
-    (cards_dir / "anac-bandi-gara.yml").write_text(textwrap.dedent(text), encoding="utf-8")
+    path = cards_dir / "appalti-pubblici" / "anac-bandi-gara.yml"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(textwrap.dedent(text), encoding="utf-8")
 
 
 ROWS = {
@@ -257,7 +259,9 @@ class TestValidazione:
         import yaml
 
         catalog = {}
-        for path in sorted((root / "catalog" / "cards").glob("*.yml")):
+        paths = bc.card_files(root / "catalog" / "cards")
+        assert len(paths) >= 5
+        for path in paths:
             spec = yaml.safe_load(path.read_text(encoding="utf-8"))
             marts = {b.get("mart") for b in spec.get("blocks", [])} | {
                 m.get("mart") for b in spec.get("blocks", []) for m in b.get("measures", []) or []

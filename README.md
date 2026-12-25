@@ -47,7 +47,7 @@ Apri http://localhost:3000
 ## Come funziona
 
 - **Data loader**: script Python in `src/data/` leggono i parquet da GCS via DuckDB a build time e producono JSON aggregato
-- **Schede dataset** (`/schede/<slug>`): un produttore fuori build (`npm run cards`) legge i mart e scrive un JSON statico; il build non interroga GCS. L'editoriale vive in `catalog/cards/*.yml`
+- **Schede dataset** (`/schede/<slug>`): un produttore fuori build (`npm run cards`) legge i mart e scrive un JSON statico; il build non interroga GCS. L'editoriale vive in `catalog/cards/<registry_source>/*.yml`
 - **Deploy**: GitHub Pages via CI — il sito si compila da uno snapshot dei dati (`npm run build` → `explorer.dataciviclab.org`), senza loader né GCS ([`docs/snapshots.md`](docs/snapshots.md))
 
 ## Stack

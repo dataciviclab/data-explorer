@@ -733,24 +733,24 @@
  ],
  "provenance": [
   {
-   "path": "catalog/cards/anac-bandi-gara.yml",
+   "path": "catalog/cards/appalti-pubblici/anac-bandi-gara.yml",
    "sha256": "7caada4df1f8939999303de6eadd75e9074f37180a2fa300d651d5baa8e46b3f"
   },
   {
-   "path": "catalog/cards/cinque-per-mille.yml",
-   "sha256": "05dcd1857e0bbd650a8d2208a1ca11d67359b0adc5cc0fcad17e28671f573b4c"
-  },
-  {
-   "path": "catalog/cards/entrate-stato.yml",
+   "path": "catalog/cards/bilancio-pubblico/entrate-stato.yml",
    "sha256": "558f4dc164b667400a52e828c6e1d2fa66fd9f16b2499b896c284171aa2b7341"
   },
   {
-   "path": "catalog/cards/eurostat-crime-nuts3.yml",
+   "path": "catalog/cards/dataset-incubator/istat-pil-territoriale.yml",
+   "sha256": "c1660e62c37d1e17ebc2804f9fdebf85b2d08e46f4a87e359a0a501561a1e64b"
+  },
+  {
+   "path": "catalog/cards/eurostat/eurostat-crime-nuts3.yml",
    "sha256": "0a0f5e1e27ef362e9265a41293af26f819638c15929cbe0b7f5ebb273799be7d"
   },
   {
-   "path": "catalog/cards/istat-pil-territoriale.yml",
-   "sha256": "c1660e62c37d1e17ebc2804f9fdebf85b2d08e46f4a87e359a0a501561a1e64b"
+   "path": "catalog/cards/terzo-settore/cinque-per-mille.yml",
+   "sha256": "05dcd1857e0bbd650a8d2208a1ca11d67359b0adc5cc0fcad17e28671f573b4c"
   },
   {
    "path": "catalog/themes.json",

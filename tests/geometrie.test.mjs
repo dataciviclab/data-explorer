@@ -160,8 +160,9 @@ describe("controllo CI: ogni geometria del sito è registrata", () => {
     const md = renderDataCardPage("it");
     const dir = join(ROOT, "catalog/cards");
     let mappe = 0;
-    for (const f of readdirSync(dir).filter((x) => x.endsWith(".yml"))) {
-      for (const blocco of readFileSync(join(dir, f), "utf-8").split(/^ {2}- /m).filter((b) => /^type: map\b/m.test(b))) {
+    const files = readdirSync(dir, { recursive: true, withFileTypes: true }).filter((e) => e.isFile() && /\.ya?ml$/i.test(e.name));
+    for (const { name: f, parentPath } of files) {
+      for (const blocco of readFileSync(join(parentPath, f), "utf-8").split(/^ {2}- /m).filter((b) => /^type: map\b/m.test(b))) {
         const livello = blocco.match(/^\s+level:\s*(\w+)/m)?.[1] ?? "regioni";
         assert.ok(md.includes(`geometrie.${livello} = "`), `${f}: livello ${livello}`);
         mappe += 1;
