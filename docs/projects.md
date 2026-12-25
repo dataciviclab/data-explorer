@@ -30,7 +30,7 @@ ACB topic_index v8 (repos, by_repo, datasets, analyses_by_dataset)
 Un progetto = un repo del Lab con `role: dati`. I repo `infra`, `editoriale` e
 `osservatorio` non entrano (restano nell'ecosistema, non nei progetti civici).
 
-Il file editoriale è opzionale e minimo, come `catalog/cards/*.yml`:
+Il file editoriale è opzionale e minimo, come `catalog/cards/*/*.yml`:
 
 ```yaml
 # catalog/projects/open-siope.yml

@@ -1,6 +1,6 @@
 """Test per scripts/build_cards.py — contratto delle schede editoriali.
 
-Copre senza rete: validazione dei file `catalog/cards/*.yml`, merge
+Copre senza rete: validazione dei file `catalog/cards/*/*.yml`, merge
 catalogo/override, blocchi (kpi/series/ranking). Le query ai mart sono
 verificate dal dry-run/CI, non qui.
 """
@@ -42,8 +42,10 @@ def cards_dir(tmp_path, monkeypatch):
     return tmp_path
 
 
-def _write(cards_dir, name, text):
-    (cards_dir / f"{name}.yml").write_text(textwrap.dedent(text), encoding="utf-8")
+def _write(cards_dir, name, text, folder="appalti-pubblici"):
+    path = cards_dir / folder / f"{name}.yml" if folder else cards_dir / f"{name}.yml"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(textwrap.dedent(text), encoding="utf-8")
 
 
 def _fetch(data):
@@ -329,6 +331,133 @@ class TestRankingAnno:
         assert [(row["year"], row["label"]) for row in ranking["data"]] == [(2025, "ok")]
         # Scartata sì, ma non in silenzio.
         assert "1 righe senza anno" in capsys.readouterr().err
+
+
+class TestCartelle:
+    """`catalog/cards/<registry_source>/<url_slug>.yml` (DE#390)."""
+
+    CARD = "dataset: anac_bandi_gara\n"
+
+    @pytest.mark.parametrize("folder", ["", "appalti-pubblici/sotto"])
+    def test_file_fuori_posto_errore(self, cards_dir, catalog, folder):
+        _write(cards_dir, "anac-bandi-gara", self.CARD, folder)
+        specs, errors = bc.load_specs(catalog)
+        assert specs == {}
+        assert any("atteso <registry_source>/anac-bandi-gara.yml" in e for e in errors)
+
+    @staticmethod
+    def _file(cards_dir, rel, text=CARD):
+        path = cards_dir / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+    @pytest.mark.parametrize("ext", ["yaml", "YML", "Yaml"])
+    def test_estensioni_equivalenti(self, cards_dir, catalog, entry, ext):
+        self._file(cards_dir, f"appalti-pubblici/anac-bandi-gara.{ext}")
+        specs, errors = bc.load_specs(catalog)
+        assert errors == []
+        assert set(specs) == {"anac_bandi_gara"}
+        assert bc._spec_text(entry) == self.CARD
+
+    @pytest.mark.parametrize(
+        "other",
+        ["appalti-pubblici/anac-bandi-gara.yaml", "eurostat/anac-bandi-gara.yaml", "eurostat/Anac-Bandi-Gara.yml"],
+    )
+    def test_collisione_tra_estensioni_e_maiuscole(self, cards_dir, catalog, other):
+        self._file(cards_dir, "appalti-pubblici/anac-bandi-gara.yml")
+        self._file(cards_dir, other, "dataset: altro_ds\n")
+        specs, errors = bc.load_specs(catalog)
+        assert specs == {}
+        assert any("url_slug già usato da" in e for e in errors)
+
+    def test_nome_con_maiuscole_diverse_dallo_url_slug_errore(self, cards_dir, catalog):
+        """Il contratto resta esatto: il nome del file è lo `url_slug`."""
+        self._file(cards_dir, "appalti-pubblici/Anac-Bandi-Gara.yml")
+        _, errors = bc.load_specs(catalog)
+        assert any("il nome file dovrebbe essere anac-bandi-gara.yml" in e for e in errors)
+
+    def test_new_non_sovrascrive_un_nome_con_maiuscole_diverse(self, cards_dir, entry):
+        self._file(cards_dir, "appalti-pubblici/Anac-Bandi-Gara.yaml")
+        assert bc.new_stub([entry], "anac-bandi-gara") == 1
+        assert len([p for p in cards_dir.rglob("*") if p.is_file()]) == 1
+
+    def test_una_cartella_con_nome_yml_non_e_una_scheda(self, cards_dir):
+        (cards_dir / "appalti-pubblici" / "vecchie.yml").mkdir(parents=True)
+        self._file(cards_dir, "appalti-pubblici/anac-bandi-gara.yml")
+        assert [path.name for path in bc.card_files(cards_dir)] == ["anac-bandi-gara.yml"]
+
+    def test_ordine_per_nome_file_non_per_cartella(self, cards_dir):
+        _write(cards_dir, "b-ds", self.CARD, "a-repo")
+        _write(cards_dir, "a-ds", self.CARD, "z-repo")
+        assert [path.stem for path in bc.card_files(cards_dir)] == ["a-ds", "b-ds"]
+
+    def test_stesso_url_slug_in_due_cartelle_errore(self, cards_dir, catalog):
+        _write(cards_dir, "anac-bandi-gara", self.CARD)
+        _write(cards_dir, "anac-bandi-gara", self.CARD, "eurostat")
+        _, errors = bc.load_specs(catalog)
+        assert any("url_slug già usato da appalti-pubblici/anac-bandi-gara.yml" in e for e in errors)
+
+    def test_cartella_diversa_dal_registry_source(self, cards_dir, catalog):
+        _write(cards_dir, "anac-bandi-gara", self.CARD, "eurostat")
+        specs, errors = bc.load_specs(catalog)
+        assert errors == []
+        (message,) = bc.misplaced_cards(specs, catalog)
+        assert "eurostat/anac-bandi-gara.yml" in message
+        assert "va in appalti-pubblici/anac-bandi-gara.yml" in message
+
+    def test_cartella_giusta_nessun_avviso(self, cards_dir, catalog):
+        _write(cards_dir, "anac-bandi-gara", self.CARD)
+        specs, _ = bc.load_specs(catalog)
+        assert bc.misplaced_cards(specs, catalog) == []
+
+    @pytest.mark.parametrize(
+        ("argv", "actions", "code", "prefix"),
+        [
+            ([], "true", 0, "::warning::"),
+            (["--strict-folders"], "true", 1, "::error::"),
+            ([], "", 0, "! "),
+            (["--strict-folders"], "", 1, "! "),
+        ],
+    )
+    def test_errore_solo_con_strict_folders(self, cards_dir, entry, monkeypatch, capsys, argv, actions, code, prefix):
+        _write(cards_dir, "anac-bandi-gara", self.CARD, "eurostat")
+        monkeypatch.setenv("DCL_CLIENT_NAME", "dcl-test/1")
+        monkeypatch.setenv("GITHUB_ACTIONS", actions)
+        monkeypatch.setattr(bc, "_catalog", lambda: ([entry], {entry["slug"]: entry}))
+        monkeypatch.setattr(bc, "latest_run", lambda slug: {})
+        monkeypatch.setattr(bc, "load_cards", lambda path=None: {})
+        assert bc.main([*argv, "--dry-run"]) == code
+        assert f"{prefix}eurostat/anac-bandi-gara.yml" in capsys.readouterr().err
+
+    def test_il_testo_resta_nel_fingerprint_anche_fuori_cartella(self, cards_dir, entry):
+        _write(cards_dir, "anac-bandi-gara", self.CARD, "eurostat")
+        assert bc._spec_text(entry) == self.CARD
+
+    def test_scheda_assente_non_diventa_testo_vuoto(self, cards_dir, entry):
+        with pytest.raises(FileNotFoundError):
+            bc._spec_text(entry)
+
+    def test_il_percorso_non_cambia_il_fingerprint(self, cards_dir, entry, monkeypatch):
+        monkeypatch.setattr(bc, "latest_run", lambda slug: {})
+        _write(cards_dir, "anac-bandi-gara", self.CARD)
+        assert bc.card_fingerprint(entry, bc._spec_text(entry)) == bc.card_fingerprint(entry, self.CARD)
+
+    def test_new_crea_nella_cartella_del_registry_source(self, cards_dir, entry):
+        assert bc.new_stub([entry], "anac_bandi_gara") == 0
+        assert [p.relative_to(cards_dir).as_posix() for p in cards_dir.rglob("*.yml")] == [
+            "appalti-pubblici/anac-bandi-gara.yml"
+        ]
+
+    @pytest.mark.parametrize("folder", ["appalti-pubblici", "eurostat"])
+    def test_new_rifiuta_una_scheda_esistente_in_qualunque_cartella(self, cards_dir, entry, folder):
+        _write(cards_dir, "anac-bandi-gara", self.CARD, folder)
+        assert bc.new_stub([entry], "anac-bandi-gara") == 1
+        assert len(list(cards_dir.rglob("*.yml"))) == 1
+
+    @pytest.mark.parametrize("source", ["", None, "../fuori", "a/b"])
+    def test_new_senza_cartella_valida_non_scrive(self, cards_dir, entry, source):
+        assert bc.new_stub([{**entry, "registry_source": source}], "anac-bandi-gara") == 1
+        assert list(cards_dir.rglob("*.yml")) == []
 
 
 class TestIncremental:

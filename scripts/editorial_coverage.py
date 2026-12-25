@@ -539,7 +539,7 @@ def render_issue(slug: str, kind: str, origin: str, findings: dict, context: dic
         "",
         f"- [ ] Scegliere la superficie: pagina curata (`src/dataset/{d['url_slug']}.md`, "
         "`docs/TEMPLATE-dataset-page.md`, `docs/dataset-page-standard.md`) o scheda "
-        f"(`catalog/cards/{slug}.yml`, `docs/dataset-card.md`)",
+        f"(`catalog/cards/{d.get('registry_source') or '<registry_source>'}/{d['url_slug']}.yml`, `docs/dataset-card.md`)",
         f"- [ ] Se manca il tema: mappare la categoria `{d.get('category') or '—'}` in `catalog/themes.json`",
         "- [ ] Verificare con `docs/explorer-ready-checklist.md`",
         "",

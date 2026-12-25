@@ -61,6 +61,9 @@ const excerpt = (text, index = 0, size = 160) => {
   return squash(text.slice(start, start + size));
 };
 
+/** Stesse estensioni dei lettori Python (`card_files`, `_projects.py`). */
+const isYaml = (name) => /\.ya?ml$/i.test(name);
+
 function walk(dir, keep, out = []) {
   if (!existsSync(dir)) return out;
   for (const e of readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
@@ -184,7 +187,7 @@ export function checkSources(root = ROOT) {
     const groups = file.startsWith("src/import/pages/") ? ALL.filter((g) => g !== "path") : ALL;
     if (!strings(file, read(p), 0, groups)) throw new Error(`${file}: codice non leggibile`);
   }
-  for (const p of [...walk(join(root, "catalog/cards"), (n) => n.endsWith(".yml")), ...walk(join(root, "catalog/projects"), (n) => n.endsWith(".yml"))]) {
+  for (const p of [...walk(join(root, "catalog/cards"), isYaml), ...walk(join(root, "catalog/projects"), isYaml)]) {
     read(p).split(/\r?\n/).forEach((raw, i) => {
       const text = raw.replace(/(^|\s)#(?!\d).*$/, "$1");
       if (!YAML_TECHNICAL.test(text)) add(rel(p), i + 1, text, ALL);
@@ -297,7 +300,7 @@ export function originFinder(root = ROOT) {
   const code = [
     ...walk(join(root, "src"), (n) => /\.(?:md|js|py)$/.test(n)),
     ...walk(join(root, "scripts"), (n) => /^(?:shell|frames|build_docs|seo|seo-meta)\.mjs$/.test(n)),
-    ...walk(join(root, "catalog"), (n) => /\.(?:yml|md)$/.test(n)),
+    ...walk(join(root, "catalog"), (n) => isYaml(n) || n.endsWith(".md")),
     join(root, "catalog/themes.json"),
   ].filter(existsSync).map((p) => readFileSync(p, "utf-8")).filter((s) => !isGenerated(s)).map(normalize).join("\n");
   return ({ rel, text }) => {

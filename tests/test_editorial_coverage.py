@@ -197,6 +197,8 @@ def test_include_slugs_can_still_raise_a_class_a_dataset(baseline):
     plan = run_plan(cat, base, NO_ISSUES, include_slugs="nuovo")
     assert [(i["slug"], i["kind"], i["origin"]) for i in plan["items"]] == [("nuovo", "A", "include")]
     assert "sollevato a mano con `include_slugs`" in plan["items"][0]["body"]
+    # Il percorso proposto è quello che i lettori accettano (DE#390).
+    assert "(`catalog/cards/repo-a/nuovo.yml`, `docs/dataset-card.md`)" in plan["items"][0]["body"]
     # la deduplica vale anche per l'eccezione manuale
     listing = {"complete": True, "issues": [created_issue(plan["items"][0], 700)]}
     again = run_plan(cat, base, listing, include_slugs="nuovo")

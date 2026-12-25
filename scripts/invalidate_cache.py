@@ -24,7 +24,7 @@ fallback silenzioso allo stale).
 la cartella di lavoro dello snapshot, con gli output in `DIR/data`).
 
 Anche `catalog/` e le pagine `src/dataset/*.md` alimentano dei loader (R-10):
-`catalog`/`themes` leggono `catalog/themes.json`, `catalog/cards/*.yml` e il
+`catalog`/`themes` leggono `catalog/themes.json`, `catalog/cards/*/*.yml` e il
 frontmatter delle pagine dataset (`_registry.py`). Se cambiano, si invalidano
 quei loader (`catalog_dependents`).
 """

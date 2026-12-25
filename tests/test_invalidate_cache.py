@@ -149,7 +149,7 @@ class TestCatalogDependents:
 
     @pytest.mark.parametrize(
         "path",
-        ["catalog/themes.json", "catalog/cards/anac-bandi-gara.yml", "src/dataset/farmacie.md"],
+        ["catalog/themes.json", "catalog/cards/appalti-pubblici/anac-bandi-gara.yml", "src/dataset/farmacie.md"],
     )
     def test_file_editoriali_letti_dai_loader(self, path):
         assert ic.catalog_dependents([path]) == ["catalog", "themes"]
@@ -173,7 +173,7 @@ class TestCatalogDependents:
         for name in ("catalog", "themes", "farmacie"):
             _loader(loaders, name, "")
             _cached(cache, name)
-        monkeypatch.setattr(ic, "changed_files", lambda base: ["catalog/cards/farmacie.yml"])
+        monkeypatch.setattr(ic, "changed_files", lambda base: ["catalog/cards/salute/farmacie.yml"])
         report = tmp_path / "report.txt"
 
         assert ic.main(["--base", "abc123", "--report", str(report)]) == 0

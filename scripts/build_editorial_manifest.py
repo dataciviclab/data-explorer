@@ -3,7 +3,7 @@
 
 ``agent-context-builder`` (ACB) costruisce ``topic_index.json`` leggendo oggi i
 file editoriali di questo repo uno per uno: 45 pagine ``src/dataset/*.md``, 5
-schede ``catalog/cards/*.yml`` e ``catalog/themes.json``. Il parser del
+schede ``catalog/cards/*/*.yml`` e ``catalog/themes.json``. Il parser del
 frontmatter e la lettura delle schede sono duplicati rispetto a quelli usati
 dal sito, e ogni cambio di forma in ``src/dataset/`` li rompe in silenzio.
 
@@ -45,6 +45,10 @@ CARDS_DIR = ROOT / "catalog" / "cards"
 THEMES_PATH = ROOT / "catalog" / "themes.json"
 OUTPUT = ROOT / "catalog" / "editorial-manifest.json"
 SCHEMA_PATH = ROOT / "catalog" / "editorial-manifest.schema.json"
+
+sys.path.insert(0, str(ROOT / "src" / "data"))
+
+from _registry import card_files  # noqa: E402
 
 SCHEMA_VERSION = 1
 
@@ -155,7 +159,9 @@ def build_manifest(
         provenance.append({"path": _rel(path, root), "sha256": _sha256(path)})
 
     cards: list[dict[str, Any]] = []
-    for path in sorted(cards_dir.glob("*.yml")) + sorted(cards_dir.glob("*.yaml")):
+    # `card_files` rifiuta i file fuori posto e gli url_slug doppi: ogni YAML
+    # sotto `cards_dir` diventa una scheda del manifest, oppure è un errore.
+    for path in card_files(cards_dir):
         spec = yaml.safe_load(path.read_text(encoding="utf-8"))
         if not isinstance(spec, dict):
             raise ValueError(f"{path.name}: la scheda non è una mappa")
@@ -172,6 +178,11 @@ def build_manifest(
             }
         )
         provenance.append({"path": _rel(path, root), "sha256": _sha256(path)})
+
+    # Un manifest senza schede è valido per ACB, che le toglierebbe dal sito
+    # senza errori: zero schede vuol dire cartella sbagliata, non una scelta.
+    if not cards:
+        raise ValueError("catalog/cards: nessuna scheda trovata")
 
     cards.sort(key=lambda card: card["dataset"])
     _check_duplicates(pages, cards, themes)

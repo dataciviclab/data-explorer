@@ -1,6 +1,6 @@
 """Progetti pubblici — un repo del Lab = una pagina progetto.
 
-Il modello è lo stesso delle schede (`catalog/cards/*.yml`): il dato viene dal
+Il modello è lo stesso delle schede (`catalog/cards/*/*.yml`): il dato viene dal
 `topic_index.json` di ACB (repo, dataset, analyses), l'editoriale è un override
 opzionale e minimo in `catalog/projects/*.yml`. Nessuna pagina scritta a mano.
 

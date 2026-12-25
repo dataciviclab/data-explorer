@@ -152,6 +152,14 @@ def test_integrazione_attribuita_e_solo_per_le_pr_che_la_richiedono():
         assert "prefetch.py" not in _runs(name) and "build:loaders" not in _runs(name)
 
 
+def test_cartella_delle_schede_errore_nelle_pr_avviso_nella_giornaliera():
+    """DE#390, D2: senza `--strict-folders` l'errore diventerebbe un avviso."""
+    (cards,) = [s["run"].strip() for s in _steps("integration") if s.get("name") == "Generate dataset cards"]
+    assert cards == "npm run cards -- --strict-folders"
+    for daily in (".github/workflows/data.yml", "scripts/snapshot.py"):
+        assert "--strict-folders" not in (ROOT / daily).read_text(encoding="utf-8"), daily
+
+
 def test_avvio_del_maintainer_con_cache_solo_in_lettura():
     writes = [s for s in _steps("integration") if s.get("uses", "").startswith("actions/cache@")]
     reads = [s for s in _steps("integration") if s.get("uses", "").startswith("actions/cache/restore@")]
