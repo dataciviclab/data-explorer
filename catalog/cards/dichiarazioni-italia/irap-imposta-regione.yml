@@ -1,0 +1,60 @@
+dataset: irap_imposta_regione
+title: IRAP — imposta per regione
+title_en: IRAP — tax by region
+description: 'IRAP: base imponibile e totale imposta per regione (vista totale, P.A.
+  incluse). Anno d''imposta 2014-2023.'
+description_en: 'IRAP: tax base and total tax by region (all taxpayers, including
+  public administrations). Tax year 2014-2023.'
+source: MEF — Dipartimento delle Finanze
+source_url: https://www1.finanze.gov.it/finanze/analisi_stat/public/index.php?opendata=yes
+license: CC BY
+blocks:
+- type: kpi
+  measures:
+  - mart: irap_imposta_regione__mart_imposta_anno
+    x: anno
+    y: imposta_eur
+    label: IRAP
+    format: euroCompact
+  - mart: irap_imposta_regione__mart_imposta_anno
+    x: anno
+    y: base_imponibile_eur
+    label: Base imponibile
+    format: euroCompact
+  - mart: irap_imposta_regione__mart_imposta_anno
+    x: anno
+    y: aliquota_effettiva_pct
+    label: Aliquota effettiva
+    format: pct
+- type: series
+  mart: irap_imposta_regione__mart_imposta_anno
+  x: anno
+  y: imposta_eur
+  title: IRAP totale per anno
+  y_label: IRAP
+  y_format: euroCompact
+  note: 'Dal 2014 al 2023: break di definizione 2014-2015 e esonero persone fisiche
+    dal 2022.'
+- type: ranking
+  mart: irap_imposta_regione__mart_regioni_anno
+  x: anno
+  dimension: regione
+  dimension_label: Regione
+  measure: imposta_eur
+  measure_label: IRAP
+  measure_format: euroCompact
+  top: 10
+  title: Regioni per IRAP
+- type: map
+  mart: irap_imposta_regione__mart_regioni_anno
+  x: anno
+  dimension: regione
+  dimension_label: Regione
+  measure: imposta_eur
+  measure_label: IRAP
+  measure_format: euroCompact
+  title: IRAP per regione
+notes:
+- 'Break di definizione della base 2014-2015; dal 2022 le persone fisiche sono esonerate:
+  leggere il trend con cautela.'
+- Aliquota effettiva = imposta / base imponibile, non aliquota di legge.

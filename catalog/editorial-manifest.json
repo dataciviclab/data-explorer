@@ -100,6 +100,60 @@
  ],
  "cards": [
   {
+   "slug": "abpf-titolari-piva-regione",
+   "dataset": "abpf_titolari_piva_regione",
+   "title": "IRPEF — titolari di partita IVA per regione",
+   "description": "IRPEF delle persone fisiche titolari di partita IVA: redditi, imposta, addizionali, IVA e regimi agevolati per regione. Anno d'imposta 2015-2024.",
+   "source": "MEF — Dipartimento delle Finanze",
+   "title_en": "IRPEF — VAT-registered individuals by region",
+   "description_en": "IRPEF for VAT-registered individuals: income, tax, surtaxes and preferential regimes by region. Tax year 2015-2024."
+  },
+  {
+   "slug": "acsp-imprese-regione",
+   "dataset": "acsp_imprese_regione",
+   "title": "Società di persone — imprese per regione",
+   "description": "Redditi dichiarati e determinazione del reddito d'impresa delle società di persone con reddito d'impresa per regione. Anno d'imposta 2014-2024.",
+   "source": "MEF — Dipartimento delle Finanze",
+   "title_en": "Partnerships — businesses by region",
+   "description_en": "Declared income and business income calculation for partnerships by region. Tax year 2014-2024."
+  },
+  {
+   "slug": "acsp-professionisti-regione",
+   "dataset": "acsp_professionisti_regione",
+   "title": "Società di persone — professionisti per regione",
+   "description": "Redditi e compensi dichiarati dalle società di persone professionali per regione. Anno d'imposta 2018-2024.",
+   "source": "MEF — Dipartimento delle Finanze",
+   "title_en": "Partnerships — professionals by region",
+   "description_en": "Income and fees declared by professional partnerships by region. Tax year 2018-2024."
+  },
+  {
+   "slug": "acsp-tutte-classi-reddito",
+   "dataset": "acsp_tutte_classi_reddito",
+   "title": "Società di persone — classi di reddito",
+   "description": "Redditi dichiarati dalle società di persone (tutte le tipologie) per classe di reddito. Anno d'imposta 2013-2024.",
+   "source": "MEF — Dipartimento delle Finanze",
+   "title_en": "Partnerships — income brackets",
+   "description_en": "Income declared by partnerships (all types) by income bracket. Tax year 2013-2024."
+  },
+  {
+   "slug": "acsp-tutte-classi-volume",
+   "dataset": "acsp_tutte_classi_volume",
+   "title": "Società di persone — classi di volume d’affari",
+   "description": "Redditi dichiarati dalle società di persone (tutte le tipologie) per classe di volume d'affari. Anno d'imposta 2013-2024.",
+   "source": "MEF — Dipartimento delle Finanze",
+   "title_en": "Partnerships — turnover brackets",
+   "description_en": "Income declared by partnerships (all types) by turnover bracket. Tax year 2013-2024."
+  },
+  {
+   "slug": "acsp-tutte-regione",
+   "dataset": "acsp_tutte_regione",
+   "title": "Società di persone — redditi per regione",
+   "description": "Redditi dichiarati dalle società di persone (tutte le tipologie) per regione. Anno d'imposta 2013-2024.",
+   "source": "MEF — Dipartimento delle Finanze",
+   "title_en": "Partnerships — income by region",
+   "description_en": "Income declared by partnerships (all types) by region. Tax year 2013-2024."
+  },
+  {
    "slug": "cinque-per-mille",
    "dataset": "ade_cinque_per_mille",
    "title": "5x1000 — beneficiari e importi",
@@ -135,6 +189,87 @@
    "description_en": "Police-recorded offences by NUTS 3 region"
   },
   {
+   "slug": "irap-imposta-pa-regione",
+   "dataset": "irap_imposta_pa_regione",
+   "title": "IRAP — amministrazioni pubbliche per regione",
+   "description": "IRAP delle P.A.: base imponibile e imposta netta delle attività istituzionali per regione. Anno d'imposta 2014-2023.",
+   "source": "MEF — Dipartimento delle Finanze",
+   "title_en": "IRAP — public administrations by region",
+   "description_en": "IRAP for public administrations: tax base and net tax on institutional activities by region. Tax year 2014-2023."
+  },
+  {
+   "slug": "irap-imposta-regione",
+   "dataset": "irap_imposta_regione",
+   "title": "IRAP — imposta per regione",
+   "description": "IRAP: base imponibile e totale imposta per regione (vista totale, P.A. incluse). Anno d'imposta 2014-2023.",
+   "source": "MEF — Dipartimento delle Finanze",
+   "title_en": "IRAP — tax by region",
+   "description_en": "IRAP: tax base and total tax by region (all taxpayers, including public administrations). Tax year 2014-2023."
+  },
+  {
+   "slug": "irap-imposta-settore",
+   "dataset": "irap_imposta_settore",
+   "title": "IRAP — imposta per settore ATECO",
+   "description": "IRAP: base imponibile e totale imposta per sezione di attività (ATECO). Anno d'imposta 2014-2023.",
+   "source": "MEF — Dipartimento delle Finanze",
+   "title_en": "IRAP — tax by ATECO sector",
+   "description_en": "IRAP: tax base and total tax by ATECO activity section. Tax year 2014-2023."
+  },
+  {
+   "slug": "irap-italia-estero",
+   "dataset": "irap_italia_estero",
+   "title": "IRAP — produzione realizzata all’estero per regione",
+   "description": "IRAP: produzione netta realizzata in Italia e all'estero per regione. Anno d'imposta 2014-2023.",
+   "source": "MEF — Dipartimento delle Finanze",
+   "title_en": "IRAP — production abroad by region",
+   "description_en": "IRAP: net output produced in Italy and abroad by region. Tax year 2014-2023."
+  },
+  {
+   "slug": "irap-vp-regime",
+   "dataset": "irap_vp_regime",
+   "title": "IRAP — produzione netta per regione",
+   "description": "IRAP: valore della produzione netta per regime applicato (contabilità ordinaria/semplificata, forfetario, agricoli, arti e professioni, enti non commerciali) e regione. Anno d'imposta 2014-2023.",
+   "source": "MEF — Dipartimento delle Finanze",
+   "title_en": "IRAP — net output by region",
+   "description_en": "IRAP: net output by applicable regime and region. Tax year 2014-2023."
+  },
+  {
+   "slug": "ires-redditi-regione",
+   "dataset": "ires_redditi_regione",
+   "title": "IRES — redditi delle società di capitali per regione",
+   "description": "IRES: reddito e perdita d'impresa delle società di capitali per regione. Anno d'imposta 2014-2023.",
+   "source": "MEF — Dipartimento delle Finanze",
+   "title_en": "IRES — corporate income by region",
+   "description_en": "IRES: corporate income and losses of limited companies by region. Tax year 2014-2023."
+  },
+  {
+   "slug": "irpef-calcolo-tipologia",
+   "dataset": "irpef_calcolo_tipologia",
+   "title": "IRPEF — dal lordo al netto per tipologia",
+   "description": "IRPEF: calcolo dell'imposta (reddito complessivo, imponibile, imposta lorda, detrazioni, imposta netta) per tipologia di contribuente e regione. Anno d'imposta 2013-2024.",
+   "source": "MEF — Dipartimento delle Finanze",
+   "title_en": "IRPEF — from gross to net by taxpayer type",
+   "description_en": "IRPEF: tax calculation (total income, taxable income, gross tax, deductions, net tax) by taxpayer type and region. Tax year 2013-2024."
+  },
+  {
+   "slug": "irpef-comunale",
+   "dataset": "irpef_comunale",
+   "title": "IRPEF — reddito dichiarato per comune e regione",
+   "description": "IRPEF: redditi, imposte, addizionali e distribuzione per fasce di reddito dei comuni italiani. Anno d'imposta 2015-2024.",
+   "source": "MEF — Dipartimento delle Finanze",
+   "title_en": "IRPEF — declared income by municipality and region",
+   "description_en": "IRPEF: income, taxes, surtaxes and income-bracket distribution for Italian municipalities. Tax year 2015-2024."
+  },
+  {
+   "slug": "irpef-imposta-tipologia",
+   "dataset": "irpef_imposta_tipologia",
+   "title": "IRPEF — imposta netta per tipologia di contribuente",
+   "description": "IRPEF: imposta netta per tipologia di soggetto in base al reddito prevalente (dipendenti, pensionati, autonomi, imprenditori...). Anno d'imposta 2012-2024.",
+   "source": "MEF — Dipartimento delle Finanze",
+   "title_en": "IRPEF — net tax by taxpayer type",
+   "description_en": "IRPEF: net tax by taxpayer type based on main income source. Tax year 2012-2024."
+  },
+  {
    "slug": "istat-pil-territoriale",
    "dataset": "istat_pil_territoriale",
    "title": "PIL territoriale",
@@ -142,6 +277,33 @@
    "source": "ISTAT — Conti economici territoriali",
    "title_en": "Territorial GDP",
    "description_en": "GDP, value added and net taxes by region and province (ISTAT, current prices)."
+  },
+  {
+   "slug": "iva-regionale",
+   "dataset": "iva_regionale",
+   "title": "IVA — volume d’affari per regione",
+   "description": "IVA: volume d'affari, valore aggiunto, imposta dovuta e a credito per regione. Anno d'imposta 2014-2024.",
+   "source": "MEF — Dipartimento delle Finanze",
+   "title_en": "VAT — turnover by region",
+   "description_en": "VAT: turnover, value added, tax due and tax credit by region. Tax year 2014-2024."
+  },
+  {
+   "slug": "iva-sez-attivita",
+   "dataset": "iva_sez_attivita",
+   "title": "IVA — volume d’affari per sezione ATECO",
+   "description": "IVA: volume d'affari, acquisti, valore aggiunto e imposta per sezione di attività ATECO. Anno d'imposta 2014-2024.",
+   "source": "MEF — Dipartimento delle Finanze",
+   "title_en": "VAT — turnover by ATECO section",
+   "description_en": "VAT: turnover, purchases, value added and tax by ATECO activity section. Tax year 2014-2024."
+  },
+  {
+   "slug": "mef-irpef-regionale",
+   "dataset": "mef_irpef_regionale",
+   "title": "IRPEF — fasce di reddito per regione",
+   "description": "IRPEF: contribuenti per regione e classe di reddito complessivo, aggregati in fascia inferiore (≤ 0 €), media e superiore (≥ 10.000 €). Anno d'imposta 2016-2024.",
+   "source": "MEF — Dipartimento delle Finanze",
+   "title_en": "IRPEF — income bands by region",
+   "description_en": "IRPEF: taxpayers by region and total-income class, grouped into lower (≤ €0), middle and upper (≥ €10,000) bands. Tax year 2016-2024."
   }
  ],
  "pages": [
@@ -743,6 +905,78 @@
   {
    "path": "catalog/cards/dataset-incubator/istat-pil-territoriale.yml",
    "sha256": "c1660e62c37d1e17ebc2804f9fdebf85b2d08e46f4a87e359a0a501561a1e64b"
+  },
+  {
+   "path": "catalog/cards/dichiarazioni-italia/abpf-titolari-piva-regione.yml",
+   "sha256": "2b8129f5a6d05717b0a4cce7fd2944fb919b0f527b535b8cd6a6bde920d3e17a"
+  },
+  {
+   "path": "catalog/cards/dichiarazioni-italia/acsp-imprese-regione.yml",
+   "sha256": "76c0a4919725978db3630b017cab44ae50e5e6c5cbc4e16f6c4e9bc6a3bb4386"
+  },
+  {
+   "path": "catalog/cards/dichiarazioni-italia/acsp-professionisti-regione.yml",
+   "sha256": "c5a2862dc5bd90c60cf8a22895ee1d0e4a56317dd73f7e3d22ad255a7f19edcf"
+  },
+  {
+   "path": "catalog/cards/dichiarazioni-italia/acsp-tutte-classi-reddito.yml",
+   "sha256": "a5a7f1762a18a2d86dac7f76a5f62cd5f8716edcf3914669c64da2fe81a38bde"
+  },
+  {
+   "path": "catalog/cards/dichiarazioni-italia/acsp-tutte-classi-volume.yml",
+   "sha256": "408fa4ef12b220789a3a6585bf241c4c9648b3ed00d9968382295e47fb3e6fe4"
+  },
+  {
+   "path": "catalog/cards/dichiarazioni-italia/acsp-tutte-regione.yml",
+   "sha256": "8fabb4f0edf15f28f2570cfb448c24214a22aa72ca3f4f5eda143ec304d65417"
+  },
+  {
+   "path": "catalog/cards/dichiarazioni-italia/irap-imposta-pa-regione.yml",
+   "sha256": "1700e63514d916a023b5dee4ceed803680cb743596d86514eceb72908c570be0"
+  },
+  {
+   "path": "catalog/cards/dichiarazioni-italia/irap-imposta-regione.yml",
+   "sha256": "80b0233a6c28ed6e5480c93419538974024871484a70bc27258a0a7a3ba97c92"
+  },
+  {
+   "path": "catalog/cards/dichiarazioni-italia/irap-imposta-settore.yml",
+   "sha256": "a53676936b0476324238323c4d82d03a2e9ef7cbc4c0421e959bf917e1baad26"
+  },
+  {
+   "path": "catalog/cards/dichiarazioni-italia/irap-italia-estero.yml",
+   "sha256": "2b8c6718526fcfbb490c3fa64d4cff84fbae2f06f4b0d044a3f5cd0015be93ec"
+  },
+  {
+   "path": "catalog/cards/dichiarazioni-italia/irap-vp-regime.yml",
+   "sha256": "8430d249a1d5e5f409d4a3d9821af5ce9a93177279ae4b7af7ae34c5a21a1ca4"
+  },
+  {
+   "path": "catalog/cards/dichiarazioni-italia/ires-redditi-regione.yml",
+   "sha256": "a0f8150dfd1c707b5ab2c1b7ea3f2d8400a2c3b2e6ec72d51231a6943b81351b"
+  },
+  {
+   "path": "catalog/cards/dichiarazioni-italia/irpef-calcolo-tipologia.yml",
+   "sha256": "5dc4ecc576e42d4f8cc95f9d0c0021b816edac0a31f2edb59e307efac8b04b76"
+  },
+  {
+   "path": "catalog/cards/dichiarazioni-italia/irpef-comunale.yml",
+   "sha256": "fb75b466bb8ccfcba51c09cb6c20f0abba4a007345598d3259dc2284a53429e1"
+  },
+  {
+   "path": "catalog/cards/dichiarazioni-italia/irpef-imposta-tipologia.yml",
+   "sha256": "3c752b76b6d7797851e259d69748c60a914c019e500f1081de5f30b944a4a6ed"
+  },
+  {
+   "path": "catalog/cards/dichiarazioni-italia/iva-regionale.yml",
+   "sha256": "cd9acf6456b6c9262e1c6222a6bd8a2ca594b14fdcfa05c4158372285066157c"
+  },
+  {
+   "path": "catalog/cards/dichiarazioni-italia/iva-sez-attivita.yml",
+   "sha256": "d3146d8bb645a4a62ca7f3ff5019180bbdd796ea6b699d4ad469824e39c0edd9"
+  },
+  {
+   "path": "catalog/cards/dichiarazioni-italia/mef-irpef-regionale.yml",
+   "sha256": "2d7a8a0e598e2e4fec8698895e032156bae9221428bcfa6556b46337e361ae4b"
   },
   {
    "path": "catalog/cards/eurostat/eurostat-crime-nuts3.yml",

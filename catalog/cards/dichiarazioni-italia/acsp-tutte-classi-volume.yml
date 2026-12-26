@@ -1,0 +1,54 @@
+dataset: acsp_tutte_classi_volume
+title: Società di persone — classi di volume d’affari
+title_en: Partnerships — turnover brackets
+description: Redditi dichiarati dalle società di persone (tutte le tipologie) per
+  classe di volume d'affari. Anno d'imposta 2013-2024.
+description_en: Income declared by partnerships (all types) by turnover bracket. Tax
+  year 2013-2024.
+source: MEF — Dipartimento delle Finanze
+source_url: https://www1.finanze.gov.it/finanze/analisi_stat/public/index.php?opendata=yes
+license: CC BY
+blocks:
+- type: kpi
+  measures:
+  - mart: acsp_tutte_classi_volume__mart_anno
+    x: anno
+    y: numero_societa
+    label: Società
+    format: num
+    delta: true
+  - mart: acsp_tutte_classi_volume__mart_anno
+    x: anno
+    y: totale_reddito_eur
+    label: Reddito dichiarato
+    format: euroCompact
+- type: series
+  mart: acsp_tutte_classi_volume__mart_anno
+  x: anno
+  y: totale_reddito_eur
+  title: Reddito totale per anno
+  y_label: Reddito
+  y_format: euroCompact
+- type: composition
+  mart: acsp_tutte_classi_volume__mart_classe_volume_affari_anno
+  x: anno
+  y: totale_reddito_eur
+  by: classe_volume_affari
+  by_label: Classe di volume d'affari
+  y_label: Quota di reddito
+  y_format: pct
+  normalize: true
+  title: Composizione del reddito per classe di volume
+- type: ranking
+  mart: acsp_tutte_classi_volume__mart_classe_volume_affari_anno
+  x: anno
+  dimension: classe_volume_affari
+  dimension_label: Classe di volume d'affari
+  measure: totale_reddito_eur
+  measure_label: Reddito dichiarato
+  measure_format: euroCompact
+  top: 10
+  title: Classi per reddito dichiarato
+notes:
+- La prima classe (assenza dichiarazione IVA) non è un volume zero.
+- Celle oscurate (***) -> NULL.

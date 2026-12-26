@@ -1,0 +1,58 @@
+dataset: acsp_imprese_regione
+title: Società di persone — imprese per regione
+title_en: Partnerships — businesses by region
+description: Redditi dichiarati e determinazione del reddito d'impresa delle società
+  di persone con reddito d'impresa per regione. Anno d'imposta 2014-2024.
+description_en: Declared income and business income calculation for partnerships by
+  region. Tax year 2014-2024.
+source: MEF — Dipartimento delle Finanze
+source_url: https://www1.finanze.gov.it/finanze/analisi_stat/public/index.php?opendata=yes
+license: CC BY
+blocks:
+- type: kpi
+  measures:
+  - mart: acsp_imprese_regione__mart_anno
+    x: anno
+    y: numero_imprenditori
+    label: Imprenditori
+    format: num
+    delta: true
+  - mart: acsp_imprese_regione__mart_anno
+    x: anno
+    y: totale_reddito_eur
+    label: Reddito dichiarato
+    format: euroCompact
+  - mart: acsp_imprese_regione__mart_anno
+    x: anno
+    y: reddito_medio_imprenditore_eur
+    label: Reddito medio per imprenditore
+    format: euroCompact
+- type: series
+  mart: acsp_imprese_regione__mart_anno
+  x: anno
+  y: totale_reddito_eur
+  title: Reddito delle imprese per anno
+  y_label: Reddito
+  y_format: euroCompact
+- type: ranking
+  mart: acsp_imprese_regione__mart_regione_anno
+  x: anno
+  dimension: regione
+  dimension_label: Regione
+  measure: totale_reddito_eur
+  measure_label: Reddito dichiarato
+  measure_format: euroCompact
+  top: 10
+  title: Regioni per reddito dichiarato
+- type: map
+  mart: acsp_imprese_regione__mart_regione_anno
+  x: anno
+  dimension: regione
+  dimension_label: Regione
+  measure: totale_reddito_eur
+  measure_label: Reddito dichiarato
+  measure_format: euroCompact
+  title: Reddito delle imprese per regione
+notes:
+- Le voci ACSP non sono additive tra loro; totale_reddito_eur è il totale della riga-regione.
+- "Anomalia della fonte per l'anno d'imposta 2017: reddito in contabilità semplificata in calo anomalo e perdite in aumento; non leggere il 2017 come trend."

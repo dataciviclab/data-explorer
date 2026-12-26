@@ -1,0 +1,77 @@
+dataset: ires_redditi_regione
+title: IRES — redditi delle società di capitali per regione
+title_en: IRES — corporate income by region
+description: 'IRES: reddito e perdita d''impresa delle società di capitali per regione.
+  Anno d''imposta 2014-2023.'
+description_en: 'IRES: corporate income and losses of limited companies by region.
+  Tax year 2014-2023.'
+source: MEF — Dipartimento delle Finanze
+source_url: https://www1.finanze.gov.it/finanze/analisi_stat/public/index.php?opendata=yes
+license: CC BY
+blocks:
+  - type: kpi
+    measures:
+      - mart: ires_redditi_regione__mart_anno
+        x: anno
+        y: n_dichiarazioni
+        label: Dichiarazioni
+        format: num
+        delta: true
+      - mart: ires_redditi_regione__mart_anno
+        x: anno
+        y: reddito_totale_eur
+        label: Reddito totale
+        format: euroCompact
+      - mart: ires_redditi_regione__mart_anno
+        x: anno
+        y: saldo_reddito_eur
+        label: Saldo reddito − perdita
+        format: euroCompact
+  - type: series
+    mart: ires_redditi_regione__mart_anno
+    x: anno
+    y: reddito_totale_eur
+    title: Reddito dichiarato per anno
+    y_label: Reddito totale
+    y_format: euroCompact
+  - type: series
+    mart: ires_redditi_regione__mart_anno
+    x: anno
+    y: perdita_totale_eur
+    title: Perdita dichiarata per anno
+    y_label: Perdita totale
+    y_format: euroCompact
+  - type: map
+    mart: ires_redditi_regione__mart_regioni_anno
+    x: anno
+    dimension: regione
+    dimension_label: Regione
+    measure: reddito_totale_eur
+    measure_label: Reddito totale
+    measure_format: euroCompact
+    title: Reddito delle società di capitali per regione
+  - type: ranking
+    mart: ires_redditi_regione__mart_regioni_anno
+    x: anno
+    dimension: regione
+    dimension_label: Regione
+    measure: reddito_totale_eur
+    measure_label: Reddito totale
+    measure_format: euroCompact
+    top: 10
+    title: Regioni per reddito totale
+  - type: composition
+    mart: ires_redditi_regione__mart_regioni_anno
+    x: anno
+    y: reddito_totale_eur
+    by: regione
+    by_label: Regione
+    y_label: Quota di reddito
+    y_format: pct
+    normalize: true
+    title: Quota regionale del reddito
+notes:
+  - 'Reddito e perdita sono esiti alternativi della stessa dichiarazione: non sommarli;
+    il saldo è reddito meno perdita.'
+  - Il reddito medio per dichiarazione usa le dichiarazioni con reddito, non tutte
+    le dichiarazioni.

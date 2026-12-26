@@ -1,0 +1,78 @@
+dataset: irap_vp_regime
+title: IRAP — produzione netta per regione
+title_en: IRAP — net output by region
+description: 'IRAP: valore della produzione netta per regime applicato (contabilità
+  ordinaria/semplificata, forfetario, agricoli, arti e professioni, enti non commerciali)
+  e regione. Anno d''imposta 2014-2023.'
+description_en: 'IRAP: net output by applicable regime and region. Tax year 2014-2023.'
+source: MEF — Dipartimento delle Finanze
+source_url: https://www1.finanze.gov.it/finanze/analisi_stat/public/index.php?opendata=yes
+license: CC BY
+blocks:
+  - type: kpi
+    measures:
+      - mart: irap_vp_regime__mart_anno
+        x: anno
+        y: contribuenti
+        label: Contribuenti
+        format: num
+      - mart: irap_vp_regime__mart_anno
+        x: anno
+        y: prod_netta_eur
+        label: Produzione netta
+        format: euroCompact
+      - mart: irap_vp_regime__mart_anno
+        x: anno
+        y: incidenza_deduzioni_pct
+        label: Incidenza delle deduzioni
+        format: pct
+  - type: series
+    mart: irap_vp_regime__mart_anno
+    x: anno
+    y: prod_netta_eur
+    title: Produzione netta nazionale per anno
+    y_label: Produzione netta
+    y_format: euroCompact
+    note: 'Break di definizione 2014-2015 ed esonero IRAP delle persone fisiche dal
+      2022: leggere il trend con cautela.'
+  - type: series
+    mart: irap_vp_regime__mart_anno
+    x: anno
+    y: contribuenti
+    title: Contribuenti IRAP per anno
+    y_label: Contribuenti
+    y_format: num
+  - type: map
+    mart: irap_vp_regime__mart_regioni_anno
+    x: anno
+    dimension: regione
+    dimension_label: Regione
+    measure: prod_netta_eur
+    measure_label: Produzione netta
+    measure_format: euroCompact
+    title: Produzione netta IRAP per regione
+  - type: ranking
+    mart: irap_vp_regime__mart_regioni_anno
+    x: anno
+    dimension: regione
+    dimension_label: Regione
+    measure: prod_netta_eur
+    measure_label: Produzione netta
+    measure_format: euroCompact
+    top: 10
+    title: Regioni per produzione netta
+  - type: composition
+    mart: irap_vp_regime__mart_regioni_anno
+    x: anno
+    y: prod_netta_eur
+    by: regione
+    by_label: Regione
+    y_label: Quota di produzione netta
+    y_format: pct
+    normalize: true
+    title: Quota regionale della produzione netta
+notes:
+  - La somma dei cinque regimi è il valore della produzione; la produzione netta
+    si ottiene sottraendo le deduzioni.
+  - 'Break di definizione 2014-2015 e cambio di perimetro 2022 (esonero IRAP delle
+    persone fisiche): leggere il trend con cautela.'

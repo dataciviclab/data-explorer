@@ -1,0 +1,68 @@
+dataset: iva_regionale
+title: IVA — volume d’affari per regione
+title_en: VAT — turnover by region
+description: 'IVA: volume d''affari, valore aggiunto, imposta dovuta e a credito per
+  regione. Anno d''imposta 2014-2024.'
+description_en: 'VAT: turnover, value added, tax due and tax credit by region. Tax
+  year 2014-2024.'
+source: MEF — Dipartimento delle Finanze
+source_url: https://www1.finanze.gov.it/finanze/analisi_stat/public/index.php?opendata=yes
+license: CC BY
+blocks:
+- type: kpi
+  measures:
+  - mart: iva_regionale__mart_sintesi_nazionale
+    x: anno
+    y: volume_affari_eur
+    label: Volume d'affari IVA
+    format: euroCompact
+    delta: true
+  - mart: iva_regionale__mart_sintesi_nazionale
+    x: anno
+    y: contribuenti
+    label: Contribuenti IVA
+    format: num
+  - mart: iva_regionale__mart_sintesi_nazionale
+    x: anno
+    y: va_fiscale_eur
+    label: Valore aggiunto fiscale
+    format: euroCompact
+- type: series
+  mart: iva_regionale__mart_sintesi_nazionale
+  x: anno
+  y: volume_affari_eur
+  title: Volume d'affari IVA nazionale
+  y_label: Volume d'affari
+  y_format: euroCompact
+- type: ranking
+  mart: iva_regionale__mart_regioni_anno
+  x: anno
+  dimension: regione
+  dimension_label: Regione
+  measure: volume_affari_eur
+  measure_label: Volume d'affari
+  measure_format: euroCompact
+  top: 10
+  title: Regioni per volume d'affari IVA
+- type: map
+  mart: iva_regionale__mart_regioni_anno
+  x: anno
+  dimension: regione
+  dimension_label: Regione
+  measure: volume_affari_eur
+  measure_label: Volume d'affari
+  measure_format: euroCompact
+  title: Volume d'affari IVA per regione
+- type: composition
+  mart: iva_regionale__mart_regioni_anno
+  x: anno
+  y: volume_affari_eur
+  by: regione
+  by_label: Regione
+  y_label: Quota di volume
+  y_format: pct
+  normalize: true
+  title: Quota regionale del volume d'affari
+notes:
+- 'Dati MEF: IVA dichiarata per regione; il volume per dichiarante divide per la frequenza,
+  non per i contribuenti.'

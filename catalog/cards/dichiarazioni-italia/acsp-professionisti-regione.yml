@@ -1,0 +1,58 @@
+dataset: acsp_professionisti_regione
+title: Società di persone — professionisti per regione
+title_en: Partnerships — professionals by region
+description: Redditi e compensi dichiarati dalle società di persone professionali
+  per regione. Anno d'imposta 2018-2024.
+description_en: Income and fees declared by professional partnerships by region. Tax
+  year 2018-2024.
+source: MEF — Dipartimento delle Finanze
+source_url: https://www1.finanze.gov.it/finanze/analisi_stat/public/index.php?opendata=yes
+license: CC BY
+blocks:
+- type: kpi
+  measures:
+  - mart: acsp_professionisti_regione__mart_anno
+    x: anno
+    y: numero_societa
+    label: Società
+    format: num
+    delta: true
+  - mart: acsp_professionisti_regione__mart_anno
+    x: anno
+    y: compensi_eur
+    label: Compensi
+    format: euroCompact
+  - mart: acsp_professionisti_regione__mart_anno
+    x: anno
+    y: totale_reddito_eur
+    label: Reddito netto
+    format: euroCompact
+- type: series
+  mart: acsp_professionisti_regione__mart_anno
+  x: anno
+  y: totale_reddito_eur
+  title: Reddito dei professionisti per anno
+  y_label: Reddito
+  y_format: euroCompact
+- type: ranking
+  mart: acsp_professionisti_regione__mart_regione_anno
+  x: anno
+  dimension: regione
+  dimension_label: Regione
+  measure: totale_reddito_eur
+  measure_label: Reddito dichiarato
+  measure_format: euroCompact
+  top: 10
+  title: Regioni per reddito dei professionisti
+- type: map
+  mart: acsp_professionisti_regione__mart_regione_anno
+  x: anno
+  dimension: regione
+  dimension_label: Regione
+  measure: totale_reddito_eur
+  measure_label: Reddito dichiarato
+  measure_format: euroCompact
+  title: Reddito dei professionisti per regione
+notes:
+- 'Compensi e spese sono flussi lordi, il reddito è il netto: non sommarli.'
+- La serie parte dal 2018 per cambio di definizione della fonte.

@@ -1,0 +1,59 @@
+dataset: irap_imposta_pa_regione
+title: IRAP — amministrazioni pubbliche per regione
+title_en: IRAP — public administrations by region
+description: 'IRAP delle P.A.: base imponibile e imposta netta delle attività istituzionali
+  per regione. Anno d''imposta 2014-2023.'
+description_en: 'IRAP for public administrations: tax base and net tax on institutional
+  activities by region. Tax year 2014-2023.'
+source: MEF — Dipartimento delle Finanze
+source_url: https://www1.finanze.gov.it/finanze/analisi_stat/public/index.php?opendata=yes
+license: CC BY
+blocks:
+- type: kpi
+  measures:
+  - mart: irap_imposta_pa_regione__mart_imposta_anno
+    x: anno
+    y: imposta_netta_eur
+    label: IRAP netta P.A.
+    format: euroCompact
+    delta: true
+  - mart: irap_imposta_pa_regione__mart_imposta_anno
+    x: anno
+    y: base_imponibile_eur
+    label: Base imponibile
+    format: euroCompact
+  - mart: irap_imposta_pa_regione__mart_imposta_anno
+    x: anno
+    y: aliquota_effettiva_pct
+    label: Aliquota effettiva
+    format: pct
+- type: series
+  mart: irap_imposta_pa_regione__mart_imposta_anno
+  x: anno
+  y: imposta_netta_eur
+  title: IRAP netta delle P.A. per anno
+  y_label: IRAP netta
+  y_format: euroCompact
+- type: ranking
+  mart: irap_imposta_pa_regione__mart_regioni_anno
+  x: anno
+  dimension: regione
+  dimension_label: Regione
+  measure: imposta_netta_eur
+  measure_label: IRAP netta P.A.
+  measure_format: euroCompact
+  top: 10
+  title: Regioni per IRAP delle P.A.
+- type: map
+  mart: irap_imposta_pa_regione__mart_regioni_anno
+  x: anno
+  dimension: regione
+  dimension_label: Regione
+  measure: imposta_netta_eur
+  measure_label: IRAP netta P.A.
+  measure_format: euroCompact
+  title: IRAP delle P.A. per regione
+notes:
+- Solo attività istituzionali delle P.A. (~35% dell'IRAP totale); l'esonero 2022 delle
+  persone fisiche non tocca questo perimetro.
+- imposta_debito/credito sono saldi d'imposta, non una scomposizione di imposta_netta.
