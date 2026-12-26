@@ -1,11 +1,10 @@
 dataset: irpef_calcolo_tipologia
 title: IRPEF — dal lordo al netto per tipologia
-title_en: IRPEF — from gross to net by taxpayer type
+title_en: "IRPEF — from gross to net by taxpayer type"
 description: 'IRPEF: calcolo dell''imposta (reddito complessivo, imponibile, imposta
   lorda, detrazioni, imposta netta) per tipologia di contribuente e regione. Anno
   d''imposta 2013-2024.'
-description_en: 'IRPEF: tax calculation (total income, taxable income, gross tax,
-  deductions, net tax) by taxpayer type and region. Tax year 2013-2024.'
+description_en: "IRPEF: tax calculation (total income, taxable income, gross tax, tax credits (detrazioni), net tax) by taxpayer type and region. Tax year 2013-2024."
 source: MEF — Dipartimento delle Finanze
 source_url: https://www1.finanze.gov.it/finanze/analisi_stat/public/index.php?opendata=yes
 license: CC BY
@@ -16,31 +15,38 @@ blocks:
         x: anno
         y: contribuenti
         label: Contribuenti
+        label_en: "Taxpayers"
         format: num
         delta: true
       - mart: irpef_calcolo_tipologia__mart_anno
         x: anno
         y: reddito_complessivo_eur
         label: Reddito complessivo
+        label_en: "Total income"
         format: euroCompact
       - mart: irpef_calcolo_tipologia__mart_anno
         x: anno
         y: imposta_netta_eur
         label: Imposta netta
+        label_en: "Net tax"
         format: euroCompact
   - type: series
     mart: irpef_calcolo_tipologia__mart_anno
     x: anno
     y: reddito_complessivo_eur
     title: Reddito complessivo per anno
+    title_en: "Total income per year"
     y_label: Reddito complessivo
+    y_label_en: "Total income"
     y_format: euroCompact
   - type: series
     mart: irpef_calcolo_tipologia__mart_anno
     x: anno
     y: imposta_netta_eur
     title: Imposta netta per anno
+    title_en: "Net tax per year"
     y_label: Imposta netta
+    y_label_en: "Net tax"
     y_format: euroCompact
   - type: composition
     mart: irpef_calcolo_tipologia__mart_tipologie_anno
@@ -48,22 +54,30 @@ blocks:
     y: imposta_lorda_eur
     by: tipologia
     by_label: Tipologia
+    by_label_en: "Taxpayer type"
     y_label: Quota di imposta lorda
+    y_label_en: "Share of gross tax"
     y_format: pct
     normalize: true
     title: Composizione dell'imposta lorda per tipologia
+    title_en: "Breakdown of gross tax by taxpayer type"
   - type: ranking
     mart: irpef_calcolo_tipologia__mart_tipologie_anno
     x: anno
     dimension: tipologia
     dimension_label: Tipologia
+    dimension_label_en: "Taxpayer type"
     measure: imposta_netta_eur
     measure_label: Imposta netta
+    measure_label_en: "Net tax"
     measure_format: euroCompact
     top: 10
     title: Tipologie per imposta netta
+    title_en: "Taxpayer types by net tax"
 notes:
   - 'Le sei tipologie non sono una partizione dell''IRPEF (~94% contribuenti, ~99%
     gettito): le serie nazionali sommano le sei viste e non rappresentano il totale
     IRPEF; per il totale usare la scheda «IRPEF — imposta netta per tipologia di
     contribuente».'
+notes_en:
+  - "The six taxpayer types do not form a partition of the IRPEF population (~94% of taxpayers, ~99% of tax revenue): the national series add up the six views and do not represent total IRPEF; for the total, use the sheet «IRPEF — net tax by taxpayer type»."

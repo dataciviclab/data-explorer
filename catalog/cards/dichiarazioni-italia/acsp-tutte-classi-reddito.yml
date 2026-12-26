@@ -1,10 +1,9 @@
 dataset: acsp_tutte_classi_reddito
 title: Società di persone — classi di reddito
-title_en: Partnerships — income brackets
+title_en: "Partnerships — income brackets"
 description: Redditi dichiarati dalle società di persone (tutte le tipologie) per
   classe di reddito. Anno d'imposta 2013-2024.
-description_en: Income declared by partnerships (all types) by income bracket. Tax
-  year 2013-2024.
+description_en: "Income declared by partnerships (all types) by income bracket. Tax year 2013-2024."
 source: MEF — Dipartimento delle Finanze
 source_url: https://www1.finanze.gov.it/finanze/analisi_stat/public/index.php?opendata=yes
 license: CC BY
@@ -15,30 +14,40 @@ blocks:
     x: anno
     y: numero_societa
     label: Società
+    label_en: "Partnerships"
     format: num
     delta: true
   - mart: acsp_tutte_classi_reddito__mart_anno
     x: anno
     y: totale_reddito_eur
     label: Reddito dichiarato
+    label_en: "Declared income"
     format: euroCompact
 - type: series
   mart: acsp_tutte_classi_reddito__mart_anno
   x: anno
   y: totale_reddito_eur
   title: Reddito totale per anno
+  title_en: "Total income per year"
   y_label: Reddito
+  y_label_en: "Income"
   y_format: euroCompact
 - type: ranking
   mart: acsp_tutte_classi_reddito__mart_classe_reddito_anno
   x: anno
   dimension: classe_reddito
   dimension_label: Classe di reddito
+  dimension_label_en: "Income bracket"
   measure: totale_reddito_eur
   measure_label: Reddito dichiarato
+  measure_label_en: "Declared income"
   measure_format: euroCompact
   top: 10
   title: Classi per reddito dichiarato
+  title_en: "Brackets by declared income"
 notes:
 - Le classi sono quelle della fonte MEF; le celle oscurate (***) non sono disponibili.
 - "Anomalia della fonte per l'anno d'imposta 2017: non leggere il 2017 come trend."
+notes_en:
+- "The brackets are those of the MEF source; suppressed cells (***) are not available."
+- "Source anomaly for tax year 2017: do not read 2017 as a trend."

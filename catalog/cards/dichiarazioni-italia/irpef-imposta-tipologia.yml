@@ -1,10 +1,9 @@
 dataset: irpef_imposta_tipologia
 title: IRPEF — imposta netta per tipologia di contribuente
-title_en: IRPEF — net tax by taxpayer type
+title_en: "IRPEF — net tax by taxpayer type"
 description: 'IRPEF: imposta netta per tipologia di soggetto in base al reddito prevalente
   (dipendenti, pensionati, autonomi, imprenditori...). Anno d''imposta 2012-2024.'
-description_en: 'IRPEF: net tax by taxpayer type based on main income source. Tax
-  year 2012-2024.'
+description_en: "IRPEF: net tax by taxpayer type based on main income source (employees, pensioners, self-employed, entrepreneurs...). Tax year 2012-2024."
 source: MEF — Dipartimento delle Finanze
 source_url: https://www1.finanze.gov.it/finanze/analisi_stat/public/index.php?opendata=yes
 license: CC BY
@@ -15,34 +14,44 @@ blocks:
     x: anno
     y: numero_contribuenti
     label: Contribuenti
+    label_en: "Taxpayers"
     format: num
     delta: true
   - mart: irpef_imposta_tipologia__mart_anno
     x: anno
     y: imposta_netta_eur
     label: Imposta netta
+    label_en: "Net tax"
     format: euroCompact
   - mart: irpef_imposta_tipologia__mart_anno
     x: anno
     y: imposta_media_contribuente_eur
     label: Imposta media
+    label_en: "Average tax"
     format: euroCompact
 - type: series
   mart: irpef_imposta_tipologia__mart_anno
   x: anno
   y: imposta_netta_eur
   title: Imposta netta totale per anno
+  title_en: "Total net tax per year"
   y_label: Imposta netta
+  y_label_en: "Net tax"
   y_format: euroCompact
 - type: ranking
   mart: irpef_imposta_tipologia__mart_tipologie_anno
   x: anno
   dimension: tipologia
   dimension_label: Tipologia
+  dimension_label_en: "Taxpayer type"
   measure: imposta_netta_eur
   measure_label: Imposta netta
+  measure_label_en: "Net tax"
   measure_format: euroCompact
   top: 10
   title: Tipologie per imposta netta
+  title_en: "Taxpayer types by net tax"
 notes:
 - Le tipologie sono additive tranne per l'anno d'imposta 2015, dove la fonte oscura una voce e il totale non la include.
+notes_en:
+- "The types are additive except for tax year 2015, when the source suppresses one item and the total does not include it."

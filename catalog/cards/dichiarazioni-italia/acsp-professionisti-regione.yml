@@ -1,10 +1,9 @@
 dataset: acsp_professionisti_regione
 title: Società di persone — professionisti per regione
-title_en: Partnerships — professionals by region
+title_en: "Partnerships — professionals by region"
 description: Redditi e compensi dichiarati dalle società di persone professionali
   per regione. Anno d'imposta 2018-2024.
-description_en: Income and fees declared by professional partnerships by region. Tax
-  year 2018-2024.
+description_en: "Income and fees declared by professional partnerships by region. Tax year 2018-2024."
 source: MEF — Dipartimento delle Finanze
 source_url: https://www1.finanze.gov.it/finanze/analisi_stat/public/index.php?opendata=yes
 license: CC BY
@@ -15,44 +14,58 @@ blocks:
     x: anno
     y: numero_societa
     label: Società
+    label_en: "Partnerships"
     format: num
     delta: true
   - mart: acsp_professionisti_regione__mart_anno
     x: anno
     y: compensi_eur
     label: Compensi
+    label_en: "Fees"
     format: euroCompact
   - mart: acsp_professionisti_regione__mart_anno
     x: anno
     y: totale_reddito_eur
     label: Reddito netto
+    label_en: "Net income"
     format: euroCompact
 - type: series
   mart: acsp_professionisti_regione__mart_anno
   x: anno
   y: totale_reddito_eur
   title: Reddito dei professionisti per anno
+  title_en: "Professionals' income per year"
   y_label: Reddito
+  y_label_en: "Income"
   y_format: euroCompact
 - type: ranking
   mart: acsp_professionisti_regione__mart_regione_anno
   x: anno
   dimension: regione
   dimension_label: Regione
+  dimension_label_en: "Region"
   measure: totale_reddito_eur
   measure_label: Reddito dichiarato
+  measure_label_en: "Declared income"
   measure_format: euroCompact
   top: 10
   title: Regioni per reddito dei professionisti
+  title_en: "Regions by professionals' income"
 - type: map
   mart: acsp_professionisti_regione__mart_regione_anno
   x: anno
   dimension: regione
   dimension_label: Regione
+  dimension_label_en: "Region"
   measure: totale_reddito_eur
   measure_label: Reddito dichiarato
+  measure_label_en: "Declared income"
   measure_format: euroCompact
   title: Reddito dei professionisti per regione
+  title_en: "Professionals' income by region"
 notes:
 - 'Compensi e spese sono flussi lordi, il reddito è il netto: non sommarli.'
 - La serie parte dal 2018 per cambio di definizione della fonte.
+notes_en:
+- "Fees and expenses are gross flows, while income is the net figure: do not add them together."
+- "The series starts in 2018 because the source changed its definition."

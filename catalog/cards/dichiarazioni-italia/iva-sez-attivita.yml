@@ -1,10 +1,9 @@
 dataset: iva_sez_attivita
 title: IVA — volume d’affari per sezione ATECO
-title_en: VAT — turnover by ATECO section
+title_en: "VAT — turnover by ATECO section"
 description: 'IVA: volume d''affari, acquisti, valore aggiunto e imposta per sezione
   di attività ATECO. Anno d''imposta 2014-2024.'
-description_en: 'VAT: turnover, purchases, value added and tax by ATECO activity section.
-  Tax year 2014-2024.'
+description_en: "VAT: turnover, purchases, value added and tax by ATECO activity section. Tax year 2014-2024."
 source: MEF — Dipartimento delle Finanze
 source_url: https://www1.finanze.gov.it/finanze/analisi_stat/public/index.php?opendata=yes
 license: CC BY
@@ -15,57 +14,74 @@ blocks:
         x: anno
         y: volume_affari_eur
         label: Volume d'affari
+        label_en: "Turnover"
         format: euroCompact
         delta: true
       - mart: iva_sez_attivita__mart_anno
         x: anno
         y: contribuenti
         label: Contribuenti
+        label_en: "Taxpayers"
         format: num
       - mart: iva_sez_attivita__mart_anno
         x: anno
         y: va_fiscale_eur
         label: Valore aggiunto fiscale
+        label_en: "Value added for tax purposes"
         format: euroCompact
   - type: series
     mart: iva_sez_attivita__mart_anno
     x: anno
     y: volume_affari_eur
     title: Volume d'affari nazionale per anno
+    title_en: "National turnover per year"
     y_label: Volume d'affari
+    y_label_en: "Turnover"
     y_format: euroCompact
     note: 'Nel 2024 la tassonomia ATECO passa da 22 a 23 sezioni: leggere i confronti
       con cautela.'
+    note_en: "In 2024 the ATECO classification goes from 22 to 23 sections: treat comparisons with caution."
   - type: series
     mart: iva_sez_attivita__mart_anno
     x: anno
     y: va_fiscale_eur
     title: Valore aggiunto fiscale per anno
+    title_en: "Value added for tax purposes per year"
     y_label: Valore aggiunto fiscale
+    y_label_en: "Value added for tax purposes"
     y_format: euroCompact
   - type: ranking
     mart: iva_sez_attivita__mart_settori_anno
     x: anno
     dimension: sezione_attivita
     dimension_label: Sezione ATECO
+    dimension_label_en: "ATECO section"
     measure: volume_affari_eur
     measure_label: Volume d'affari
+    measure_label_en: "Turnover"
     measure_format: euroCompact
     top: 10
     title: Sezioni ATECO per volume d'affari
+    title_en: "ATECO sections by turnover"
   - type: ranking
     mart: iva_sez_attivita__mart_settori_anno
     x: anno
     dimension: sezione_attivita
     dimension_label: Sezione ATECO
+    dimension_label_en: "ATECO section"
     measure: contribuenti
     measure_label: Contribuenti
+    measure_label_en: "Taxpayers"
     measure_format: num
     top: 10
     title: Sezioni ATECO per contribuenti
+    title_en: "ATECO sections by number of taxpayers"
 notes:
   - 'Nel 2024 la tassonomia ATECO passa da 22 a 23 sezioni e cambiano codici e nomi:
     i confronti per singola sezione a cavallo del 2024 richiedono una mappatura
     esplicita.'
   - Volume d'affari, acquisti e valore aggiunto sono grandezze distinte, non componenti
     di una somma.
+notes_en:
+  - "In 2024 the ATECO classification goes from 22 to 23 sections, and codes and names change: comparisons for a single section across 2024 require an explicit mapping."
+  - "Turnover, purchases and value added are distinct quantities, not components of a sum."
