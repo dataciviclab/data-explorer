@@ -1,0 +1,87 @@
+dataset: irap_italia_estero
+title: IRAP — produzione realizzata all’estero per regione
+title_en: "IRAP — value of production abroad by region"
+description: 'IRAP: produzione netta realizzata in Italia e all''estero per regione.
+  Anno d''imposta 2014-2023.'
+description_en: "IRAP: net value of production in Italy and abroad by region. Tax year 2014-2023."
+source: MEF — Dipartimento delle Finanze
+source_url: https://www1.finanze.gov.it/finanze/analisi_stat/public/index.php?opendata=yes
+license: CC BY
+blocks:
+  - type: kpi
+    measures:
+      - mart: irap_italia_estero__mart_anno
+        x: anno
+        y: contribuenti
+        label: Contribuenti
+        label_en: "Taxpayers"
+        format: num
+      - mart: irap_italia_estero__mart_anno
+        x: anno
+        y: prod_netta_eur
+        label: Produzione netta
+        label_en: "Net value of production"
+        format: euroCompact
+      - mart: irap_italia_estero__mart_anno
+        x: anno
+        y: quota_estero_pct
+        label: Quota produzione estera
+        label_en: "Share of production value generated abroad"
+        format: pct
+  - type: series
+    mart: irap_italia_estero__mart_anno
+    x: anno
+    y: prod_netta_eur
+    title: Produzione netta nazionale per anno
+    title_en: "National net value of production per year"
+    y_label: Produzione netta
+    y_label_en: "Net value of production"
+    y_format: euroCompact
+    note: 'Break di definizione 2014-2015 ed esonero IRAP delle persone fisiche dal
+      2022: leggere il trend con cautela.'
+    note_en: "Change in definition between 2014 and 2015, and IRAP exemption of natural persons from 2022: read the trend with caution."
+  - type: series
+    mart: irap_italia_estero__mart_anno
+    x: anno
+    y: quota_estero_pct
+    title: Quota di produzione realizzata all'estero
+    title_en: "Share of production value generated abroad"
+    y_label: Quota estera
+    y_label_en: "Share abroad"
+    y_format: pct
+  - type: ranking
+    mart: irap_italia_estero__mart_regioni_anno
+    x: anno
+    dimension: regione
+    dimension_label: Regione
+    dimension_label_en: "Region"
+    measure: quota_estero_pct
+    measure_label: Quota produzione estera
+    measure_label_en: "Share of production value generated abroad"
+    measure_format: pct
+    top: 10
+    title: Regioni per quota di produzione estera
+    title_en: "Regions by share of production value generated abroad"
+  - type: ranking
+    mart: irap_italia_estero__mart_regioni_anno
+    x: anno
+    dimension: regione
+    dimension_label: Regione
+    dimension_label_en: "Region"
+    measure: prod_netta_eur
+    measure_label: Produzione netta
+    measure_label_en: "Net value of production"
+    measure_format: euroCompact
+    top: 10
+    title: Regioni per produzione netta
+    title_en: "Regions by net value of production"
+notes:
+  - 'Break di definizione della base 2014-2015 ed esonero IRAP delle persone fisiche
+    dal 2022: contribuenti e valori non sono pienamente confrontabili con gli anni
+    precedenti.'
+  - Italia ed estero ricompongono la produzione netta.
+  - Calabria e Basilicata non hanno una quota valorizzata nel confronto regionale.
+notes_en:
+  - "The definition of the tax base changes between 2014 and 2015, and natural persons are exempt from IRAP from 2022: taxpayers and values are not fully comparable with earlier years."
+  - "Italy and abroad together make up the net value of production."
+  - "Calabria and Basilicata have no value for the share in the regional comparison."

@@ -1,0 +1,89 @@
+dataset: irap_vp_regime
+title: IRAP — produzione netta per regione
+title_en: "IRAP — net value of production by region"
+description: 'IRAP: valore della produzione netta per regime applicato (contabilità
+  ordinaria/semplificata, forfetario, agricoli, arti e professioni, enti non commerciali)
+  e regione. Anno d''imposta 2014-2023.'
+description_en: "IRAP: net value of production by applicable regime (ordinary/simplified accounting, flat-rate, agricultural, arts and professions, non-commercial entities) and region. Tax year 2014-2023."
+source: MEF — Dipartimento delle Finanze
+source_url: https://www1.finanze.gov.it/finanze/analisi_stat/public/index.php?opendata=yes
+license: CC BY
+blocks:
+  - type: kpi
+    measures:
+      - mart: irap_vp_regime__mart_anno
+        x: anno
+        y: contribuenti
+        label: Contribuenti
+        label_en: "Taxpayers"
+        format: num
+      - mart: irap_vp_regime__mart_anno
+        x: anno
+        y: prod_netta_eur
+        label: Produzione netta
+        label_en: "Net value of production"
+        format: euroCompact
+      - mart: irap_vp_regime__mart_anno
+        x: anno
+        y: incidenza_deduzioni_pct
+        label: Incidenza delle deduzioni
+        label_en: "Deductions as a share of value of production"
+        format: pct
+  - type: series
+    mart: irap_vp_regime__mart_anno
+    x: anno
+    y: prod_netta_eur
+    title: Produzione netta nazionale per anno
+    title_en: "National net value of production per year"
+    y_label: Produzione netta
+    y_label_en: "Net value of production"
+    y_format: euroCompact
+    note: 'Break di definizione 2014-2015 ed esonero IRAP delle persone fisiche dal
+      2022: leggere il trend con cautela.'
+    note_en: "Change in definition between 2014 and 2015, and IRAP exemption of natural persons from 2022: read the trend with caution."
+  - type: series
+    mart: irap_vp_regime__mart_anno
+    x: anno
+    y: contribuenti
+    title: Contribuenti IRAP per anno
+    title_en: "IRAP taxpayers per year"
+    y_label: Contribuenti
+    y_label_en: "Taxpayers"
+    y_format: num
+    note: 'Dal 2022 esonero IRAP delle persone fisiche: i contribuenti scendono da 3,33
+      milioni nel 2021 a 2,10 milioni nel 2022; leggere il confronto con gli anni
+      precedenti con cautela.'
+    note_en: "IRAP exemption of natural persons from 2022: taxpayers fall from 3.33 million in 2021 to 2.10 million in 2022; treat comparisons with earlier years with caution."
+  - type: map
+    mart: irap_vp_regime__mart_regioni_anno
+    x: anno
+    dimension: regione
+    dimension_label: Regione
+    dimension_label_en: "Region"
+    measure: prod_netta_eur
+    measure_label: Produzione netta
+    measure_label_en: "Net value of production"
+    measure_format: euroCompact
+    title: Produzione netta IRAP per regione
+    title_en: "IRAP net value of production by region"
+  - type: ranking
+    mart: irap_vp_regime__mart_regioni_anno
+    x: anno
+    dimension: regione
+    dimension_label: Regione
+    dimension_label_en: "Region"
+    measure: prod_netta_eur
+    measure_label: Produzione netta
+    measure_label_en: "Net value of production"
+    measure_format: euroCompact
+    top: 10
+    title: Regioni per produzione netta
+    title_en: "Regions by net value of production"
+notes:
+  - La somma dei cinque regimi è il valore della produzione; la produzione netta
+    si ottiene sottraendo le deduzioni.
+  - 'Break di definizione 2014-2015 e cambio di perimetro 2022 (esonero IRAP delle
+    persone fisiche): leggere il trend con cautela.'
+notes_en:
+  - "The sum of the five regimes is the value of production; the net value of production is obtained by subtracting deductions."
+  - "Change in definition between 2014 and 2015 and change in scope in 2022 (IRAP exemption of natural persons): read the trend with caution."

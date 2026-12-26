@@ -1,0 +1,84 @@
+dataset: abpf_titolari_piva_regione
+title: IRPEF — titolari di partita IVA per regione
+title_en: "IRPEF — VAT-registered individuals by region"
+description: 'IRPEF delle persone fisiche titolari di partita IVA: redditi, imposta,
+  addizionali, IVA e regimi agevolati per regione. Anno d''imposta 2015-2024.'
+description_en: "IRPEF for VAT-registered individuals: income, tax, surtaxes, VAT and preferential regimes by region. Tax year 2015-2024."
+source: MEF — Dipartimento delle Finanze
+source_url: https://www1.finanze.gov.it/finanze/analisi_stat/public/index.php?opendata=yes
+license: CC BY
+blocks:
+- type: kpi
+  measures:
+  - mart: abpf_titolari_piva_regione__mart_anno
+    x: anno
+    y: numero_titolari
+    label: Titolari di partita IVA
+    label_en: "VAT-registered individuals"
+    format: num
+    delta: true
+  - mart: abpf_titolari_piva_regione__mart_anno
+    x: anno
+    y: reddito_complessivo_eur
+    label: Reddito complessivo
+    label_en: "Total income"
+    format: euroCompact
+  - mart: abpf_titolari_piva_regione__mart_anno
+    x: anno
+    y: aliquota_media_pct
+    label: Aliquota media
+    label_en: "Average tax rate"
+    format: pct
+- type: series
+  mart: abpf_titolari_piva_regione__mart_anno
+  x: anno
+  y: reddito_complessivo_eur
+  title: Reddito complessivo dei titolari
+  title_en: "Total income of VAT-registered individuals"
+  y_label: Reddito complessivo
+  y_label_en: "Total income"
+  y_format: euroCompact
+- type: series
+  mart: abpf_titolari_piva_regione__mart_anno
+  x: anno
+  y: reddito_forfetario_eur
+  title: Reddito da regime forfetario
+  title_en: "Income under the flat-rate scheme (regime forfetario)"
+  y_label: Regime forfetario
+  y_label_en: "Flat-rate scheme"
+  y_format: euroCompact
+- type: ranking
+  mart: abpf_titolari_piva_regione__mart_regione_anno
+  x: anno
+  dimension: regione
+  dimension_label: Regione
+  dimension_label_en: "Region"
+  measure: reddito_complessivo_eur
+  measure_label: Reddito complessivo
+  measure_label_en: "Total income"
+  measure_format: euroCompact
+  top: 10
+  title: Regioni per reddito complessivo
+  title_en: "Regions by total income"
+- type: map
+  mart: abpf_titolari_piva_regione__mart_regione_anno
+  x: anno
+  dimension: regione
+  dimension_label: Regione
+  dimension_label_en: "Region"
+  measure: reddito_complessivo_eur
+  measure_label: Reddito complessivo
+  measure_label_en: "Total income"
+  measure_format: euroCompact
+  title: Reddito complessivo per regione
+  title_en: "Total income by region"
+notes:
+- Regimi forfetario e di vantaggio sono alternativi e non vanno sommati al reddito
+  complessivo.
+- L'aliquota media è imposta netta / reddito imponibile; il reddito complessivo include
+  anche altri redditi.
+- "Anomalia della fonte per l'anno d'imposta 2017: il reddito complessivo scende da 95,02 a 81,36 miliardi di euro e risale a 98,02 nel 2018; non leggere il 2017 come trend."
+notes_en:
+- "The flat-rate scheme (regime forfetario) and the preferential tax scheme (regime di vantaggio) are mutually exclusive, and their income must not be added to total income."
+- "The average tax rate is net tax / taxable income; total income also includes other income."
+- "Source anomaly for tax year 2017: total income falls from €95.02 billion to €81.36 billion and rises back to €98.02 billion in 2018; do not read 2017 as a trend."
