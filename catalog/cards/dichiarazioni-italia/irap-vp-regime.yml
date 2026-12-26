@@ -42,6 +42,9 @@ blocks:
     title: Contribuenti IRAP per anno
     y_label: Contribuenti
     y_format: num
+    note: 'Dal 2022 esonero IRAP delle persone fisiche: i contribuenti scendono da 3,33
+      milioni nel 2021 a 2,10 milioni nel 2022; leggere il confronto con gli anni
+      precedenti con cautela.'
   - type: map
     mart: irap_vp_regime__mart_regioni_anno
     x: anno
@@ -61,16 +64,6 @@ blocks:
     measure_format: euroCompact
     top: 10
     title: Regioni per produzione netta
-  - type: composition
-    mart: irap_vp_regime__mart_regioni_anno
-    x: anno
-    y: prod_netta_eur
-    by: regione
-    by_label: Regione
-    y_label: Quota di produzione netta
-    y_format: pct
-    normalize: true
-    title: Quota regionale della produzione netta
 notes:
   - La somma dei cinque regimi è il valore della produzione; la produzione netta
     si ottiene sottraendo le deduzioni.

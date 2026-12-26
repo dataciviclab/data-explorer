@@ -42,15 +42,6 @@ blocks:
     title: Quota di produzione realizzata all'estero
     y_label: Quota estera
     y_format: pct
-  - type: map
-    mart: irap_italia_estero__mart_regioni_anno
-    x: anno
-    dimension: regione
-    dimension_label: Regione
-    measure: quota_estero_pct
-    measure_label: Quota produzione estera
-    measure_format: pct
-    title: Quota di produzione realizzata all'estero
   - type: ranking
     mart: irap_italia_estero__mart_regioni_anno
     x: anno

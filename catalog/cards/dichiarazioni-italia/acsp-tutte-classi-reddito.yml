@@ -29,16 +29,6 @@ blocks:
   title: Reddito totale per anno
   y_label: Reddito
   y_format: euroCompact
-- type: composition
-  mart: acsp_tutte_classi_reddito__mart_classe_reddito_anno
-  x: anno
-  y: totale_reddito_eur
-  by: classe_reddito
-  by_label: Classe di reddito
-  y_label: Quota di reddito
-  y_format: pct
-  normalize: true
-  title: Composizione del reddito per classe
 - type: ranking
   mart: acsp_tutte_classi_reddito__mart_classe_reddito_anno
   x: anno
@@ -50,5 +40,5 @@ blocks:
   top: 10
   title: Classi per reddito dichiarato
 notes:
-- Le classi sono quella della fonte MEF; le celle oscurate (***) restano NULL.
+- Le classi sono quelle della fonte MEF; le celle oscurate (***) non sono disponibili.
 - "Anomalia della fonte per l'anno d'imposta 2017: non leggere il 2017 come trend."

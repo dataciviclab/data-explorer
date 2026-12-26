@@ -252,15 +252,6 @@
    "description_en": "IRPEF: tax calculation (total income, taxable income, gross tax, deductions, net tax) by taxpayer type and region. Tax year 2013-2024."
   },
   {
-   "slug": "irpef-comunale",
-   "dataset": "irpef_comunale",
-   "title": "IRPEF — reddito dichiarato per comune e regione",
-   "description": "IRPEF: redditi, imposte, addizionali e distribuzione per fasce di reddito dei comuni italiani. Anno d'imposta 2015-2024.",
-   "source": "MEF — Dipartimento delle Finanze",
-   "title_en": "IRPEF — declared income by municipality and region",
-   "description_en": "IRPEF: income, taxes, surtaxes and income-bracket distribution for Italian municipalities. Tax year 2015-2024."
-  },
-  {
    "slug": "irpef-imposta-tipologia",
    "dataset": "irpef_imposta_tipologia",
    "title": "IRPEF — imposta netta per tipologia di contribuente",
@@ -908,11 +899,11 @@
   },
   {
    "path": "catalog/cards/dichiarazioni-italia/abpf-titolari-piva-regione.yml",
-   "sha256": "2b8129f5a6d05717b0a4cce7fd2944fb919b0f527b535b8cd6a6bde920d3e17a"
+   "sha256": "4b19c675931bb10de70515db64b2ad7ecca27f75124eb59c85e1e5920302a44c"
   },
   {
    "path": "catalog/cards/dichiarazioni-italia/acsp-imprese-regione.yml",
-   "sha256": "76c0a4919725978db3630b017cab44ae50e5e6c5cbc4e16f6c4e9bc6a3bb4386"
+   "sha256": "ad65219834680a8ffeea26e73b2eaf7bd9026a7bc375712ee8fb6865acf910d4"
   },
   {
    "path": "catalog/cards/dichiarazioni-italia/acsp-professionisti-regione.yml",
@@ -920,11 +911,11 @@
   },
   {
    "path": "catalog/cards/dichiarazioni-italia/acsp-tutte-classi-reddito.yml",
-   "sha256": "a5a7f1762a18a2d86dac7f76a5f62cd5f8716edcf3914669c64da2fe81a38bde"
+   "sha256": "16948bf5e1934620f85e653bfed5aa912f28b65cf24c8212af16663dbf2a6d13"
   },
   {
    "path": "catalog/cards/dichiarazioni-italia/acsp-tutte-classi-volume.yml",
-   "sha256": "408fa4ef12b220789a3a6585bf241c4c9648b3ed00d9968382295e47fb3e6fe4"
+   "sha256": "db7d000cd3a2dd30055482ade4883dcbaaf29e0a7c2569d1712836d78896d30d"
   },
   {
    "path": "catalog/cards/dichiarazioni-italia/acsp-tutte-regione.yml",
@@ -932,7 +923,7 @@
   },
   {
    "path": "catalog/cards/dichiarazioni-italia/irap-imposta-pa-regione.yml",
-   "sha256": "1700e63514d916a023b5dee4ceed803680cb743596d86514eceb72908c570be0"
+   "sha256": "f14a90222147e441ab0960093976b18f86170b5caef17ebb44f15ebb6476762f"
   },
   {
    "path": "catalog/cards/dichiarazioni-italia/irap-imposta-regione.yml",
@@ -940,43 +931,39 @@
   },
   {
    "path": "catalog/cards/dichiarazioni-italia/irap-imposta-settore.yml",
-   "sha256": "a53676936b0476324238323c4d82d03a2e9ef7cbc4c0421e959bf917e1baad26"
+   "sha256": "5e6952ec53353d27863f6551f8cf9a2203fc88ea32a336c42b6871364ac55a9a"
   },
   {
    "path": "catalog/cards/dichiarazioni-italia/irap-italia-estero.yml",
-   "sha256": "2b8c6718526fcfbb490c3fa64d4cff84fbae2f06f4b0d044a3f5cd0015be93ec"
+   "sha256": "8d425bc978f3e42a347cc6c2bbbac1ede5e4916eed9d7569772f006c6464f9fa"
   },
   {
    "path": "catalog/cards/dichiarazioni-italia/irap-vp-regime.yml",
-   "sha256": "8430d249a1d5e5f409d4a3d9821af5ce9a93177279ae4b7af7ae34c5a21a1ca4"
+   "sha256": "4125c784d985083804fe4fc5117f48daea046364b8826b3dd939efdb6566d562"
   },
   {
    "path": "catalog/cards/dichiarazioni-italia/ires-redditi-regione.yml",
-   "sha256": "a0f8150dfd1c707b5ab2c1b7ea3f2d8400a2c3b2e6ec72d51231a6943b81351b"
+   "sha256": "ab1db090b39ab4a6a84342e7454af8e37d70279be9847877d243f1266b1bbb2e"
   },
   {
    "path": "catalog/cards/dichiarazioni-italia/irpef-calcolo-tipologia.yml",
-   "sha256": "5dc4ecc576e42d4f8cc95f9d0c0021b816edac0a31f2edb59e307efac8b04b76"
-  },
-  {
-   "path": "catalog/cards/dichiarazioni-italia/irpef-comunale.yml",
-   "sha256": "fb75b466bb8ccfcba51c09cb6c20f0abba4a007345598d3259dc2284a53429e1"
+   "sha256": "c4a5f3d3e1bdd7a3936a2767422f332b4d86f2e6524c761b557a919f232e6352"
   },
   {
    "path": "catalog/cards/dichiarazioni-italia/irpef-imposta-tipologia.yml",
-   "sha256": "3c752b76b6d7797851e259d69748c60a914c019e500f1081de5f30b944a4a6ed"
+   "sha256": "1a0e6e16a0d9a871395e3ebad8e858f9753939ab8425eaaa621fd9d62953f0ff"
   },
   {
    "path": "catalog/cards/dichiarazioni-italia/iva-regionale.yml",
-   "sha256": "cd9acf6456b6c9262e1c6222a6bd8a2ca594b14fdcfa05c4158372285066157c"
+   "sha256": "c067cb13db953b34a0510524cc01cf02f2f5670fd3cdb2febe747bcc54790bd5"
   },
   {
    "path": "catalog/cards/dichiarazioni-italia/iva-sez-attivita.yml",
-   "sha256": "d3146d8bb645a4a62ca7f3ff5019180bbdd796ea6b699d4ad469824e39c0edd9"
+   "sha256": "7af6a2019ec2be4fa8028b56e175e5888d32315652b23a1cdc0cb9c6aeaeda9e"
   },
   {
    "path": "catalog/cards/dichiarazioni-italia/mef-irpef-regionale.yml",
-   "sha256": "2d7a8a0e598e2e4fec8698895e032156bae9221428bcfa6556b46337e361ae4b"
+   "sha256": "579869fc4ba0acb1299f72dca0487d70b517b4b8b1b933252cca210ce3d3d89d"
   },
   {
    "path": "catalog/cards/eurostat/eurostat-crime-nuts3.yml",

@@ -41,15 +41,6 @@ blocks:
     title: Quota di contribuenti con reddito ≤ 0 €
     y_label: Quota fascia inferiore
     y_format: pct
-  - type: map
-    mart: mef_irpef_regionale__irpef_regione_classe
-    x: anno
-    dimension: regione
-    dimension_label: Regione
-    measure: pct_fascia_superiore
-    measure_label: Quota con reddito ≥ 10.000 €
-    measure_format: pct
-    title: Quota di contribuenti con reddito ≥ 10.000 € per regione
   - type: ranking
     mart: mef_irpef_regionale__irpef_regione_classe
     x: anno

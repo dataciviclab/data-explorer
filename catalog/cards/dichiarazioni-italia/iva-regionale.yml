@@ -53,16 +53,6 @@ blocks:
   measure_label: Volume d'affari
   measure_format: euroCompact
   title: Volume d'affari IVA per regione
-- type: composition
-  mart: iva_regionale__mart_regioni_anno
-  x: anno
-  y: volume_affari_eur
-  by: regione
-  by_label: Regione
-  y_label: Quota di volume
-  y_format: pct
-  normalize: true
-  title: Quota regionale del volume d'affari
 notes:
 - 'Dati MEF: IVA dichiarata per regione; il volume per dichiarante divide per la frequenza,
   non per i contribuenti.'

@@ -60,16 +60,6 @@ blocks:
     measure_format: euroCompact
     top: 10
     title: Regioni per reddito totale
-  - type: composition
-    mart: ires_redditi_regione__mart_regioni_anno
-    x: anno
-    y: reddito_totale_eur
-    by: regione
-    by_label: Regione
-    y_label: Quota di reddito
-    y_format: pct
-    normalize: true
-    title: Quota regionale del reddito
 notes:
   - 'Reddito e perdita sono esiti alternativi della stessa dichiarazione: non sommarli;
     il saldo è reddito meno perdita.'

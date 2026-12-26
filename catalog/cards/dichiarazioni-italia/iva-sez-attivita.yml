@@ -53,16 +53,6 @@ blocks:
     measure_format: euroCompact
     top: 10
     title: Sezioni ATECO per volume d'affari
-  - type: composition
-    mart: iva_sez_attivita__mart_settori_anno
-    x: anno
-    y: volume_affari_eur
-    by: sezione_attivita
-    by_label: Sezione ATECO
-    y_label: Quota di volume
-    y_format: pct
-    normalize: true
-    title: Composizione del volume d'affari per sezione ATECO
   - type: ranking
     mart: iva_sez_attivita__mart_settori_anno
     x: anno

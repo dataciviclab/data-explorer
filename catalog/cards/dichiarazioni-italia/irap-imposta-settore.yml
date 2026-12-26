@@ -44,15 +44,5 @@ blocks:
   measure_format: euroCompact
   top: 10
   title: Settori ATECO per IRAP
-- type: composition
-  mart: irap_imposta_settore__mart_settori_anno
-  x: anno
-  y: imposta_eur
-  by: sezione_attivita
-  by_label: Sezione ATECO
-  y_label: Quota di IRAP
-  y_format: pct
-  normalize: true
-  title: Composizione dell'IRAP per settore
 notes:
-- Stesso break 2014-2015 e cambio di perimetro 2022 di irap_imposta_regione.
+- Stesso break 2014-2015 e cambio di perimetro 2022 della scheda IRAP per regione.

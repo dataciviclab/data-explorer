@@ -65,4 +65,5 @@ blocks:
 notes:
   - 'Le sei tipologie non sono una partizione dell''IRPEF (~94% contribuenti, ~99%
     gettito): le serie nazionali sommano le sei viste e non rappresentano il totale
-    IRPEF; per il totale usare irpef_imposta_tipologia.'
+    IRPEF; per il totale usare la scheda «IRPEF — imposta netta per tipologia di
+    contribuente».'

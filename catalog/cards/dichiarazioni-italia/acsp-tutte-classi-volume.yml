@@ -29,16 +29,6 @@ blocks:
   title: Reddito totale per anno
   y_label: Reddito
   y_format: euroCompact
-- type: composition
-  mart: acsp_tutte_classi_volume__mart_classe_volume_affari_anno
-  x: anno
-  y: totale_reddito_eur
-  by: classe_volume_affari
-  by_label: Classe di volume d'affari
-  y_label: Quota di reddito
-  y_format: pct
-  normalize: true
-  title: Composizione del reddito per classe di volume
 - type: ranking
   mart: acsp_tutte_classi_volume__mart_classe_volume_affari_anno
   x: anno
@@ -51,4 +41,5 @@ blocks:
   title: Classi per reddito dichiarato
 notes:
 - La prima classe (assenza dichiarazione IVA) non è un volume zero.
-- Celle oscurate (***) -> NULL.
+- Le celle oscurate dalla fonte (***) non sono disponibili.
+- "Anomalia della fonte per l'anno d'imposta 2017: reddito di impresa in contabilità semplificata in calo anomalo e perdite in aumento; non leggere il 2017 come trend."

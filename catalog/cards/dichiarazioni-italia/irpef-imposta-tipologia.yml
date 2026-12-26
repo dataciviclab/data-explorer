@@ -44,15 +44,5 @@ blocks:
   measure_format: euroCompact
   top: 10
   title: Tipologie per imposta netta
-- type: composition
-  mart: irpef_imposta_tipologia__mart_tipologie_anno
-  x: anno
-  y: imposta_netta_eur
-  by: tipologia
-  by_label: Tipologia
-  y_label: Quota di imposta
-  y_format: pct
-  normalize: true
-  title: Composizione dell'imposta netta per tipologia
 notes:
-- Le tipologie sono additive tranne a i 2015, dove la fonte oscura una voce e il totale.
+- Le tipologie sono additive tranne per l'anno d'imposta 2015, dove la fonte oscura una voce e il totale non la include.
