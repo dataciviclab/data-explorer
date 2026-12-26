@@ -53,6 +53,3 @@ blocks:
   measure_label: Volume d'affari
   measure_format: euroCompact
   title: Volume d'affari IVA per regione
-notes:
-- 'Dati MEF: IVA dichiarata per regione; il volume per dichiarante divide per la frequenza,
-  non per i contribuenti.'

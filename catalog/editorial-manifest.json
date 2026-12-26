@@ -903,7 +903,7 @@
   },
   {
    "path": "catalog/cards/dichiarazioni-italia/acsp-imprese-regione.yml",
-   "sha256": "ad65219834680a8ffeea26e73b2eaf7bd9026a7bc375712ee8fb6865acf910d4"
+   "sha256": "c896e152ab7b77aa86d56668cc599cff1d53e9bc35367b2f0b8f22fbb7795d01"
   },
   {
    "path": "catalog/cards/dichiarazioni-italia/acsp-professionisti-regione.yml",
@@ -923,7 +923,7 @@
   },
   {
    "path": "catalog/cards/dichiarazioni-italia/irap-imposta-pa-regione.yml",
-   "sha256": "f14a90222147e441ab0960093976b18f86170b5caef17ebb44f15ebb6476762f"
+   "sha256": "7477f1368db48705a487bbc76b4a4a5698c5ab9df26553624eb12ca341ee8e5b"
   },
   {
    "path": "catalog/cards/dichiarazioni-italia/irap-imposta-regione.yml",
@@ -943,7 +943,7 @@
   },
   {
    "path": "catalog/cards/dichiarazioni-italia/ires-redditi-regione.yml",
-   "sha256": "ab1db090b39ab4a6a84342e7454af8e37d70279be9847877d243f1266b1bbb2e"
+   "sha256": "ddadb1cd4acacb040f33cbf84689988443a0aaebd1e03dea958850d8d79b1fc6"
   },
   {
    "path": "catalog/cards/dichiarazioni-italia/irpef-calcolo-tipologia.yml",
@@ -955,7 +955,7 @@
   },
   {
    "path": "catalog/cards/dichiarazioni-italia/iva-regionale.yml",
-   "sha256": "c067cb13db953b34a0510524cc01cf02f2f5670fd3cdb2febe747bcc54790bd5"
+   "sha256": "a69c5be40ec32d59ddf52bf4af5670d9ac9561b9510adc21ffe5b64ee7999fb8"
   },
   {
    "path": "catalog/cards/dichiarazioni-italia/iva-sez-attivita.yml",

@@ -54,5 +54,5 @@ blocks:
   measure_format: euroCompact
   title: Reddito delle imprese per regione
 notes:
-- Le voci ACSP non sono additive tra loro; il reddito totale è la somma delle voci della stessa regione.
+- "Le voci ACSP non sono additive tra loro: il reddito dichiarato è il totale indicato dalla fonte per ogni regione, non la somma delle singole voci."
 - "Anomalia della fonte per l'anno d'imposta 2017: reddito in contabilità semplificata in calo anomalo e perdite in aumento; non leggere il 2017 come trend."
