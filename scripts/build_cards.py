@@ -141,6 +141,9 @@ BLOCK_KEYS: dict[str, set[str]] = {
         # seconda linea già presente nel mart (media UE, media paese)
         "secondary",
         "secondary_label",
+        # {column, not_null}: quanti valori distinti di `column` entrano nella
+        # seconda linea, per anno (es. i paesi della media UE)
+        "secondary_count",
     },
     "composition": {
         "type",
@@ -190,6 +193,9 @@ BLOCK_KEYS: dict[str, set[str]] = {
         # Lingua dei valori della dimensione (U-05 B2.2, P2): "it" (default) o
         # "en" quando la colonna è già in inglese (es. `geo_label_en` Eurostat).
         "dimension_lang",
+        # Colonne con primo e ultimo anno del confronto, per riga (solo senza `x`)
+        "first_year",
+        "last_year",
     },
 }
 # Lingue ammesse per `dimension_lang` dei blocchi ranking (default "it").
@@ -234,6 +240,32 @@ FINGERPRINT_ENTRY_KEYS = (
 
 
 # ── Validazione dei file editoriali ─────────────────────────────────────────
+
+
+def _is_column(value: object) -> bool:
+    return isinstance(value, str) and bool(value.strip())
+
+
+def _validate_period(path: Path, block: dict, errors: list[str]) -> None:
+    """`first_year` e `last_year` di una classifica: insieme, e solo senza `x`."""
+    declared = [key for key in ("first_year", "last_year") if key in block]
+    if not declared:
+        return
+    if len(declared) < 2 or not all(_is_column(block[key]) for key in declared):
+        errors.append(f"{path.name}: blocco ranking, `first_year` e `last_year` vanno dichiarati insieme, con il nome della colonna")
+    if block.get("x"):
+        errors.append(f"{path.name}: blocco ranking, `first_year` e `last_year` non si usano con `x` (classifica per anno)")
+
+
+def _validate_secondary_count(path: Path, block: dict, errors: list[str]) -> None:
+    """`secondary_count`: {column, not_null}, solo insieme a `secondary`."""
+    if "secondary_count" not in block:
+        return
+    count = block["secondary_count"]
+    if not isinstance(count, dict) or set(count) != {"column", "not_null"} or not all(map(_is_column, count.values())):
+        errors.append(f"{path.name}: blocco series, `secondary_count` deve essere {{column: colonna, not_null: colonna}}")
+    if not block.get("secondary"):
+        errors.append(f"{path.name}: blocco series, `secondary_count` richiede `secondary`")
 
 
 def _validate_view(path: Path, view: dict, entry: dict, errors: list[str]) -> None:
@@ -308,6 +340,8 @@ def _validate_block(path: Path, block: dict, entry: dict, errors: list[str]) -> 
     if "dimension_lang" in block and block["dimension_lang"] not in DIMENSION_LANGS:
         errors.append(f"{path.name}: blocco {kind}, `dimension_lang` deve essere uno di {list(DIMENSION_LANGS)}")
     _validate_where(path, block.get("where"), errors)
+    _validate_period(path, block, errors)
+    _validate_secondary_count(path, block, errors)
     if kind == "kpi":
         measures = block.get("measures")
         if not isinstance(measures, list) or not measures:
@@ -402,6 +436,13 @@ def _columns(where: dict, **aliases: str) -> dict:
     return {**aliases, **{key: key for key in where}}
 
 
+def _whole_year(value: object) -> int | None:
+    """Anno intero, oppure `None`: niente troncamenti di 2008,5 né testi convertiti."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or value != value // 1:
+        return None
+    return int(value)
+
+
 def _points(rows: list[dict], until: int) -> list[dict]:
     """Serie ordinata, dedup per x, al più fino all'ultimo anno completo."""
     by_x: dict = {}
@@ -441,13 +482,43 @@ def _kpi_block(block: dict, fetch: Fetch) -> dict:
     return {"type": "kpi", "title": block.get("title", ""), "items": items}
 
 
+def _add_secondary_count(block: dict, points: list[dict], rows: list[dict]) -> None:
+    """Aggiunge `n` ai punti: valori distinti di `column` con `not_null` presente.
+
+    Stesso `where` del blocco senza il filtro sulla colonna contata: la serie è
+    di un paese, la media di tutti. Un punto con la seconda linea ma senza righe
+    contate resta senza `n` (mai zero al posto di un dato mancante).
+    """
+    column = block["secondary_count"]["column"]
+    where = {key: value for key, value in _where(block).items() if key != column}
+    counted: dict[int, set] = {}
+    for row in _apply_where(rows, where):
+        year = _whole_year(row.get("x"))
+        if year is not None and row.get("_counted") is not None and row.get("_not_null") is not None:
+            counted.setdefault(year, set()).add(row["_counted"])
+    missing = []
+    for point in points:
+        if point["s"] is None:
+            continue
+        if point["x"] in counted:
+            point["n"] = len(counted[point["x"]])
+        else:
+            missing.append(point["x"])
+    if missing:
+        print(f"  ! {block['mart']}: conteggio della seconda linea assente per {missing}", file=sys.stderr)
+
+
 def _series_block(block: dict, fetch: Fetch) -> dict:
     where = _where(block)
     aliases = {"x": block["x"], "y": block["y"]}
     # Seconda linea (es. media UE): stessa scansione, colonna in più.
     if block.get("secondary"):
         aliases["s"] = block["secondary"]
-    rows = _apply_where(fetch(block["mart"], _columns(where, **aliases)), where)
+    count = block.get("secondary_count")
+    if count:
+        aliases |= {"_counted": count["column"], "_not_null": count["not_null"]}
+    fetched = fetch(block["mart"], _columns(where, **aliases))
+    rows = _apply_where(fetched, where)
     if block.get("secondary"):
         per_x: dict = {}
         for row in rows:
@@ -457,6 +528,8 @@ def _series_block(block: dict, fetch: Fetch) -> dict:
             if row.get("y") is not None:
                 per_x[int(x)] = {"x": int(x), "y": row["y"], "s": row.get("s")}
         points = [per_x[x] for x in sorted(per_x)]
+        if count:
+            _add_secondary_count(block, points, fetched)
     else:
         points = _points(rows, last_complete_year())
     return {
@@ -544,9 +617,30 @@ def _map_block(block: dict, fetch: Fetch) -> dict:
     }
 
 
+def _add_period(block: dict, data: list[dict]) -> None:
+    """Sostituisce `_first`/`_last` con `first_year`/`last_year`, se validi.
+
+    Un periodo assente, non intero o rovesciato non entra nella riga: la riga
+    resta (il valore c'è) e la pagina non mostra la colonna, che richiede il
+    periodo in ogni riga.
+    """
+    invalid = []
+    for row in data:
+        first, last = _whole_year(row.pop("_first")), _whole_year(row.pop("_last"))
+        if first is None or last is None or first > last:
+            invalid.append(str(row["label"]))
+        else:
+            row |= {"first_year": first, "last_year": last}
+    if invalid:
+        print(f"  ! {block['mart']}: periodo non valido per {invalid}", file=sys.stderr)
+
+
 def _ranking_block(block: dict, fetch: Fetch) -> dict:
     where = _where(block)
     columns = _columns(where, label=block["dimension"], value=block["measure"])
+    periodo = bool(block.get("first_year"))
+    if periodo:
+        columns |= {"_first": block["first_year"], "_last": block["last_year"]}
     if block.get("x"):
         columns["x"] = block["x"]
     rows = _apply_where(fetch(block["mart"], columns), where)
@@ -567,6 +661,8 @@ def _ranking_block(block: dict, fetch: Fetch) -> dict:
         if row.get("label") is None or row.get("value") is None:
             continue
         voce = {"label": row["label"], "value": row["value"]}
+        if periodo:
+            voce |= {"_first": row.get("_first"), "_last": row.get("_last")}
         if block.get("x"):
             x = row.get("x")
             if not isinstance(x, (int, float)):
@@ -599,6 +695,8 @@ def _ranking_block(block: dict, fetch: Fetch) -> dict:
     else:
         data.sort(key=lambda row: row["value"], reverse=True)
         data = data[:top]
+    if periodo:
+        _add_period(block, data)
     return {
         "type": "ranking",
         "title": block.get("title", ""),

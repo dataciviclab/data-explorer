@@ -2,9 +2,9 @@ dataset: eurostat_crime_nuts3
 
 title: Furti denunciati in Europa
 title_en: "Reported thefts in Europe"
-# La descrizione del registry è già in inglese (Eurostat): stesso testo nei due
-# campi, così la pagina inglese non la marca come italiana (U-05 B2.2, D-G).
-description: "Police-recorded offences by NUTS 3 region"
+# La descrizione del registry è in inglese (Eurostat): resta in `description_en`,
+# `description` è la versione italiana, quindi nessuna pagina marca la lingua (D-G).
+description: "Reati registrati dalle forze di polizia per area NUTS 3"
 description_en: "Police-recorded offences by NUTS 3 region"
 source: Eurostat · CRIM_GEN_REG
 source_url: https://ec.europa.eu/eurostat/databrowser/view/crim_gen_reg/
@@ -36,6 +36,9 @@ blocks:
     y: value
     where: {iccs: ICCS0502, unit: P_HTHAB, nuts_level: country, country: IT}
     secondary: media_eu_value
+    # Paesi UE27 nella media di ogni anno: nel mart `percentile_eu` è valorizzato
+    # solo per loro e solo per `P_HTHAB`, le stesse righe di `media_eu_value`.
+    secondary_count: {column: country, not_null: percentile_eu}
     secondary_label: Media UE
     secondary_label_en: "EU average"
     y_label: Furti per 100.000 abitanti
@@ -56,12 +59,12 @@ blocks:
     x: year
     where: {iccs: ICCS0502, unit: P_HTHAB, nuts_level: NUTS3}
     top: 10
-    dimension_label: Regione
+    dimension_label: Area NUTS 3
     dimension_label_en: "NUTS 3 region"
     measure_label: Furti per 100.000 abitanti
     measure_label_en: "Thefts per 100,000 inhabitants"
     measure_format: num
-    title: Le dieci regioni con più furti denunciati
+    title: Le dieci aree NUTS 3 con più furti denunciati
     title_en: "The ten NUTS 3 regions with the highest reported theft rates"
 
   - type: map
@@ -76,7 +79,7 @@ blocks:
     measure_label: Furti per 100.000 abitanti
     measure_label_en: "Thefts per 100,000 inhabitants"
     measure_format: num
-    title: Furti denunciati per regione
+    title: Furti denunciati per area NUTS 3
     title_en: "Reported thefts per 100,000 inhabitants by NUTS 3 region"
 
   - type: ranking
@@ -87,9 +90,12 @@ blocks:
     # `delta_pct` non è utilizzabile: su regioni che partivano da valori vicini a
     # zero dà +12.582%. La variazione assoluta (punti per 100.000) è robusta.
     measure: delta_abs
+    # Periodo confrontato, diverso da un'area all'altra.
+    first_year: first_year
+    last_year: last_year
     where: {iccs: ICCS0502, nuts_level: NUTS3}
     top: 10
-    dimension_label: Regione
+    dimension_label: Area NUTS 3
     dimension_label_en: "NUTS 3 region"
     measure_label: Variazione in punti per 100.000
     measure_label_en: "Change in points per 100,000 inhabitants"

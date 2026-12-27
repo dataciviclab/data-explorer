@@ -79,10 +79,10 @@ notes:
 | Tipo | Campi | Note |
 |---|---|---|
 | `kpi` | `measures[{mart,x,y,label,format,delta}]` | ogni card porta la propria `series`; `delta: true` mostra la variazione sull'**anno scelto**, non primo→ultimo |
-| `series` | `mart,x,y,x_label,y_label,y_format,secondary,secondary_label,title,note` | linea + punti, anno corrente escluso; `secondary` = seconda linea già presente nel mart (media UE, media paese) |
+| `series` | `mart,x,y,x_label,y_label,y_format,secondary,secondary_label,secondary_count,title,note` | linea + punti, anno corrente escluso; `secondary` = seconda linea già presente nel mart (media UE, media paese); `secondary_count`: sotto |
 | `composition` | `mart,x,y,by,by_label,y_label,normalize,title,note` | barre stacked per anno; `normalize: true` (default) = quote 100% |
 | `map` | `mart,x,dimension,dimension_label,measure,measure_label,measure_format,level,title,note` | coropletica; `level: regioni` (default, Italia) o `level: nuts3` (regioni europee, join sul codice NUTS) |
-| `ranking` | `mart,x,dimension,dimension_label,dimension_lang,measure,measure_label,measure_format,top,view,title,note` | top N **per anno**; `view: table` (default) o `view: bars` — stesso contratto dati, due renderer |
+| `ranking` | `mart,x,dimension,dimension_label,dimension_lang,measure,measure_label,measure_format,top,view,first_year,last_year,title,note` | top N **per anno**; `view: table` (default) o `view: bars` — stesso contratto dati, due renderer; `first_year`, `last_year`: sotto |
 
 Tutti i blocchi dati accettano:
 
@@ -95,6 +95,17 @@ Tutti i blocchi dati accettano:
 `{label, value, year}` sono le stesse, cambia il renderer. Così il selettore
 anno funziona identico e non esiste una seconda logica di build da tenere
 allineata.
+
+Due dichiarazioni opzionali aggiungono contesto ai dati, senza letture in più:
+
+- `ranking` con `first_year` e `last_year` (nomi di colonne, sempre insieme e
+  senza `x`): ogni riga porta `first_year` e `last_year`, il periodo del
+  confronto. Un periodo assente, non intero o rovesciato non viene scritto: la
+  riga resta e il producer lo segnala;
+- `series` con `secondary_count: {column, not_null}`: ogni punto porta `n`,
+  quanti valori distinti di `column` hanno `not_null` valorizzato in
+  quell'anno, con lo stesso `where` del blocco senza il filtro su `column`.
+  Per la media UE di Eurostat sono i paesi UE27 con dati.
 
 ### Selettore anno
 
