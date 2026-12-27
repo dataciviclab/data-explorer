@@ -27,6 +27,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = ROOT / "src" / "data"
 CACHE_DIR = ROOT / "src" / ".observablehq" / "cache" / "data"
+RUN_LOADER = ROOT / "scripts" / "run_loader.py"
+
+
+def redact(text: str) -> str:
+    """Redige URL firmati da output/errori (difesa in profondità sul prefetch)."""
+    from lab_connectors.http import redact_urls  # noqa: PLC0415
+
+    return redact_urls(text)
 
 
 def read_names(report: str | Path) -> list[str]:
@@ -55,7 +63,7 @@ def run_loader(
 
     started = time.monotonic()
     process = subprocess.run(
-        [sys.executable, str(script)],
+        [sys.executable, str(RUN_LOADER), str(script.resolve())],
         cwd=str(ROOT),
         capture_output=True,
         text=True,
@@ -64,14 +72,14 @@ def run_loader(
     elapsed = time.monotonic() - started
 
     if process.returncode != 0:
-        detail = (process.stderr or process.stdout).strip().splitlines()
+        detail = redact((process.stderr or process.stdout)).strip().splitlines()
         tail = " | ".join(detail[-3:]) if detail else "nessun output"
-        raise RuntimeError(f"{name}: exit {process.returncode} — {tail}")
+        raise RuntimeError(redact(f"{name}: exit {process.returncode} — {tail}"))
 
     try:
         json.loads(process.stdout)
     except json.JSONDecodeError as exc:
-        raise RuntimeError(f"{name}: output non JSON ({exc})") from exc
+        raise RuntimeError(redact(f"{name}: output non JSON ({exc})")) from exc
 
     target = cache_file(name, cache_dir)
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -153,7 +161,7 @@ def main(argv: list[str] | None = None) -> int:
     wall = time.monotonic() - started
 
     for error in errors:
-        print(f"✗ {error}", file=sys.stderr)
+        print(f"✗ {redact(error)}", file=sys.stderr)
 
     total = sum(item["seconds"] for item in results)
     if errors:

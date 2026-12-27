@@ -60,6 +60,25 @@ class TestRunLoader:
         with pytest.raises(RuntimeError, match="non JSON"):
             pf.run_loader("testo", data_dir=data, cache_dir=cache)
 
+    def test_loader_safe_connect_fallito_non_espone_firma(self, repo):
+        pytest.importorskip("duckdb")
+        data, cache = repo
+        _loader(
+            data,
+            "firma",
+            "import sys\n"
+            "sys.path.insert(0, 'src/data')\n"
+            "from lab_connectors.duckdb import safe_connect\n"
+            "url = 'http://127.0.0.1:9/x.parquet?X-Goog-Signature=TOPSECRET'\n"
+            "with safe_connect() as con:\n"
+            "    con.sql(f\"SELECT * FROM read_parquet('{url}')\").fetchall()\n",
+        )
+
+        with pytest.raises(RuntimeError) as exc:
+            pf.run_loader("firma", data_dir=data, cache_dir=cache)
+        assert "exit" in str(exc.value)
+        assert "TOPSECRET" not in str(exc.value)
+
 
 class TestPrefetch:
     def test_esegue_tutti_e_riporta_la_somma(self, repo):

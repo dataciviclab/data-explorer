@@ -70,7 +70,18 @@ def get_location(slug: str) -> dict | None:
 
 
 def _signing_enabled() -> bool:
-    """True se gli URL CLEAN vanno firmati (signer configurato)."""
+    """True se gli URL CLEAN vanno firmati.
+
+    ``DCL_GCS_SIGNER`` fornisce l'identità della signer; l'interruttore
+    esplicito ``DCL_CLEAN_SIGNING`` (``on``/``off``) permette di spegnere la
+    firma in CI senza modificare il codice. Se l'interruttore non è impostato
+    (sviluppo locale) vale la presenza del solo signer.
+    """
+    switch = (os.environ.get("DCL_CLEAN_SIGNING") or "").strip().lower()
+    if switch in ("off", "false", "0", "no"):
+        return False
+    if switch not in ("", "on", "true", "1", "yes"):
+        return False
     return bool((os.environ.get("DCL_GCS_SIGNER") or "").strip())
 
 
@@ -92,7 +103,15 @@ def _clean_gs_refs(slug: str, years: list[int], location: dict | None) -> list[s
             return [path]
         if years:
             return [path.replace("*", str(year)) for year in years]
-        return expand_glob(path, auth=True)
+        partitions = _partition_years((location or {}).get("_partitions"))
+        if partitions:
+            return [path.replace("*", str(year)) for year in sorted(partitions)]
+        if _signing_enabled():
+            raise RuntimeError(
+                f"_util: partizioni mancanti nel registry per {slug!r}: "
+                f"impossibile espandere {path!r} senza listing"
+            )
+        return expand_glob(path, auth=False)
     if not years:
         return []
     return [gs_url("clean", "clean_parquet", slug=slug, year=year) for year in years]
@@ -128,9 +147,11 @@ def _canonical_exists(slug: str, year: int) -> bool:
 def _parquet_exists(slug: str, year: int, location: dict | None = None) -> bool:
     """True se il parquet dell'anno esiste su GCS.
 
-    Con ``location`` del registry non serve il manifest: path puntuale → HEAD
-    sul file, glob → una listing per dataset e match sull'anno. Se la listing
-    fallisce si ricade su HEAD del singolo anno.
+    Se il registry dichiara ``_partitions``, quella mappa è la fonte: nessuna
+    HEAD o listing (con signer il controllo è ancora più stretto). Senza
+    partizioni: path puntuale → HEAD pubblico (nessuna HEAD con signer),
+    glob → listing pubblica solo senza signer. Con signer un glob senza
+    partizioni è un errore esplicito, non un ``True`` implicito.
     """
     path = _location_path(location)
     if path.startswith("gs://"):
@@ -143,13 +164,19 @@ def _parquet_exists(slug: str, year: int, location: dict | None = None) -> bool:
                 return path_year == year and year in partitions
             return True  # file flat: vale per tutti gli anni
         if "*" not in path:
-            # Fallback (location senza partizioni): HEAD sull'anno nel path.
+            # Fallback (location senza partizioni): con signer nessuna HEAD
+            # anonima, l'anno nel path decide; senza signer HEAD pubblico.
             path_year = _year_of(path)
             if path_year is not None and path_year != year:
                 return False
+            if _signing_enabled():
+                return True
             return object_exists(*parse_gs_url(path))
         if _signing_enabled():
-            return bool(_signed_clean_refs(slug, [year], location))
+            raise RuntimeError(
+                f"_util: partizioni mancanti nel registry per {slug!r}: "
+                f"impossibile verificare un glob {path!r} senza listing"
+            )
         try:
             urls = location_urls(location)
         except Exception:
@@ -171,7 +198,11 @@ def _parquet_refs(slug: str, years: list[int], location: dict | None = None) -> 
     if path.startswith("gs://"):
         if "*" not in path:
             return [location_urls(location)[0]]
-        return location_urls(location, years=years)
+        if not years:
+            partitions = _partition_years((location or {}).get("_partitions"))
+            if partitions:
+                years = sorted(partitions)
+        return location_urls(location, years=years or None)
     return [https_url("clean", "clean_parquet", slug=slug, year=year) for year in years]
 
 

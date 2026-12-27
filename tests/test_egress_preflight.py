@@ -341,9 +341,8 @@ def test_loader_interrotto_stima_conservativa_su_dataset_e_mart_citati(monkeypat
 
 
 def test_dataset_multi_file_conta_ogni_partizione():
-    # Ogni partizione dichiarata più il glob, espanso poi dalla listing.
+    # Solo le partizioni dichiarate: il glob grezzo non si rimanda alla listing.
     assert ep.dataset_files(DATASETS[1]) == [
-        f"{U}dataciviclab-clean/ap/anac_bandi_gara/*/anac_bandi_gara_*_clean.parquet",
         f"{U}dataciviclab-clean/ap/anac_bandi_gara/2024/anac_bandi_gara_2024_clean.parquet",
         f"{U}dataciviclab-clean/ap/anac_bandi_gara/2025/anac_bandi_gara_2025_clean.parquet",
     ]
@@ -706,29 +705,48 @@ def test_dataset_senza_percorso_gs_non_e_dimostrabile():
     assert provable is False and "senza percorso gs://" in why
 
 
-def test_la_stima_dei_dataset_multi_file_include_il_glob():
-    """Un anno chiesto fuori dalle partizioni dichiarate è coperto dalla listing."""
+def test_la_stima_dei_dataset_multi_file_usa_le_partizioni():
     entry = _clean("elezioni_comunali", [2016, 2017])
     files = ep.dataset_files(entry)
-    assert ep.to_https(entry["location"]["path"]) in files and len(files) == 3
+    glob = ep.to_https(entry["location"]["path"])
+    assert glob not in files and len(files) == 2
+    entry_senza = {**entry, "partitions": {}}
+    assert ep.dataset_files(entry_senza) == [glob]
 
 
-def test_il_glob_della_stima_si_espande_nella_fase_operativa():
-    """Loader reale interrotto: la stima comprende anche un file presente nel
-    bucket ma non tra le partizioni dichiarate (2015), trovato dalla listing."""
+def test_la_stima_non_usa_listing_anonima_per_clean():
+    """Con le partizioni del registry il pre-flight non tocca il listing CLEAN."""
     entries, _ = _registry_interrotti()
-    glob = ep.to_https(next(e for e in entries if e["slug"] == "elezioni_comunali")["location"]["path"])
-    extra = glob.replace("*", "2015")
     recorded = {"elezioni-comunali": {"urls": [], "complete": False, "violation": False, "error": "IndexError"}}
+
+    def lister(url):
+        raise AssertionError(f"listing CLEAN inatteso: {url}")
+
     result = ep.preflight(["elezioni-comunali"], ["elezioni-comunali"], cards_base=None, cards_full=False,
                           cards_only=[], recorder=lambda names: recorded, head=lambda u: 1,
                           cards_planner=lambda *a, **k: {}, mart_lister=lambda m: [],
-                          glob_lister=lambda u: [extra, glob.replace("*", "2016")] if u == glob else [],
-                          datasets=entries)
+                          glob_lister=lister, datasets=entries)
     assert result["ok"] is True, result["errors"]
-    # 10 partizioni dichiarate (2016-2025) + 2015 dalla listing; il glob non resta come URL.
-    assert result["incremental"]["bytes"] == 11
-    assert result["full_dynamic"]["complete"] is True and result["full_dynamic"]["bytes"] == 11
+    # 10 partizioni dichiarate (2016-2025), nessun file extra da listing.
+    assert result["incremental"]["bytes"] == 10
+    assert result["full_dynamic"]["complete"] is True and result["full_dynamic"]["bytes"] == 10
+
+
+def test_expand_clean_non_coperto_non_fa_listing_anonimo():
+    with pytest.raises(RuntimeError, match="glob CLEAN non coperto"):
+        ep.expand([f"{U}dataciviclab-clean/x/*/f_*.parquet"])
+
+
+def test_preflight_glob_clean_scoperto_riporta_no_go_senza_crash():
+    recorded = {"x": {"urls": [f"{U}dataciviclab-clean/x/*/f_*.parquet"],
+                      "complete": True, "violation": False, "error": None}}
+    result = ep.preflight(["x"], ["x"], cards_base=None, cards_full=False,
+                          cards_only=[], recorder=lambda names: recorded, head=lambda u: 1,
+                          cards_planner=lambda *a, **k: {}, mart_lister=lambda m: [],
+                          datasets=DATASETS)
+    assert result["ok"] is False
+    assert any("glob CLEAN non coperto" in error for error in result["errors"])
+    assert "NO-GO" in ep.summary_markdown(result)
 
 
 def test_loader_non_invalidato_senza_copertura_rende_il_full_non_determinabile():
@@ -790,12 +808,45 @@ def test_dcl_client_name_obbligatorio(monkeypatch, value):
 
 
 def test_head_url_firma_solo_clean_col_signer(monkeypatch):
-    """Con DCL_GCS_SIGNER la HEAD su CLEAN usa l'URL firmato; MART resta pubblico."""
+    """Con signer attivo la HEAD su CLEAN firma method=HEAD; MART resta pubblico."""
     import lab_connectors.gcs.paths as gcs_paths
 
+    seen: list[tuple[str, object]] = []
+
+    def fake_clean(uri: str, **kwargs: object) -> str:
+        seen.append((uri, kwargs.get("method")))
+        return "https://signed.example/" + uri
+
     monkeypatch.setenv("DCL_GCS_SIGNER", "signer@example")
-    monkeypatch.setattr(gcs_paths, "clean_url", lambda uri, **k: "https://signed.example/" + uri)
+    monkeypatch.delenv("DCL_CLEAN_SIGNING", raising=False)
+    monkeypatch.setattr(gcs_paths, "clean_url", fake_clean)
     clean = f"{ep.GCS}dataciviclab-clean/x/y.parquet"
     mart = f"{ep.GCS}dataciviclab-mart/x/y.parquet"
     assert ep._head_url(clean) == "https://signed.example/gs://dataciviclab-clean/x/y.parquet"
+    assert seen == [("gs://dataciviclab-clean/x/y.parquet", "HEAD")]
     assert ep._head_url(mart) == mart
+    assert len(seen) == 1
+
+    seen.clear()
+    monkeypatch.setenv("DCL_CLEAN_SIGNING", "off")
+    assert ep._head_url(clean) == clean
+    assert seen == []
+
+    monkeypatch.setenv("DCL_CLEAN_SIGNING", "on")
+    assert ep._head_url(clean) == "https://signed.example/gs://dataciviclab-clean/x/y.parquet"
+    assert seen == [("gs://dataciviclab-clean/x/y.parquet", "HEAD")]
+
+
+def test_head_size_errore_firma_e_fail_closed(monkeypatch):
+    """Un errore ADC/IAM sulla firma non interrompe il pre-flight: None."""
+
+    def fail(_url: str) -> str:
+        raise RuntimeError("signed_url: ADC non disponibile")
+
+    monkeypatch.setattr(ep, "_head_url", fail)
+    monkeypatch.setattr(
+        ep.urllib.request,
+        "urlopen",
+        lambda *a, **k: (_ for _ in ()).throw(AssertionError("HEAD inattesa")),
+    )
+    assert ep.head_size(url("a")) is None
