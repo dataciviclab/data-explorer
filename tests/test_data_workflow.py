@@ -154,5 +154,6 @@ def test_snapshot_wif_e_firma_clean_senza_segreti_statici():
     assert "DCL_GCS_SIGNER" in job["env"]
     auth = next(s for s in job["steps"] if str(s.get("uses", "")).startswith("google-github-actions/auth@"))
     assert "workload_identity_provider" in auth["with"]
+    assert "project_id" in auth["with"]
     assert "service_account" not in auth["with"]
     assert "secrets." not in json.dumps(WORKFLOW)

@@ -75,6 +75,7 @@ jobs:
         uses: google-github-actions/auth@v3
         with:
           workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER || 'projects/217326868340/locations/global/workloadIdentityPools/dataciviclab-pool/providers/github-actions' }}
+          project_id: ${{ vars.GCP_PROJECT_ID || 'dataciviclab' }}
 
       # Base = ultimo snapshot valido, fissato a uno SHA. Senza branch: bootstrap.
       - name: Resolve base snapshot
