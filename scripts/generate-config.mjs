@@ -25,7 +25,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { assistantPreviewEnabled, buildAssistantPreview } from "./build-assistant-preview.mjs";
 import { buildSearchIndex } from "./search-index.mjs";
 import { buildFrames, readFrontMatter } from "./frames.mjs";
-import { routeById } from "../src/import/i18n/routes.js";
+import { MIGRATED, resolveDataset, routeById } from "../src/import/i18n/routes.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..");
@@ -129,10 +129,9 @@ export function resolveThemePages(themes, hasPage, options = {}) {
     .map((t) => {
       const themePages = [];
       for (const slug of t.datasets || []) {
-        if (hasPage(slug)) {
-          themePages.push({ name: readName(slug), path: `/dataset/${slug}` });
-        } else if (hasCard(slug)) {
-          themePages.push({ name: readName(slug), path: `/schede/${slug}` });
+        const { href } = resolveDataset({ url_slug: slug, has_page: hasPage(slug), has_card: hasCard(slug) });
+        if (href) {
+          themePages.push({ name: readName(slug), path: href });
         } else {
           console.warn(`  ⚠  tema ${t.name}: ${slug} senza pagina né scheda (salta)`);
         }
@@ -262,7 +261,7 @@ function buildSidebar(themes, catalog) {
   });
   const unassignedPages = unassigned.map((d) => ({
     name: d.has_card ? d.name : readPageTitle(d.url_slug),
-    path: d.page_url,
+    path: resolveDataset({ ...d, has_page: existsSync(resolve(ROOT, `src/dataset/${d.url_slug}.md`)) }).href,
   }));
   const included = new Set([
     ...pages.flatMap((section) => (section.pages || []).map((page) => page.path)),
@@ -451,10 +450,16 @@ export default {
     try {
       const { readFileSync } = await import("node:fs");
       const cards = JSON.parse(readFileSync(new URL("./src/data/cards.json", import.meta.url), "utf-8"));
-      for (const slug of Object.keys(cards)) yield \`/schede/\${slug}\`;
-      // Schede inglesi (U-05 lotto 3, B2.2): solo se la rotta è tradotta.
+      const slugs = Object.keys(cards)${MIGRATED.length ? `.filter((slug) => !${JSON.stringify(MIGRATED)}.includes(slug))` : ""};
+      for (const slug of slugs) yield \`/schede/\${slug}\`;
+${MIGRATED.length ? `      // Pagine unificate (F1): solo gli slug migrati, nelle due lingue.
+      for (const slug of ${JSON.stringify(MIGRATED)}) {
+        yield \`/catalogo/\${slug}\`;
+        yield \`/en/catalog/\${slug}\`;
+      }
+` : ""}      // Schede inglesi (U-05 lotto 3, B2.2): solo se la rotta è tradotta.
       if (${JSON.stringify(Boolean(routeById("data-card")?.translated))}) {
-        for (const slug of Object.keys(cards)) yield \`/en/data-cards/\${slug}\`;
+        for (const slug of slugs) yield \`/en/data-cards/\${slug}\`;
       }
     } catch {
       // Nessuna scheda generata: il sito resta valido, solo senza /schede/*

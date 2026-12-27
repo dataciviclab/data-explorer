@@ -13,10 +13,10 @@ import { alternates, routeById } from "../src/import/i18n/routes.js";
 
 const catalog = {
   datasets: [
-    { slug: "a", url_slug: "anac-bandi-gara", name: "Bandi di gara ANAC", name_en: "ANAC tenders", description: "Bandi pubblici", published: true, page_url: "/dataset/anac-bandi-gara", has_card: true, source_id: "anac", period: { start: 2020, end: 2024 } },
-    { slug: "b", url_slug: "farmacie", name: "Farmacie", description: "Elenco dell'istruzione sanitaria", published: true, page_url: "/dataset/farmacie", has_card: false, source_id: "minsal" },
+    { slug: "a", url_slug: "anac-bandi-gara", name: "Bandi di gara ANAC", name_en: "ANAC tenders", description: "Bandi pubblici", published: true, has_page: true, page_url: "/dataset/anac-bandi-gara", has_card: true, source_id: "anac", period: { start: 2020, end: 2024 } },
+    { slug: "b", url_slug: "farmacie", name: "Farmacie", description: "Elenco dell'istruzione sanitaria", published: true, has_page: true, page_url: "/dataset/farmacie", has_card: false, source_id: "minsal" },
     { slug: "c", url_slug: "eurostat-crime-nuts3", name: "Furti in Europa", name_en: "Reported thefts in Europe", published: true, page_url: "/schede/eurostat-crime-nuts3", has_card: true, source_id: "eurostat" },
-    { slug: "d", url_slug: "bozza", name: "Bozza", published: false, page_url: "/dataset/bozza" },
+    { slug: "d", url_slug: "bozza", name: "Bozza", published: false, has_page: true, page_url: "/dataset/bozza" },
   ],
 };
 const projects = { projects: [

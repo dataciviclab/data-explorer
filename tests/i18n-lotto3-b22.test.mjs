@@ -143,10 +143,10 @@ describe("blocchi in inglese", async () => {
 const CATALOG = {
   updated_at: "2026-12-16T01:58:14Z",
   datasets: [
-    { slug: "a", url_slug: "anac-bandi-gara", name: "Bandi di gara", name_en: "Public tenders", description: "Lotti", description_en: "Lots", theme: "appalti", theme_name: "Appalti", theme_name_en: "Procurement", published: true, has_card: true, page_url: "/dataset/anac-bandi-gara", period: { start: 2007, end: 2025 }, source: "ANAC", source_id: "anac", tags: ["appalti", "anac"] },
-    { slug: "b", url_slug: "entrate-stato", name: "Entrate dello Stato", name_en: "State revenue", description: "Entrate per titolo", theme: "appalti", theme_name: "Appalti", theme_name_en: "Procurement", published: true, has_card: true, page_url: "/dataset/entrate-stato", period: { start: 2008, end: 2024 }, source_id: "openbdap", tags: [] },
+    { slug: "a", url_slug: "anac-bandi-gara", name: "Bandi di gara", name_en: "Public tenders", description: "Lotti", description_en: "Lots", theme: "appalti", theme_name: "Appalti", theme_name_en: "Procurement", published: true, has_card: true, has_page: true, page_url: "/dataset/anac-bandi-gara", period: { start: 2007, end: 2025 }, source: "ANAC", source_id: "anac", tags: ["appalti", "anac"] },
+    { slug: "b", url_slug: "entrate-stato", name: "Entrate dello Stato", name_en: "State revenue", description: "Entrate per titolo", theme: "appalti", theme_name: "Appalti", theme_name_en: "Procurement", published: true, has_card: true, has_page: true, page_url: "/dataset/entrate-stato", period: { start: 2008, end: 2024 }, source_id: "openbdap", tags: [] },
     { slug: "c", url_slug: "eurostat-crime-nuts3", name: "Furti denunciati in Europa", name_en: "Reported thefts in Europe", description: "Police-recorded offences by NUTS 3 region", description_en: "Police-recorded offences by NUTS 3 region", theme: "giustizia", theme_name: "Giustizia", theme_name_en: "Justice", published: true, has_card: true, page_url: "/schede/eurostat-crime-nuts3", period: { start: 2008, end: 2024 }, source_id: "eurostat", tags: [] },
-    { slug: "d", url_slug: "solo-it", name: "Solo italiano", description: "Testo", theme: "appalti", theme_name: "Appalti", published: true, page_url: "/dataset/solo-it", period: { start: 2010, end: 2020 }, source_id: "x" },
+    { slug: "d", url_slug: "solo-it", name: "Solo italiano", description: "Testo", theme: "appalti", theme_name: "Appalti", published: true, has_page: true, page_url: "/dataset/solo-it", period: { start: 2010, end: 2020 }, source_id: "x" },
   ],
 };
 const frames = buildFrames({ catalog: CATALOG, themes: [] });
@@ -208,9 +208,9 @@ describe("rotte, percorso e navigazione delle schede", () => {
   });
 
   it("link ai dataset dalle pagine inglesi: scheda → /en/data-cards, dashboard italiana con hreflang", () => {
-    assert.equal(datasetHref({ page_url: "/schede/x" }, "en"), "/en/data-cards/x");
-    assert.equal(datasetHref({ page_url: "/dataset/y" }, "en"), "/dataset/y");
-    assert.equal(datasetHref({ page_url: "/schede/x" }), "/schede/x", "italiano invariato");
+    assert.equal(datasetHref({ url_slug: "x", has_card: true }, "en"), "/en/data-cards/x");
+    assert.equal(datasetHref({ url_slug: "y", has_page: true }, "en"), "/dataset/y");
+    assert.equal(datasetHref({ url_slug: "x", has_card: true }), "/schede/x", "italiano invariato");
   });
 
   it("rotte tradotte, selettore nei due sensi, indice nella sitemap", () => {

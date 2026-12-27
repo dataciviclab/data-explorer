@@ -64,7 +64,9 @@ describe("lotto 3: page loader e template condivisi", () => {
     // B3: la scheda progetto inglese ha un page loader senza controparte italiana
     // (l'italiano è la pagina generata dal job dati), verificato in i18n-lotto3-b3.
     const projectDetail = resolveRoute("/progetti/x").route.translated ? ["en/projects/[slug].md.js"] : [];
-    assert.deepEqual(pageLoaders(), [...PAGES.map((p) => p.loader), ...published, ...projectDetail].sort());
+    // F1 lotto 1: pagina unificata del dataset, verificata in dataset-detail.
+    const datasetPages = ["catalogo/[slug].md.js", "en/catalog/[slug].md.js"];
+    assert.deepEqual(pageLoaders(), [...PAGES.map((p) => p.loader), ...published, ...projectDetail, ...datasetPages].sort());
   });
 
   for (const page of PAGES) {

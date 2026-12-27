@@ -30,6 +30,8 @@ export const ROUTE_TABLE = [
   { id: "home", it: "/", en: "/en/", translated: true },
   { id: "explorer", it: "/esplora", en: "/en/explore", translated: true },
   { id: "catalog", it: "/catalogo", en: "/en/catalog", translated: true },
+  // Pagina unificata del dataset: si costruisce solo per gli slug migrati (`MIGRATED`, in fondo).
+  { id: "catalog-detail", it: "/catalogo/:slug", en: "/en/catalog/:slug", translated: true },
   { id: "projects", it: "/progetti/", en: "/en/projects/", translated: true },
   // Segnaposto solo italiano (noindex): prima di `project-detail`, che lo
   // intercetterebbe portando il selettore a /en/projects/ecosistema, inesistente.
@@ -166,4 +168,63 @@ export function alternates(path) {
 /** Percorsi inglesi pubblicati (pagine tradotte, senza parametri). */
 export function publishedEnglishPaths() {
   return ROUTE_TABLE.filter((r) => r.translated && r.en && !r.en.includes(":")).map((r) => r.en);
+}
+
+// ── Destinazione dei dataset ────────────────────────────────────────────────
+// Tutti i consumatori (home, Esplora, catalogo, temi, progetti, cornici,
+// ricerca, dataset correlati, assistente, passo SEO) chiedono qui dove porta un
+// dataset. L'ingresso sono i fatti del catalogo (`url_slug`, `has_page`,
+// `has_card`) e la lingua; il `page_url` dello snapshot non si usa, perché può
+// essere ancora quello precedente alla migrazione. Ordine:
+//
+//   1. slug migrato     → pagina unificata  `/catalogo/<slug>`, `/en/catalog/<slug>`
+//   2. dashboard        → `/dataset/<slug>` (solo italiana)
+//   3. scheda           → `/schede/<slug>`, `/en/data-cards/<slug>`
+//   4. niente di questo → nessun link
+//
+// `MIGRATED` è l'interruttore: con l'elenco vuoto nessuna pagina cambia rotta e
+// non esiste nessun rimando.
+
+/** Slug pubblici (`url_slug`) serviti dalla pagina unificata. Vuoto = nessuna migrazione. */
+export const MIGRATED = Object.freeze([]);
+
+export const isMigrated = (slug, migrated = MIGRATED) => migrated.includes(slug);
+
+const ROUTE_OF = { unified: "catalog-detail", dashboard: "dataset", card: "data-card" };
+const NONE = Object.freeze({ kind: "none", href: null, hreflang: null });
+
+/** Pagine che un dataset ha davvero, in ordine di precedenza. */
+function kindsOf(d, migrated) {
+  if (!d?.url_slug || !(d.has_page || d.has_card)) return [];
+  if (isMigrated(d.url_slug, migrated)) return ["unified"];
+  return [d.has_page && "dashboard", d.has_card && "card"].filter(Boolean);
+}
+
+/**
+ * Destinazione di un dataset: `{ kind, href, hreflang }`. `hreflang` è la lingua
+ * della pagina di arrivo: diversa da `locale` quando esiste solo l'italiana.
+ *
+ * `preferTranslated`: tra dashboard e scheda sceglie quella che esiste nella
+ * lingua richiesta (indice di ricerca inglese, D-L5-3).
+ */
+export function resolveDataset(d, locale = "it", { migrated = MIGRATED, preferTranslated = false } = {}) {
+  const found = kindsOf(d, migrated).map((kind) => ({ kind, ...localizedHref(ROUTE_OF[kind], locale, { slug: d.url_slug }) }));
+  if (!found.length) return NONE;
+  return (preferTranslated && found.find((x) => x.hreflang === locale)) || found[0];
+}
+
+/**
+ * Rimandi dalle rotte precedenti alla pagina unificata, tre per slug migrato:
+ * scheda italiana, scheda inglese e dashboard. Sono pagine HTML con risposta 200
+ * (il sito è statico), non redirect del server.
+ */
+export function legacyRedirects(migrated = MIGRATED) {
+  return migrated.flatMap((slug) => {
+    const to = (locale) => localizedHref("catalog-detail", locale, { slug }).href;
+    return [
+      { from: localizedHref("data-card", "it", { slug }).href, to: to("it"), lang: "it" },
+      { from: localizedHref("data-card", "en", { slug }).href, to: to("en"), lang: "en" },
+      { from: localizedHref("dataset", "it", { slug }).href, to: to("it"), lang: "it" },
+    ];
+  });
 }

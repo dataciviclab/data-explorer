@@ -232,6 +232,56 @@ export function annoKpi(serie, anno) {
   return { anno: anni[anni.length - 1], disallineato: anno != null };
 }
 
+/** Aree della geometria NUTS 3 dentro l'inquadratura continentale: quelle disegnate. */
+export function areeNuts3(collezione) {
+  const dentro = (f) => {
+    let x0 = 180, x1 = -180, y0 = 90, y1 = -90;
+    const cammina = (c) =>
+      Array.isArray(c[0])
+        ? c.forEach(cammina)
+        : ((x0 = Math.min(x0, c[0])), (x1 = Math.max(x1, c[0])), (y0 = Math.min(y0, c[1])), (y1 = Math.max(y1, c[1])));
+    cammina(f.geometry.coordinates);
+    return x0 >= -25 && x1 <= 40 && y0 >= 34 && y1 <= 72;
+  };
+  return collezione.features.filter(dentro);
+}
+
+/** Valori della mappa per codice: solo i numeri. Lo zero è un valore, l'assenza no. */
+export function valoriPerCodice(rows) {
+  return new Map((rows || []).filter((r) => typeof r.value === "number").map((r) => [String(r.region), r.value]));
+}
+
+/**
+ * Celle di una KPI per l'anno scelto: etichetta, valore, formato, lingua
+ * dell'etichetta e anno mostrato. Le usano le schede e la pagina unificata.
+ */
+export function celleKpi(block, anno) {
+  return block.items.flatMap((item) => {
+    const serie = Array.isArray(item.series) ? item.series : [];
+    const { anno: sel, disallineato } = annoKpi(serie, anno);
+    const punto = serie.find((p) => p.x === sel);
+    const valore = punto ? punto.y : item.value;
+    // Se l'anno scelto non è nella serie (una serie può fermarsi prima
+    // della classifica) il valore è di un altro anno: dirlo nell'etichetta
+    // invece di mostrarlo come se fosse l'anno selezionato.
+    const label = disallineato ? `${item.label} · ${sel}` : item.label;
+    const celle = [{ label, value: valore, format: item.format, lang: item._labelLang, anno: sel }];
+    // Una variazione percentuale da una base nulla o negativa non significa
+    // niente: il build aveva il guard, il render no (bug visto sulla scheda
+    // demo-balance: base ~0 → «Δ −100,0%»).
+    const base = serie.length ? serie[0].y : null;
+    // La variazione percentuale ha senso per un livello positivo (euro,
+    // persone), non per un tasso che attraversa lo zero: su demo-balance
+    // «Δ −171%» descriveva un cambio di segno, non una crescita.
+    const livelloPositivo = serie.every((p) => typeof p.y === "number" && p.y > 0);
+    if (item.delta && serie.length > 1 && typeof base === "number" && base > 0 && livelloPositivo) {
+      const delta = ((valore - base) / base) * 100;
+      celle.push({ label: `Δ ${serie[0].x}→${sel}`, value: Math.round(delta * 10) / 10, format: "deltaPct", anno: sel });
+    }
+    return celle;
+  });
+}
+
 /**
  * KPI di un anno: se la scheda ha il selettore (`anno`), il valore viene dalla
  * serie del blocco e il delta si ricalcola sul punto iniziale.
@@ -248,30 +298,7 @@ function renderKpi(block, { html, fmt, anno }) {
     <span class="big">${fmt(value, format)}</span>
   </div>`;
   return html`<div class="grid grid-cols-3">
-    ${block.items.flatMap((item) => {
-      const serie = Array.isArray(item.series) ? item.series : [];
-      const { anno: sel, disallineato } = annoKpi(serie, anno);
-      const punto = serie.find((p) => p.x === sel);
-      const valore = punto ? punto.y : item.value;
-      // Se l'anno scelto non è nella serie (una serie può fermarsi prima
-      // della classifica) il valore è di un altro anno: dirlo nell'etichetta
-      // invece di mostrarlo come se fosse l'anno selezionato.
-      const etichetta = disallineato ? `${item.label} · ${sel}` : item.label;
-      const celle = [card(etichetta, valore, item.format, item._labelLang)];
-      // Una variazione percentuale da una base nulla o negativa non significa
-      // niente: il build aveva il guard, il render no (bug visto sulla scheda
-      // demo-balance: base ~0 → «Δ −100,0%»).
-      const base = serie.length ? serie[0].y : null;
-      // La variazione percentuale ha senso per un livello positivo (euro,
-      // persone), non per un tasso che attraversa lo zero: su demo-balance
-      // «Δ −171%» descriveva un cambio di segno, non una crescita.
-      const livelloPositivo = serie.every((p) => typeof p.y === "number" && p.y > 0);
-      if (item.delta && serie.length > 1 && typeof base === "number" && base > 0 && livelloPositivo) {
-        const delta = ((valore - base) / base) * 100;
-        celle.push(card(`Δ ${serie[0].x}→${sel}`, Math.round(delta * 10) / 10, "deltaPct"));
-      }
-      return celle;
-    })}
+    ${celleKpi(block, anno).map((c) => card(c.label, c.value, c.format, c.lang))}
   </div>`;
 }
 
@@ -402,31 +429,33 @@ function avvisoMappa(html, block, geo, livello) {
   return testo ? html`<p class="avviso-geometria" style="font-size:0.85rem; margin:-0.5rem 0 1rem; color:var(--theme-foreground-muted)">${testo}</p>` : "";
 }
 
+// Stile delle aree senza dato: colori neutri dei token (chiaro e scuro), mai della scala.
+const SENZA_DATO = {
+  fill: "var(--dcl-surface-subtle, var(--theme-background-alt))",
+  stroke: "var(--dcl-ink-muted, var(--theme-foreground-muted))",
+  strokeWidth: 0.5,
+};
+
+/** Voce «nessun dato» della legenda, separata dalla scala dei colori. */
+function voceSenzaDato(html, block) {
+  return html`<p class="legenda-senza-dato" style="display:flex; align-items:center; gap:0.4rem; font-size:0.85rem; margin:0.25rem 0; color:var(--theme-foreground-muted)"><svg width="18" height="12" aria-hidden="true"><rect x="0.5" y="0.5" width="17" height="11" style="fill:${SENZA_DATO.fill}; stroke:${SENZA_DATO.stroke}"></rect></svg>${textOf(block).mapNoData}</p>`;
+}
+
 /**
  * Mappa NUTS3: la geometria è in EPSG:4326, il join è sul **codice** (`geo`),
  * non sul nome, e l'inquadratura è continentale (Azzorre, Canarie, Madera e
  * Svalbard allargano il riquadro fino a rendere l'Europa illeggibile).
  */
-function renderNuts3Map(block, { html, plot, width, fmt, geo, d3 }) {
+function renderNuts3Map(block, { html, plot, width, fmt, geo, d3, copertura }) {
   const head = blockHead(html, block);
   if (!geo?.nuts3 || !block.data?.length) {
     return html`${head}${emptyBlock(html, block.title || textOf(block).fallback.map, block, block.title ? langOf(block, "title") : "")}`;
   }
-  const byCode = new Map(block.data.map((row) => [String(row.region), row.value]));
-  const dentro = (f) => {
-    let x0 = 180, x1 = -180, y0 = 90, y1 = -90;
-    const cammina = (c) =>
-      Array.isArray(c[0])
-        ? c.forEach(cammina)
-        : ((x0 = Math.min(x0, c[0])), (x1 = Math.max(x1, c[0])), (y0 = Math.min(y0, c[1])), (y1 = Math.max(y1, c[1])));
-    cammina(f.geometry.coordinates);
-    return x0 >= -25 && x1 <= 40 && y0 >= 34 && y1 <= 72;
-  };
-  const features = geo.nuts3.features.filter(dentro);
+  const byCode = valoriPerCodice(block.data);
+  const features = areeNuts3(geo.nuts3);
   const domain = { type: "FeatureCollection", features };
-  const valori = features
-    .map((f) => byCode.get(f.properties.id))
-    .filter((v) => typeof v === "number");
+  const con = features.filter((f) => byCode.has(f.properties.id));
+  const senza = features.filter((f) => !byCode.has(f.properties.id));
   // Altezza dall'aspetto reale dell'area disegnata, quasi quadrata: con un
   // riquadro largo e basso l'Europa ne occupava poco più di metà.
   const altezza = Math.round(Math.min(640, Math.max(240, width * 0.98)));
@@ -452,22 +481,26 @@ function renderNuts3Map(block, { html, plot, width, fmt, geo, d3 }) {
       tickFormat: (v) => (Math.abs(v) >= 1000 ? `${Math.round(v / 1000)}k` : String(Math.round(v))),
     },
     marks: [
-      plot.geo(features, {
-        fill: (f) => byCode.get(f.properties.id) ?? null,
+      // Aree senza dato: disegnate con riempimento neutro e contorno, fuori dalla
+      // scala dei colori (che resta sui soli valori presenti). Lo zero è un
+      // valore e ha il suo colore di scala.
+      senza.length
+        ? plot.geo(senza, { ...SENZA_DATO, tip: true, title: (f) => `${f.properties.na} (${f.properties.id}): ${textOf(block).mapNoData}` })
+        : null,
+      plot.geo(con, {
+        fill: (f) => byCode.get(f.properties.id),
         stroke: "#ffffff",
         strokeWidth: 0.25,
         tip: true,
-        title: (f) =>
-          `${f.properties.na} (${f.properties.id}): ${
-            byCode.has(f.properties.id) ? fmt(byCode.get(f.properties.id), block.measure_format) : textOf(block).mapNoData
-          }`,
+        title: (f) => `${f.properties.na} (${f.properties.id}): ${fmt(byCode.get(f.properties.id), block.measure_format)}`,
       }),
     ],
   });
-  return html`${head}<p style="opacity:0.7; font-size:0.9rem">${textOf(block).mapCoverage(valori.length, features.length)}${inLang(html, block.dimension_label || "NUTS3", langOf(block, "dimension_label"))}</p>${chart}${avvisoMappa(html, block, geo, "nuts3")}`;
+  const coperturaMappa = copertura === false ? "" : html`<p style="opacity:0.7; font-size:0.9rem">${textOf(block).mapCoverage(con.length, features.length)}${inLang(html, block.dimension_label || "NUTS3", langOf(block, "dimension_label"))}</p>`;
+  return html`${head}${coperturaMappa}${senza.length ? voceSenzaDato(html, block) : ""}${chart}${avvisoMappa(html, block, geo, "nuts3")}`;
 }
 
-function renderMap(block, { html, plot, width, fmt, geo, d3 }) {
+function renderMap(block, { html, plot, width, fmt, geo, d3, copertura }) {
   const livello = block.level || "regioni";
   // Geometria senza voce in geometrie.js: la mappa non si disegna per intero
   // (nemmeno il titolo); gli altri blocchi della pagina restano.
@@ -476,7 +509,7 @@ function renderMap(block, { html, plot, width, fmt, geo, d3 }) {
     return "";
   }
   if (livello === "nuts3") {
-    return renderNuts3Map(block, { html, plot, width, fmt, geo, d3 });
+    return renderNuts3Map(block, { html, plot, width, fmt, geo, d3, copertura });
   }
   const head = blockHead(html, block);
   if (!geo || !block.data.length) {

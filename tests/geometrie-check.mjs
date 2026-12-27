@@ -34,7 +34,7 @@ export function erroriGeometrie(where, source, registro, dataDir) {
     if (name.includes("${")) errors.push(`${where}: nome di file non leggibile dal controllo: ${path}`);
     if (fileGeografico(name, dataDir) && !files.has(name)) errors.push(`${where}: file di confini senza voce: ${name}`);
   }
-  if (!/\brenderBlocks?\(/.test(text)) return errors;
+  if (!/\b(?:renderBlocks?|mountDatasetDetail)\(/.test(text)) return errors;
   // Id dichiarati per livello: `geometrie.<livello> = "<id>"`.
   const dichiarati = [...text.matchAll(/\bgeometrie(?:\.\w+|\[[^\]]+\])\s*=\s*([^;\n]+)/g)].map((m) => m[1].trim());
   for (const value of dichiarati) {
@@ -54,7 +54,8 @@ export async function sorgenti(root) {
     const path = join(entry.parentPath ?? entry.path, entry.name);
     const rel = path.slice(src.length + 1).replace(/\\/g, "/");
     if (rel.startsWith(".observablehq/")) continue;
-    if (rel === "import/blocks.js") continue; // definisce i blocchi, non sceglie geometrie
+    // Definiscono e montano i blocchi: la geometria la sceglie la pagina che li chiama.
+    if (rel === "import/blocks.js" || rel === "import/dataset-detail.js") continue;
     const text = readFileSync(path, "utf-8");
     if (!rel.startsWith("import/pages/") || !/\brenderBlocks?\(|FileAttachment\(/.test(text)) {
       out.push([rel, text]);

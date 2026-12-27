@@ -36,7 +36,7 @@ describe("testi di explorer.js", () => {
 
 const ds = (over = {}) => ({
   slug: "ds_x", url_slug: "ds-x", name: "Spesa farmaceutica", description: "Spesa per regione", theme: "sanita",
-  theme_name: "Sanità", published: true, page_url: "/dataset/ds-x", period: { start: 2015, end: 2024 }, source_id: "aifa", columns: [1, 2], ...over,
+  theme_name: "Sanità", published: true, has_page: true, page_url: "/dataset/ds-x", period: { start: 2015, end: 2024 }, source_id: "aifa", columns: [1, 2], ...over,
 });
 
 describe("campi editoriali e fallback italiano (L3-F02)", () => {
@@ -68,8 +68,8 @@ describe("campi editoriali e fallback italiano (L3-F02)", () => {
     assert.doesNotMatch(html, /lang=|hreflang=|Pharma"/);
   });
   it("stato della pagina e senza scheda tradotti", () => {
-    assert.equal(pageState(ds({ page_url: null, has_card: false }), "en").label, "No sheet");
-    assert.equal(pageState(ds({ page_url: null, has_card: false })).label, "Senza scheda");
+    assert.equal(pageState(ds({ has_page: false, page_url: null, has_card: false }), "en").label, "No sheet");
+    assert.equal(pageState(ds({ has_page: false, page_url: null, has_card: false })).label, "Senza scheda");
   });
 });
 

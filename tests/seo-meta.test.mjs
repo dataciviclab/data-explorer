@@ -22,7 +22,7 @@ const doc = (lang, { title = "Pagina | DataCivicLab Explorer", head = "", body =
 const DATA = {
   catalog: {
     datasets: [
-      { slug: "salute_farmacie", url_slug: "farmacie", published: true, name: "Farmacie italiane", description: "Anagrafica delle farmacie.", page_url: "/dataset/farmacie", period: { start: 2019, end: 2024 }, published_years: [2019, 2020, 2021, 2022, 2023, 2024], license: "CC BY 4.0", source: "Ministero della Salute" },
+      { slug: "salute_farmacie", url_slug: "farmacie", published: true, name: "Farmacie italiane", description: "Anagrafica delle farmacie.", has_page: true, page_url: "/dataset/farmacie", period: { start: 2019, end: 2024 }, published_years: [2019, 2020, 2021, 2022, 2023, 2024], license: "CC BY 4.0", source: "Ministero della Salute" },
       { slug: "istat_pil", url_slug: "pil", published: true, name: "PIL territoriale", description: "PIL per provincia.", page_url: "/schede/pil", period: { start: 1995, end: 2024 }, published_years: [1995, 2024] },
     ],
   },

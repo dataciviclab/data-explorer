@@ -64,7 +64,7 @@ export const CATALOG = {
     { slug: "bil_entrate", url_slug: "bil-entrate", published: true, has_page: true, has_card: false, page_url: "/dataset/bil-entrate" },
     { slug: "bil_spese", url_slug: "bil-spese", published: true, has_page: false, has_card: true, page_url: "/schede/bil-spese" },
     { slug: "rif_comuni", url_slug: "rif-comuni", published: false, has_page: false, has_card: false, page_url: null },
-    { slug: "entrate-vs-uscite", url_slug: "entrate-vs-uscite", published: true, has_page: true, has_card: false, page_url: "/schede/entrate-vs-uscite" },
+    { slug: "entrate-vs-uscite", url_slug: "entrate-vs-uscite", published: true, has_page: false, has_card: true, page_url: "/schede/entrate-vs-uscite" },
   ],
 };
 

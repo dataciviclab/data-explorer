@@ -9,7 +9,7 @@
  * Il gruppo "Fonti" del prototipo arriva con U-07 e I-17.
  */
 
-import { counterpartHref, localizedHref, routeById } from "../src/import/i18n/routes.js";
+import { counterpartHref, localizedHref, resolveDataset } from "../src/import/i18n/routes.js";
 import { dict } from "../src/import/i18n/strings.js";
 
 const periodLabel = (p) => (p?.start ? (p.end && p.end !== p.start ? `${p.start}–${p.end}` : `${p.start}`) : "—");
@@ -83,9 +83,10 @@ export function buildSearchIndex({ catalog, projects, pages = [], locale = "it",
   }
   const datasetPaths = new Set();
   for (const d of catalog?.datasets || []) {
-    if (!d.published || !d.page_url) continue;
-    datasetPaths.add(d.page_url);
-    items.push(["datasets", d.name, `${d.url_slug} · ${(d.source_id || "").toUpperCase()} · ${periodLabel(d.period)}`, d.page_url,
+    const { href } = resolveDataset(d);
+    if (!d.published || !href) continue;
+    datasetPaths.add(href);
+    items.push(["datasets", d.name, `${d.url_slug} · ${(d.source_id || "").toUpperCase()} · ${periodLabel(d.period)}`, href,
       norm([d.slug, d.url_slug, d.name, d.description, d.source_id, d.theme_name, ...(d.tags || [])].join(" "))]);
   }
   const seen = new Set(datasetPaths);
@@ -145,11 +146,12 @@ function buildEnglishIndex({ catalog, projects, pages, locale, manifest, themes 
       [p.slug, p.name_en, p.name, p.description_en, p.description, ...tags], textLang, to.lang);
   }
   for (const ds of catalog?.datasets || []) {
-    if (!ds.published || !ds.page_url) continue;
-    datasetPaths.add(ds.page_url);
-    // D-L5-3: con la scheda inglese la voce porta lì; altrimenti alla pagina italiana.
-    const card = ds.has_card && ds.url_slug ? dest("data-card", { slug: ds.url_slug }) : null;
-    const to = card && !card.lang ? card : { href: ds.page_url, lang: "it" };
+    const { href } = resolveDataset(ds);
+    if (!ds.published || !href) continue;
+    datasetPaths.add(href);
+    // D-L5-3: con la pagina inglese (unificata o scheda) la voce porta lì; altrimenti all'italiana.
+    const target = resolveDataset(ds, locale, { preferTranslated: true });
+    const to = { href: target.href, lang: target.hreflang === locale ? "" : target.hreflang };
     push("datasets", ds.name_en || ds.name, `${ds.url_slug} · ${(ds.source_id || "").toUpperCase()} · ${periodLabel(ds.period)}`, to.href,
       [ds.slug, ds.url_slug, ds.name_en, ds.name, ds.description_en, ds.description, ds.source_id, ds.theme_name_en, ds.theme_name, ...(ds.tags || [])],
       ds.name_en ? "" : "it", to.lang);

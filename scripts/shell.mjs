@@ -528,6 +528,7 @@ export const THEME_SCRIPT = `<script>(function(){var d=document.documentElement,
 
 /** Sezioni del percorso di navigazione (Breadcrumbs.tsx del prototipo). */
 const TRAIL = [
+  { prefix: "/catalogo/", trail: [["Esplora", "/esplora"], ["Catalogo dataset", "/catalogo"]] },
   { prefix: "/catalogo", trail: [["Esplora", "/esplora"]] },
   { prefix: "/dataset/", trail: [["Esplora", "/esplora"], ["Catalogo dataset", "/catalogo"]] },
   { prefix: "/schede/", trail: [["Esplora", "/esplora"], ["Schede dataset", "/schede/"]] },
@@ -545,6 +546,7 @@ const TRAIL = [
  */
 const TRAIL_BY_ID = [
   { id: "catalog", trail: ["explorer"] },
+  { id: "catalog-detail", trail: ["explorer", "catalog"] },
   { id: "themes", trail: ["explorer"] },
   { id: "data-cards", trail: ["explorer"] },
   { id: "data-card", trail: ["explorer", "data-cards"] },

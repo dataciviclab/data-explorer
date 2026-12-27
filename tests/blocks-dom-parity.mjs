@@ -7,7 +7,8 @@
  * blocchi vuoti, e restituisce l'HTML prodotto. Il test lo confronta con
  * `fixtures/blocks-dom-parity-it.json`, generato con lo stesso modulo dal
  * codice di `main` prima di B2.2: in italiano l'HTML resta identico, salvo
- * l'avviso di copyright sotto la mappa NUTS 3 (geometria GISCO, geometrie.js).
+ * l'avviso di copyright sotto la mappa NUTS 3 (geometria GISCO, geometrie.js) e
+ * le aree NUTS 3 senza dato, con la loro voce in legenda (F1 lotto 1).
  * `render(root, ctxExtra)` serve anche ai test dell'inglese.
  *
  * Rigenerare il riferimento solo da un checkout di `main` non modificato:

@@ -8,6 +8,7 @@
  * `html` arriva dalla pagina: nei moduli OF non è un globale.
  */
 import { num } from "./format-utils.js";
+import { resolveDataset } from "./i18n/routes.js";
 import { normalizeLocale } from "./i18n/locale.js";
 
 const compact = (value) => {
@@ -51,10 +52,15 @@ export function projectRows({ project, catalog, cards = {}, locale = "it" }) {
         // generate da `catalog/cards/*.yml`, non solo i dataset pubblicati in ACB.
         published:
           entry && typeof entry.published === "boolean" ? entry.published : d.published,
-        page_url: entry && (entry.has_page || entry.has_card) ? entry.page_url : null,
+        page_url: resolveDataset(entry).href,
       };
     })
     .sort((a, b) => Number(b.published) - Number(a.published) || a.name.localeCompare(b.name, lang));
+}
+
+/** Pagina di un'analisi collegata: quella del dataset nel catalogo, altrimenti la dashboard con lo stesso slug. */
+export function analysisHref(slug, byUrl) {
+  return resolveDataset(byUrl.get(slug)).href || resolveDataset({ url_slug: slug, has_page: true }).href;
 }
 
 export function projectPage({ html, project, catalog, cards = {} }) {
@@ -65,7 +71,7 @@ export function projectPage({ html, project, catalog, cards = {} }) {
   const nPublished = rows.filter((d) => d.published).length;
 
   const analyses = (project.analyses || [])
-    .map((a) => ({ ...a, url: byUrl.get(a.slug)?.page_url || `/dataset/${a.slug}` }))
+    .map((a) => ({ ...a, url: analysisHref(a.slug, byUrl) }))
     .sort((a, b) => a.name.localeCompare(b.name, "it"));
 
   // Progetto storico senza dati nel registry: niente KPI a zero, solo il rimando.

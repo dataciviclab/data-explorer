@@ -14,6 +14,10 @@
  *  5. pagine noindex in sitemap;
  *  6. `robots.txt` incoerente (assente, con blocchi, senza la sitemap).
  *
+ * I rimandi dichiarati (`legacyRedirects`) hanno controlli propri: 200, noindex,
+ * canonical e refresh sulla destinazione, fuori sitemap; nessuna pagina del sito
+ * deve collegarsi a un rimando invece che alla pagina di arrivo.
+ *
  * I link esterni sono ignorati. Gli altri controlli (coppie dichiarate ma
  * incoerenti, `lastmod`, idempotenza, inventario) sono del passo `seo.mjs` e dei
  * test unitari. Budget: ~30 s.
@@ -27,7 +31,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { parse } from "parse5";
 
 import { startServer } from "./crawl-url-map.mjs";
-import { DEFAULT_SITE, routeOf, siteOrigin } from "./seo.mjs";
+import { legacyRedirects } from "../src/import/i18n/routes.js";
+import { DEFAULT_SITE, redirectProblems, routeOf, siteOrigin } from "./seo.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -86,7 +91,7 @@ export function localPath(href, pageUrl, site) {
 const sitemapLocs = (xml) => [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1].replace(/&amp;/g, "&"));
 
 /** Crawl completo. Restituisce `{ failures, stats }`; nessun fallimento = verde. */
-export async function seoCrawl({ dist = join(ROOT, "dist/observable"), site = process.env.DCL_SITE_URL || DEFAULT_SITE } = {}) {
+export async function seoCrawl({ dist = join(ROOT, "dist/observable"), site = process.env.DCL_SITE_URL || DEFAULT_SITE, redirects = legacyRedirects() } = {}) {
   const origin = siteOrigin(site);
   const started = Date.now();
   const server = await startServer(dist);
@@ -94,6 +99,7 @@ export async function seoCrawl({ dist = join(ROOT, "dist/observable"), site = pr
   const failures = [];
   const fail = (kind, detail) => failures.push({ kind, detail });
   const cache = new Map();
+  const moved = new Map(redirects.map((r) => [r.from, r]));
   const get = async (path) => {
     if (!cache.has(path)) {
       const res = await fetch(`${base}${encodeURI(path)}`);
@@ -141,7 +147,13 @@ export async function seoCrawl({ dist = join(ROOT, "dist/observable"), site = pr
     }
 
     // 3. canonical; 2. hreflang reciproci.
+    for (const [from, r] of moved) {
+      if (!facts.has(from)) fail("rimando incoerente", `${from}: assente dal build`);
+      else for (const m of redirectProblems((await get(from)).body, r, origin)) fail("rimando incoerente", `${from}: ${m}`);
+      if (!facts.has(r.to) || moved.has(r.to)) fail("rimando incoerente", `${from} → ${r.to}: destinazione non costruita`);
+    }
     for (const [p, f] of facts) {
+      if (moved.has(p)) continue;
       if (f.canonicals.length === 0) fail("canonical mancante o duplicato", `${p}: nessun canonical`);
       else if (f.canonicals.length > 1) fail("canonical mancante o duplicato", `${p}: ${f.canonicals.length} canonical`);
       else {
@@ -168,6 +180,7 @@ export async function seoCrawl({ dist = join(ROOT, "dist/observable"), site = pr
     for (const [p, f] of facts) {
       for (const href of f.anchors) {
         const q = localPath(href, `${origin}${encodeURI(p)}`, origin);
+        if (moved.has(q) && !moved.has(p)) fail("link interno a un rimando", `${q} (in ${p})`);
         if (q && !pageOf.has(q)) pageOf.set(q, p);
       }
     }

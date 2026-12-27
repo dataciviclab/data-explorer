@@ -36,7 +36,7 @@ const CATALOG = {
   total: 3,
   published: 2,
   datasets: [
-    { slug: "a", url_slug: "ds-a", name: "Spesa farmaceutica", name_en: "Pharmaceutical spending", description: "Spesa", theme: "sanita", theme_name: "Sanità", theme_name_en: "Health", published: true, page_url: "/dataset/ds-a", period: { start: 2015, end: 2024 }, source_id: "aifa", columns: [] },
+    { slug: "a", url_slug: "ds-a", name: "Spesa farmaceutica", name_en: "Pharmaceutical spending", description: "Spesa", theme: "sanita", theme_name: "Sanità", theme_name_en: "Health", published: true, has_page: true, page_url: "/dataset/ds-a", period: { start: 2015, end: 2024 }, source_id: "aifa", columns: [] },
     { slug: "b", url_slug: "ds-b", name: "Posti letto", description: "Letti", theme: "sanita", theme_name: "Sanità", theme_name_en: "Health", published: true, has_card: true, page_url: "/schede/ds-b", period: { start: 2010, end: 2020 }, source_id: "min", columns: [] },
     { slug: "c", url_slug: "ds-c", name: "Flussi", theme: "giustizia", theme_name: "Giustizia", published: false, page_url: null, period: {}, source_id: "", columns: [] },
   ],

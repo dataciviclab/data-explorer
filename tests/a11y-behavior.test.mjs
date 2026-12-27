@@ -389,6 +389,7 @@ describe("A13: «Mostra altri» sposta il focus sulla prima voce nuova e annunci
     theme_name: i % 2 ? "Ambiente" : "Sanità",
     published: i % 3 !== 0,
     // Una voce su tre non ha né pagina né scheda: nessun link nel titolo.
+    has_page: i % 3 !== 1,
     page_url: i % 3 === 1 ? null : `/dataset/ds-${i}`,
     period: { start: 2010, end: 2020 + (i % 5) },
     source_id: "src",

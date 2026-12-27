@@ -11,8 +11,8 @@
  "catalog": {
   "published": 3,
   "datasets": [
-   {"slug": "ds_tradotto", "url_slug": "ds-tradotto", "name": "Dataset tradotto", "name_en": "Translated dataset", "description": "Descrizione del dataset.", "description_en": "Dataset description.", "theme_name": "Finanza pubblica", "theme_name_en": "Public finance", "published": true, "page_url": "/dataset/ds-tradotto", "period": {"start": 2015, "end": 2024}, "source_id": "anac", "columns": [{"name": "a"}, {"name": "b"}]},
-   {"slug": "ds_italiano", "url_slug": "ds-italiano", "name": "Dataset italiano", "description": "Solo italiano.", "theme_name": "Politica", "published": true, "page_url": "/dataset/ds-italiano", "period": {"start": 2018, "end": 2023}, "source_id": "camera", "columns": [{"name": "a"}]},
+   {"slug": "ds_tradotto", "url_slug": "ds-tradotto", "name": "Dataset tradotto", "name_en": "Translated dataset", "description": "Descrizione del dataset.", "description_en": "Dataset description.", "theme_name": "Finanza pubblica", "theme_name_en": "Public finance", "published": true, "has_page": true, "page_url": "/dataset/ds-tradotto", "period": {"start": 2015, "end": 2024}, "source_id": "anac", "columns": [{"name": "a"}, {"name": "b"}]},
+   {"slug": "ds_italiano", "url_slug": "ds-italiano", "name": "Dataset italiano", "description": "Solo italiano.", "theme_name": "Politica", "published": true, "has_page": true, "page_url": "/dataset/ds-italiano", "period": {"start": 2018, "end": 2023}, "source_id": "camera", "columns": [{"name": "a"}]},
    {"slug": "ds_scheda", "url_slug": "ds-scheda", "name": "Scheda Eurostat", "name_en": "Eurostat sheet", "description": "Descrizione della scheda.", "description_en": "Sheet description.", "theme_name": "Territorio", "theme_name_en": "Territory and environment", "published": true, "has_card": true, "page_url": "/schede/ds-scheda", "period": {"start": 2010, "end": 2022}, "source_id": "eurostat", "columns": []},
    {"slug": "ds_non_pubblicato", "name": "Non pubblicato", "theme_name": "Welfare", "published": false, "page_url": "/dataset/x", "period": {"end": 2025}, "columns": []}
   ]

@@ -23,7 +23,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (p) => readFileSync(join(ROOT, p), "utf-8");
 
 describe("licenza: cornice e provenienza dallo stesso campo di cards.json", () => {
-  const entry = (slug, over = {}) => ({ slug, url_slug: slug, name: slug, published: true, page_url: `/dataset/${slug}`, period: {}, ...over });
+  const entry = (slug, over = {}) => ({ slug, url_slug: slug, name: slug, published: true, has_page: true, page_url: `/dataset/${slug}`, period: {}, ...over });
   const catalog = { updated_at: "2026-12-22", datasets: [entry("con-licenza", { has_card: true }), entry("senza-licenza", { has_card: true }), entry("solo-dashboard")] };
   const cards = { "con-licenza": { license: "CC BY <4.0>" }, "senza-licenza": { license: "" } };
   const frames = buildFrames({ catalog, cards });

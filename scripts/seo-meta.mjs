@@ -19,7 +19,7 @@
  *    `@id`; `identifier` = slug DI come `PropertyValue` (`dcl:slug`); `url` =
  *    canonical; solo `name`, `description`, `temporalCoverage` verificati.
  */
-import { resolveRoute } from "../src/import/i18n/routes.js";
+import { legacyRedirects, resolveDataset, resolveRoute } from "../src/import/i18n/routes.js";
 import { internalReference } from "./lib/internal-refs.mjs";
 
 // Definizione unica dei riferimenti interni, condivisa con check-internal-refs.mjs.
@@ -64,6 +64,9 @@ const KIND = {
   en: { themes: "Theme", "data-card": "Dataset sheet", "documentation-guide": "Documentation" },
 };
 
+/** Rotte che leggono nome, descrizione e periodo da cards.json: scheda e pagina unificata. */
+const CARD_ROUTES = new Set(["data-card", "catalog-detail"]);
+
 const OG_LOCALE = { it: "it_IT", en: "en_GB" };
 
 /** Rotta della pagina (id e parametri), oppure `null` per le pagine fuori tabella. */
@@ -96,7 +99,7 @@ export function pageTitle({ route, lang, h1, title }, data) {
   if (fixed) return { title: `${fixed}${SEP}${SITE_NAME}`, source: "rotta (G3)" };
   let name = null;
   let source = null;
-  if (route?.id === "data-card") {
+  if (CARD_ROUTES.has(route?.id)) {
     const card = data.cardBySlug.get(route.params.slug);
     name = localized(card, "name", L);
     source = name ? `cards.json (${L === "en" ? "name_en" : "name"})` : null;
@@ -142,7 +145,7 @@ function derivedDescription({ route, lang, type, indexable, existing, intro }, d
     const d = data.datasetBySlug.get(route.params.slug);
     return d?.description ? { value: d.description, source: "catalog.json (description)" } : { omitted: "descrizione assente nel catalogo" };
   }
-  if (route?.id === "data-card") {
+  if (CARD_ROUTES.has(route?.id)) {
     const card = data.cardBySlug.get(route.params.slug);
     const v = localized(card, "description", L);
     if (v) return { value: v, source: `cards.json (${L === "en" ? "description_en" : "description"})` };
@@ -182,12 +185,15 @@ export function temporalCoverage(entry) {
  * Contratto `page_url` (D-ROTTA-11, DE#338) sul build, senza modificarlo:
  *  - dataset non pubblicati: fuori dal controllo (contati);
  *  - dataset pubblicato senza `page_url`: errore (URL mancante);
- *  - `page_url` senza pagina nel build: errore;
+ *  - `page_url` senza pagina nel build: errore, salvo un rimando dichiarato verso
+ *    la pagina canonica (snapshot precedente alla migrazione dello slug);
+ *  - `page_url` diverso dalla pagina canonica del dataset (`resolveDataset`): errore;
  *  - pagina con JSON-LD: `identifier` = slug DI e `url` = canonical di `page_url`, altrimenti errore;
  *  - pagina senza JSON-LD: ammessa solo se l'omissione ha un motivo registrato
  *    (nota), altrimenti errore.
  */
-export function checkPageUrl(records, datasets, canonicalOf) {
+export function checkPageUrl(records, datasets, canonicalOf, redirects = legacyRedirects(), migrated = undefined) {
+  const declared = new Map(redirects.map((r) => [r.from, r.to]));
   const errors = [];
   const notes = [];
   let unpublished = 0;
@@ -201,9 +207,15 @@ export function checkPageUrl(records, datasets, canonicalOf) {
       errors.push(`${d.slug}: dataset pubblicato senza page_url`);
       continue;
     }
-    const rec = byPath.get(d.page_url);
+    const page = declared.get(d.page_url) ?? d.page_url;
+    const rec = byPath.get(page);
     if (!rec) {
       errors.push(`${d.page_url}: page_url di ${d.slug} senza pagina nel build`);
+      continue;
+    }
+    const expected = resolveDataset(d, "it", { migrated }).href;
+    if (expected && page !== expected) {
+      errors.push(`${d.page_url}: page_url di ${d.slug} diverso dalla pagina canonica ${expected}`);
       continue;
     }
     const sd = rec.structured_data;
@@ -214,7 +226,7 @@ export function checkPageUrl(records, datasets, canonicalOf) {
       continue;
     }
     if (sd.identifier !== d.slug) errors.push(`${d.page_url}: JSON-LD con identifier ${sd.identifier}, atteso ${d.slug}`);
-    if (sd.url !== canonicalOf(d.page_url)) errors.push(`${d.page_url}: JSON-LD con url ${sd.url}, atteso il canonical di page_url`);
+    if (sd.url !== canonicalOf(page)) errors.push(`${d.page_url}: JSON-LD con url ${sd.url}, atteso il canonical di page_url`);
   }
   return { errors, notes, unpublished };
 }
@@ -227,7 +239,7 @@ export function datasetJsonLd({ route, lang, canonical }, data, description) {
   if (route?.id === "dataset") {
     entry = data.datasetBySlug.get(route.params.slug);
     name = entry?.name || null;
-  } else if (route?.id === "data-card") {
+  } else if (CARD_ROUTES.has(route?.id)) {
     const card = data.cardBySlug.get(route.params.slug);
     entry = card ? { ...card, published_years: data.datasetBySlug.get(route.params.slug)?.published_years ?? card.published_years } : null;
     name = localized(card, "name", L);

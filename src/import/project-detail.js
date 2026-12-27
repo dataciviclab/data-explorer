@@ -19,7 +19,7 @@ import { EXPLORER_TEXT } from "./explorer.js";
 import { normalizeLocale } from "./i18n/locale.js";
 import { counterpartHref } from "./i18n/routes.js";
 import { italianMarker } from "./i18n/strings.js";
-import { projectRows } from "./project-page.js";
+import { analysisHref, projectRows } from "./project-page.js";
 import { compact as compactNumber, projectFieldHtml, projectHref, projectTeaser } from "./projects.js";
 
 const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
@@ -132,7 +132,7 @@ export function mountProjectDetail({ project, projects, catalog, cards = {}, loc
 
   const viz = $("#dcl-proj-viz");
   if (viz) {
-    const analyses = (project.analyses || []).map((a) => ({ ...a, url: byUrl.get(a.slug)?.page_url || `/dataset/${a.slug}` }));
+    const analyses = (project.analyses || []).map((a) => ({ ...a, url: analysisHref(a.slug, byUrl) }));
     viz.innerHTML = analyses.length
       ? `<div class="dcl-stack">${analyses.map((a) => {
         const link = detailLink(a.url, locale);
