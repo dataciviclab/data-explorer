@@ -152,8 +152,13 @@ def test_snapshot_wif_e_firma_clean_senza_segreti_statici():
     assert WORKFLOW["permissions"] == {"contents": "write", "id-token": "write"}
     job = WORKFLOW["jobs"]["snapshot"]
     assert "DCL_GCS_SIGNER" in job["env"]
-    auth = next(s for s in job["steps"] if str(s.get("uses", "")).startswith("google-github-actions/auth@"))
+    assert "vars.DCL_CLEAN_SIGNING || 'off'" in job["env"]["DCL_CLEAN_SIGNING"]
+    steps = job["steps"]
+    auth = next(s for s in steps if str(s.get("uses", "")).startswith("google-github-actions/auth@"))
     assert "workload_identity_provider" in auth["with"]
     assert "project_id" in auth["with"]
     assert "service_account" not in auth["with"]
     assert "secrets." not in json.dumps(WORKFLOW)
+    python_idx = next(i for i, s in enumerate(steps) if s.get("name") == "Python setup")
+    auth_idx = steps.index(auth)
+    assert python_idx < auth_idx

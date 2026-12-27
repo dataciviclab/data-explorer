@@ -544,9 +544,19 @@ def test_nel_namespace_la_loopback_funziona_e_la_rete_no():
 def test_integration_usa_wif_senza_segreti_statici():
     job = JOBS["integration"]
     assert job["permissions"] == {"contents": "read", "id-token": "write"}
-    auth = next(s for s in _steps("integration") if str(s.get("uses", "")).startswith("google-github-actions/auth@"))
+    steps = _steps("integration")
+    auth = next(s for s in steps if str(s.get("uses", "")).startswith("google-github-actions/auth@"))
     assert "workload_identity_provider" in auth["with"]
     assert "project_id" in auth["with"]
     assert "service_account" not in auth["with"]
     assert "DCL_GCS_SIGNER" in job["env"]
+    assert "vars.DCL_CLEAN_SIGNING || 'off'" in job["env"]["DCL_CLEAN_SIGNING"]
     assert "secrets." not in str(WORKFLOW)
+    auth_idx = steps.index(auth)
+    for name in ("Python setup",):
+        assert next(i for i, s in enumerate(steps) if s.get("name") == name) < auth_idx
+    assert next(i for i, s in enumerate(steps) if s.get("uses", "").startswith("actions/setup-node@")) < auth_idx
+    assert next(i for i, s in enumerate(steps) if "npm ci" in str(s.get("run", ""))) < auth_idx
+    assert auth_idx < next(
+        i for i, s in enumerate(steps) if s.get("name") == "Prefetch loader cache (parallel)"
+    )

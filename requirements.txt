@@ -5,4 +5,4 @@ pyyaml>=6.0
 # Infrastruttura condivisa Lab: HTTP, GCS, DuckDB
 # Vedi lab-connectors/lab_connectors/gcs/paths.py per path contract GCS.
 # L'extra gcs serve per signed_url (google-cloud-storage) sui CLEAN privati.
-lab-connectors[gcs]==0.20.0
+lab-connectors[gcs]==0.21.0

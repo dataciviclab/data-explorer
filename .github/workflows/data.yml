@@ -51,6 +51,7 @@ jobs:
     env:
       DCL_CLIENT_NAME: dcl-data-explorer-snapshot/${{ github.run_id }}
       SNAPSHOT_BRANCH: snapshots
+      DCL_CLEAN_SIGNING: ${{ vars.DCL_CLEAN_SIGNING || 'off' }}
       DCL_GCS_SIGNER: ${{ vars.DCL_GCS_SIGNER || 'dcl-clean-signer@dataciviclab.iam.gserviceaccount.com' }}
     steps:
       - uses: actions/checkout@v7

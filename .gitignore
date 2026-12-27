@@ -7,6 +7,9 @@ static/data
 .env
 catalog/datasets.json
 
+# Credenziali temporanee di google-github-actions/auth
+gha-creds-*.json
+
 # Observable Framework
 .observablehq/
 .observable/cache/
