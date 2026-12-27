@@ -490,3 +490,35 @@ describe("dati veri dei due dataset", { skip: !existsSync(CARDS) && "snapshot no
     }
   });
 });
+
+describe("paesi nella media UE nella tabella della serie", () => {
+  const con = (n) => ({ ...series, data: series.data.map((p, i) => (n[i] === null || n[i] === undefined ? p : { ...p, n: n[i] })) });
+  const tab = (block, locale) => {
+    const doc = text(tabellaBlocco(bloccoLocale(block, locale), null, locale));
+    const testi = (sel, root = doc) => [...root.querySelectorAll(sel)].map((e) => e.textContent);
+    return { heads: testi("thead th"), rows: [...doc.querySelectorAll("tbody tr")].map((r) => testi("th,td", r)) };
+  };
+  for (const [locale, head, noData] of [["it", "Paesi nella media UE", "nessun dato"], ["en", "Countries in the EU average", "no data"]]) {
+    it(`presente: ultima colonna, un numero per anno, anni mancanti senza zero (${locale})`, () => {
+      const { heads, rows } = tab(con([13, 27, 25]), locale);
+      assert.equal(heads.length, 4);
+      assert.equal(heads.at(-1), head);
+      assert.deepEqual(rows.map((r) => [r[0], r.at(-1)]), [["2020", "13"], ["2021", noData], ["2022", noData], ["2023", "27"], ["2024", "25"]]);
+    });
+    it(`parziale: il punto senza conteggio dice «${noData}» (${locale})`, () => {
+      assert.deepEqual(tab(con([13, null, 25]), locale).rows.map((r) => r.at(-1)), ["13", noData, noData, noData, "25"]);
+    });
+    it(`assente: tabella identica a prima (${locale})`, () => {
+      const { heads, rows } = tab(series, locale);
+      assert.ok(!heads.includes(head));
+      assert.ok(heads.length === 3 && rows.every((r) => r.length === 3));
+    });
+  }
+  it("solo per la media UE: un'altra seconda linea o nessuna non mostra la colonna", () => {
+    const altra = { ...con([1, 2, 3]), secondary_label: "Media paese", secondary_label_en: "Country average" };
+    for (const locale of ["it", "en"]) {
+      assert.equal(tab(altra, locale).heads.length, 3);
+      assert.equal(tab({ ...altra, secondary_label: "", secondary_label_en: "" }, locale).heads.length, 2);
+    }
+  });
+});

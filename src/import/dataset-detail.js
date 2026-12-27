@@ -20,6 +20,7 @@ export const DETAIL_TEXT = {
     // approvato
     media: "La media UE è la media semplice dei paesi UE27 con dati in quell'anno: non è ponderata per popolazione e i paesi inclusi possono cambiare.",
     mediaBreve: "Media semplice dei paesi UE27 con dato",
+    paesiMedia: "Paesi nella media UE",
     aumenti: "La classifica confronta il primo e l'ultimo anno disponibili per ciascuna area: i periodi possono essere diversi.",
     coperturaItalia: (n, tot, anno) => `Italia: ${n} aree NUTS 3 su ${tot} con dato nel ${anno}`,
     copertura: (n, tot, anno) => `Aree con dato: ${n} su ${tot}, anno ${anno}`,
@@ -64,6 +65,7 @@ export const DETAIL_TEXT = {
   en: {
     media: "The EU average is the simple mean of EU27 countries with data for that year: it is not population-weighted and the countries included may change.",
     mediaBreve: "Simple mean of EU27 countries with data",
+    paesiMedia: "Countries in the EU average",
     aumenti: "The ranking compares the first and last years available for each area: the periods may differ.",
     coperturaItalia: (n, tot, anno) => `Italy: ${n} of ${tot} NUTS 3 regions with data in ${anno}`,
     copertura: (n, tot, anno) => `Regions with data: ${n} of ${tot}, year ${anno}`,
@@ -220,10 +222,12 @@ export function tabellaSerie(block, locale = "it") {
   const T = tx(locale);
   const fmt = formatter(locale);
   const due = Boolean(block.secondary_label) && block.data.some((d) => d.s != null);
+  // `n` (`secondary_count` nella scheda): paesi della media, solo per la media UE e se lo snapshot li ha.
+  const paesi = due && ["Media UE", "EU average"].includes(block.secondary_label) && block.data.some((d) => d.n != null);
   return tabella({
     caption: titoloBlocco(block, null, locale),
-    heads: [[block.x_label || T.anno], [block.y_label, true], ...(due ? [[block.secondary_label, true]] : [])],
-    rows: serieCompleta(block.data).data.map((p) => `<tr><th scope="row">${p.x}</th><td class="dcl-num">${cella(p.y, block.y_format, fmt, T)}</td>${due ? `<td class="dcl-num">${cella(p.s, block.y_format, fmt, T)}</td>` : ""}</tr>`),
+    heads: [[block.x_label || T.anno], [block.y_label, true], ...(due ? [[block.secondary_label, true]] : []), ...(paesi ? [[T.paesiMedia, true]] : [])],
+    rows: serieCompleta(block.data).data.map((p) => `<tr><th scope="row">${p.x}</th><td class="dcl-num">${cella(p.y, block.y_format, fmt, T)}</td>${due ? `<td class="dcl-num">${cella(p.s, block.y_format, fmt, T)}</td>` : ""}${paesi ? `<td class="dcl-num">${cella(p.n, "num", fmt, T)}</td>` : ""}</tr>`),
   });
 }
 
