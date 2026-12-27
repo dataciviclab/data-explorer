@@ -7,6 +7,7 @@
  * percorso delle schede e l'ordinamento alfabetico per lingua.
  */
 
+import { MIGRATED, localizedHref } from "../i18n/routes.js";
 import { filePrefix, jsBlock, pageText } from "./page-kit.js";
 
 export const TEXT = {
@@ -47,6 +48,13 @@ const PAGE = {
   },
 };
 
+/** Prefisso del link di una scheda: per gli slug migrati, quello della pagina unificata. */
+export function cardsPrefix(P, locale, migrated = MIGRATED) {
+  if (!migrated.length) return P.cards;
+  const unified = localizedHref("catalog-detail", locale, { slug: "" }).href;
+  return `\${${JSON.stringify(migrated)}.includes(card.url_slug) ? "${unified}" : "${P.cards}"}`;
+}
+
 /** Markdown dell'indice delle schede nella lingua richiesta. */
 export function renderDataCardsIndexPage(locale = "it") {
   const T = pageText(TEXT, locale, "Schede dataset");
@@ -78,7 +86,7 @@ ${jsBlock([
   "  list.length",
   "    ? html`<ul>${list.map(",
   "        (card) => html`<li>",
-  `          <a href="${P.cards}\${card.url_slug}">${P.name}</a>`,
+  `          <a href="${cardsPrefix(P, locale)}\${card.url_slug}">${P.name}</a>`,
   `          \${card.published ? "" : "${T.incubating}"}\${span(card)}`,
   "        </li>`",
   "      )}</ul>`",

@@ -33,10 +33,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const dataset = (i) => ({
   slug: `ds-${String(i).padStart(2, "0")}`,
+  url_slug: `ds-${i}`,
   name: `Dataset ${String(i).padStart(2, "0")}`,
   theme: i % 10 === 0 ? "" : i % 2 ? "ambiente" : "sanita",
   theme_name: i % 10 === 0 ? "" : i % 2 ? "Ambiente" : "Sanità",
   published: i % 3 !== 0,
+  has_page: i % 3 !== 0,
   page_url: i % 3 === 0 ? null : `/dataset/ds-${i}`,
   period: { start: 2010, end: 2020 + (i % 5) },
   source_id: "src",

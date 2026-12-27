@@ -6,7 +6,7 @@ import { projectIndicators, relatedProjects } from "../src/import/project-detail
 
 describe("pageState()", () => {
   it("distingue pagina, scheda e assenza di scheda", () => {
-    assert.equal(pageState({ page_url: "/dataset/x" }).kind, "page");
+    assert.equal(pageState({ has_page: true, url_slug: "x" }).kind, "page");
     assert.equal(pageState({ has_card: true, url_slug: "x" }).kind, "card");
     assert.deepEqual(pageState({}), { kind: "none", label: "Senza scheda" });
   });

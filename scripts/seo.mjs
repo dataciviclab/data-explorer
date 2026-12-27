@@ -44,7 +44,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { parse } from "parse5";
 
-import { alternates, resolveRoute } from "../src/import/i18n/routes.js";
+import { alternates, legacyRedirects, resolveRoute } from "../src/import/i18n/routes.js";
 import { fixDist, langForFile } from "./postbuild-html.mjs";
 import { checkPageUrl, datasetJsonLd, indexData, metaTags, pageDescription, pageTitle, routeInfo } from "./seo-meta.mjs";
 
@@ -134,6 +134,8 @@ export function pageType(path) {
       return "guida";
     case "dataset":
       return "dataset";
+    case "catalog-detail":
+      return "dataset-detail";
     case "data-card":
       return "scheda";
     case "project-detail":
@@ -394,6 +396,7 @@ export function loadGuideDates(file = join(ROOT, "catalog/content-manifest.json"
 function lastmodFor(rec, { artifacts, guideDates }) {
   switch (rec.type) {
     case "dataset":
+    case "dataset-detail":
     case "scheda":
       return dataLastmod(rec._files, artifacts);
     case "guida":
@@ -417,17 +420,38 @@ function lastmodFor(rec, { artifacts, guideDates }) {
 // ── Inventario ────────────────────────────────────────────────────────────────
 
 /**
+ * Difetti di una pagina di rimando (scripts/redirects.mjs): `noindex`, canonical
+ * unico e refresh sulla destinazione. La pagina non entra nell'inventario.
+ */
+export function redirectProblems(html, { to }, site = DEFAULT_SITE) {
+  const { head } = headNode(html);
+  const links = descendants(head, (n) => n.tagName === "link").map(attrsOf).filter((l) => l.rel === "canonical");
+  const metas = descendants(head, (n) => n.tagName === "meta").map(attrsOf);
+  const out = [];
+  if (!metas.some((m) => m.name === "robots" && m.content === "noindex")) out.push("rimando senza noindex");
+  if (links.length !== 1 || links[0].href !== absolute(siteOrigin(site), to)) out.push(`rimando senza canonical unico verso ${to}`);
+  if (!metas.some((m) => m["http-equiv"] === "refresh" && m.content === `0; url=${to}`)) out.push(`rimando senza refresh verso ${to}`);
+  return out;
+}
+
+/**
  * Inventario delle pagine. `pages`: `[{ rel, html }]` (percorso relativo a
  * `dist/observable` e contenuto). Restituisce `{ records, errors }`: con errori
  * non si scrive nulla.
  */
-export function buildInventory(pages, { site = DEFAULT_SITE, artifacts = null, guideDates = new Map(), data = null } = {}) {
+export function buildInventory(pages, { site = DEFAULT_SITE, artifacts = null, guideDates = new Map(), data = null, redirects = legacyRedirects(), migrated = undefined } = {}) {
   const origin = siteOrigin(site);
   const errors = [];
   const records = [];
+  const pending = new Map(redirects.map((r) => [r.from, r]));
   for (const { rel, html } of pages) {
     const path = routeOf(rel);
     if (!path) continue;
+    if (pending.has(path)) {
+      for (const p of redirectProblems(html, pending.get(path), origin)) errors.push(`${path}: ${p}`);
+      pending.delete(path);
+      continue;
+    }
     let page;
     try {
       page = readPage(html);
@@ -463,6 +487,11 @@ export function buildInventory(pages, { site = DEFAULT_SITE, artifacts = null, g
   const byPath = new Map(records.map((r) => [r.path, r]));
   for (const p of byPath.keys()) {
     if (records.filter((r) => r.path === p).length > 1) errors.push(`${p}: percorso duplicato nel build`);
+  }
+
+  for (const from of pending.keys()) errors.push(`${from}: rimando dichiarato ma assente dal build`);
+  for (const { from, to } of redirects) {
+    if (!byPath.get(to)?.indexable) errors.push(`${from}: rimando verso ${to}, che non è una pagina indicizzabile del build`);
   }
 
   for (const rec of records) {
@@ -566,7 +595,7 @@ export function buildInventory(pages, { site = DEFAULT_SITE, artifacts = null, g
     // dashboard è un'altra rappresentazione (D-U06-24) con lo stesso identifier.
     if (idx.available.catalog) {
       const all = Array.isArray(data.catalog?.datasets) ? data.catalog.datasets : Array.isArray(data.catalog) ? data.catalog : [];
-      const check = checkPageUrl(records, all, (p) => absolute(origin, p));
+      const check = checkPageUrl(records, all, (p) => absolute(origin, p), redirects, migrated);
       errors.push(...check.errors);
       pageUrlCheck = { checked: all.length - check.unpublished, unpublished: check.unpublished, notes: check.notes };
     }

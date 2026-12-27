@@ -99,3 +99,20 @@ export function confiniMappa(ids, locale, html) {
       return html`<li><strong>${T.label}</strong>: ${origine}. ${avviso}.${g.soloNonCommerciale ? html` ${T.uso}: <a href="${g.condizioni}">${T.condizioni}</a>` : ""}</li>`;
     });
 }
+
+/**
+ * Dicitura dei confini per la pagina unificata, dove la geometria non richiede
+ * un avviso (testo approvato il 23/12/2026). La versione generalizzata
+ * dell'ISTAT è già semplificata alla fonte; `semplificata` nel registro dice
+ * solo se l'abbiamo semplificata noi.
+ */
+const DICITURE = {
+  "istat-regioni-2026": {
+    it: "Confini: ISTAT, 1° gennaio 2026, geometria semplificata",
+    en: "Boundaries: ISTAT, 1 January 2026, simplified geometry",
+  },
+};
+
+export function dicituraConfini(id, locale = "it") {
+  return Object.hasOwn(DICITURE, id ?? "") ? DICITURE[id][locale] ?? DICITURE[id].it : "";
+}

@@ -10,7 +10,7 @@
  * sono. Download e licenze non verificati non compaiono: restano a I-12 (#14).
  */
 
-import { counterpartHref, localizedHref, routeById } from "../src/import/i18n/routes.js";
+import { counterpartHref, localizedHref, resolveDataset, routeById } from "../src/import/i18n/routes.js";
 import { dict } from "../src/import/i18n/strings.js";
 import { TEXT as DOC_TEXT } from "../src/import/pages/documentation.js";
 
@@ -92,26 +92,33 @@ function licenceNotice(state, card, d, F) {
   return notice;
 }
 
+/** Altri dataset pubblicati dello stesso tema (al massimo 3), nella lingua della pagina. */
+export function relatedDatasets(d, catalog, locale = "it") {
+  const en = locale !== "it";
+  return catalog.datasets
+    .filter((x) => x !== d && x.published && resolveDataset(x).href && x.theme && x.theme === d.theme)
+    .slice(0, 3)
+    .map((x) => {
+      const item = { title: x.name, sub: `${(x.source_id || "").toUpperCase()} · ${periodLabel(x.period)}`, href: resolveDataset(x).href };
+      if (!en) return item;
+      const name = localText(x, "name", locale);
+      const target = localHref(item.href, locale);
+      return { ...item, title: name.text, titleLang: name.lang, href: target.href, hreflang: target.hreflang };
+    });
+}
+
 function datasetFrame(d, catalog, kind, locale = "it", cards = {}) {
   const F = dict(locale).datasetFrame;
   const card = Object.hasOwn(cards, d.url_slug) ? cards[d.url_slug] : null;
   const licence = licenceState(card, kind);
   const en = locale !== "it";
-  const related = catalog.datasets
-    .filter((x) => x !== d && x.published && x.page_url && x.theme && x.theme === d.theme)
-    .slice(0, 3)
-    .map((x) => {
-      const item = { title: x.name, sub: `${(x.source_id || "").toUpperCase()} · ${periodLabel(x.period)}`, href: x.page_url };
-      if (!en) return item;
-      const name = localText(x, "name", locale);
-      const target = localHref(x.page_url, locale);
-      return { ...item, title: name.text, titleLang: name.lang, href: target.href, hreflang: target.hreflang };
-    });
+  const related = relatedDatasets(d, catalog, locale);
   const links = [];
   if (kind === "dataset" && d.has_card) links.push(["Scheda dataset (dizionario delle colonne)", `/schede/${d.url_slug}`]);
-  if (kind === "scheda" && d.page_url) {
-    const target = localHref(d.page_url, locale);
-    links.push(en ? [F.datasetPage, target.href, target.hreflang] : [F.datasetPage, d.page_url]);
+  const own = resolveDataset(d).href;
+  if (kind === "scheda" && own) {
+    const target = localHref(own, locale);
+    links.push(en ? [F.datasetPage, target.href, target.hreflang] : [F.datasetPage, own]);
   }
   if (d.theme) {
     const theme = localText(d, "theme_name", locale);
@@ -171,11 +178,10 @@ export function buildFrames({ catalog, themes = [], manifest = { pages: [] }, cr
     };
   }
   // L'indice della documentazione ha il suo template (DocumentationPage, build_docs.mjs).
-  // Più voci del catalogo possono puntare alla stessa pagina: vale quella il
-  // cui slug coincide con la pagina, altrimenti la prima pubblicata.
   for (const d of catalog.datasets || []) {
-    const own = d.page_url && d.page_url === `/dataset/${d.url_slug}`;
-    if (d.page_url && (own || !frames[d.page_url])) frames[d.page_url] = datasetFrame(d, catalog, "dataset", "it", cards);
+    const { kind, href } = resolveDataset(d);
+    if (kind === "unified") continue; // la pagina unificata ha la sua testata nel template
+    if (kind === "dashboard") frames[href] = datasetFrame(d, catalog, "dataset", "it", cards);
     if (d.has_card && d.url_slug) frames[`/schede/${d.url_slug}`] = datasetFrame(d, catalog, "scheda", "it", cards);
     // Schede inglesi (U-05 lotto 3, B2.2): solo se la rotta è tradotta.
     if (d.has_card && d.url_slug && routeById("data-card")?.translated) {
@@ -193,8 +199,8 @@ export function buildFrames({ catalog, themes = [], manifest = { pages: [] }, cr
   for (const t of themes) {
     const items = (t.datasets || [])
       .map((s) => catalog.datasets.find((d) => d.url_slug === s))
-      .filter((d) => d && d.page_url)
-      .map((d) => ({ title: d.name, sub: `${(d.source_id || "").toUpperCase()} · ${periodLabel(d.period)}`, href: d.page_url }));
+      .filter((d) => d && resolveDataset(d).href)
+      .map((d) => ({ title: d.name, sub: `${(d.source_id || "").toUpperCase()} · ${periodLabel(d.period)}`, href: resolveDataset(d).href }));
     frames[`/temi/${t.slug}`] = {
       kind: "theme", eyebrow: dict("it").frame.themeEyebrow, title: t.name, lead: t.description || "",
       // L'elenco dei dataset è già nella pagina del tema: qui solo i collegamenti.
@@ -212,8 +218,8 @@ export function buildFrames({ catalog, themes = [], manifest = { pages: [] }, cr
   for (const v of crossViews) {
     const items = (v.datasets || [])
       .map((s) => catalog.datasets.find((d) => d.slug === s || d.url_slug === s))
-      .filter((d) => d && d.page_url)
-      .map((d) => ({ title: d.name, sub: `${(d.source_id || "").toUpperCase()} · ${periodLabel(d.period)}`, href: d.page_url }));
+      .filter((d) => d && resolveDataset(d).href)
+      .map((d) => ({ title: d.name, sub: `${(d.source_id || "").toUpperCase()} · ${periodLabel(d.period)}`, href: resolveDataset(d).href }));
     frames[v.path] = {
       kind: "crossview", eyebrow: "Data Explorer · vista incrociata", title: v.title, lead: v.description || "",
       meta: [v.source, v.period].filter(Boolean),

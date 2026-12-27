@@ -6,7 +6,7 @@ import { assistantData, assistantPreviewEnabled } from '../scripts/build-assista
 const data = assistantData({
   catalog: {
     datasets: [
-      { slug: 'aifa_spesa_consumo', name: 'Spesa farmaceutica AIFA', source_id: 'AIFA', published: true, page_url: '/dataset/spesa-farmaceutica', license: 'CC0', license_status: 'unverified' },
+      { slug: 'aifa_spesa_consumo', name: 'Spesa farmaceutica AIFA', source_id: 'AIFA', published: true, url_slug: 'spesa-farmaceutica', has_page: true, page_url: '/dataset/spesa-farmaceutica', license: 'CC0', license_status: 'unverified' },
       { slug: 'ameco', name: 'Ameco', has_card: true, url_slug: 'ameco' },
     ],
   },

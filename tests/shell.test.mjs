@@ -233,10 +233,10 @@ describe("homepage: dati reali o stato di attesa", () => {
   });
   it("pagine tematiche (D-U03-TEMI-01): stessi conteggi di #311, schede del catalogo, niente stili legacy", () => {
     const cat = { datasets: [
-      { url_slug: "a", name: "Alfa", page_url: "/dataset/a", period: { start: 2012, end: 2020 }, source_id: "x", published: true },
-      { url_slug: "b", name: "Beta", page_url: "/dataset/b", period: { start: 2018, end: 2024 }, source: "Fonte B", source_id: "y", published: true },
+      { url_slug: "a", name: "Alfa", has_page: true, page_url: "/dataset/a", period: { start: 2012, end: 2020 }, source_id: "x", published: true },
+      { url_slug: "b", name: "Beta", has_page: true, page_url: "/dataset/b", period: { start: 2018, end: 2024 }, source: "Fonte B", source_id: "y", published: true },
       { url_slug: "c", name: "Gamma", page_url: null, period: { start: 1990, end: 2030 }, source_id: "z" },
-      { url_slug: "d", name: "Delta", page_url: "/dataset/d", period: null, source_id: "x", published: true },
+      { url_slug: "d", name: "Delta", has_page: true, page_url: "/dataset/d", period: null, source_id: "x", published: true },
     ] };
     const t = themeSummary({ datasets: ["a", "b", "c", "d", "missing"] }, cat);
     assert.deepEqual(t.datasets.map((d) => d.url_slug), ["a", "b", "d"], "solo dataset con pagina, nell'ordine di themes.json");
@@ -334,8 +334,8 @@ describe("cornici di pagina (guide, dataset, schede, temi, viste)", () => {
   const catalog = {
     updated_at: "2026-12-01T00:00:00",
     datasets: [
-      { slug: "x_base", url_slug: "x-base", name: "X Base", page_url: "/dataset/x", published: true, theme: "t", theme_name: "Tema T", period: { start: 2020, end: 2024 }, source_id: "ispra", tags: ["a"] },
-      { slug: "x", url_slug: "x", name: "X curato", page_url: "/dataset/x", has_card: true, published: true, theme: "t", theme_name: "Tema T", period: { start: 2010, end: 2024 }, source_id: "ispra", tags: [] },
+      { slug: "x_base", url_slug: "x-base", name: "X Base", page_url: null, published: true, theme: "t", theme_name: "Tema T", period: { start: 2020, end: 2024 }, source_id: "ispra", tags: ["a"] },
+      { slug: "x", url_slug: "x", name: "X curato", has_page: true, page_url: "/dataset/x", has_card: true, published: true, theme: "t", theme_name: "Tema T", period: { start: 2010, end: 2024 }, source_id: "ispra", tags: [] },
     ],
   };
   const frames = buildFrames({

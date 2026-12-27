@@ -61,7 +61,7 @@ describe("lotto 2: rotte e pagine", () => {
     // parte inglese, salvo quelle dei lotti successivi (lotto 3, blocco 1:
     // Esplora e Catalogo, verificate in tests/i18n-lotto3-b1.test.mjs).
     // Lotto 4: documentazione e guide (tests/i18n-lotto4.test.mjs).
-    const LATER = new Set(["explorer", "catalog", "themes", "data-cards", "data-card", "projects", "project-detail", "documentation", "documentation-guide"]);
+    const LATER = new Set(["explorer", "catalog", "catalog-detail", "themes", "data-cards", "data-card", "projects", "project-detail", "documentation", "documentation-guide"]);
     const others = ROUTE_TABLE.filter((r) => r.id !== "home" && !PAGES.some((p) => p.id === r.id) && !LATER.has(r.id));
     assert.ok(others.length >= 2); // project-ecosystem, dataset
     for (const r of others) assert.equal(r.translated, false, r.id);

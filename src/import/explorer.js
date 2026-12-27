@@ -11,7 +11,7 @@
 import { icon } from "./icons.js";
 import { num } from "./format-utils.js";
 import { intlLocale, normalizeLocale } from "./i18n/locale.js";
-import { counterpartHref, localizedHref } from "./i18n/routes.js";
+import { localizedHref, resolveDataset } from "./i18n/routes.js";
 
 const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ESC[c]);
@@ -115,15 +115,9 @@ export function localField(d, key, locale = "it") {
 const langAttr = (f) => (f.lang ? ` lang="${f.lang}"` : "");
 const wrapLang = (f, html) => (f.lang ? `<span lang="${f.lang}">${html}</span>` : html);
 
-/**
- * Destinazione di un dataset: pagina, altrimenti scheda, altrimenti nessuna.
- * In un'altra lingua la pagina va alla controparte tradotta se esiste (per
- * esempio una scheda `/schede/x` → `/en/data-cards/x`, U-05 B2.2).
- */
+/** Destinazione di un dataset nella lingua della pagina, o `null` (routes.js). */
 export function datasetHref(d, locale = "it") {
-  if (d.page_url) return (normalizeLocale(locale) !== "it" && counterpartHref(d.page_url, locale)) || d.page_url;
-  if (d.has_card && d.url_slug) return localizedHref("data-card", locale, { slug: d.url_slug }).href;
-  return null;
+  return resolveDataset(d, normalizeLocale(locale)).href;
 }
 /** `href` di un dataset con `hreflang` se la destinazione è solo italiana. */
 function datasetLinkAttrs(d, locale) {
@@ -205,9 +199,9 @@ function topicLink(t, locale = "it") {
 /** Stato della pagina: pagina dataset, scheda, oppure esplicitamente nessuna. */
 export function pageState(d, locale = "it") {
   const T = tx(locale);
-  if (d.page_url) return { kind: "page", label: T.pagePage };
-  if (d.has_card && d.url_slug) return { kind: "card", label: T.pageCard };
-  return { kind: "none", label: T.pageNone };
+  const { kind } = resolveDataset(d);
+  if (kind === "none") return { kind, label: T.pageNone };
+  return kind === "card" ? { kind, label: T.pageCard } : { kind: "page", label: T.pagePage };
 }
 const pageBadge = (d, locale = "it") => {
   const st = pageState(d, locale);
@@ -540,7 +534,7 @@ export function mountCatalog({ catalog, themes, locale = "it" }) {
 export function themeSummary(theme, catalog) {
   const datasets = (theme.datasets || [])
     .map((s) => catalog.datasets.find((d) => d.url_slug === s))
-    .filter((d) => d && d.page_url);
+    .filter((d) => d && datasetHref(d));
   // Il periodo è quello del catalogo ({start,end}): un dataset senza periodo non produce NaN.
   const periodi = datasets.map((d) => d.period).filter((p) => p && p.start && p.end);
   // `source` non è più pubblicato da ACB per la maggior parte dei dataset: si ricade su `source_id`.

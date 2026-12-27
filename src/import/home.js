@@ -297,7 +297,7 @@ export function renderProjects(target, projectsDoc, locale = "it") {
 
 export function homeDatasets(catalog, max = 6) {
   return catalog.datasets
-    .filter((d) => d.published && d.page_url)
+    .filter((d) => d.published && datasetHref(d))
     .sort((a, b) => (b.period?.end || 0) - (a.period?.end || 0) || a.name.localeCompare(b.name, "it"))
     .slice(0, max);
 }
@@ -314,7 +314,7 @@ export function renderDatasets(target, catalog, locale = "it") {
     const theme = localField(d, "theme_name", locale);
     const name = localField(d, "name", locale);
     const description = localField(d, "description", locale);
-    const href = datasetHref(d, locale) || d.page_url;
+    const href = datasetHref(d, locale);
     const italianOnly = locale !== "it" && !href.startsWith(`/${locale}/`);
     return `
     <div class="dcl-card dcl-dataset">
