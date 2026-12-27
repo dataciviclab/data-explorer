@@ -270,6 +270,17 @@ def offline_registration(frozen: dict, seen: set[str], violations: list[str],
 
         patches.everywhere(gcs.object_exists, lambda *a, **k: True)
         patches.everywhere(gcs_paths.expand_glob, offline_glob)
+        # Firma URL (clean_url/signed_url) non è accesso ai dati ma richiede
+        # rete IAM: nella registrazione offline restituisce l'URL canonico,
+        # che la fase operativa firma per la HEAD.
+        patches.everywhere(
+            gcs_paths.clean_url,
+            lambda uri, **kwargs: to_https(str(uri)),
+        )
+        patches.everywhere(
+            gcs_paths.signed_url,
+            lambda uri, **kwargs: to_https(str(uri)),
+        )
 
         # Registry congelati dal processo padre, anche se già caricati.
         if str(LOADERS_DIR) not in sys.path:
@@ -786,13 +797,24 @@ def client_name() -> str | None:
 
 
 
+def _head_url(url: str) -> str:
+    """URL per la HEAD: firma gli oggetti CLEAN quando il signer è configurato."""
+    if not os.environ.get("DCL_GCS_SIGNER"):
+        return url
+    from lab_connectors.gcs.paths import CLEAN_BUCKET, clean_url  # noqa: PLC0415
+
+    if url.startswith(f"{GCS}{CLEAN_BUCKET}/"):
+        return clean_url("gs://" + url[len(GCS):])
+    return url
+
+
 def head_size(url: str) -> int | None:
     """`Content-Length` dell'oggetto; 0 se non esiste; None se non verificabile."""
     client = client_name()
     if client is None:
         return None  # non attribuibile: dimensione non verificabile, quindi fail-closed
     agent = f"{client} egress-preflight"
-    request = urllib.request.Request(url, method="HEAD", headers={"User-Agent": agent})
+    request = urllib.request.Request(_head_url(url), method="HEAD", headers={"User-Agent": agent})
     try:
         with urllib.request.urlopen(request, timeout=30) as response:  # noqa: S310 — solo URL GCS pubblici
             length = response.headers.get("Content-Length")

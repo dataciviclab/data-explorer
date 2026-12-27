@@ -450,8 +450,8 @@ def test_offline_installa_senza_eseguire_codice_dei_pacchetti_con_la_rete():
 @pytest.mark.parametrize(("line", "ok"), [
     ("duckdb>=1.5.3,<2", True),
     ("pyyaml>=6.0  # commento", True),
-    ("lab-connectors==0.19.0", True),
-    ("lab-connectors[duckdb]==0.19.0", True),
+    ("lab-connectors==0.20.0", True),
+    ("lab-connectors[duckdb]==0.20.0", True),
     ('pkg==1.0 ; python_version >= "3.12"', True),
     ("pkg==1.0 --hash=sha256:abc", False),
     ("pkg==1.0 \\", False),
@@ -530,3 +530,13 @@ def test_nel_namespace_la_loopback_funziona_e_la_rete_no():
                          capture_output=True, text=True, check=False)
     assert out.returncode == 0, out.stderr
     assert out.stdout.strip() == "LOOPBACK_OK_RETE_BLOCCATA"
+
+
+def test_integration_usa_wif_senza_segreti_statici():
+    job = JOBS["integration"]
+    assert job["permissions"] == {"contents": "read", "id-token": "write"}
+    auth = next(s for s in _steps("integration") if str(s.get("uses", "")).startswith("google-github-actions/auth@"))
+    assert "workload_identity_provider" in auth["with"]
+    assert "service_account" not in auth["with"]
+    assert "DCL_GCS_SIGNER" in job["env"]
+    assert "secrets." not in str(WORKFLOW)

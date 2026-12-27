@@ -146,3 +146,13 @@ def test_nessuna_pubblicazione_dichiarata_con_il_motivo(tmp_path, build, publish
     assert f"**nessuna pubblicazione** ({reason}): online resta `{'b' * 40}`; last_run non avanza" in summary
     assert f"::error::snapshot non pubblicato ({reason})" in proc.stderr
     assert "monitoraggio" not in summary
+
+
+def test_snapshot_wif_e_firma_clean_senza_segreti_statici():
+    assert WORKFLOW["permissions"] == {"contents": "write", "id-token": "write"}
+    job = WORKFLOW["jobs"]["snapshot"]
+    assert "DCL_GCS_SIGNER" in job["env"]
+    auth = next(s for s in job["steps"] if str(s.get("uses", "")).startswith("google-github-actions/auth@"))
+    assert "workload_identity_provider" in auth["with"]
+    assert "service_account" not in auth["with"]
+    assert "secrets." not in json.dumps(WORKFLOW)

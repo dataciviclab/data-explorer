@@ -18,6 +18,7 @@ OUTPUT: array JSON di righe aggregate (v1 contract, backward compat).
   senza rompere il contratto array.
 """
 import json
+import os
 import re
 import sys
 
@@ -25,11 +26,15 @@ from lab_connectors.duckdb import safe_connect
 from lab_connectors.gcs import object_exists
 from lab_connectors.gcs.paths import (
     CLEAN_BUCKET,
+    clean_url,
+    expand_glob,
+    gs_url,
     https_url,
     location_urls,
     parse_gs_url,
     resolve,
 )
+from lab_connectors.http import redact_urls
 
 # GCS_BASE: backward compat per data loader che lo importano direttamente.
 # Calcolato dal contratto invece che hardcoded.
@@ -39,7 +44,12 @@ _LOCATION_CACHE: dict[str, dict | None] = {}
 
 
 def get_location(slug: str) -> dict | None:
-    """Load location for a slug from the fused registry (cached per process)."""
+    """Location del dataset dal registry ACB, con le partizioni per anno.
+
+    La mappa interna ``_partitions`` accompagna la location (non è un campo del
+    contratto GCS): serve a ``_parquet_exists`` per evitare HEAD/listing quando
+    il registry dichiara già gli anni pubblicati.
+    """
     if slug in _LOCATION_CACHE:
         return _LOCATION_CACHE[slug]
     try:
@@ -48,12 +58,49 @@ def get_location(slug: str) -> dict | None:
         for ds in reg.get("datasets", []):
             if ds.get("slug") == slug:
                 loc = ds.get("location")
+                if isinstance(loc, dict) and ds.get("partitions"):
+                    loc = dict(loc)
+                    loc["_partitions"] = ds["partitions"]
                 _LOCATION_CACHE[slug] = loc
                 return loc
     except Exception:
         pass
     _LOCATION_CACHE[slug] = None
     return None
+
+
+def _signing_enabled() -> bool:
+    """True se gli URL CLEAN vanno firmati (signer configurato)."""
+    return bool((os.environ.get("DCL_GCS_SIGNER") or "").strip())
+
+
+def _partition_years(raw: object) -> set[int]:
+    years: set[int] = set()
+    if isinstance(raw, dict):
+        for key in raw:
+            text = str(key)
+            if text.isdigit() and 1900 <= int(text) <= 2100:
+                years.add(int(text))
+    return years
+
+
+def _clean_gs_refs(slug: str, years: list[int], location: dict | None) -> list[str]:
+    """URI ``gs://`` dei clean parquet (location del registry o path canonico)."""
+    path = _location_path(location)
+    if path.startswith("gs://"):
+        if "*" not in path:
+            return [path]
+        if years:
+            return [path.replace("*", str(year)) for year in years]
+        return expand_glob(path, auth=True)
+    if not years:
+        return []
+    return [gs_url("clean", "clean_parquet", slug=slug, year=year) for year in years]
+
+
+def _signed_clean_refs(slug: str, years: list[int], location: dict | None) -> list[str]:
+    """URL CLEAN firmati (V4) per gli anni richiesti; niente listing pubblico."""
+    return [clean_url(uri) for uri in _clean_gs_refs(slug, years, location)]
 
 # Regex per il segmento anno in un path (es. "/2024/", "/2026/").
 _LOCATION_YEAR = re.compile(r"/(\d{4})/")
@@ -87,13 +134,22 @@ def _parquet_exists(slug: str, year: int, location: dict | None = None) -> bool:
     """
     path = _location_path(location)
     if path.startswith("gs://"):
+        partitions = _partition_years((location or {}).get("_partitions"))
+        if partitions:
+            if "*" in path:
+                return year in partitions
+            path_year = _year_of(path)
+            if path_year is not None:
+                return path_year == year and year in partitions
+            return True  # file flat: vale per tutti gli anni
         if "*" not in path:
-            # File singolo: copre l'anno nel suo path (es. .../2025/...).
-            # Senza anno nel path (layout flat) vale per tutti gli anni.
+            # Fallback (location senza partizioni): HEAD sull'anno nel path.
             path_year = _year_of(path)
             if path_year is not None and path_year != year:
                 return False
             return object_exists(*parse_gs_url(path))
+        if _signing_enabled():
+            return bool(_signed_clean_refs(slug, [year], location))
         try:
             urls = location_urls(location)
         except Exception:
@@ -105,9 +161,12 @@ def _parquet_exists(slug: str, year: int, location: dict | None = None) -> bool:
 def _parquet_refs(slug: str, years: list[int], location: dict | None = None) -> list[str]:
     """Refs HTTPS dei parquet per gli anni richiesti.
 
-    Con ``location`` del registry delega a ``location_urls`` (path puntuale,
-    glob per anno o glob espanso). Senza location usa il pattern canonico.
+    Con signer configurato (``DCL_GCS_SIGNER``) gli URL CLEAN sono firmati V4 e
+    i glob sono risolti dal registry (o con listing autenticato, mai anonimo).
+    Senza signer resta il comportamento pubblico di ``location_urls``.
     """
+    if _signing_enabled():
+        return _signed_clean_refs(slug, years, location)
     path = _location_path(location)
     if path.startswith("gs://"):
         if "*" not in path:
@@ -127,6 +186,11 @@ def single_file_ref(slug: str, location: dict | None = None) -> str | None:
     if not refs:
         return None
     ref = refs[0]
+    if _signing_enabled():
+        # Il controllo di esistenza resta al registry/location: nessuna HEAD
+        # anonima su un bucket privato (e nessuna rete nella registrazione
+        # offline del pre-flight).
+        return ref
     try:
         if ref.startswith("https://storage.googleapis.com/"):
             rest = ref[len("https://storage.googleapis.com/") :]
@@ -236,8 +300,11 @@ def load_dataset(
         ORDER BY {group_sql}
     """
 
-    with safe_connect() as con:
-        rows = con.sql(query).fetchall()
+    try:
+        with safe_connect() as con:
+            rows = con.sql(query).fetchall()
+    except Exception as exc:
+        raise RuntimeError(redact_urls(str(exc))) from None
 
     columns = group_cols + metric_cols
     int_cols = set(ints or ())
@@ -291,9 +358,12 @@ def raw_sample(
     where_sql = f"WHERE {where}" if where else ""
     query = f"SELECT * FROM ({union}) {where_sql} LIMIT {limit}"
 
-    with safe_connect() as con:
-        rows = con.sql(query).fetchall()
-        columns = [d[0] for d in con.sql(query).description]
+    try:
+        with safe_connect() as con:
+            rows = con.sql(query).fetchall()
+            columns = [d[0] for d in con.sql(query).description]
+    except Exception as exc:
+        raise RuntimeError(redact_urls(str(exc))) from None
 
     data = []
     seen: set[tuple] = set()

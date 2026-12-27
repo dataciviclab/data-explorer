@@ -787,3 +787,15 @@ def test_dcl_client_name_obbligatorio(monkeypatch, value):
                           mart_lister=lambda m: [], datasets=DATASETS)
     assert result["ok"] is False and "DCL_CLIENT_NAME" in result["errors"][0]
     assert ep.head_size(url("a")) is None, "senza identità valida nessuna HEAD"
+
+
+def test_head_url_firma_solo_clean_col_signer(monkeypatch):
+    """Con DCL_GCS_SIGNER la HEAD su CLEAN usa l'URL firmato; MART resta pubblico."""
+    import lab_connectors.gcs.paths as gcs_paths
+
+    monkeypatch.setenv("DCL_GCS_SIGNER", "signer@example")
+    monkeypatch.setattr(gcs_paths, "clean_url", lambda uri, **k: "https://signed.example/" + uri)
+    clean = f"{ep.GCS}dataciviclab-clean/x/y.parquet"
+    mart = f"{ep.GCS}dataciviclab-mart/x/y.parquet"
+    assert ep._head_url(clean) == "https://signed.example/gs://dataciviclab-clean/x/y.parquet"
+    assert ep._head_url(mart) == mart
