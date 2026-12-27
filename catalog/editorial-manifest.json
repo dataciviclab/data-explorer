@@ -742,7 +742,7 @@
   },
   {
    "path": "catalog/cards/dataset-incubator/istat-pil-territoriale.yml",
-   "sha256": "c1660e62c37d1e17ebc2804f9fdebf85b2d08e46f4a87e359a0a501561a1e64b"
+   "sha256": "d96aec939147609dfc96347099d0d56c0027f70917b2b3ab7c323db148116e2d"
   },
   {
    "path": "catalog/cards/eurostat/eurostat-crime-nuts3.yml",
