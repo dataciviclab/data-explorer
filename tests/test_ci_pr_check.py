@@ -483,6 +483,15 @@ def test_requirements_reale_ammesso():
     assert ci_offline.check_sources((ROOT / "requirements.txt").read_text(encoding="utf-8")) == []
 
 
+def test_requirements_include_extra_gcs_per_firma_clean():
+    """signed_url importa google-cloud-storage: l'extra gcs deve esserci in CI."""
+    linee = [
+        line.split("#", 1)[0].strip()
+        for line in (ROOT / "requirements.txt").read_text(encoding="utf-8").splitlines()
+    ]
+    assert any(line.startswith("lab-connectors[gcs]==") for line in linee)
+
+
 def test_requirements_dev_reale_ammesso():
     assert ci_offline.check_sources((ROOT / "requirements-dev.txt").read_text(encoding="utf-8")) == []
 
