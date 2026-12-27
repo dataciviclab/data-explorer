@@ -24,7 +24,7 @@ export const VALUE_LANG = {
   eurostat_crime_nuts3: { source: "en", license: "en" },
   anac_bandi_gara: { source: "it", license: null },
   bdap_entrate_stato: { source: "it" },
-  istat_pil_territoriale: { source: "it" },
+  istat_pil_territoriale: { source: "it", license: null },
   ade_cinque_per_mille: { source: "it" },
 };
 
