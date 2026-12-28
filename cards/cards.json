@@ -22,8 +22,8 @@
   "source_id": "ade",
   "registry_source": "terzo-settore",
   "rows_clean": 338716,
-  "generated_at": "2026-12-26T10:47:01+00:00",
-  "fingerprint": "1d72cf7dcc0cefe7198b1609b38ade49",
+  "generated_at": "2026-12-28T12:41:34+00:00",
+  "fingerprint": "c67c75c6ffad9e8086e3a3b90186a25c",
   "marts": [
    "ade_cinque_per_mille__ade_cinque_per_mille",
    "ade_cinque_per_mille__five_per_mille_top_enti",
@@ -557,8 +557,8 @@
   "source_id": "anac",
   "registry_source": "appalti-pubblici",
   "rows_clean": 12233443,
-  "generated_at": "2026-12-26T10:47:04+00:00",
-  "fingerprint": "7b661e7396647a6ec7e3cedc345ffe0a",
+  "generated_at": "2026-12-28T12:41:36+00:00",
+  "fingerprint": "adc601a261c6587ca7678ed75759ef02",
   "marts": [
    "anac_bandi_gara__mart_annuale",
    "anac_bandi_gara__mart_top_stazioni"
@@ -3200,8 +3200,8 @@
   "source_id": "openbdap",
   "registry_source": "bilancio-pubblico",
   "rows_clean": 1490,
-  "generated_at": "2026-12-26T10:47:15+00:00",
-  "fingerprint": "eb4fb7c429321a029742bb81656c483a",
+  "generated_at": "2026-12-28T12:41:47+00:00",
+  "fingerprint": "efa9ce3e1f3cbb18a1650cd9be4be89f",
   "marts": [
    "bdap_entrate_stato__mart_entrate_anno",
    "bdap_entrate_stato__mart_entrate_titolo_natura_anno"
@@ -3871,7 +3871,7 @@
   "slug": "eurostat_crime_nuts3",
   "url_slug": "eurostat-crime-nuts3",
   "name": "Furti denunciati in Europa",
-  "description": "Police-recorded offences by NUTS 3 region",
+  "description": "Reati registrati dalle forze di polizia per area NUTS 3",
   "intro": "",
   "notes": [],
   "category": "giustizia",
@@ -3888,8 +3888,8 @@
   "source_id": "eurostat",
   "registry_source": "eurostat",
   "rows_clean": 436118,
-  "generated_at": "2026-12-26T10:47:17+00:00",
-  "fingerprint": "ef3b3f1b27714f7cc14800b287ffffea",
+  "generated_at": "2026-12-28T12:41:48+00:00",
+  "fingerprint": "49ed14af5235b6823318d0cd685370d8",
   "marts": [
    "eurostat_crime_nuts3__mart_geo_benchmark",
    "eurostat_crime_nuts3__mart_trend"
@@ -4042,72 +4042,86 @@
      {
       "x": 2008,
       "y": 2115.99,
-      "s": 2113.44
+      "s": 2113.44,
+      "n": 13
      },
      {
       "x": 2009,
       "y": 1977.47,
-      "s": 2051.7
+      "s": 2051.7,
+      "n": 13
      },
      {
       "x": 2013,
       "y": 2182.88,
-      "s": 1754.38
+      "s": 1754.38,
+      "n": 19
      },
      {
       "x": 2014,
       "y": 2166.27,
-      "s": 1664.13
+      "s": 1664.13,
+      "n": 19
      },
      {
       "x": 2015,
       "y": 2020.29,
-      "s": 1495.96
+      "s": 1495.96,
+      "n": 21
      },
      {
       "x": 2016,
       "y": 1866.12,
-      "s": 1407.04
+      "s": 1407.04,
+      "n": 23
      },
      {
       "x": 2017,
       "y": 1764.94,
-      "s": 1313.61
+      "s": 1313.61,
+      "n": 24
      },
      {
       "x": 2018,
       "y": 1655.34,
-      "s": 1115.98
+      "s": 1115.98,
+      "n": 27
      },
      {
       "x": 2019,
       "y": 1515.38,
-      "s": 1105.44
+      "s": 1105.44,
+      "n": 27
      },
      {
       "x": 2020,
       "y": 1026.43,
-      "s": 924.65
+      "s": 924.65,
+      "n": 26
      },
      {
       "x": 2021,
       "y": 1159.53,
-      "s": 869.96
+      "s": 869.96,
+      "n": 26
      },
      {
       "x": 2022,
       "y": 1404.76,
-      "s": 1018.29
+      "s": 1018.29,
+      "n": 26
      },
      {
       "x": 2023,
       "y": 1480.5,
-      "s": 1040.68
+      "s": 1040.68,
+      "n": 25
      },
      {
       "x": 2024,
       "y": 1524.49,
-      "s": 1015.57
+      "s": 1015.57,
+      "n": 25
      }
     ],
     "title_en": "Italy, reported thefts per 100,000 inhabitants",
@@ -4118,10 +4132,10 @@
    },
    {
     "type": "ranking",
-    "title": "Le dieci regioni con più furti denunciati",
+    "title": "Le dieci aree NUTS 3 con più furti denunciati",
     "note": "",
     "year": 2024,
-    "dimension_label": "Regione",
+    "dimension_label": "Area NUTS 3",
     "measure_label": "Furti per 100.000 abitanti",
     "measure_format": "num",
     "view": "bars",
@@ -4984,7 +4998,7 @@
    },
    {
     "type": "map",
-    "title": "Furti denunciati per regione",
+    "title": "Furti denunciati per area NUTS 3",
     "note": "",
     "year": 2024,
     "level": "nuts3",
@@ -10054,50 +10068,70 @@
     "title": "Dove i furti sono cresciuti di più (punti per 100.000)",
     "note": "",
     "year": null,
-    "dimension_label": "Regione",
+    "dimension_label": "Area NUTS 3",
     "measure_label": "Variazione in punti per 100.000",
     "measure_format": "num",
     "view": "table",
     "data": [
      {
       "label": "Basel-Stadt",
-      "value": 2200.38
+      "value": 2200.38,
+      "first_year": 2009,
+      "last_year": 2024
      },
      {
       "label": "Bremen, Kreisfreie Stadt",
-      "value": 1292.64
+      "value": 1292.64,
+      "first_year": 2012,
+      "last_year": 2024
      },
      {
       "label": "Oslo",
-      "value": 1117.79
+      "value": 1117.79,
+      "first_year": 2021,
+      "last_year": 2024
      },
      {
       "label": "Barcelona",
-      "value": 1100.87
+      "value": 1100.87,
+      "first_year": 2008,
+      "last_year": 2024
      },
      {
       "label": "Luxembourg",
-      "value": 1068.78
+      "value": 1068.78,
+      "first_year": 2008,
+      "last_year": 2022
      },
      {
       "label": "Erfurt, Kreisfreie Stadt",
-      "value": 987.25
+      "value": 987.25,
+      "first_year": 2012,
+      "last_year": 2024
      },
      {
       "label": "Girona",
-      "value": 839.26
+      "value": 839.26,
+      "first_year": 2008,
+      "last_year": 2024
      },
      {
       "label": "Jugovzhodna Slovenija",
-      "value": 791.0
+      "value": 791.0,
+      "first_year": 2008,
+      "last_year": 2024
      },
      {
       "label": "Solothurn",
-      "value": 700.51
+      "value": 700.51,
+      "first_year": 2009,
+      "last_year": 2024
      },
      {
       "label": "Neumünster, Kreisfreie Stadt",
-      "value": 674.73
+      "value": 674.73,
+      "first_year": 2012,
+      "last_year": 2024
      }
     ],
     "title_en": "Largest increases in reported thefts (points per 100,000 inhabitants)",
@@ -10257,13 +10291,13 @@
    "end": 2024
   },
   "source": "ISTAT — Conti economici territoriali",
-  "source_url": "",
-  "license": "",
+  "source_url": "https://esploradati.istat.it/databrowser/#/it/dw/categories/IT1,DATAWAREHOUSE,1.0/UP_ACC_TERRIT/IT1,93_498_DF_DCCN_PILT_1,1.0",
+  "license": "CC BY 4.0",
   "source_id": "istat_sdmx",
   "registry_source": "dataset-incubator",
   "rows_clean": 10584,
-  "generated_at": "2026-12-26T10:47:34+00:00",
-  "fingerprint": "b99fa15708e43c95e16a40ce35d90ba7",
+  "generated_at": "2026-12-28T12:42:03+00:00",
+  "fingerprint": "1e903fbdd587144cd60cb986447272c3",
   "marts": [
    "istat_pil_territoriale__pil_territoriale"
   ],
@@ -11931,12 +11965,8 @@
    "quality": {},
    "rows": {}
   },
-  "warnings": [
-   "Licenza non dichiarata."
-  ],
-  "warning_codes": [
-   "missing_license"
-  ],
+  "warnings": [],
+  "warning_codes": [],
   "name_en": "Territorial GDP",
   "description_en": "GDP, value added and net taxes by region and province (ISTAT, current prices).",
   "notes_en": [
