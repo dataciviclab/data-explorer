@@ -17,7 +17,7 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
-from lab_connectors.gcs.paths import CLEAN_BUCKET
+from lab_connectors.gcs import CLEAN_BUCKET, GcsObjectError
 
 # ── _parquet_exists ──────────────────────────────────────────────────────────
 
@@ -90,6 +90,44 @@ class TestParquetExists:
 
                 assert _parquet_exists("s", 2024, loc) is True
         mock_exists.assert_called_once_with(CLEAN_BUCKET, "p/s/2024/s_2024_clean.parquet")
+
+    def test_gcs_object_error_non_diventa_assenza(self):
+        """Un 403/5xx di object_exists deve emergere, non essere confuso con 404."""
+        err = GcsObjectError(
+            CLEAN_BUCKET, "test-slug/2023/test-slug_2023_clean.parquet", status=403
+        )
+        with patch("src.data._util.object_exists", side_effect=err):
+            from src.data._util import _parquet_exists
+
+            with pytest.raises(GcsObjectError, match="HTTP 403"):
+                _parquet_exists("test-slug", 2023)
+
+
+class TestSingleFileRef:
+    def test_gcs_object_error_falls_back_to_ref(self):
+        """Su errore HEAD (rete/permessi) si prova comunque a leggere il file."""
+        loc = {
+            "path": f"gs://{CLEAN_BUCKET}/siope/siope_x/2026/siope_x_2026_clean.parquet"
+        }
+        err = GcsObjectError(
+            CLEAN_BUCKET, "siope/siope_x/2026/siope_x_2026_clean.parquet", status=403
+        )
+        with patch("src.data._util.object_exists", side_effect=err):
+            from src.data._util import single_file_ref
+
+            assert single_file_ref("siope_x", loc) == (
+                f"https://storage.googleapis.com/{CLEAN_BUCKET}"
+                "/siope/siope_x/2026/siope_x_2026_clean.parquet"
+            )
+
+    def test_missing_file_returns_none(self):
+        loc = {
+            "path": f"gs://{CLEAN_BUCKET}/siope/siope_x/2026/siope_x_2026_clean.parquet"
+        }
+        with patch("src.data._util.object_exists", return_value=False):
+            from src.data._util import single_file_ref
+
+            assert single_file_ref("siope_x", loc) is None
 
 
 class TestParquetRefs:

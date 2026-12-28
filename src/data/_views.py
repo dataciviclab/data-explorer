@@ -164,11 +164,7 @@ def _repo_registry(repo: str):
     Fallback: se GitHub non risponde ma esiste una cache scaduta, la usa
     con un warning su stderr (il build prosegue; l'errore è visibile).
     """
-    from lab_connectors.registry.client import (
-        load_registry_github,
-        registry_to_dict,
-    )
-    from lab_connectors.registry.models import Registry
+    from lab_connectors.registry import Registry, load_registry_github, registry_to_dict
 
     cached = _read_cache(repo)
     if cached is not None:
@@ -241,7 +237,7 @@ def mart_location(ref: str) -> dict[str, Any]:
 
 def mart_urls(ref: str, *, years: Sequence[int] | None = None) -> list[str]:
     """URL HTTPS dei parquet del mart (glob espanso via lab-connectors)."""
-    from lab_connectors.gcs.paths import location_urls
+    from lab_connectors.gcs import location_urls
 
     urls = location_urls(mart_location(ref), years=list(years) if years else None)
     if not urls:
@@ -415,7 +411,7 @@ def available_years(slug: str, *, published: bool = False) -> list[int]:
     if isinstance(start, int) and isinstance(end, int) and start <= end:
         return list(range(start, end + 1))
 
-    from lab_connectors.registry.availability import published_years, year_range
+    from lab_connectors.registry import published_years, year_range
 
     repo = meta.get("registry_source") or ""
     if not repo:

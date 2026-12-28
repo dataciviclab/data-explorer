@@ -13,8 +13,7 @@ import json
 from _util import get_location, single_file_ref
 from _views import dataset_years, latest_partition
 from lab_connectors.duckdb import safe_connect
-from lab_connectors.gcs import object_exists
-from lab_connectors.gcs.paths import MART_BUCKET, https_url, resolve
+from lab_connectors.gcs import MART_BUCKET, https_url, object_exists, resolve
 
 anni = dataset_years("camera_voti", since=2022)
 # anno_max è l'anno della cartella fisica (partizione), non il period.end.
