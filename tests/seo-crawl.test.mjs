@@ -11,6 +11,7 @@ import { dirname, join } from "node:path";
 
 import { localPath, seoCrawl } from "../scripts/seo-crawl.mjs";
 import { runSeo } from "../scripts/seo.mjs";
+import { MIGRATED_PAGES, MIGRATED_STUBS, migratedPages } from "./migrated-fixture.mjs";
 
 const SITE = "https://explorer.dataciviclab.org";
 const doc = (lang, head = "", body = "") =>
@@ -23,6 +24,7 @@ const PAGES = {
   "dataset/farmacie.html": doc("it"),
   "progetti/ecosistema.html": doc("it", '<meta name="robots" content="noindex">'),
   "data/README.html": doc("it"),
+  ...Object.fromEntries(migratedPages((lang) => doc(lang)).map((p) => [p.rel, p.html])),
 };
 
 function build() {
@@ -53,8 +55,8 @@ describe("seo-crawl", () => {
   it("build coerente: nessun errore, link esterni ignorati, entro il budget", async () => {
     await withBuild(null, (r) => {
       assert.deepEqual(r.failures, []);
-      assert.equal(r.stats.pages, 7);
-      assert.equal(r.stats.sitemap, 5);
+      assert.equal(r.stats.pages, 7 + MIGRATED_PAGES + MIGRATED_STUBS);
+      assert.equal(r.stats.sitemap, 5 + MIGRATED_PAGES, "i rimandi restano fuori dalla sitemap");
       assert.ok(r.stats.seconds < 30);
     });
   });

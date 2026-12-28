@@ -32,13 +32,14 @@ import {
   stripManaged,
 } from "../scripts/seo.mjs";
 import { routeById } from "../src/import/i18n/routes.js";
+import { MIGRATED_PAGES, migratedPages } from "./migrated-fixture.mjs";
 
 const SITE = "https://explorer.dataciviclab.org";
 const doc = (lang, head = "", body = "<main><p>contenuto</p></main>") =>
   `<!DOCTYPE html>\n<html lang="${lang}">\n<head>\n<meta charset="utf-8">\n<title>Pagina</title>${head}\n</head>\n<body>${body}</body>\n</html>\n`;
 const NOINDEX = '<meta name="robots" content="noindex">';
 
-/** Build minimo: una coppia, pagine monolingua legittime, una pagina tecnica e una noindex. */
+/** Build minimo: una coppia, pagine monolingua legittime, una pagina tecnica, una noindex e gli slug migrati con i loro rimandi. */
 function basePages() {
   return [
     { rel: "esplora.html", html: doc("it") },
@@ -51,6 +52,7 @@ function basePages() {
     { rel: "progetti/ecosistema.html", html: doc("it", NOINDEX) },
     { rel: "data/README.html", html: doc("it") },
     { rel: "404.html", html: doc("it") },
+    ...migratedPages((lang) => doc(lang)),
   ];
 }
 const byPath = (records) => new Map(records.map((r) => [r.path, r]));
@@ -340,7 +342,7 @@ describe("runSeo su un build di prova", () => {
       assert.ok(!existsSync(join(dist, "inventory.json")) && !existsSync(join(dist, "seo")), "inventario non pubblicato");
       assert.match(readFileSync(join(dist, "data/README.html"), "utf-8"), /<meta name="robots" content="noindex">/);
       const inv = JSON.parse(readFileSync(join(out, "inventory.json"), "utf-8"));
-      assert.equal(inv.pages.length, 9);
+      assert.equal(inv.pages.length, 9 + MIGRATED_PAGES);
       for (const p of inv.pages) {
         for (const key of ["path", "canonical", "lang", "type", "indexable", "index_reason", "alternates_case", "metadata"]) assert.ok(key in p, `${p.path}: ${key}`);
         assert.ok(p.lastmod || p.lastmod_omitted, `${p.path}: lastmod o motivo`);

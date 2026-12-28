@@ -9,7 +9,7 @@ import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { buildSearchIndex, corePages, CORE_PAGES, searchIndex } from "../scripts/search-index.mjs";
 import { shellScript } from "../scripts/shell.mjs";
-import { alternates, routeById } from "../src/import/i18n/routes.js";
+import { alternates, isMigrated, routeById } from "../src/import/i18n/routes.js";
 
 const catalog = {
   datasets: [
@@ -60,10 +60,11 @@ describe("lotto 5: indice inglese", () => {
     for (const x of items) assert.equal(x[6], x[3].startsWith("/en/") ? "" : "it", x[3]);
   });
 
-  it("dataset con scheda inglese: la voce porta alla scheda (D-L5-3), senza duplicati (precisazione 2)", () => {
+  it("dataset con scheda inglese: la voce porta alla scheda (D-L5-3), o alla pagina unificata se migrato, senza duplicati (precisazione 2)", () => {
     const items = en();
     assert.equal(byHref(items, "/en/data-cards/anac-bandi-gara")[1], "ANAC tenders");
-    assert.equal(byHref(items, "/en/data-cards/eurostat-crime-nuts3")[1], "Reported thefts in Europe");
+    assert.equal(byHref(items, "/en/catalog/eurostat-crime-nuts3")[1], "Reported thefts in Europe");
+    for (const old of ["/en/data-cards/eurostat-crime-nuts3", "/schede/eurostat-crime-nuts3"]) assert.equal(byHref(items, old), undefined, old);
     assert.equal(byHref(items, "/dataset/anac-bandi-gara"), undefined);
     assert.equal(items.find((x) => x[3] === "/dataset/bozza"), undefined, "non pubblicato");
     const hrefs = items.map((x) => x[3]);
@@ -99,7 +100,7 @@ describe("lotto 5: indice inglese", () => {
     assert.ok(searchIndex(items, "rifiuti").projects.some((x) => x[3] === "/en/projects/rifiuti-urbani"));
     assert.ok(searchIndex(items, "municipal waste").projects.some((x) => x[3] === "/en/projects/rifiuti-urbani"));
     assert.ok(searchIndex(items, "rifiuti-urbani").projects.length === 1);
-    assert.ok(searchIndex(items, "furti").datasets.some((x) => x[3] === "/en/data-cards/eurostat-crime-nuts3"));
+    assert.ok(searchIndex(items, "furti").datasets.some((x) => x[3] === "/en/catalog/eurostat-crime-nuts3"));
   });
 
   it("lo script della shell normalizza apostrofi e trattini prima del confronto", () => {
@@ -113,7 +114,8 @@ describe("lotto 5: un dataset, una voce (review di Gabri su DE#385)", () => {
   it("pagina dataset e scheda inglese nella sidebar: una sola voce, verso la scheda, senza sottotitoli di sezione italiani", () => {
     const items = en();
     for (const ds of catalog.datasets.filter((d) => d.published)) {
-      const hits = items.filter((x) => x[3] === ds.page_url || x[3] === `/en/data-cards/${ds.url_slug}`);
+      const hits = items.filter((x) => [ds.page_url, `/en/data-cards/${ds.url_slug}`, `/en/catalog/${ds.url_slug}`].includes(x[3]));
+      assert.equal(hits[0]?.[3].startsWith("/en/catalog/"), isMigrated(ds.url_slug), ds.url_slug);
       assert.equal(hits.length, 1, ds.url_slug);
       assert.equal(hits[0][0], "datasets", ds.url_slug);
     }
