@@ -957,7 +957,7 @@ def evaluate(incremental: dict[str, list[str]], full: dict[str, list[str]], know
     full_complete = not full_uncovered and not full_unknown and not fatal
     by_consumer = sorted(((sum(known.get(u) or 0 for u in urls), name, len(urls))
                           for name, urls in incremental.items()), reverse=True)
-    errors = [f"isolamento della registrazione violato: {message}" for message in fatal or []]
+    errors = list(fatal or [])
     if inc_unknown:
         errors.append(f"dimensione non verificabile per {len(inc_unknown)} file della run (fail-closed)")
     if inc_bytes > limit:
@@ -1050,15 +1050,25 @@ def preflight(invalidated: Iterable[str], all_loaders: Iterable[str], *, cards_b
     texts = {n: (LOADERS_DIR / f"{n}.json.py").read_text(encoding="utf-8")
              for n in all_loaders if (LOADERS_DIR / f"{n}.json.py").exists()}
     # Registrazione offline (input congelati), poi fase operativa: glob e HEAD.
+    frozen: dict = {}
     try:
-        recorded = recorder(all_loaders) if recorder else record_loaders(all_loaders, freeze_inputs(datasets))
+        if recorder:
+            recorded = recorder(all_loaders)
+        else:
+            frozen = freeze_inputs(datasets)
+            recorded = record_loaders(all_loaders, frozen)
     except IsolationUnavailable as exc:
-        return evaluate({}, {}, {}, limit=limit, conservative=[], fatal=[str(exc)])
-    fatal = [f"{name}: {result.get('error')}" for name, result in sorted(recorded.items()) if result.get("violation")]
+        return evaluate({}, {}, {}, limit=limit, conservative=[], fatal=[
+            f"isolamento della registrazione violato: {exc}"])
+    fatal = [
+        f"isolamento della registrazione violato: {name}: {result.get('error')}"
+        for name, result in sorted(recorded.items())
+        if result.get("violation")
+    ]
     if fatal:
         # Nessun tetto su una registrazione non affidabile: la run si ferma.
         return evaluate({}, {}, {}, limit=limit, conservative=[], fatal=fatal)
-    declared = _declared_globs(datasets)
+    declared = _declared_globs([*datasets, *_frozen_entries(frozen)])
     try:
         globs = expand(
             {u for r in recorded.values() for u in r.get("urls") or [] if "*" in u},

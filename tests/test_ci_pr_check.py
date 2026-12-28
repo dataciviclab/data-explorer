@@ -546,6 +546,7 @@ def test_integration_usa_wif_senza_segreti_statici():
     assert job["permissions"] == {"contents": "read", "id-token": "write"}
     steps = _steps("integration")
     auth = next(s for s in steps if str(s.get("uses", "")).startswith("google-github-actions/auth@"))
+    assert auth.get("if") == "env.DCL_CLEAN_SIGNING == 'on'"
     assert "workload_identity_provider" in auth["with"]
     assert "project_id" in auth["with"]
     assert "service_account" not in auth["with"]

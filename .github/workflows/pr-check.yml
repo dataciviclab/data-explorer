@@ -201,13 +201,6 @@ jobs:
           fetch-depth: 0  # serve a git diff per invalidare solo i loader cambiati
           persist-credentials: false
 
-      # WIF diretta dopo la guardia fork: ADC external_account, firma CLEAN via
-      # impersonazione della signer SA (DCL_GCS_SIGNER). Nessun segreto statico.
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0  # serve a git diff per invalidare solo i loader cambiati
-          persist-credentials: false
-
       - uses: actions/setup-node@v7
         with:
           node-version: "20"
@@ -274,10 +267,11 @@ jobs:
             --on-shared reuse \
             --report "$REPORT"
 
-      # WIF diretta dopo installazioni e guardia fork: ADC external_account,
-      # firma CLEAN via impersonazione della signer SA (DCL_GCS_SIGNER).
-      # Nessun segreto statico e nessuna credenziale esposta a npm/pip.
+      # WIF diretta dopo la guardia fork e le installazioni: ADC
+      # external_account, firma CLEAN via impersonazione della signer SA
+      # (DCL_GCS_SIGNER). Saltata quando l'interruttore è su off.
       - name: Google auth (WIF, lettura CLEAN)
+        if: env.DCL_CLEAN_SIGNING == 'on'
         uses: google-github-actions/auth@v3
         with:
           workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER || 'projects/217326868340/locations/global/workloadIdentityPools/dataciviclab-pool/providers/github-actions' }}

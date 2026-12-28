@@ -78,10 +78,10 @@ def test_loader_con_safe_connect_che_fallisce_non_espone_firma(tmp_path) -> None
         "import sys\n"
         "sys.path.insert(0, 'src/data')\n"
         "from lab_connectors.duckdb import safe_connect\n"
-        "url = 'http://127.0.0.1:9/x.parquet?X-Goog-Signature=TOPSECRET'\n"
+        "url = '/tmp/nonexistent_x.parquet?X-Goog-Signature=TOPSECRET'\n"
         "with safe_connect() as con:\n"
         "    con.sql(f\"SELECT * FROM read_parquet('{url}')\").fetchall()\n",
     )
     assert result.returncode == 1
     assert "TOPSECRET" not in result.stderr
-    assert "x.parquet" in result.stderr
+    assert "nonexistent_x.parquet" in result.stderr

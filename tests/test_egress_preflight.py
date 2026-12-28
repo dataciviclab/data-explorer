@@ -737,6 +737,49 @@ def test_expand_clean_non_coperto_non_fa_listing_anonimo():
         ep.expand([f"{U}dataciviclab-clean/x/*/f_*.parquet"])
 
 
+def test_preflight_usa_partizioni_dal_registry_congelato_non_da_build_catalog(monkeypatch):
+    """build_catalog non espone partitions: il pre-flight deve leggere il registry congelato."""
+    from src.data._registry import build_catalog
+
+    entry = {
+        "slug": "demo",
+        "name": "Demo",
+        "stage": "published",
+        "registry_source": "fonte",
+        "category": "ambiente",
+        "period": {"start": 2024, "end": 2025},
+        "source": "Fonte",
+        "source_id": "fonte",
+        "location": {
+            "type": "gcs",
+            "path": "gs://dataciviclab-clean/p/demo/*/demo_*_clean.parquet",
+            "multi_file": True,
+        },
+        "partitions": {"2024": 1, "2025": 1},
+        "columns": [],
+        "mart_refs": [],
+    }
+    raw_acb = {"generated_at": "2026-12-28T00:00:00", "datasets": {"fonte": [entry]}}
+    catalog = build_catalog({"datasets": [entry], "signals_by_id": {}})["datasets"]
+    assert all("partitions" not in item for item in catalog)
+
+    glob = ep.to_https(entry["location"]["path"])
+    frozen = {"acb": raw_acb, "repos": {}}
+    recorded = {
+        "catalog": {"urls": [glob], "complete": True, "violation": False, "error": None},
+    }
+    monkeypatch.setattr(ep, "freeze_inputs", lambda datasets: frozen)
+    monkeypatch.setattr(ep, "record_loaders", lambda names, frozen=None: recorded)
+
+    result = ep.preflight(
+        ["catalog"], ["catalog"], cards_base=None, cards_full=False, cards_only=[],
+        head=lambda u: 10, cards_planner=lambda *a, **k: {}, mart_lister=lambda m: [],
+        datasets=catalog,
+    )
+    assert result["ok"] is True, result["errors"]
+    assert result["incremental"]["bytes"] == 20
+
+
 def test_preflight_glob_clean_scoperto_riporta_no_go_senza_crash():
     recorded = {"x": {"urls": [f"{U}dataciviclab-clean/x/*/f_*.parquet"],
                       "complete": True, "violation": False, "error": None}}

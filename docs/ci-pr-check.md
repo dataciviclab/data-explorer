@@ -14,7 +14,9 @@ I check obbligatori su `main` (`classify`, `offline`, `integration`, più la rev
 
 `lab-connectors` si installa da PyPI come wheel a versione fissata (`==0.21.0`): nessuna dipendenza si costruisce dai sorgenti, e `check-sources` rifiuta ogni URL o percorso. Il rischio «`git+` con rete» non c'è più in data-explorer; resta per gli altri consumer finché non vengono migrati (dataciviclab/lab-connectors#117).
 
-La firma degli URL CLEAN è controllata dalla variabile repository `DCL_CLEAN_SIGNING` (`off` se assente/vuota, `on` per attivarla in `data.yml` e `pr-check.yml`). Con `off` il workflow resta pubblico anche se `DCL_GCS_SIGNER` è valorizzata; con `on` serve l'autenticazione WIF e la signer `DCL_GCS_SIGNER`.
+La firma degli URL CLEAN è controllata dalla variabile repository `DCL_CLEAN_SIGNING` (`off` se assente/vuota, `on` per attivarla in `data.yml` e `pr-check.yml`). Con `off` il workflow resta pubblico anche se `DCL_GCS_SIGNER` è valorizzata e lo step di autenticazione WIF viene saltato; con `on` serve l'autenticazione WIF e la signer `DCL_GCS_SIGNER`.
+
+Con la firma attiva il set di file CLEAN viene preso dal registry (`partitions`): un anno presente nel bucket ma assente dal registry non viene letto né stimato.
 
 ## Contributi da fork: percorso temporaneo «PR interna»
 

@@ -71,8 +71,10 @@ jobs:
         uses: dataciviclab/.github/actions/python-setup@main
 
       # WIF diretta: ADC è external_account e la firma CLEAN impersona la
-      # signer SA (DCL_GCS_SIGNER) via IAM SignBlob. Nessuna chiave statica.
+      # signer SA (DCL_GCS_SIGNER) via IAM SignBlob. Saltata quando
+      # l'interruttore è su off. Nessuna chiave statica.
       - name: Google auth (WIF, lettura CLEAN)
+        if: env.DCL_CLEAN_SIGNING == 'on'
         uses: google-github-actions/auth@v3
         with:
           workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER || 'projects/217326868340/locations/global/workloadIdentityPools/dataciviclab-pool/providers/github-actions' }}

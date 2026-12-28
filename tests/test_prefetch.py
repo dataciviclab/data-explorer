@@ -69,7 +69,7 @@ class TestRunLoader:
             "import sys\n"
             "sys.path.insert(0, 'src/data')\n"
             "from lab_connectors.duckdb import safe_connect\n"
-            "url = 'http://127.0.0.1:9/x.parquet?X-Goog-Signature=TOPSECRET'\n"
+            "url = '/tmp/nonexistent_x.parquet?X-Goog-Signature=TOPSECRET'\n"
             "with safe_connect() as con:\n"
             "    con.sql(f\"SELECT * FROM read_parquet('{url}')\").fetchall()\n",
         )
@@ -78,6 +78,7 @@ class TestRunLoader:
             pf.run_loader("firma", data_dir=data, cache_dir=cache)
         assert "exit" in str(exc.value)
         assert "TOPSECRET" not in str(exc.value)
+        assert "nonexistent_x.parquet" in str(exc.value)
 
 
 class TestPrefetch:
