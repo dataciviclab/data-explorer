@@ -70,7 +70,8 @@ def write_parquet(path: Path, columns: dict[str, str], rows: list[tuple], seed: 
 
 def run_loader(name: str, monkeypatch: pytest.MonkeyPatch, *, refs: dict[str, list[str]],
                years: dict[str, list[int]] | None = None, latest: dict[str, int] | None = None,
-               last_complete: int = 2025, marts: dict[str, list[str]] | None = None) -> str:
+               last_complete: int = 2025, marts: dict[str, list[str]] | None = None,
+               object_exists_error: Exception | None = None) -> str:
     """Esegue il loader sui file locali e restituisce lo sha256 dell'output."""
     monkeypatch.chdir(ROOT)
     monkeypatch.setattr(_util, "get_location", lambda slug: {"type": "local", "path": slug} if slug in refs else None)
@@ -82,7 +83,14 @@ def run_loader(name: str, monkeypatch: pytest.MonkeyPatch, *, refs: dict[str, li
     monkeypatch.setattr(_util, "_parquet_exists", lambda *a, **k: True)
     monkeypatch.setattr(_views, "last_complete_year", lambda *a, **k: last_complete)
     monkeypatch.setattr(_views, "mart_urls", lambda ref, years=None: list((marts or {})[ref]))
-    monkeypatch.setattr(gcs, "object_exists", lambda *a, **k: False)  # mart di voti-deputati assente
+    if object_exists_error is not None:
+        monkeypatch.setattr(
+            gcs,
+            "object_exists",
+            lambda *a, **k: (_ for _ in ()).throw(object_exists_error),
+        )
+    else:
+        monkeypatch.setattr(gcs, "object_exists", lambda *a, **k: False)  # mart di voti-deputati assente
     out = io.StringIO()
     with contextlib.redirect_stdout(out):
         runpy.run_path(str(DATA / f"{name}.json.py"), run_name="__main__")
@@ -211,6 +219,21 @@ def test_voti_deputati_classifiche(tmp_path, monkeypatch):
 
     assert_deterministic(build, lambda refs: run_loader(
         "voti-deputati", monkeypatch, refs=refs, years={"camera_voti": [2025]}, latest={"camera_voti": 2025}))
+
+    # Su GcsObjectError (403/5xx/rete) il loader usa il fallback raw, come per 404.
+    refs = build(None)
+    fallback = run_loader(
+        "voti-deputati", monkeypatch, refs=refs,
+        years={"camera_voti": [2025]}, latest={"camera_voti": 2025},
+    )
+    with_error = run_loader(
+        "voti-deputati", monkeypatch, refs=refs,
+        years={"camera_voti": [2025]}, latest={"camera_voti": 2025},
+        object_exists_error=gcs.GcsObjectError(
+            "dataciviclab-mart", "camera_voti/2025/mart_sintesi.parquet", status=403
+        ),
+    )
+    assert with_error == fallback
 
 
 def test_rna_aiuti_stato(tmp_path, monkeypatch):

@@ -7,13 +7,21 @@ Legge camera_voti (7.7M righe) e produce JSON con:
 - top_coerenti: deputati più coerenti con il proprio gruppo
 - top_dissidenti: deputati più spesso contro il proprio gruppo
 """
-import sys; sys.path.insert(0, "src/data")
 import json
+import sys
+
+sys.path.insert(0, "src/data")
 
 from _util import get_location, single_file_ref
 from _views import dataset_years, latest_partition
 from lab_connectors.duckdb import safe_connect
-from lab_connectors.gcs import MART_BUCKET, https_url, object_exists, resolve
+from lab_connectors.gcs import (
+    MART_BUCKET,
+    GcsObjectError,
+    https_url,
+    object_exists,
+    resolve,
+)
 
 anni = dataset_years("camera_voti", since=2022)
 # anno_max è l'anno della cartella fisica (partizione), non il period.end.
@@ -31,7 +39,12 @@ def _mart_url(slug, year, table):
         if idx >= 0:
             prefix = key[: idx + 1]
     key = resolve("mart_parquet", prefix=prefix, slug=slug, year=year, table=table)
-    if not object_exists(MART_BUCKET, key):
+    try:
+        exists = object_exists(MART_BUCKET, key)
+    except GcsObjectError:
+        # HEAD non conclusivo (403/5xx/rete): usa il clean come fallback raw.
+        return None
+    if not exists:
         return None
     return https_url(
         "mart", "mart_parquet", prefix=prefix, slug=slug, year=year, table=table
