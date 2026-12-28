@@ -4,6 +4,9 @@ import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 
+import { DEFAULT_SITE, redirectProblems } from "./seo.mjs";
+import { isMigrated, legacyRedirects, localizedHref } from "../src/import/i18n/routes.js";
+
 const root = fileURLToPath(new URL("../", import.meta.url));
 const output = resolve(root, "dist/observable");
 const metadata = resolve(root, "src/.observablehq/cache/data");
@@ -48,13 +51,25 @@ test("E-01/E-02 — il catalogo pubblicato alimenta tutte le pagine tematiche", 
   }
 });
 
-test("E-04 — le schede pubblicate espongono l'artefatto usato dal dettaglio", () => {
+test("E-04 — le schede pubblicate espongono l'artefatto usato dal dettaglio; le migrate hanno pagina unificata e rimandi", () => {
   const index = readPage("schede/index.html");
   const cards = readAttachment(index, "../data/cards.json");
   assert.ok(Object.hasOwn(cards, "anac-bandi-gara"));
   for (const slug of Object.keys(cards)) {
-    const page = readPage(`schede/${slug}.html`);
-    assert.equal(readAttachment(page, "../data/cards.json")[slug]?.name, cards[slug].name);
+    if (isMigrated(slug)) {
+      for (const locale of ["it", "en"]) {
+        const path = localizedHref("catalog-detail", locale, { slug }).href;
+        const page = readPage(`${path.slice(1)}.html`);
+        const data = `${"../".repeat(path.split("/").length - 2)}data/cards.json`;
+        assert.equal(readAttachment(page, data)[slug]?.name, cards[slug].name, path);
+      }
+      const redirects = legacyRedirects([slug]);
+      assert.equal(redirects.length, 3, slug);
+      for (const r of redirects) assert.deepEqual(redirectProblems(readPage(`${r.from.slice(1)}.html`).html, r, process.env.DCL_SITE_URL || DEFAULT_SITE), [], r.from);
+    } else {
+      const page = readPage(`schede/${slug}.html`);
+      assert.equal(readAttachment(page, "../data/cards.json")[slug]?.name, cards[slug].name);
+    }
     assert.ok(cards[slug].name, slug);
   }
 });

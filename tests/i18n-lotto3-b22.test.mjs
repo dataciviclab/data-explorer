@@ -17,7 +17,7 @@ import { renderDataCardPage } from "../src/import/pages/data-card.js";
 import { renderDataCardsIndexPage } from "../src/import/pages/data-cards-index.js";
 import { datasetHref } from "../src/import/explorer.js";
 import { cardField, cardNotes, cardWarnings, WARNING_TEXT_EN } from "../src/import/data-card.js";
-import { counterpartHref, publishedEnglishPaths, routeById } from "../src/import/i18n/routes.js";
+import { counterpartHref, publishedEnglishPaths, resolveDataset, routeById } from "../src/import/i18n/routes.js";
 import { buildFrames } from "../scripts/frames.mjs";
 import { breadcrumbItems, languageSwitcher, renderFrameAside, renderFrameBand, renderShellHeader } from "../scripts/shell.mjs";
 
@@ -169,12 +169,11 @@ describe("cornici delle schede", () => {
     assert.equal(f.leadLang, undefined);
   });
 
-  it("descrizione senza traduzione: italiano marcato; Eurostat già inglese senza lang; pagina-scheda verso la scheda inglese", () => {
+  it("descrizione senza traduzione: italiano marcato; dataset migrato senza cornice di scheda, i link portano alla pagina unificata", () => {
     assert.equal(frames["/en/data-cards/entrate-stato"].lead, "Entrate per titolo");
     assert.equal(frames["/en/data-cards/entrate-stato"].leadLang, "it");
-    const crime = frames["/en/data-cards/eurostat-crime-nuts3"];
-    assert.equal(crime.leadLang, undefined);
-    assert.deepEqual(crime.aside.links[0], ["Dataset page", "/en/data-cards/eurostat-crime-nuts3", ""]);
+    for (const path of ["/schede/eurostat-crime-nuts3", "/en/data-cards/eurostat-crime-nuts3", "/dataset/eurostat-crime-nuts3"]) assert.equal(frames[path], undefined, path);
+    assert.deepEqual(resolveDataset(CATALOG.datasets.find((d) => d.url_slug === "eurostat-crime-nuts3"), "en"), { kind: "unified", href: "/en/catalog/eurostat-crime-nuts3", hreflang: "en" });
   });
 
   it("cornici italiane invariate; indice delle schede in inglese", () => {
@@ -201,10 +200,15 @@ describe("cornici delle schede", () => {
 });
 
 describe("rotte, percorso e navigazione delle schede", () => {
-  it("indice inglese: name_en, altrimenti italiano marcato; ordine per nome inglese", () => {
+  it("indice inglese: name_en, altrimenti italiano marcato; ordine per nome inglese; slug migrati verso la pagina unificata", () => {
     const md = renderDataCardsIndexPage("en");
     assert.ok(md.includes('(a.name_en || a.name).localeCompare((b.name_en || b.name), "en")'));
-    assert.ok(md.includes('<a href="/en/data-cards/${card.url_slug}">${card.name_en || html`<span lang="it">${card.name}</span>`}</a>'));
+    const [, prefix, label] = md.match(/<a href="(.*?)\$\{card\.url_slug\}">(.*?)<\/a>/);
+    assert.equal(label, '${card.name_en || html`<span lang="it">${card.name}</span>`}');
+    const link = (slug) => new Function("card", `return \`${prefix}\${card.url_slug}\``)({ url_slug: slug });
+    assert.equal(link("entrate-stato"), "/en/data-cards/entrate-stato");
+    assert.equal(link("eurostat-crime-nuts3"), "/en/catalog/eurostat-crime-nuts3");
+    assert.equal(link("istat-pil-territoriale"), "/en/catalog/istat-pil-territoriale");
   });
 
   it("link ai dataset dalle pagine inglesi: scheda → /en/data-cards, dashboard italiana con hreflang", () => {

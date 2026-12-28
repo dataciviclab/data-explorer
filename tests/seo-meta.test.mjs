@@ -12,6 +12,8 @@ import { fileURLToPath } from "node:url";
 import { afterHead, applyHead, buildInventory } from "../scripts/seo.mjs";
 import { ROUTE_TITLES, checkPageUrl, internalReference, temporalCoverage } from "../scripts/seo-meta.mjs";
 import { renderProjectPage } from "../src/import/pages/project.js";
+import { isMigrated } from "../src/import/i18n/routes.js";
+import { migratedPages } from "./migrated-fixture.mjs";
 import { PROJECTS } from "./projects-dom-parity.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -61,6 +63,7 @@ function pages() {
         body: '<main><h1>Entrate e spese</h1><p class="dcl-lead">Confronto tra entrate e spese.</p></main>',
       }),
     },
+    ...migratedPages((lang, slug) => doc(lang, { body: h1(slug) })),
   ];
 }
 const inventory = (p = pages(), data = DATA) => buildInventory(p, { site: SITE, data });
@@ -303,9 +306,9 @@ describe("build reale (dist/seo/inventory.json)", { skip: !existsSync(INVENTORY)
     for (const p of inv) assert.doesNotMatch(String(p.title), CODE, p.path);
   });
 
-  it("JSON-LD solo su dashboard e schede, con identifier e url = canonical", () => {
+  it("JSON-LD solo su dashboard, schede e pagine unificate degli slug migrati, con identifier e url = canonical", () => {
     for (const p of inv.filter((x) => x.structured_data)) {
-      assert.ok(["dataset", "scheda"].includes(p.type), p.path);
+      assert.ok(["dataset", "scheda"].includes(p.type) || (p.type === "dataset-detail" && isMigrated(p.path.split("/").pop())), p.path);
       assert.equal(p.structured_data.url, p.canonical);
       assert.match(p.structured_data.identifier, /^[a-z0-9_]+$/);
     }

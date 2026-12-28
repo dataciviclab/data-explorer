@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validateMap } from "../scripts/check-url-map.mjs";
+import { fileURLToPath } from "node:url";
+import { pageExistsIn, validateMap } from "../scripts/check-url-map.mjs";
+import { MIGRATED } from "../src/import/i18n/routes.js";
 
 const exists = (set) => (to) => set.has(to);
 const entry = (from, to, status = "unchanged") => ({ from, to, status });
@@ -43,4 +45,10 @@ test("stato non valido e destinazione mancante sono errori", () => {
   const r = validateMap(map, { destExists: () => true });
   assert.ok(r.errors.some((e) => e.includes("stato non valido")));
   assert.ok(r.errors.some((e) => e.includes("destinazione mancante")));
+});
+
+test("pagina unificata: destinazione valida solo per gli slug migrati, nelle due lingue", () => {
+  const exists = pageExistsIn(fileURLToPath(new URL("..", import.meta.url)));
+  for (const slug of MIGRATED) for (const base of ["/catalogo/", "/en/catalog/"]) assert.ok(exists(base + slug), base + slug);
+  for (const to of ["/catalogo/anac-bandi-gara", "/en/catalog/anac-bandi-gara", "/catalogo/inesistente"]) assert.equal(exists(to), false, to);
 });

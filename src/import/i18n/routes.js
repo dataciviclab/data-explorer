@@ -186,7 +186,7 @@ export function publishedEnglishPaths() {
 // non esiste nessun rimando.
 
 /** Slug pubblici (`url_slug`) serviti dalla pagina unificata. Vuoto = nessuna migrazione. */
-export const MIGRATED = Object.freeze([]);
+export const MIGRATED = Object.freeze(["eurostat-crime-nuts3", "istat-pil-territoriale"]);
 
 export const isMigrated = (slug, migrated = MIGRATED) => migrated.includes(slug);
 

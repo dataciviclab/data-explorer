@@ -17,16 +17,22 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+import { isMigrated, resolveRoute } from "../src/import/i18n/routes.js";
+
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const STATUSES = new Set(["unchanged", "migrated", "merged", "decision-needed"]);
 
 /**
  * Una destinazione esiste se c'è src/<path>.md oppure src/<path>/index.md, o il
- * page loader corrispondente (`.md.js`, template condivisi IT/EN di U-05).
+ * page loader corrispondente (`.md.js`, template condivisi IT/EN di U-05). La
+ * pagina unificata di un dataset ha un loader solo, `[slug].md.js`: esiste per
+ * gli slug di `MIGRATED`, non per gli altri.
  */
 export function pageExistsIn(root) {
   return (to) => {
-    const rel = to.replace(/^\//, "") || "index";
+    let rel = to.replace(/^\//, "") || "index";
+    const found = resolveRoute(to);
+    if (found?.route.id === "catalog-detail" && isMigrated(found.params.slug)) rel = found.route[found.locale].slice(1).replace(":slug", "[slug]");
     return [`src/${rel}.md`, `src/${rel}.md.js`, `src/${rel}/index.md`, `src/${rel}/index.md.js`]
       .some((file) => existsSync(resolve(root, file)));
   };
