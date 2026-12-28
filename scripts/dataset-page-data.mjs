@@ -1,7 +1,9 @@
 /**
  * dataset-page-data.mjs — dati della pagina unificata di un dataset, dallo
  * snapshot installato (`src/data/`, `.snapshot/installed.json`): nessuna rete,
- * nessun loader. Lo usano i page loader `src/catalogo/[slug].md.js` e
+ * nessun loader. Senza snapshot (`build:loaders`, job `integration`) il catalogo
+ * viene dalla cache dei loader, dove lo scrive `generate-config.mjs --loaders`.
+ * Lo usano i page loader `src/catalogo/[slug].md.js` e
  * `src/en/catalog/[slug].md.js` (la loro cache si svuota a ogni
  * `generate-config.mjs`, quindi i valori sono sempre quelli dello snapshot).
  */
@@ -24,10 +26,17 @@ export function slugArg(argv = process.argv.slice(2)) {
   return slug;
 }
 
+/** Catalogo: `src/data` dello snapshot; la cache dei loader solo se non c'è uno snapshot installato. */
+export function catalogPath(root = ROOT) {
+  const installed = existsSync(join(root, ".snapshot/installed.json"));
+  const cached = "src/.observablehq/cache/data/catalog.json";
+  return !installed && !existsSync(join(root, "src/data/catalog.json")) && existsSync(join(root, cached)) ? cached : "src/data/catalog.json";
+}
+
 export function datasetPageData(slug, locale, root = ROOT) {
   const json = (p) => JSON.parse(readFileSync(join(root, p), "utf-8"));
   const cards = json("src/data/cards.json");
-  const catalog = json("src/data/catalog.json");
+  const catalog = json(catalogPath(root));
   const card = Object.hasOwn(cards, slug) ? cards[slug] : null;
   const dataset = catalog.datasets.find((d) => d.url_slug === slug && d.published);
   if (!card || !dataset) throw new Error(`${slug}: slug migrato senza scheda pubblicata nello snapshot`);

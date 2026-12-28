@@ -19,7 +19,7 @@
  */
 
 import { execFileSync } from "node:child_process";
-import { readFileSync, writeFileSync, existsSync, readdirSync, rmSync } from "node:fs";
+import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, rmSync } from "node:fs";
 import { resolve, dirname, join, relative } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { assistantPreviewEnabled, buildAssistantPreview } from "./build-assistant-preview.mjs";
@@ -53,24 +53,29 @@ export function readSnapshotData(slug, root = ROOT) {
 }
 
 /** Percorso con i loader (deploy attuale, fino al cutover): cache OF, poi Python. */
-function readLoaderData(slug) {
-  const cachePath = resolve(ROOT, `src/.observablehq/cache/data/${slug}`);
+export function readLoaderData(slug, root = ROOT) {
+  const cachePath = resolve(root, `src/.observablehq/cache/data/${slug}`);
   if (existsSync(cachePath)) {
     return JSON.parse(readFileSync(cachePath, "utf-8"));
   }
   // Buffer ampio: il catalogo supera 1 MB e il default di execSync (1 MB) lo
   // tronca con ENOBUFS.
-  const loaderPath = resolve(ROOT, `src/data/${slug}.py`);
+  const loaderPath = resolve(root, `src/data/${slug}.py`);
   if (!existsSync(loaderPath)) {
     throw new Error(`Data loader non trovato: ${loaderPath}`);
   }
   const [python, ...args] = (process.env.PYTHON3 || "python3").split(/\s+/);
   const raw = execFileSync(python, [...args, loaderPath], {
     encoding: "utf-8",
-    cwd: ROOT,
+    cwd: root,
     maxBuffer: 64 * 1024 * 1024,
   });
-  return JSON.parse(raw);
+  const data = JSON.parse(raw);
+  // Stesso output, stessa cache di Framework: i page loader delle pagine
+  // unificate leggono il catalogo prima che il build esegua i suoi loader.
+  mkdirSync(dirname(cachePath), { recursive: true });
+  writeFileSync(cachePath, raw);
+  return data;
 }
 
 /** Snapshot installato (`.snapshot/installed.json`): SHA nel footer. Fail-closed. */
