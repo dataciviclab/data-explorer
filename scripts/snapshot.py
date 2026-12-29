@@ -128,14 +128,20 @@ def year_dependent(text: str) -> bool:
 
 
 def last_complete_year(today: date) -> int:
-    """Stessa regola di `src/data/_views.py`: l'anno in corso è parziale."""
-    return today.year - 1
+    """La regola di `src/data/_views.py`: una sola definizione, nessuna copia."""
+    sys.path.insert(0, str(LOADERS_DIR))
+    from _views import last_complete_year as rule  # noqa: PLC0415
+
+    return rule(today)
 
 
 def recorded_year(entry: dict | None) -> int | None:
     """Ultimo anno completo con cui è stato calcolato un file della base.
 
     Gli snapshot precedenti a M3 non lo registrano: si ricava da `produced_at`.
+    A inizio anno non si può: con la vecchia regola l'anno appena finito era già
+    completo dal 1° gennaio, con quella attuale no. In quel caso l'anno è
+    sconosciuto (None) e il file si rigenera.
     """
     if not entry:
         return None
@@ -143,7 +149,10 @@ def recorded_year(entry: dict | None) -> int | None:
     if isinstance(value, int) and not isinstance(value, bool):
         return value
     moment = parse_time(entry.get("produced_at"))
-    return last_complete_year(moment.date()) if moment else None
+    if moment is None:
+        return None
+    before = moment.year - 1  # vecchia regola: solo l'anno in corso è parziale
+    return before if last_complete_year(moment.date()) == before else None
 
 
 def year_invalidations(texts: dict[str, str], base_files: dict[str, dict], current_year: int) -> list[str]:
