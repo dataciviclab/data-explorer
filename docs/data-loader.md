@@ -35,7 +35,7 @@ trend = mart_rows(
     "anac_bandi_gara__mart_annuale",          # <dataset>__<table> del registry
     select={"anno": "anno", "n_lotti": "n_lotti"},
     since=2016,                                # perimetro editoriale
-    until="last_complete",                     # anno corrente escluso: partizione parziale
+    until="last_complete",                     # anno finito escluso fino al 1° marzo
 )
 write({"trend": trend})
 ```

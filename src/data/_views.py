@@ -25,7 +25,7 @@ con un errore leggibile invece di pubblicare una pagina vuota.
 Contratto degli anni
 --------------------
 - ``since`` / ``until`` accettano un intero oppure ``"last_complete"``
-  (anno corrente - 1: le partizioni dell'anno in corso sono parziali).
+  (anno corrente - 1, dal 1° marzo: vedi ``last_complete_year``).
 - Senza filtri si usano tutti gli anni presenti nel path del mart.
 - Se il filtro non seleziona nessun anno, è un errore (non un silenzio).
 """
@@ -38,7 +38,7 @@ import re
 import sys
 import time
 from collections.abc import Iterable, Mapping, Sequence
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from decimal import Decimal
 from functools import lru_cache
 from typing import Any
@@ -60,9 +60,21 @@ _CACHE_DIR = os.path.join(
 # ── Anni ────────────────────────────────────────────────────────────────────
 
 
+# Mese dal quale l'anno appena finito si presenta come completo. Soglia di
+# calendario PRUDENZIALE, non certificazione: le pipeline mensili ripassano a
+# inizio mese e molte fonti pubblicano dicembre nel corso di gennaio.
+COMPLETE_FROM_MONTH = 3
+
+
 def last_complete_year(today: date | None = None) -> int:
-    """Ultimo anno completo: le partizioni dell'anno in corso sono parziali."""
-    return (today or date.today()).year - 1
+    """Ultimo anno da presentare come completo.
+
+    L'anno in corso è parziale; quello appena finito lo resta fino al
+    1° marzo (``COMPLETE_FROM_MONTH``). Senza ``today`` vale la data UTC, la
+    stessa di `scripts/snapshot.py`.
+    """
+    today = today or datetime.now(timezone.utc).date()
+    return today.year - (1 if today.month >= COMPLETE_FROM_MONTH else 2)
 
 
 def years_in(urls: Iterable[str]) -> list[int]:

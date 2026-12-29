@@ -258,6 +258,7 @@ class TestCambioAnno:
 
     DIC_2026 = datetime(2026, 12, 31, 23, 0, tzinfo=timezone.utc)
     GEN_2027 = datetime(2027, 1, 1, 4, 0, tzinfo=timezone.utc)
+    SOGLIA_2027 = datetime(2027, 3, 1, 4, 0, tzinfo=timezone.utc)
     TEXTS = {
         "serie": 'anni = dataset_years("x", until="last_complete")\n',
         "kpi": "from _views import last_complete_year\nanno = last_complete_year()\n",
@@ -281,7 +282,7 @@ class TestCambioAnno:
             sys.path.insert(0, sys_path)
         from _views import last_complete_year  # noqa: PLC0415
 
-        for moment in (self.DIC_2026, self.GEN_2027):
+        for moment in (self.DIC_2026, self.GEN_2027, self.SOGLIA_2027):
             assert sn.last_complete_year(moment.date()) == last_complete_year(moment.date())
 
     def test_dipendenza_dalla_data_riconosciuta(self):
@@ -292,19 +293,34 @@ class TestCambioAnno:
 
     def test_passaggio_2026_2027_invalida_solo_i_loader_dipendenti(self):
         base = self._base_files(self.DIC_2026, year=2025)
-        current = sn.last_complete_year(self.GEN_2027.date())
+        current = sn.last_complete_year(self.SOGLIA_2027.date())
         assert current == 2026
         # "nuovo" non ha file nella base: lo rigenera già il diff dei loader
         assert sn.year_invalidations(self.TEXTS, base, current) == ["kpi", "serie"]
 
     def test_stesso_anno_nessuna_invalidazione(self):
         base = self._base_files(self.DIC_2026, year=2025)
-        current = sn.last_complete_year(self.DIC_2026.date())
-        assert sn.year_invalidations(self.TEXTS, base, current) == []
+        for moment in (self.DIC_2026, self.GEN_2027, self.SOGLIA_2027 - timedelta(days=1)):
+            current = sn.last_complete_year(moment.date())
+            assert sn.year_invalidations(self.TEXTS, base, current) == []
 
     def test_base_precedente_a_m3_usa_produced_at(self):
         assert sn.year_invalidations(self.TEXTS, self._base_files(self.DIC_2026), 2025) == []
         assert sn.year_invalidations(self.TEXTS, self._base_files(self.DIC_2026), 2026) == ["kpi", "serie"]
+
+    @pytest.mark.parametrize("giorno", [(1, 1), (1, 15), (2, 28)])
+    @pytest.mark.parametrize("oggi", [2025, 2026])
+    def test_base_precedente_di_inizio_anno_ha_anno_sconosciuto(self, giorno, oggi):
+        """Prodotto con la vecchia regola può contenere il 2026: si rigenera
+        sempre, prima e dopo la soglia. Con l'anno registrato non serve."""
+        prodotto = datetime(2027, *giorno, 4, 0, tzinfo=timezone.utc)
+        base = self._base_files(prodotto)
+        assert sn.recorded_year(base["data/kpi.json"]) is None
+        assert sn.year_invalidations(self.TEXTS, base, oggi) == ["kpi", "serie"]
+        assert sn.year_invalidations(self.TEXTS, self._base_files(prodotto, year=oggi), oggi) == []
+
+    def test_base_precedente_dalla_soglia_in_poi_ha_anno_noto(self):
+        assert sn.recorded_year(self._base_files(self.SOGLIA_2027)["data/kpi.json"]) == 2026
 
     def test_rigenerato_con_contenuto_identico_registra_il_nuovo_anno(self, tmp_path):
         """Se il loader rigira nel 2027 e l'output non cambia, l'origine resta

@@ -159,7 +159,7 @@ file condivisi, dipendenze da `catalog/` e `src/dataset/`, `data_updated`,
 
 **Cambio d'anno (M3 di #330).** I loader con `until="last_complete"` o
 `last_complete_year()` registrano nell'indice `last_complete_year`. Quando
-cambia l'ultimo anno completo (es. dal 1° gennaio 2027) si rigenerano solo
+cambia l'ultimo anno completo (es. dal 1° marzo 2027) si rigenerano solo
 quei loader, anche con sorgenti e `last_run` invariati; se l'output resta
 identico l'origine (`produced_at`, `reused_from`) si conserva ma l'anno si
 aggiorna, così il giorno dopo non si rigenerano di nuovo. Le schede lo fanno

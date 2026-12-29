@@ -8,7 +8,7 @@ aggregazioni, serializzazione JSON. Le funzioni che parlano con GCS/GitHub
 (mart_rows, available_years) sono verificate dal build CI, non qui.
 """
 
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 
 import pytest
@@ -60,7 +60,32 @@ class TestSelectYears:
         ) == [2024, 2025]
 
     def test_last_complete_year(self):
-        assert last_complete_year(date(2026, 1, 1)) == 2025
+        assert last_complete_year(date(2026, 12, 31)) == 2025
+        assert last_complete_year(date(2027, 1, 1)) == 2025
+        assert last_complete_year(date(2027, 1, 31)) == 2025
+        assert last_complete_year(date(2027, 3, 1) - timedelta(days=1)) == 2025
+        assert last_complete_year(date(2027, 3, 1)) == 2026
+        assert last_complete_year(date(2027, 12, 31)) == 2026
+        assert last_complete_year(date(2028, 1, 1)) == 2026
+
+    @pytest.mark.parametrize(
+        ("istante", "atteso"),
+        [
+            # In Italia è già il 1° marzo, in UTC è ancora il 28 febbraio.
+            (datetime(2027, 2, 28, 23, 30, tzinfo=timezone.utc), 2025),
+            (datetime(2027, 3, 1, 0, 0, tzinfo=timezone.utc), 2026),
+        ],
+    )
+    def test_senza_data_vale_il_giorno_utc(self, monkeypatch, istante, atteso):
+        from src.data import _views
+
+        class Orologio(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return istante.astimezone(tz or timezone(timedelta(hours=1)))
+
+        monkeypatch.setattr(_views, "datetime", Orologio)
+        assert _views.last_complete_year() == atteso
 
     def test_senza_filtri_tiene_tutto(self):
         assert select_years([2019, 2020]) == [2019, 2020]
