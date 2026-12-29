@@ -22,7 +22,7 @@ toc: false
 </div>
 <div class="dcl-inst-aside">
 <div class="dcl-aside-card"><div class="dcl-aside-title">Metadati tecnici scheda</div><dl class="dcl-meta-list"><div><dt>slug</dt><dd class="is-mono">open-ispra</dd></div><div><dt>dominio</dt><dd class="is-mono">territorio-ambiente</dd></div><div><dt>status</dt><dd class="is-mono">active</dd></div><div><dt>fonte</dt><dd class="is-mono">catalogo progetti</dd></div></dl></div>
-<div class="dcl-aside-card project-meta"><div class="dcl-aside-title">Repository GitHub</div><div class="dcl-aside-links"><a class="dcl-aside-link" href="https://github.com/dataciviclab/open-ispra" target="_blank" rel="noopener noreferrer"><span class="dcl-mono">dataciviclab/open-ispra</span></a></div><div class="dcl-aside-sub">Fonti originali</div><div class="dcl-proj-topics"><span class="dcl-topic-chip is-static">ispra</span><span class="dcl-topic-chip is-static">ispra_linked_data</span></div></div>
+<div class="dcl-aside-card project-meta"><div class="dcl-aside-title">Repository GitHub</div><div class="dcl-aside-links"><a class="dcl-aside-link" href="https://github.com/dataciviclab/open-ispra" target="_blank" rel="noopener noreferrer"><span class="dcl-mono">dataciviclab/open-ispra</span></a></div><div class="dcl-aside-sub">Fonti originali</div><div class="dcl-proj-topics"><span class="dcl-topic-chip is-static">ispra_idrogeo</span><span class="dcl-topic-chip is-static">ispra_linked_data</span><span class="dcl-topic-chip is-static">ispra_snpa</span></div></div>
 </div>
 </section>
 </div>

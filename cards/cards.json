@@ -22,8 +22,8 @@
   "source_id": "ade",
   "registry_source": "terzo-settore",
   "rows_clean": 338716,
-  "generated_at": "2026-12-28T12:41:34+00:00",
-  "fingerprint": "c67c75c6ffad9e8086e3a3b90186a25c",
+  "generated_at": "2026-12-29T11:53:44+00:00",
+  "fingerprint": "a52cb9f5055df38f592362f336e44a33",
   "marts": [
    "ade_cinque_per_mille__ade_cinque_per_mille",
    "ade_cinque_per_mille__five_per_mille_top_enti",
@@ -557,8 +557,8 @@
   "source_id": "anac",
   "registry_source": "appalti-pubblici",
   "rows_clean": 12233443,
-  "generated_at": "2026-12-28T12:41:36+00:00",
-  "fingerprint": "adc601a261c6587ca7678ed75759ef02",
+  "generated_at": "2026-12-29T11:53:48+00:00",
+  "fingerprint": "197247b5e6423a5b4cbc9b558dea249f",
   "marts": [
    "anac_bandi_gara__mart_annuale",
    "anac_bandi_gara__mart_top_stazioni"
@@ -3200,8 +3200,8 @@
   "source_id": "openbdap",
   "registry_source": "bilancio-pubblico",
   "rows_clean": 1490,
-  "generated_at": "2026-12-28T12:41:47+00:00",
-  "fingerprint": "efa9ce3e1f3cbb18a1650cd9be4be89f",
+  "generated_at": "2026-12-29T11:54:01+00:00",
+  "fingerprint": "cecc778c774b0fd1f5788e37fb892da9",
   "marts": [
    "bdap_entrate_stato__mart_entrate_anno",
    "bdap_entrate_stato__mart_entrate_titolo_natura_anno"
@@ -3888,8 +3888,8 @@
   "source_id": "eurostat",
   "registry_source": "eurostat",
   "rows_clean": 436118,
-  "generated_at": "2026-12-28T12:41:48+00:00",
-  "fingerprint": "49ed14af5235b6823318d0cd685370d8",
+  "generated_at": "2026-12-29T11:54:02+00:00",
+  "fingerprint": "67d85979a9a0ac80afd6db5bf256b5d3",
   "marts": [
    "eurostat_crime_nuts3__mart_geo_benchmark",
    "eurostat_crime_nuts3__mart_trend"
@@ -10296,8 +10296,8 @@
   "source_id": "istat_sdmx",
   "registry_source": "dataset-incubator",
   "rows_clean": 10584,
-  "generated_at": "2026-12-28T12:42:03+00:00",
-  "fingerprint": "1e903fbdd587144cd60cb986447272c3",
+  "generated_at": "2026-12-29T11:54:18+00:00",
+  "fingerprint": "0821ef6c1508b714c5374cee4e40882d",
   "marts": [
    "istat_pil_territoriale__pil_territoriale"
   ],
