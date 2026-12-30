@@ -1,0 +1,77 @@
+dataset: ispra_emissioni_ghg
+
+title: "Emissioni GHG da processi energetici"
+title_en: "GHG emissions from energy processes"
+description: "Emissioni di gas serra da processi energetici in Italia, per settore economico."
+description_en: "Greenhouse gas emissions from energy processes in Italy, by economic sector."
+source: ISPRA — Indicatori Ambientali
+source_url: https://indicatoriambientali.isprambiente.it/
+
+blocks:
+  - type: kpi
+    measures:
+      - mart: ispra_emissioni_ghg__mart_settori_anno
+        x: anno
+        y: emissioni_mt
+        where: {settore: trasporti}
+        label: Trasporti (Mt CO₂eq)
+        label_en: "Transport (Mt CO₂eq)"
+        format: num
+        delta: true
+      - mart: ispra_emissioni_ghg__mart_settori_anno
+        x: anno
+        y: emissioni_mt
+        where: {settore: industrie_energetiche}
+        label: Industrie energetiche (Mt CO₂eq)
+        label_en: "Energy industries (Mt CO₂eq)"
+        format: num
+        delta: true
+
+  - type: series_by
+    mart: ispra_emissioni_ghg__mart_settori_anno
+    x: anno
+    y: emissioni_mt
+    dimension: settore
+    dimension_label: Settore
+    dimension_label_en: "Sector"
+    y_label: Emissioni (Mt CO₂eq)
+    y_label_en: "Emissions (Mt CO₂eq)"
+    y_format: num
+    title: "Emissioni per settore, 1990–ultimo anno"
+    title_en: "Emissions by sector, 1990–latest year"
+    note: "Solo i quattro settori economici: il totale non è nel mart lungo."
+    note_en: "The four economic sectors only: the total is not in the long mart."
+
+  - type: composition
+    mart: ispra_emissioni_ghg__mart_settori_anno
+    x: anno
+    y: emissioni_mt
+    by: settore
+    by_label: settore
+    by_label_en: "sector"
+    y_label: Quota sul totale dei settori
+    y_label_en: "Share of sector total"
+    normalize: true
+    title: "Mix settoriale per anno"
+    title_en: "Sector mix by year"
+
+  - type: ranking
+    mart: ispra_emissioni_ghg__mart_trend_settori
+    where: {settore: [industrie_energetiche, industrie_manifatturiere, residenziale_e_servizi, trasporti]}
+    dimension: settore
+    dimension_label: Settore
+    dimension_label_en: "Sector"
+    measure: delta_pct
+    measure_label: "Variazione 1990→ultimo anno (%)"
+    measure_label_en: "Change 1990→latest year (%)"
+    measure_format: num
+    top: 5
+    title: "Variazione per settore dal 1990"
+    title_en: "Change by sector since 1990"
+
+notes:
+  - "Copre solo i processi energetici (~81% delle emissioni totali italiane nel 2024)."
+  - "Il rilascio 2026 ricalcola l'intera serie: i valori 1990–2023 possono differire dalle edizioni precedenti."
+notes_en:
+  - "Covers energy processes only (~81% of Italy's total emissions in 2024)."
+  - "The 2026 release recalculates the whole series: 1990–2023 values may differ from earlier editions."
