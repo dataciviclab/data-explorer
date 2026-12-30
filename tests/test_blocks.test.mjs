@@ -147,3 +147,24 @@ describe("annoKpi()", () => {
     assert.deepEqual(annoKpi([], 2024), { anno: 2024, disallineato: false });
   });
 });
+
+describe("aggregateMapRows() con aggregazione dichiarata", () => {
+  const rows = [
+    { region: "Lazio", value: 10 },
+    { region: "Lazio", value: 30 },
+    { region: "Lazio", value: 20 },
+  ];
+
+  it("avg: media aritmetica dei valori della regione", () => {
+    assert.deepEqual(aggregateMapRows(rows, "avg"), [{ region: "Lazio", value: 20 }]);
+  });
+
+  it("median: valore mediano (e media dei due centrali per n pari)", () => {
+    assert.deepEqual(aggregateMapRows(rows, "median"), [{ region: "Lazio", value: 20 }]);
+    assert.deepEqual(aggregateMapRows([{ region: "Lazio", value: 1 }, { region: "Lazio", value: 4 }], "median"), [{ region: "Lazio", value: 2.5 }]);
+  });
+
+  it("default: somma come prima (nessuna regressione)", () => {
+    assert.deepEqual(aggregateMapRows(rows), [{ region: "Lazio", value: 60 }]);
+  });
+});

@@ -434,20 +434,29 @@ function renderComposition(block, { html, plot, width, fmt }) {
 // sola regione, e il lookup generico scarta i nomi ambigui. Si aggregano qui.
 const PA_PATTERN = /(?:BOLZANO|TRENTO|TRENTINO)/;
 
-export function aggregateMapRows(rows) {
-  const totals = new Map();
+export function aggregateMapRows(rows, aggregation = "sum") {
+  const buckets = new Map();
   for (const row of rows || []) {
     if (!row || row.region == null || row.value == null) continue;
     const key = normalizzaReg(String(row.region));
     const target = PA_PATTERN.test(key) ? "Trentino-Alto Adige" : String(row.region);
     const targetKey = normalizzaReg(target);
-    const current = totals.get(targetKey);
-    totals.set(targetKey, {
-      region: target,
-      value: (current ? current.value : 0) + row.value,
-    });
+    const current = buckets.get(targetKey);
+    if (current) {
+      current.region = target;
+      current.values.push(row.value);
+    } else buckets.set(targetKey, { region: target, values: [row.value] });
   }
-  return [...totals.values()];
+  const valueOf = (values) => {
+    if (aggregation === "avg") return values.reduce((a, b) => a + b, 0) / values.length;
+    if (aggregation === "median") {
+      const ordered = [...values].sort((a, b) => a - b);
+      const mid = Math.floor(ordered.length / 2);
+      return ordered.length % 2 ? ordered[mid] : (ordered[mid - 1] + ordered[mid]) / 2;
+    }
+    return values.reduce((a, b) => a + b, 0);
+  };
+  return [...buckets.values()].map(({ region, values }) => ({ region, value: valueOf(values) }));
 }
 
 /**
@@ -547,7 +556,7 @@ function renderMap(block, { html, plot, width, fmt, geo, d3, copertura }) {
   if (!geo || !block.data.length) {
     return html`${head}${emptyBlock(html, block.title || textOf(block).fallback.map, block, block.title ? langOf(block, "title") : "")}`;
   }
-  const rows = aggregateMapRows(block.data);
+  const rows = aggregateMapRows(block.data, block.aggregation || "sum");
   const lookup = buildMapLookup(rows, geo.regioniGeo, "region", "value");
   const valueOf = (feature) => lookup.get(normalizzaReg(feature.properties.DEN_REG)) ?? null;
   const values = rows.map((row) => row.value).filter((value) => typeof value === "number");

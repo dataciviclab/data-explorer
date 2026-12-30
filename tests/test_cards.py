@@ -561,12 +561,18 @@ class TestIncremental:
 
 
 class TestPoints:
-    def test_filtra_anno_corrente_e_dedup(self):
-        rows = [{"x": 2024, "y": 1}, {"x": 2025, "y": 2}, {"x": 2025, "y": 3}]
+    def test_filtra_anno_corrente(self):
+        rows = [{"x": 2024, "y": 1}, {"x": 2025, "y": 2}, {"x": 2026, "y": 3}]
         assert bc._points(rows, until=2025) == [
             {"x": 2024, "y": 1},
-            {"x": 2025, "y": 3},
+            {"x": 2025, "y": 2},
         ]
+
+    def test_piu_righe_per_anno_e_errore(self):
+        # T-A: il dedup silenzioso teneva l'ultima riga (Veneto) al posto del totale.
+        rows = [{"x": 2024, "y": 1}, {"x": 2025, "y": 2}, {"x": 2025, "y": 3}]
+        with pytest.raises(ValueError, match="più righe per lo stesso anno"):
+            bc._points(rows, until=2025, mart="m__mart")
 
     def test_scarta_righe_senza_misura(self):
         rows = [{"x": 2024, "y": None}, {"x": 2025, "y": 2}]
@@ -620,6 +626,7 @@ class TestMap:
                     "x": "anno",
                     "dimension": "regione",
                     "measure": "valore",
+                    "aggregation": "sum",
                 }
             ],
         }
@@ -634,10 +641,81 @@ class TestMap:
         }
         block = bc.build_card(entry, spec, _fetch(rows))["blocks"][0]
         assert block["year"] == 2025
+        assert block["aggregation"] == "sum"
         assert block["data"] == [
             {"region": "Lazio", "value": 3},
             {"region": "Lombardia", "value": 3},
         ]
+
+    def test_piu_righe_per_area_senza_aggregazione_e_errore(self, entry, monkeypatch):
+        monkeypatch.setattr(bc, "latest_run", lambda slug: {})
+        monkeypatch.setattr(bc, "last_complete_year", lambda: 2025)
+        spec = {
+            "dataset": entry["slug"],
+            "blocks": [
+                {
+                    "type": "map",
+                    "mart": "anac_bandi_gara__mart_annuale",
+                    "x": "anno",
+                    "dimension": "regione",
+                    "measure": "valore",
+                }
+            ],
+        }
+        rows = {
+            "anac_bandi_gara__mart_annuale": [
+                {"x": 2025, "region": "Lazio", "value": 1},
+                {"x": 2025, "region": "Lazio", "value": 2},
+            ]
+        }
+        with pytest.raises(ValueError, match="più righe per la stessa area"):
+            bc.build_card(entry, spec, _fetch(rows))
+
+    def test_aggregazione_avg_e_median(self, entry, monkeypatch):
+        monkeypatch.setattr(bc, "latest_run", lambda slug: {})
+        monkeypatch.setattr(bc, "last_complete_year", lambda: 2025)
+        rows = {
+            "anac_bandi_gara__mart_annuale": [
+                {"x": 2025, "region": "Lazio", "value": 10},
+                {"x": 2025, "region": "Lazio", "value": 30},
+                {"x": 2025, "region": "Lazio", "value": 20},
+            ]
+        }
+        for aggregation, expected in [("avg", 20.0), ("median", 20.0)]:
+            spec = {
+                "dataset": entry["slug"],
+                "blocks": [
+                    {
+                        "type": "map",
+                        "mart": "anac_bandi_gara__mart_annuale",
+                        "x": "anno",
+                        "dimension": "regione",
+                        "measure": "valore",
+                        "aggregation": aggregation,
+                    }
+                ],
+            }
+            block = bc.build_card(entry, spec, _fetch(rows))["blocks"][0]
+            assert block["aggregation"] == aggregation
+            assert block["data"] == [{"region": "Lazio", "value": expected}]
+
+    def test_aggregazione_non_valida(self, cards_dir, catalog):
+        _write(
+            cards_dir,
+            "anac-bandi-gara",
+            """
+            dataset: anac_bandi_gara
+            blocks:
+              - type: map
+                mart: anac_bandi_gara__mart_annuale
+                x: anno
+                dimension: regione
+                measure: valore
+                aggregation: weighted_mean
+            """,
+        )
+        _, errors = bc.load_specs(catalog)
+        assert any("`aggregation` deve essere uno di" in e for e in errors)
 
 
 class TestWhere:

@@ -288,7 +288,7 @@ export function tabellaClassifica(block, scelto, locale = "it") {
 export function tabellaRegioni(block, locale = "it") {
   const T = tx(locale);
   const fmt = formatter(locale);
-  const righe = aggregateMapRows(block.data).sort((a, b) => a.region.localeCompare(b.region, "it"));
+  const righe = aggregateMapRows(block.data, block.aggregation || "sum").sort((a, b) => a.region.localeCompare(b.region, "it"));
   return tabella({
     caption: titoloBlocco(block, null, locale),
     heads: [[block.dimension_label], [block.measure_label, true]],

@@ -82,7 +82,7 @@ notes:
 | `series` | `mart,x,y,x_label,y_label,y_format,secondary,secondary_label,secondary_count,title,note` | linea + punti, anno corrente escluso; `secondary` = seconda linea già presente nel mart (media UE, media paese); `secondary_count`: sotto |
 | `series_by` | `mart,x,y,dimension,dimension_label,top,x_label,y_label,y_format,title,note` | una linea per valore di `dimension` (mart long `x` × dimensione × misura); `top` (default 8) tiene le serie più alte nell'ultimo anno completo; il grano `(x, dimension)` dopo `where` deve essere unico, altrimenti errore |
 | `composition` | `mart,x,y,by,by_label,y_label,normalize,title,note` | barre stacked per anno; `normalize: true` (default) = quote 100% |
-| `map` | `mart,x,dimension,dimension_label,measure,measure_label,measure_format,level,title,note` | coropletica; `level: regioni` (default, Italia) o `level: nuts3` (regioni europee, join sul codice NUTS) |
+| `map` | `mart,x,dimension,dimension_label,measure,measure_label,measure_format,level,aggregation,title,note` | coropletica; `level: regioni` (default, Italia) o `level: nuts3` (regioni europee, join sul codice NUTS); `aggregation: sum` (default), `avg`, `median` per più righe della stessa area dopo `where` — senza `aggregation` dichiarata, più righe per area sono un errore |
 | `ranking` | `mart,x,dimension,dimension_label,dimension_lang,measure,measure_label,measure_format,top,view,first_year,last_year,title,note` | top N **per anno**; `view: table` (default) o `view: bars` — stesso contratto dati, due renderer; `first_year`, `last_year`: sotto |
 
 Tutti i blocchi dati accettano:

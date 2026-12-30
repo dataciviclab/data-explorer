@@ -190,6 +190,9 @@ BLOCK_KEYS: dict[str, set[str]] = {
         "measure",
         "measure_label",
         "measure_format",
+        # come aggregare più righe per la stessa area dopo `where`:
+        # sum (default), avg, median. Con duplicati e nessuna dichiarazione: errore.
+        "aggregation",
         "where",
     },
     "ranking": {
@@ -232,6 +235,7 @@ BLOCK_REQUIRED: dict[str, set[str]] = {
 DEFAULT_X_LABEL = "Anno"
 DEFAULT_FORMAT = "num"
 DEFAULT_TOP = 20
+MAP_AGGREGATIONS = ("sum", "avg", "median")
 # Quante serie mostrare se il blocco `series_by` non dichiara `top`.
 DEFAULT_SERIES_BY_TOP = 8
 
@@ -363,6 +367,8 @@ def _validate_block(path: Path, block: dict, entry: dict, errors: list[str]) -> 
     _validate_en(path, block, BLOCK_TEXT_EN[kind], errors, f"blocco {kind}, ")
     if "dimension_lang" in block and block["dimension_lang"] not in DIMENSION_LANGS:
         errors.append(f"{path.name}: blocco {kind}, `dimension_lang` deve essere uno di {list(DIMENSION_LANGS)}")
+    if "aggregation" in block and block["aggregation"] not in MAP_AGGREGATIONS:
+        errors.append(f"{path.name}: blocco {kind}, `aggregation` deve essere uno di {list(MAP_AGGREGATIONS)}")
     _validate_where(path, block.get("where"), errors)
     _validate_period(path, block, errors)
     _validate_secondary_count(path, block, errors)
@@ -475,14 +481,30 @@ def _whole_year(value: object) -> int | None:
     return int(value)
 
 
-def _points(rows: list[dict], until: int) -> list[dict]:
-    """Serie ordinata, dedup per x, al più fino all'ultimo anno completo."""
+def _points(rows: list[dict], until: int, *, mart: str = "") -> list[dict]:
+    """Serie ordinata, al più fino all'ultimo anno completo.
+
+    Più righe per lo stesso anno dopo `where` sono un errore esplicito: il
+    dedup silenzioso pubblicava un numero plausibile ma falso (T-A).
+    """
     by_x: dict = {}
+    duplicates: set[int] = set()
     for row in rows:
         x, y = row.get("x"), row.get("y")
-        if x is None or y is None or not isinstance(x, (int, float)) or x > until:
+        if x is None or y is None:
             continue
-        by_x[int(x)] = {"x": int(x), "y": y}
+        year = _whole_year(x)
+        if year is None or year > until:
+            continue
+        if year in by_x:
+            duplicates.add(year)
+        by_x[year] = {"x": year, "y": y}
+    if duplicates:
+        sample = ", ".join(str(year) for year in sorted(duplicates)[:3])
+        raise ValueError(
+            f"{mart or 'series'}: più righe per lo stesso anno dopo where ({sample}); "
+            "serve un filtro `where` o un mart con grano unico"
+        )
     return [by_x[x] for x in sorted(by_x)]
 
 
@@ -494,7 +516,7 @@ def _kpi_block(block: dict, fetch: Fetch) -> dict:
         rows = _apply_where(
             fetch(measure["mart"], _columns(where, x=measure["x"], y=measure["y"])), where
         )
-        points = _points(rows, until)
+        points = _points(rows, until, mart=measure["mart"])
         if not points:
             continue
         last = points[-1]
@@ -553,17 +575,26 @@ def _series_block(block: dict, fetch: Fetch) -> dict:
     rows = _apply_where(fetched, where)
     if block.get("secondary"):
         per_x: dict = {}
+        duplicates: set[int] = set()
         for row in rows:
             x = row.get("x")
-            if not isinstance(x, (int, float)) or x > last_complete_year():
+            year = _whole_year(x)
+            if year is None or year > last_complete_year() or row.get("y") is None:
                 continue
-            if row.get("y") is not None:
-                per_x[int(x)] = {"x": int(x), "y": row["y"], "s": row.get("s")}
+            if year in per_x:
+                duplicates.add(year)
+            per_x[year] = {"x": year, "y": row["y"], "s": row.get("s")}
+        if duplicates:
+            sample = ", ".join(str(year) for year in sorted(duplicates)[:3])
+            raise ValueError(
+                f"{block['mart']}: più righe per lo stesso anno dopo where ({sample}); "
+                "serve un filtro `where` o un mart con grano unico"
+            )
         points = [per_x[x] for x in sorted(per_x)]
         if count:
             _add_secondary_count(block, points, fetched)
     else:
-        points = _points(rows, last_complete_year())
+        points = _points(rows, last_complete_year(), mart=block["mart"])
     return {
         "type": "series",
         "title": block.get("title", ""),
@@ -675,6 +706,16 @@ def _composition_block(block: dict, fetch: Fetch) -> dict:
     }
 
 
+def _aggregate_map_values(values: list[float], mode: str) -> float:
+    if mode == "sum":
+        return sum(values)
+    if mode == "avg":
+        return sum(values) / len(values)
+    ordered = sorted(values)
+    mid = len(ordered) // 2
+    return ordered[mid] if len(ordered) % 2 else (ordered[mid - 1] + ordered[mid]) / 2
+
+
 def _map_block(block: dict, fetch: Fetch) -> dict:
     where = _where(block)
     columns = _columns(where, region=block["dimension"], value=block["measure"])
@@ -684,25 +725,39 @@ def _map_block(block: dict, fetch: Fetch) -> dict:
     year = None
     if block.get("x"):
         years = [
-            int(row["x"])
+            _whole_year(row["x"])
             for row in rows
-            if isinstance(row.get("x"), (int, float)) and row["x"] <= last_complete_year()
+            if _whole_year(row.get("x")) is not None and row["x"] <= last_complete_year()
         ]
         if years:
             year = max(years)
-            rows = [row for row in rows if row.get("x") == year]
-    totals: dict[str, float] = {}
+            rows = [row for row in rows if _whole_year(row.get("x")) == year]
+    per_region: dict[str, list[float]] = {}
     for row in rows:
         region, value = row.get("region"), row.get("value")
         if region is None or value is None:
             continue
-        totals[str(region)] = totals.get(str(region), 0) + value
+        per_region.setdefault(str(region), []).append(value)
+    declared = block.get("aggregation")
+    duplicates = sorted(region for region, values in per_region.items() if len(values) > 1)
+    if duplicates and declared is None:
+        sample = ", ".join(duplicates[:3])
+        raise ValueError(
+            f"map {block['mart']}: più righe per la stessa area dopo where ({sample}); "
+            "dichiara `aggregation` (sum|avg|median) o filtra con `where`"
+        )
+    aggregation = declared or "sum"
+    totals = {
+        region: _aggregate_map_values(values, aggregation)
+        for region, values in per_region.items()
+    }
     return {
         "type": "map",
         "title": block.get("title", ""),
         "note": block.get("note", ""),
         "year": year,
         "level": block.get("level") or "regioni",
+        "aggregation": aggregation,
         "dimension_label": block.get("dimension_label") or block["dimension"],
         "measure_label": block.get("measure_label") or block["measure"],
         "measure_format": block.get("measure_format") or DEFAULT_FORMAT,
