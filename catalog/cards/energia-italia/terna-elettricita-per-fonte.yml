@@ -1,0 +1,101 @@
+dataset: terna_elettricita_per_fonte
+
+title: "Produzione elettrica per fonte"
+title_en: "Electricity generation by source"
+description: "Produzione netta di energia elettrica per fonte e regione (Terna)."
+description_en: "Net electricity generation by source and region (Terna)."
+source: Terna S.p.A. — dati.terna.it
+source_url: https://www.terna.it/
+
+blocks:
+  - type: kpi
+    measures:
+      - mart: terna_elettricita_per_fonte__mart_serie_italia
+        x: anno
+        y: produzione_totale_gwh_netta
+        label: Produzione netta totale (GWh)
+        label_en: "Total net generation (GWh)"
+        format: num
+        delta: true
+      - mart: terna_elettricita_per_fonte__mart_serie_italia
+        x: anno
+        y: rinnovabili_gwh
+        label: Produzione rinnovabile (GWh)
+        label_en: "Renewable generation (GWh)"
+        format: num
+        delta: true
+      - mart: terna_elettricita_per_fonte__mart_serie_italia
+        x: anno
+        y: quota_rinnovabili_pct
+        label: Quota rinnovabili
+        label_en: "Renewable share"
+        format: pct
+
+  - type: series_by
+    mart: terna_elettricita_per_fonte__mart_composizione_fonte
+    x: anno
+    y: produzione_gwh_netta
+    dimension: fonte
+    dimension_label: Fonte
+    dimension_label_en: "Source"
+    y_label: Produzione netta (GWh)
+    y_label_en: "Net generation (GWh)"
+    y_format: num
+    top: 6
+    title: "Produzione netta per fonte"
+    title_en: "Net generation by source"
+    note: "Dal 2000 all'ultimo anno completo; le fonti a bassa penetrazione nei primi anni hanno valori minimi."
+    note_en: "From 2000 to the latest complete year; sources with low early penetration have small values in the first years."
+
+  - type: composition
+    mart: terna_elettricita_per_fonte__mart_composizione_fonte
+    x: anno
+    y: produzione_gwh_netta
+    by: fonte
+    by_label: fonte
+    by_label_en: "source"
+    y_label: Quota sul totale nazionale
+    y_label_en: "Share of national total"
+    normalize: true
+    title: "Mix elettrico per fonte"
+    title_en: "Electricity mix by source"
+
+  - type: map
+    mart: terna_elettricita_per_fonte__mart_mix_regioni
+    x: anno
+    dimension: regione
+    dimension_label: Regione
+    dimension_label_en: "Region"
+    measure: quota_rinnovabili_pct
+    measure_label: Quota rinnovabili (%)
+    measure_label_en: "Renewable share (%)"
+    measure_format: pct
+    level: regioni
+    title: "Quota di produzione rinnovabile per regione"
+    title_en: "Renewable generation share by region"
+    note: "Percentuale sul totale netto regionale; una riga per regione e anno."
+    note_en: "Percentage of the regional net total; one row per region and year."
+
+  - type: ranking
+    mart: terna_elettricita_per_fonte__mart_serie_regione_fonte
+    x: anno
+    where: {fonte: Termoelettrico}
+    dimension: regione
+    dimension_label: Regione
+    dimension_label_en: "Region"
+    measure: produzione_gwh_netta
+    measure_label: Produzione termoelettrica (GWh)
+    measure_label_en: "Thermoelectric generation (GWh)"
+    measure_format: num
+    top: 10
+    title: "Top 10 regioni per produzione termoelettrica"
+    title_en: "Top 10 regions by thermoelectric generation"
+
+notes:
+  - "Copertura 2000–2024; i dati 2024 sono preliminari e possono essere rivisti."
+  - "Produzione effettiva (GWh), non capacità installata; l'idrico oscilla con la piovosità."
+  - "La produzione include anche Accumulo Stand Alone dal 2023."
+notes_en:
+  - "Coverage 2000–2024; 2024 data are preliminary and may be revised."
+  - "Actual generation (GWh), not installed capacity; hydro fluctuates with rainfall."
+  - "Generation also includes Stand Alone Storage from 2023."
