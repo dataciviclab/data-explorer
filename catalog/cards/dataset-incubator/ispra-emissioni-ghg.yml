@@ -10,6 +10,13 @@ source_url: https://indicatoriambientali.isprambiente.it/
 blocks:
   - type: kpi
     measures:
+      - mart: ispra_emissioni_ghg__mart_serie_totale
+        x: anno
+        y: emissioni_mt
+        label: Emissioni totali (Mt CO₂eq)
+        label_en: "Total emissions (Mt CO₂eq)"
+        format: num
+        delta: true
       - mart: ispra_emissioni_ghg__mart_settori_anno
         x: anno
         y: emissioni_mt
@@ -26,6 +33,16 @@ blocks:
         label_en: "Energy industries (Mt CO₂eq)"
         format: num
         delta: true
+
+  - type: series
+    mart: ispra_emissioni_ghg__mart_serie_totale
+    x: anno
+    y: emissioni_mt
+    y_label: Emissioni totali (Mt CO₂eq)
+    y_label_en: "Total emissions (Mt CO₂eq)"
+    y_format: num
+    title: "Emissioni totali per anno"
+    title_en: "Total emissions by year"
 
   - type: series_by
     mart: ispra_emissioni_ghg__mart_settori_anno
@@ -57,7 +74,7 @@ blocks:
 
   - type: ranking
     mart: ispra_emissioni_ghg__mart_trend_settori
-    where: {settore: [industrie_energetiche, industrie_manifatturiere, residenziale_e_servizi, trasporti]}
+    where: {livello: settore}
     dimension: settore
     dimension_label: Settore
     dimension_label_en: "Sector"
