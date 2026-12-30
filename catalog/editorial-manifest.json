@@ -135,6 +135,15 @@
    "description_en": "Police-recorded offences by NUTS 3 region"
   },
   {
+   "slug": "ispra-emissioni-ghg",
+   "dataset": "ispra_emissioni_ghg",
+   "title": "Emissioni GHG da processi energetici",
+   "description": "Emissioni di gas serra da processi energetici in Italia, per settore economico.",
+   "source": "ISPRA — Indicatori Ambientali",
+   "title_en": "GHG emissions from energy processes",
+   "description_en": "Greenhouse gas emissions from energy processes in Italy, by economic sector."
+  },
+  {
    "slug": "istat-pil-territoriale",
    "dataset": "istat_pil_territoriale",
    "title": "PIL territoriale",
@@ -142,6 +151,15 @@
    "source": "ISTAT — Conti economici territoriali",
    "title_en": "Territorial GDP",
    "description_en": "GDP, value added and net taxes by region and province (ISTAT, current prices)."
+  },
+  {
+   "slug": "terna-elettricita-per-fonte",
+   "dataset": "terna_elettricita_per_fonte",
+   "title": "Produzione elettrica per fonte",
+   "description": "Produzione netta di energia elettrica per fonte e regione (Terna).",
+   "source": "Terna S.p.A. — dati.terna.it",
+   "title_en": "Electricity generation by source",
+   "description_en": "Net electricity generation by source and region (Terna)."
   }
  ],
  "pages": [
@@ -741,8 +759,16 @@
    "sha256": "558f4dc164b667400a52e828c6e1d2fa66fd9f16b2499b896c284171aa2b7341"
   },
   {
+   "path": "catalog/cards/dataset-incubator/ispra-emissioni-ghg.yml",
+   "sha256": "3e508d6ec4582957766a1e6f04fa7560f3c730de0cc743e3f0b1e0cd472d0a3e"
+  },
+  {
    "path": "catalog/cards/dataset-incubator/istat-pil-territoriale.yml",
    "sha256": "d96aec939147609dfc96347099d0d56c0027f70917b2b3ab7c323db148116e2d"
+  },
+  {
+   "path": "catalog/cards/energia-italia/terna-elettricita-per-fonte.yml",
+   "sha256": "31b950676199bee02a1a7c08453eda3346037dee4bebc13ca762d38f125fbea7"
   },
   {
    "path": "catalog/cards/eurostat/eurostat-crime-nuts3.yml",
