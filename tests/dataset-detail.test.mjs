@@ -12,7 +12,7 @@ import { html } from "htl";
 import * as plot from "@observablehq/plot";
 import { areeNuts3, renderBlock, valoriPerCodice } from "../src/import/blocks.js";
 import {
-  DETAIL_TEXT, anniSelezionabili, annoBlocco, bloccoLocale, coperturaNuts3, filtraNuts3, formatter, mountCitation, mountDatasetDetail, righeNuts3, serieCompleta, tabellaBlocco, tabellaNuts3, testoNonDisegnati, titoloBlocco,
+  DETAIL_TEXT, anniSelezionabili, annoBlocco, bloccoLocale, coperturaNuts3, filtraNuts3, formatter, mountCitation, mountDatasetDetail, righeNuts3, serieByCompleta, serieCompleta, tabellaBlocco, tabellaNuts3, testoNonDisegnati, titoloBlocco,
 } from "../src/import/dataset-detail.js";
 import { renderDatasetPage, valoreMarcato } from "../src/import/pages/dataset-page.js";
 import { ALTRA_EDIZIONE, conteggiPerNota, incoerenzeElenchi, nonDisegnati, TERRITORI_ESCLUSI } from "../scripts/nuts3-non-disegnati.mjs";
@@ -520,5 +520,59 @@ describe("paesi nella media UE nella tabella della serie", () => {
       assert.equal(tab(altra, locale).heads.length, 3);
       assert.equal(tab({ ...altra, secondary_label: "", secondary_label_en: "" }, locale).heads.length, 2);
     }
+  });
+});
+
+describe("series_by: tabella equivalente e griglia anni × gruppo", () => {
+  const seriesBy = {
+    type: "series_by",
+    title: "Per tecnologia",
+    x_label: "Anno",
+    y_label: "LCOE",
+    y_format: "num",
+    dimension_label: "Tecnologia",
+    groups: ["eolico", "solare"],
+    data: [
+      { x: 2024, group: "eolico", y: 9 },
+      { x: 2024, group: "solare", y: 4 },
+      { x: 2025, group: "eolico", y: 7 },
+    ],
+  };
+
+  it("griglia completa: il gruppo senza dato nell'anno resta null, non zero", () => {
+    const { data, years, vuoti } = serieByCompleta(seriesBy.data);
+    assert.deepEqual(years, [2024, 2025]);
+    assert.deepEqual(data, [
+      { x: 2024, group: "eolico", y: 9 },
+      { x: 2024, group: "solare", y: 4 },
+      { x: 2025, group: "eolico", y: 7 },
+      { x: 2025, group: "solare", y: null },
+    ]);
+    assert.deepEqual(vuoti, [{ x: 2025, group: "solare" }]);
+  });
+
+  it("tabella equivalente: una colonna per gruppo e «nessun dato» dove manca", () => {
+    const doc = text(tabellaBlocco(bloccoLocale(seriesBy, "it"), null, "it"));
+    const testi = (sel, root = doc) => [...root.querySelectorAll(sel)].map((e) => e.textContent);
+    assert.deepEqual(testi("thead th"), ["Anno", "eolico", "solare"]);
+    assert.deepEqual([...doc.querySelectorAll("tbody tr")].map((r) => testi("th,td", r)), [
+      ["2024", "9", "4"],
+      ["2025", "7", "nessun dato"],
+    ]);
+    assert.match(doc.querySelector("caption").textContent, /Per tecnologia · 2024–2025/);
+  });
+
+  it("non entra nel selettore anno (è già temporale)", () => {
+    assert.deepEqual(anniSelezionabili([seriesBy]), []);
+  });
+
+  it("renderBlock non lascia il blocco non supportato", async () => {
+    const out = await inBrowser('<div id="host"></div>', (w) => {
+      const host = w.document.getElementById("host");
+      host.append(renderBlock(seriesBy, { html, plot, width: 600, fmt: (v) => String(v), locale: "it" }));
+      return host.innerHTML;
+    });
+    assert.match(out, /<svg/);
+    assert.doesNotMatch(out, /non supportato/);
   });
 });

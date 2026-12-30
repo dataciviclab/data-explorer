@@ -117,6 +117,7 @@ CARD_TEXT_EN = ("title", "description", "intro")
 BLOCK_TEXT_EN: dict[str, tuple[str, ...]] = {
     "kpi": ("title",),
     "series": ("title", "note", "x_label", "y_label", "secondary_label"),
+    "series_by": ("title", "note", "x_label", "y_label", "dimension_label"),
     "composition": ("title", "note", "x_label", "y_label", "by_label"),
     "map": ("title", "note", "dimension_label", "measure_label"),
     "ranking": ("title", "note", "dimension_label", "measure_label"),
@@ -144,6 +145,22 @@ BLOCK_KEYS: dict[str, set[str]] = {
         # {column, not_null}: quanti valori distinti di `column` entrano nella
         # seconda linea, per anno (es. i paesi della media UE)
         "secondary_count",
+    },
+    # più linee: una per valore di `dimension` (forma long x × dimensione × misura)
+    "series_by": {
+        "type",
+        "title",
+        "note",
+        "mart",
+        "x",
+        "x_label",
+        "y",
+        "y_label",
+        "y_format",
+        "dimension",
+        "dimension_label",
+        "top",
+        "where",
     },
     "composition": {
         "type",
@@ -206,6 +223,7 @@ for _kind, _fields in BLOCK_TEXT_EN.items():
 BLOCK_REQUIRED: dict[str, set[str]] = {
     "kpi": {"measures"},
     "series": {"mart", "x", "y"},
+    "series_by": {"mart", "x", "y", "dimension"},
     "composition": {"mart", "x", "y", "by"},
     "map": {"mart", "dimension", "measure"},
     "ranking": {"mart", "dimension", "measure"},
@@ -214,6 +232,8 @@ BLOCK_REQUIRED: dict[str, set[str]] = {
 DEFAULT_X_LABEL = "Anno"
 DEFAULT_FORMAT = "num"
 DEFAULT_TOP = 20
+# Quante serie mostrare se il blocco `series_by` non dichiara `top`.
+DEFAULT_SERIES_BY_TOP = 8
 
 # Cambia quando cambia la forma della scheda: invalida tutte le schede.
 SCHEMA_VERSION = 2
@@ -287,15 +307,19 @@ def _validate_mart(path: Path, mart: str | None, entry: dict, errors: list[str])
 
 
 def _validate_where(path: Path, where: object, errors: list[str]) -> None:
-    """`where` è uguaglianza colonna → scalare. Niente operatori, niente SQL."""
+    """`where` è uguaglianza colonna → scalare o lista di scalari (`in`). Niente operatori, niente SQL."""
     if where is None:
         return
     if not isinstance(where, dict):
         errors.append(f"{path.name}: 'where' deve essere una mappa colonna: valore")
         return
     for key, value in where.items():
+        if isinstance(value, list):
+            if not value or not all(isinstance(item, (str, int, float, bool)) for item in value):
+                errors.append(f"{path.name}: where[{key!r}] deve essere una lista non vuota di scalari")
+            continue
         if not isinstance(value, (str, int, float, bool)):
-            errors.append(f"{path.name}: where[{key!r}] deve essere uno scalare")
+            errors.append(f"{path.name}: where[{key!r}] deve essere uno scalare o una lista di scalari")
 
 
 def _validate_en(path: Path, source: dict, fields: tuple[str, ...], errors: list[str], where: str) -> None:
@@ -328,7 +352,7 @@ def _validate_block(path: Path, block: dict, entry: dict, errors: list[str]) -> 
         return
     kind = block.get("type")
     if kind not in BLOCK_KEYS:
-        errors.append(f"{path.name}: tipo blocco non supportato {kind!r} (kpi|series|ranking)")
+        errors.append(f"{path.name}: tipo blocco non supportato {kind!r} (kpi|series|series_by|composition|map|ranking)")
         return
     missing = BLOCK_REQUIRED[kind] - set(block)
     if missing:
@@ -429,7 +453,15 @@ def _where(block: dict) -> dict:
 def _apply_where(rows: list[dict], where: dict) -> list[dict]:
     if not where:
         return rows
-    return [row for row in rows if all(row.get(key) == value for key, value in where.items())]
+    def match(row: dict) -> bool:
+        for key, value in where.items():
+            if isinstance(value, list):
+                if row.get(key) not in value:
+                    return False
+            elif row.get(key) != value:
+                return False
+        return True
+    return [row for row in rows if match(row)]
 
 
 def _columns(where: dict, **aliases: str) -> dict:
@@ -541,6 +573,67 @@ def _series_block(block: dict, fetch: Fetch) -> dict:
         "y_format": block.get("y_format") or DEFAULT_FORMAT,
         "secondary_label": block.get("secondary_label", ""),
         "data": points,
+    }
+
+
+def _series_by_block(block: dict, fetch: Fetch) -> dict:
+    """Una linea per valore di `dimension` (mart long: x × dimensione × misura).
+
+    `top` limita le serie a quelle più alte nell'ultimo anno completo. Il grano
+    `(x, dimension)` deve essere unico dopo `where`: più righe sono un errore
+    esplicito, non un'ultima-riga-vince silenziosa.
+    """
+    where = _where(block)
+    rows = _apply_where(
+        fetch(
+            block["mart"],
+            _columns(where, x=block["x"], y=block["y"], group=block["dimension"]),
+        ),
+        where,
+    )
+    until = last_complete_year()
+    per: dict[tuple[int, str], float] = {}
+    duplicates: set[tuple[int, str]] = set()
+    for row in rows:
+        x, group, value = row.get("x"), row.get("group"), row.get("y")
+        if group is None or value is None:
+            continue
+        year = _whole_year(x)
+        if year is None or year > until:
+            continue
+        key = (year, str(group))
+        if key in per:
+            duplicates.add(key)
+        per[key] = value
+    if duplicates:
+        sample = ", ".join(f"{group}@{year}" for year, group in sorted(duplicates)[:3])
+        raise ValueError(
+            f"series_by {block['mart']}: più righe per (x, {block['dimension']}) dopo where ({sample}); "
+            "serve un grano unico o un filtro `where`"
+        )
+    years = sorted({year for year, _ in per})
+    last_year = years[-1] if years else None
+    groups = sorted({group for _, group in per})
+    if last_year is not None:
+        groups.sort(key=lambda group: (-per.get((last_year, group), float("-inf")), group))
+    top = int(block.get("top") or DEFAULT_SERIES_BY_TOP)
+    groups = groups[:top]
+    selected = set(groups)
+    data = [
+        {"x": year, "group": group, "y": per[(year, group)]}
+        for year, group in sorted(per)
+        if group in selected
+    ]
+    return {
+        "type": "series_by",
+        "title": block.get("title", ""),
+        "note": block.get("note", ""),
+        "x_label": block.get("x_label") or DEFAULT_X_LABEL,
+        "y_label": block.get("y_label") or block["y"],
+        "y_format": block.get("y_format") or DEFAULT_FORMAT,
+        "dimension_label": block.get("dimension_label") or block["dimension"],
+        "groups": groups,
+        "data": data,
     }
 
 
@@ -766,7 +859,7 @@ def _marts_used(spec: dict) -> list[str]:
 def _block_en(block: dict) -> dict:
     """Testi inglesi di un blocco, solo se scritti (più l'asse X predefinito), e lingua dei valori."""
     out = {f"{field}_en": block[f"{field}_en"] for field in BLOCK_TEXT_EN.get(block["type"], ()) if block.get(f"{field}_en")}
-    if block["type"] in ("series", "composition") and not block.get("x_label"):
+    if block["type"] in ("series", "series_by", "composition") and not block.get("x_label"):
         out["x_label_en"] = DEFAULT_X_LABEL_EN
     # Lingua dei valori della dimensione: solo se dichiarata (assente = "it").
     if block["type"] == "ranking" and block.get("dimension_lang"):
@@ -782,6 +875,8 @@ def _build_blocks(spec: dict, fetch: Fetch) -> list[dict]:
             built.append(_kpi_block(block, fetch))
         elif kind == "series":
             built.append(_series_block(block, fetch))
+        elif kind == "series_by":
+            built.append(_series_by_block(block, fetch))
         elif kind == "composition":
             built.append(_composition_block(block, fetch))
         elif kind == "map":
@@ -996,7 +1091,7 @@ def build_all(
                 "points": sum(
                     len(block.get("data") or [])
                     for block in blocks
-                    if block.get("type") == "series"
+                    if block.get("type") in ("series", "series_by")
                 ),
                 "state": state,
             }

@@ -171,10 +171,34 @@ export function serieCompleta(data) {
   return { data: out, vuoti };
 }
 
+/** Serie con più gruppi: griglia completa (anno × gruppo), `null` dove manca il dato. */
+export function serieByCompleta(data) {
+  if (!data?.length || !data.every((p) => Number.isInteger(p.x))) return { data: data || [], years: [], vuoti: [] };
+  const years = [...new Set(data.map((p) => p.x))].sort((a, b) => a - b);
+  const groups = [...new Set(data.map((p) => p.group))];
+  const per = new Map(data.map((p) => [`${p.x}|${p.group}`, p]));
+  const out = [];
+  const vuoti = [];
+  for (const x of years) {
+    for (const group of groups) {
+      const p = per.get(`${x}|${group}`);
+      if (!p || p.y == null) {
+        out.push({ x, group, y: null });
+        vuoti.push({ x, group });
+      } else out.push(p);
+    }
+  }
+  return { data: out, years, vuoti };
+}
+
 /** Titolo del blocco con l'anno o il periodo dei suoi dati. */
 export function titoloBlocco(block, scelto, locale = "it") {
   const T = tx(locale);
-  if (block.type === "series") return `${block.title} · ${block.data[0].x}–${block.data[block.data.length - 1].x}`;
+  if (block.type === "series" || block.type === "series_by") {
+    const xs = (block.data || []).map((p) => p.x);
+    if (!xs.length) return block.title;
+    return `${block.title} · ${Math.min(...xs)}–${Math.max(...xs)}`;
+  }
   const { anno } = annoBlocco(block, scelto);
   if (block.type === "kpi") return `${T.kpiTitle} · ${anno}`;
   return `${block.title} · ${anno ?? T.aumentiAnni}`;
@@ -228,6 +252,21 @@ export function tabellaSerie(block, locale = "it") {
     caption: titoloBlocco(block, null, locale),
     heads: [[block.x_label || T.anno], [block.y_label, true], ...(due ? [[block.secondary_label, true]] : []), ...(paesi ? [[T.paesiMedia, true]] : [])],
     rows: serieCompleta(block.data).data.map((p) => `<tr><th scope="row">${p.x}</th><td class="dcl-num">${cella(p.y, block.y_format, fmt, T)}</td>${due ? `<td class="dcl-num">${cella(p.s, block.y_format, fmt, T)}</td>` : ""}${paesi ? `<td class="dcl-num">${cella(p.n, "num", fmt, T)}</td>` : ""}</tr>`),
+  });
+}
+
+export function tabellaSerieBy(block, locale = "it") {
+  const T = tx(locale);
+  const fmt = formatter(locale);
+  const groups = block.groups?.length ? block.groups : [...new Set((block.data || []).map((d) => d.group))];
+  const { data, years } = serieByCompleta(block.data || []);
+  const per = new Map(data.map((p) => [`${p.x}|${p.group}`, p]));
+  return tabella({
+    caption: titoloBlocco(block, null, locale),
+    heads: [[block.x_label || T.anno], ...groups.map((g) => [g, true])],
+    rows: years.map((x) => `<tr><th scope="row">${x}</th>${groups
+      .map((g) => `<td class="dcl-num">${cella(per.get(`${x}|${g}`)?.y ?? null, block.y_format, fmt, T)}</td>`)
+      .join("")}</tr>`),
   });
 }
 
@@ -299,6 +338,7 @@ export function kpiHtml(block, scelto, locale = "it") {
 /** Tabella equivalente di un blocco; per i NUTS 3 la costruisce il browser (serve la geometria). */
 export function tabellaBlocco(block, scelto, locale = "it") {
   if (block.type === "series") return tabellaSerie(block, locale);
+  if (block.type === "series_by") return tabellaSerieBy(block, locale);
   if (block.type === "ranking") return tabellaClassifica(block, scelto, locale);
   if (block.type === "map" && block.level !== "nuts3") return tabellaRegioni(block, locale);
   return "";
@@ -397,10 +437,10 @@ export function mountDatasetDetail({ card, geo, plot, d3, html, locale = "it", r
     const { anno } = annoBlocco(block, scelto());
     // Titolo, nota e copertura stanno nella cornice: al renderer solo il grafico.
     const nudo = { ...raw, title: "", title_en: "", note: "", note_en: "" };
-    if (raw.type === "series") {
-      nudo.data = serieCompleta(raw.data).data;
+    if (raw.type === "series" || raw.type === "series_by") {
+      nudo.data = (raw.type === "series" ? serieCompleta(raw.data) : serieByCompleta(raw.data)).data;
       // Margine dall'etichetta più lunga: con 76 px «2.000.000 mln €» era tagliata.
-      const lunga = Math.max(...raw.data.map((p) => fmt(p.y, raw.y_format).length));
+      const lunga = Math.max(...raw.data.filter((p) => p.y != null).map((p) => fmt(p.y, raw.y_format).length));
       nudo.margin_left = Math.max(48, Math.round(12 + lunga * 6.2));
     }
     host.replaceChildren(html`${renderBlock(nudo, { html, plot, width, fmt, geo, d3, anno: segueSelezione(raw) ? anno : null, locale, copertura: false })}`);

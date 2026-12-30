@@ -683,6 +683,40 @@ class TestWhere:
         _, errors = bc.load_specs(catalog)
         assert any("'where' deve essere una mappa" in e for e in errors)
 
+    def test_where_lista_di_scalari_accettata(self, cards_dir, catalog):
+        _write(
+            cards_dir,
+            "anac-bandi-gara",
+            """
+            dataset: anac_bandi_gara
+            blocks:
+              - type: series
+                mart: anac_bandi_gara__mart_annuale
+                x: anno
+                y: n_lotti
+                where: {livello: [nazionale, regionale]}
+            """,
+        )
+        _, errors = bc.load_specs(catalog)
+        assert errors == []
+
+    def test_where_lista_non_valida(self, cards_dir, catalog):
+        _write(
+            cards_dir,
+            "anac-bandi-gara",
+            """
+            dataset: anac_bandi_gara
+            blocks:
+              - type: series
+                mart: anac_bandi_gara__mart_annuale
+                x: anno
+                y: n_lotti
+                where: {livello: [[nazionale]]}
+            """,
+        )
+        _, errors = bc.load_specs(catalog)
+        assert any("lista non vuota di scalari" in e for e in errors)
+
     def test_where_valore_non_scalare(self, cards_dir, catalog):
         _write(
             cards_dir,
@@ -694,8 +728,132 @@ class TestWhere:
                 mart: anac_bandi_gara__mart_annuale
                 x: anno
                 y: n_lotti
-                where: {livello: [nazionale]}
+                where: {livello: {valore: nazionale}}
             """,
         )
         _, errors = bc.load_specs(catalog)
-        assert any("deve essere uno scalare" in e for e in errors)
+        assert any("scalare o una lista di scalari" in e for e in errors)
+
+    def test_where_lista_filtra_per_appartenenza(self, entry, monkeypatch):
+        monkeypatch.setattr(bc, "latest_run", lambda slug: {})
+        monkeypatch.setattr(bc, "last_complete_year", lambda: 2025)
+        spec = {
+            "dataset": entry["slug"],
+            "blocks": [
+                {
+                    "type": "series",
+                    "mart": "anac_bandi_gara__mart_annuale",
+                    "x": "anno",
+                    "y": "valore",
+                    "where": {"livello": ["nazionale", "regionale"]},
+                }
+            ],
+        }
+        rows = {
+            "anac_bandi_gara__mart_annuale": [
+                {"x": 2024, "y": 10, "livello": "nazionale"},
+                {"x": 2025, "y": 20, "livello": "regionale"},
+                {"x": 2025, "y": 999, "livello": "provincia"},
+            ]
+        }
+        block = bc.build_card(entry, spec, _fetch(rows))["blocks"][0]
+        assert block["data"] == [{"x": 2024, "y": 10}, {"x": 2025, "y": 20}]
+
+
+class TestSeriesBy:
+    def _spec(self, **extra):
+        block = {
+            "type": "series_by",
+            "mart": "anac_bandi_gara__mart_annuale",
+            "x": "anno",
+            "y": "valore",
+            "dimension": "tecnologia",
+            "dimension_label": "Tecnologia",
+            "title": "Per tecnologia",
+        }
+        block.update(extra)
+        return {"dataset": "anac_bandi_gara", "blocks": [block]}
+
+    def test_validazione_campi(self, cards_dir, catalog):
+        _write(
+            cards_dir,
+            "anac-bandi-gara",
+            """
+            dataset: anac_bandi_gara
+            blocks:
+              - type: series_by
+                mart: anac_bandi_gara__mart_annuale
+                x: anno
+                y: valore
+            """,
+        )
+        _, errors = bc.load_specs(catalog)
+        assert any("blocco series_by manca" in e and "dimension" in e for e in errors)
+
+        _write(
+            cards_dir,
+            "anac-bandi-gara",
+            """
+            dataset: anac_bandi_gara
+            blocks:
+              - type: series_by
+                mart: anac_bandi_gara__mart_annuale
+                x: anno
+                y: valore
+                dimension: tecnologia
+                colore: rosso
+            """,
+        )
+        _, errors = bc.load_specs(catalog)
+        assert any("campi non ammessi" in e for e in errors)
+
+    def test_una_linea_per_gruppo_top_e_anno_corrente_escluso(self, entry, monkeypatch):
+        monkeypatch.setattr(bc, "latest_run", lambda slug: {})
+        monkeypatch.setattr(bc, "last_complete_year", lambda: 2025)
+        rows = {
+            "anac_bandi_gara__mart_annuale": [
+                {"x": 2024, "group": "solare", "y": 1},
+                {"x": 2025, "group": "solare", "y": 5},
+                {"x": 2025, "group": "eolico", "y": 9},
+                {"x": 2025, "group": "idro", "y": 2},
+                {"x": 2026, "group": "solare", "y": 99},
+            ]
+        }
+        block = bc.build_card(entry, self._spec(top=2), _fetch(rows))["blocks"][0]
+        assert block["type"] == "series_by"
+        # Top 2 per valore nell'ultimo anno completo (2025): eolico 9, solare 5.
+        assert block["groups"] == ["eolico", "solare"]
+        assert block["data"] == [
+            {"x": 2024, "group": "solare", "y": 1},
+            {"x": 2025, "group": "eolico", "y": 9},
+            {"x": 2025, "group": "solare", "y": 5},
+        ]
+        assert block["dimension_label"] == "Tecnologia"
+        assert block["y_label"] == "valore"
+
+    def test_grano_duplicato_e_errore_esplicito(self, entry, monkeypatch):
+        monkeypatch.setattr(bc, "latest_run", lambda slug: {})
+        monkeypatch.setattr(bc, "last_complete_year", lambda: 2025)
+        rows = {
+            "anac_bandi_gara__mart_annuale": [
+                {"x": 2025, "group": "solare", "y": 1},
+                {"x": 2025, "group": "solare", "y": 2},
+            ]
+        }
+        with pytest.raises(ValueError, match="più righe per"):
+            bc.build_card(entry, self._spec(), _fetch(rows))
+
+    def test_where_lista_sul_gruppo(self, entry, monkeypatch):
+        monkeypatch.setattr(bc, "latest_run", lambda slug: {})
+        monkeypatch.setattr(bc, "last_complete_year", lambda: 2025)
+        rows = {
+            "anac_bandi_gara__mart_annuale": [
+                {"x": 2024, "group": "solare", "y": 1, "livello": "nazionale"},
+                {"x": 2025, "group": "eolico", "y": 2, "livello": "regionale"},
+                {"x": 2025, "group": "idro", "y": 3, "livello": "provincia"},
+            ]
+        }
+        spec = self._spec(where={"livello": ["nazionale", "regionale"]})
+        block = bc.build_card(entry, spec, _fetch(rows))["blocks"][0]
+        assert block["groups"] == ["eolico", "solare"]
+        assert [p["group"] for p in block["data"]] == ["solare", "eolico"]

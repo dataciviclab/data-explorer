@@ -80,14 +80,16 @@ notes:
 |---|---|---|
 | `kpi` | `measures[{mart,x,y,label,format,delta}]` | ogni card porta la propria `series`; `delta: true` mostra la variazione sull'**anno scelto**, non primo→ultimo |
 | `series` | `mart,x,y,x_label,y_label,y_format,secondary,secondary_label,secondary_count,title,note` | linea + punti, anno corrente escluso; `secondary` = seconda linea già presente nel mart (media UE, media paese); `secondary_count`: sotto |
+| `series_by` | `mart,x,y,dimension,dimension_label,top,x_label,y_label,y_format,title,note` | una linea per valore di `dimension` (mart long `x` × dimensione × misura); `top` (default 8) tiene le serie più alte nell'ultimo anno completo; il grano `(x, dimension)` dopo `where` deve essere unico, altrimenti errore |
 | `composition` | `mart,x,y,by,by_label,y_label,normalize,title,note` | barre stacked per anno; `normalize: true` (default) = quote 100% |
 | `map` | `mart,x,dimension,dimension_label,measure,measure_label,measure_format,level,title,note` | coropletica; `level: regioni` (default, Italia) o `level: nuts3` (regioni europee, join sul codice NUTS) |
 | `ranking` | `mart,x,dimension,dimension_label,dimension_lang,measure,measure_label,measure_format,top,view,first_year,last_year,title,note` | top N **per anno**; `view: table` (default) o `view: bars` — stesso contratto dati, due renderer; `first_year`, `last_year`: sotto |
 
 Tutti i blocchi dati accettano:
 
-- `where: {colonna: valore}` — uguaglianza, niente operatori né SQL (es.
-  `{livello: regione}` per un mart che mescola nazione, regioni e province);
+- `where: {colonna: valore}` — uguaglianza, oppure `{colonna: [valore1, valore2]}`
+  per l'appartenenza (`in`); niente operatori né SQL (es. `{livello: regione}` per
+  un mart che mescola nazione, regioni e province);
 - `y_format` / `measure_format`: `num`, `euroCompact`, `pct`, `mlnEur`
   (valore già in milioni di euro).
 
@@ -135,6 +137,7 @@ il producer li copia in `cards.json` solo se scritti nella scheda.
 | scheda | `title_en` (esce come `name_en`), `description_en`, `intro_en`, `notes_en` |
 | `kpi` | `label_en` in ogni voce di `measures` |
 | `series` | `title_en`, `note_en`, `x_label_en`, `y_label_en`, `secondary_label_en` |
+| `series_by` | `title_en`, `note_en`, `x_label_en`, `y_label_en`, `dimension_label_en` |
 | `composition` | `title_en`, `note_en`, `x_label_en`, `y_label_en`, `by_label_en` |
 | `map` | `title_en`, `note_en`, `dimension_label_en`, `measure_label_en` |
 | `ranking` | `title_en`, `note_en`, `dimension_label_en`, `measure_label_en` (più `dimension_lang`, sotto) |
@@ -157,7 +160,7 @@ notes_en:
 
 In uscita il producer aggiunge anche:
 
-- `x_label_en: "Year"` a `series` e `composition` che usano l'asse X
+- `x_label_en: "Year"` a `series`, `series_by` e `composition` che usano l'asse X
   predefinito («Anno»), anche se la scheda non ha altri testi inglesi;
 - `theme_name_en`, preso dal catalogo dei temi;
 - `warning_codes`: codici stabili e indipendenti dalla lingua, nello stesso

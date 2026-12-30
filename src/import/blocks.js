@@ -32,7 +32,7 @@ export const BLOCK_TEXT = {
   it: {
     empty: (label) => `${label}: nessun dato disponibile.`,
     emptySuffix: ": nessun dato disponibile.",
-    fallback: { bars: "Barre", series: "Serie", composition: "Composizione", map: "Mappa", ranking: "Classifica" },
+    fallback: { bars: "Barre", series: "Serie", seriesBy: "Serie per gruppo", composition: "Composizione", map: "Mappa", ranking: "Classifica" },
     mapNoData: "nessun dato",
     rankingYear: (year) => `Anno ${year} · `,
     compositionBy: "Composizione per ",
@@ -43,7 +43,7 @@ export const BLOCK_TEXT = {
   en: {
     empty: (label) => `${label}: no data available.`,
     emptySuffix: ": no data available.",
-    fallback: { bars: "Bars", series: "Series", composition: "Composition", map: "Map", ranking: "Ranking" },
+    fallback: { bars: "Bars", series: "Series", seriesBy: "Series by group", composition: "Composition", map: "Map", ranking: "Ranking" },
     mapNoData: "no data",
     rankingYear: (year) => `Year ${year} · `,
     compositionBy: "Composition by ",
@@ -356,6 +356,38 @@ function renderSeries(block, { html, plot, width, fmt }) {
   return html`${head}${legenda}${chart}`;
 }
 
+function renderSeriesBy(block, { html, plot, width, fmt }) {
+  const head = blockHead(html, block);
+  const data = block.data || [];
+  if (!data.length) {
+    return html`${head}${emptyBlock(html, block.title || textOf(block).fallback.seriesBy, block, block.title ? langOf(block, "title") : "")}`;
+  }
+  const groups = block.groups?.length ? block.groups : [...new Set(data.map((d) => d.group))];
+  const chart = plot.plot({
+    width,
+    height: altezzaSerie(width, 300),
+    marginLeft: block.margin_left ?? 76,
+    x: { tickFormat: String, label: block.x_label },
+    y: {
+      grid: true,
+      label: block.y_label,
+      tickFormat: (value) => fmt(value, block.y_format),
+    },
+    color: {
+      domain: groups,
+      range: groups.map((_, index) => series(index)),
+      label: block.dimension_label,
+      legend: true,
+    },
+    marks: [
+      plot.lineY(data, { x: "x", y: "y", stroke: "group", strokeWidth: 2, tip: true }),
+      plot.dot(data, { x: "x", y: "y", fill: "group", tip: true }),
+      plot.ruleY([0]),
+    ],
+  });
+  return html`${head}${chart}`;
+}
+
 function renderComposition(block, { html, plot, width, fmt }) {
   const head = blockHead(html, block);
   if (!block.data.length) {
@@ -590,6 +622,7 @@ function renderRanking(block, { html, plot, width, fmt, anno }) {
 const RENDERERS = {
   kpi: renderKpi,
   series: renderSeries,
+  series_by: renderSeriesBy,
   composition: renderComposition,
   map: renderMap,
   ranking: renderRanking,
@@ -604,7 +637,7 @@ export function renderBlock(block, ctx) {
 
 /** Margine per l'etichetta più lunga dell'asse: con 76 px «2.000.000 mln €» era tagliata. */
 function conMargine(block, fmt) {
-  if (block.type !== "series" || !block.data?.length) return block;
+  if ((block.type !== "series" && block.type !== "series_by") || !block.data?.length) return block;
   const lunga = Math.max(...block.data.map((d) => fmt(d.y, block.y_format).length));
   return { ...block, margin_left: Math.max(76, Math.round(12 + lunga * 6.2)) };
 }
