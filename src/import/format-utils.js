@@ -25,7 +25,8 @@ export function num(x, locale = "it") {
 /** Formatta un numero con decimali fissi. */
 export function numFix(x, dec = 1, locale = "it") {
   if (x == null || (typeof x === "number" && !isFinite(x))) return "\u2014";
-  return x.toLocaleString(intlLocale(locale), {
+  const v = Object.is(x, -0) ? 0 : x;
+  return v.toLocaleString(intlLocale(locale), {
     minimumFractionDigits: dec,
     maximumFractionDigits: dec,
   });

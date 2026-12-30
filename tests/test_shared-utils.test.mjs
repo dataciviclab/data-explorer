@@ -146,6 +146,12 @@ describe("numFix()", () => {
     assert.ok(result.endsWith("57"), "deve arrotondare a 2 decimali");
     // Se Node aggiunge il separatore, ok; altrimenti ok lo stesso
   });
+
+  it("non stampa -0 (delta che arrotonda a zero)", async () => {
+    const { numFix } = await import("../src/import/format-utils.js");
+    assert.ok(!numFix(-0, 1).startsWith("-"), "niente segno meno su -0");
+    assert.ok(!numFix(-0, 0).startsWith("-"), "niente segno meno su -0 con 0 decimali");
+  });
 });
 
 // ── geo-utils.js (pure functions only) ──────────────────────────────────────

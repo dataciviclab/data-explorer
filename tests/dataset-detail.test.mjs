@@ -10,7 +10,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { JSDOM } from "jsdom";
 import { html } from "htl";
 import * as plot from "@observablehq/plot";
-import { areeNuts3, renderBlock, valoriPerCodice } from "../src/import/blocks.js";
+import { areeNuts3, celleKpi, renderBlock, valoriPerCodice } from "../src/import/blocks.js";
 import {
   DETAIL_TEXT, anniSelezionabili, annoBlocco, bloccoLocale, coperturaNuts3, filtraNuts3, formatter, mountCitation, mountDatasetDetail, righeNuts3, serieByCompleta, serieCompleta, tabellaBlocco, tabellaNuts3, testoNonDisegnati, titoloBlocco,
 } from "../src/import/dataset-detail.js";
@@ -574,5 +574,24 @@ describe("series_by: tabella equivalente e griglia anni × gruppo", () => {
     });
     assert.match(out, /<svg/);
     assert.doesNotMatch(out, /non supportato/);
+  });
+});
+
+describe("KPI con delta che arrotonda a zero", () => {
+  it("non produce «+-0,0%»: il delta è 0, non -0", () => {
+    const block = {
+      type: "kpi",
+      items: [{
+        label: "Produzione",
+        value: 263229.315,
+        format: "num",
+        delta: true,
+        series: [{ x: 2000, y: 263292.679 }, { x: 2024, y: 263229.315 }],
+      }],
+    };
+    const delta = celleKpi(block, null).find((c) => c.format === "deltaPct");
+    assert.equal(Object.is(delta.value, -0), false);
+    assert.equal(delta.value, 0);
+    assert.equal(formatter("it")(delta.value, "deltaPct"), "+0,0%");
   });
 });

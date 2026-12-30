@@ -276,7 +276,8 @@ export function celleKpi(block, anno) {
     const livelloPositivo = serie.every((p) => typeof p.y === "number" && p.y > 0);
     if (item.delta && serie.length > 1 && typeof base === "number" && base > 0 && livelloPositivo) {
       const delta = ((valore - base) / base) * 100;
-      celle.push({ label: `Δ ${serie[0].x}→${sel}`, value: Math.round(delta * 10) / 10, format: "deltaPct", anno: sel });
+      const arrotondato = Math.round(delta * 10) / 10;
+      celle.push({ label: `Δ ${serie[0].x}→${sel}`, value: Object.is(arrotondato, -0) ? 0 : arrotondato, format: "deltaPct", anno: sel });
     }
     return celle;
   });
