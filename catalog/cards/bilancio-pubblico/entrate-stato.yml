@@ -41,6 +41,23 @@ blocks:
     title: Entrate totali per anno
     title_en: "Total revenue per year"
 
+  - type: series
+    mart: bdap_entrate_stato__mart_trend_tributarie
+    x: anno
+    y: tributarie_cp
+    secondary: extra_tributarie_cp
+    secondary_label: Entrate extra-tributarie
+    secondary_label_en: "Non-tax revenue"
+    x_label: Anno
+    x_label_en: "Year"
+    y_label: Tributarie (competenza)
+    y_label_en: "Tax revenue (competence basis)"
+    y_format: euroCompact
+    title: Entrate tributarie ed extra-tributarie per anno
+    title_en: "Tax and non-tax revenue by year"
+    note: "Previsioni definitive di competenza. La quota tributarie (frazione 0–1) è nel mart ma non usata qui: `pct` attende valori 0–100."
+    note_en: "Final competence-basis forecasts. The tax share (0–1 fraction) is in the mart but not used here: `pct` expects 0–100 values."
+
 notes:
   - "Previsioni definitive di competenza: solo entrate, le spese sono in un altro dataset."
 notes_en:

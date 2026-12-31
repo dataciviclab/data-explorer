@@ -125,7 +125,12 @@ class TestConteggioSecondaLinea:
 def test_scheda_eurostat_dichiara_periodo_e_paesi():
     spec = yaml.safe_load((ROOT / "catalog/cards/eurostat/eurostat-crime-nuts3.yml").read_text(encoding="utf-8"))
     (series,) = [b for b in spec["blocks"] if b["type"] == "series"]
-    per_year, growth = [b for b in spec["blocks"] if b["type"] == "ranking"]
+    rankings = [b for b in spec["blocks"] if b["type"] == "ranking"]
+    per_year = next(b for b in rankings if b["mart"] == "eurostat_crime_nuts3__mart_geo_benchmark")
+    growth = next(b for b in rankings if b["mart"] == "eurostat_crime_nuts3__mart_trend")
+    sintesi = next(b for b in rankings if b["mart"] == "eurostat_crime_nuts3__mart_sintesi")
+    assert sintesi["where"] == {"iccs": "ICCS0502"}
+    assert sintesi["dimension"] == "country"
     assert series["secondary_count"] == {"column": "country", "not_null": "percentile_eu"}
     assert (growth["first_year"], growth["last_year"]) == ("first_year", "last_year")
     assert "first_year" not in per_year

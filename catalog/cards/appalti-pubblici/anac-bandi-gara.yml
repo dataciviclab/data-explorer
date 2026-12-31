@@ -53,6 +53,66 @@ blocks:
     note: "Per importo dei lotti pubblicati nell'ultimo anno completo."
     note_en: "By amount of lots published in the last complete year."
 
+  - type: composition
+    mart: anac_bandi_gara__mart_esiti_per_procedura
+    x: anno
+    y: n_lotti
+    by: macro_esito
+    by_label: Esito
+    by_label_en: "Outcome"
+    y_label: Quota dei lotti per esito
+    y_label_en: "Share of lots by outcome"
+    normalize: true
+    title: Esiti delle procedure per anno
+    title_en: "Procedure outcomes by year"
+    note: "Quota dei lotti per esito aggregata su regioni, settori e tipi di procedura."
+    note_en: "Share of lots by outcome aggregated across regions, sectors and procedure types."
+
+  - type: composition
+    mart: anac_bandi_gara__mart_trend_settore
+    x: anno
+    y: importo_totale
+    by: settore
+    by_label: Settore
+    by_label_en: "Sector"
+    y_label: Quota dell'importo
+    y_label_en: "Share of amount"
+    normalize: true
+    title: Mix degli importi per settore
+    title_en: "Amount mix by sector"
+    note: "Importi sommati sulle regioni, al netto dei lotti sospetti."
+    note_en: "Amounts summed across regions, excluding suspicious lots."
+
+  - type: composition
+    mart: anac_bandi_gara__mart_trend_pnrr
+    x: anno_pubblicazione
+    y: importo_totale
+    by: flag_pnrr
+    by_label: PNRR
+    by_label_en: "PNRR"
+    y_label: Quota dell'importo
+    y_label_en: "Share of amount"
+    normalize: true
+    title: Peso dei bandi PNRR per anno
+    title_en: "Share of PNRR tenders by year"
+    note: "Importi sommati su regioni e settori; flag PNRR true/false."
+    note_en: "Amounts summed across regions and sectors; PNRR flag true/false."
+
+  - type: ranking
+    mart: anac_bandi_gara__mart_sa_profilo
+    dimension: denominazione_sa
+    dimension_label: Stazione appaltante
+    dimension_label_en: "Contracting authority"
+    measure: importo_totale
+    measure_label: Importo totale (tutti gli anni)
+    measure_label_en: "Total amount (all years)"
+    measure_format: euroCompact
+    top: 20
+    title: Top 20 stazioni appaltanti per importo totale
+    title_en: "Top 20 contracting authorities by total amount"
+    note: "Profilo complessivo 2007–ultimo anno; per il dettaglio annuo vedi la classifica sopra."
+    note_en: "Overall profile 2007–latest year; see the ranking above for yearly detail."
+
 notes:
   - "Gli importi escludono i lotti con importo sospetto (flag_importo_sospetto); i lotti restano nel conteggio."
   - "I dati coprono dal 2007 all'ultimo anno completo: il periodo dichiarato nel catalogo può essere più breve di quello dei file pubblicati."

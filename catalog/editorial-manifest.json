@@ -752,11 +752,11 @@
  "provenance": [
   {
    "path": "catalog/cards/appalti-pubblici/anac-bandi-gara.yml",
-   "sha256": "7caada4df1f8939999303de6eadd75e9074f37180a2fa300d651d5baa8e46b3f"
+   "sha256": "55b74a684a30c0e39ec424033057e0fd33bad996009c379a57dd1e1df0c7ba9f"
   },
   {
    "path": "catalog/cards/bilancio-pubblico/entrate-stato.yml",
-   "sha256": "558f4dc164b667400a52e828c6e1d2fa66fd9f16b2499b896c284171aa2b7341"
+   "sha256": "3edcc0b4f5158fdc472a2d80dabd5f950a650de77413bb8ec5de29c1933cecad"
   },
   {
    "path": "catalog/cards/dataset-incubator/ispra-emissioni-ghg.yml",
@@ -772,11 +772,11 @@
   },
   {
    "path": "catalog/cards/eurostat/eurostat-crime-nuts3.yml",
-   "sha256": "7031902401152b41711185f3b654b320fb57ab8cc7251d4bdb0db490c9699414"
+   "sha256": "0b358476bf8532020b38f5066196337f1e7a3316f79d7771db62929a23b78477"
   },
   {
    "path": "catalog/cards/terzo-settore/cinque-per-mille.yml",
-   "sha256": "05dcd1857e0bbd650a8d2208a1ca11d67359b0adc5cc0fcad17e28671f573b4c"
+   "sha256": "1a1726aecd4c53f3ceb9a2cfeade05c0f855e3f9f0d5f604ef56a2e3be84868c"
   },
   {
    "path": "catalog/themes.json",

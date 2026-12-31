@@ -47,6 +47,21 @@ blocks:
     title: Top 10 enti beneficiari
     title_en: "Top 10 beneficiary organisations"
 
+  - type: composition
+    mart: ade_cinque_per_mille__five_per_mille_per_categoria
+    x: anno
+    y: importo
+    by: categoria
+    by_label: Categoria
+    by_label_en: "Category"
+    y_label: Quota dell'importo
+    y_label_en: "Share of amount"
+    normalize: true
+    title: Composizione per categoria di beneficiario
+    title_en: "Breakdown by beneficiary category"
+    note: "Le categorie non sono esclusive nella fonte: ogni ente è assegnato a una categoria prevalente."
+    note_en: "Categories are not mutually exclusive in the source: each organisation is assigned to a prevailing category."
+
 notes:
   - "I dati aggregano gli enti beneficiari per anno."
 notes_en:

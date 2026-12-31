@@ -102,3 +102,21 @@ blocks:
     measure_format: num
     title: Dove i furti sono cresciuti di più (punti per 100.000)
     title_en: "Largest increases in reported thefts (points per 100,000 inhabitants)"
+
+  - type: ranking
+    view: bars
+    mart: eurostat_crime_nuts3__mart_sintesi
+    x: year
+    where: {iccs: ICCS0502}
+    dimension: country
+    dimension_label: Paese
+    dimension_label_en: "Country"
+    measure: reati_per_100k
+    measure_label: Furti per 100.000 abitanti
+    measure_label_en: "Thefts per 100,000 inhabitants"
+    measure_format: num
+    top: 15
+    title: Paesi per furti denunciati
+    title_en: "Reported thefts by country"
+    note: "Classifica per anno; i valori sono codici paese (es. IT, FR)."
+    note_en: "Ranking by year; labels are country codes (e.g. IT, FR)."
