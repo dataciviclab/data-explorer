@@ -126,6 +126,15 @@
    "title_en": "State revenue"
   },
   {
+   "slug": "consip-consumi-convenzione",
+   "dataset": "consip_consumi_convenzione",
+   "title": "Consumi in convenzione Consip",
+   "description": "Spesa della PA per beni e servizi acquistati tramite convenzioni Consip, per regione e tipologia di amministrazione.",
+   "source": "Consip S.p.A. / MEF",
+   "title_en": "Consip framework spending",
+   "description_en": "Public administration spending on goods and services through Consip frameworks, by region and administration type."
+  },
+  {
    "slug": "eurostat-crime-nuts3",
    "dataset": "eurostat_crime_nuts3",
    "title": "Furti denunciati in Europa",
@@ -144,6 +153,15 @@
    "description_en": "Greenhouse gas emissions from energy processes in Italy, by economic sector."
   },
   {
+   "slug": "housing-crowding",
+   "dataset": "istat_housing_crowding",
+   "title": "Densità abitativa",
+   "description": "Indice di densità abitativa (componenti per 100 mq) per titolo di godimento, Italia.",
+   "source": "ISTAT — Dataflow 33_179",
+   "title_en": "Housing crowding",
+   "description_en": "Housing crowding index (occupants per 100 sqm) by tenure status, Italy."
+  },
+  {
    "slug": "istat-pil-territoriale",
    "dataset": "istat_pil_territoriale",
    "title": "PIL territoriale",
@@ -151,6 +169,15 @@
    "source": "ISTAT — Conti economici territoriali",
    "title_en": "Territorial GDP",
    "description_en": "GDP, value added and net taxes by region and province (ISTAT, current prices)."
+  },
+  {
+   "slug": "capacita-rinnovabile",
+   "dataset": "terna_capacita_rinnovabile",
+   "title": "Capacità rinnovabile per regione",
+   "description": "Potenza netta rinnovabile installata per regione e fonte (Terna).",
+   "source": "Terna S.p.A.",
+   "title_en": "Renewable capacity by region",
+   "description_en": "Installed net renewable capacity by region and source (Terna)."
   },
   {
    "slug": "terna-elettricita-per-fonte",
@@ -759,6 +786,10 @@
    "sha256": "3edcc0b4f5158fdc472a2d80dabd5f950a650de77413bb8ec5de29c1933cecad"
   },
   {
+   "path": "catalog/cards/dataset-incubator/housing-crowding.yml",
+   "sha256": "68c7fa37b2a79be009b030eae49c56d2b0fbc878fb97d03414076b5e03a19121"
+  },
+  {
    "path": "catalog/cards/dataset-incubator/ispra-emissioni-ghg.yml",
    "sha256": "962f5f4923c87f94cd9e3dfb7e2816a8451a868e35e7f29135c5b073f5c06f5e"
   },
@@ -767,12 +798,20 @@
    "sha256": "d96aec939147609dfc96347099d0d56c0027f70917b2b3ab7c323db148116e2d"
   },
   {
+   "path": "catalog/cards/energia-italia/capacita-rinnovabile.yml",
+   "sha256": "7b0c2af7730f42aff75340d090adb02450f28e26a82d1acaf04a9f67f9672efe"
+  },
+  {
    "path": "catalog/cards/energia-italia/terna-elettricita-per-fonte.yml",
    "sha256": "31b950676199bee02a1a7c08453eda3346037dee4bebc13ca762d38f125fbea7"
   },
   {
    "path": "catalog/cards/eurostat/eurostat-crime-nuts3.yml",
    "sha256": "0b358476bf8532020b38f5066196337f1e7a3316f79d7771db62929a23b78477"
+  },
+  {
+   "path": "catalog/cards/open-consip/consip-consumi-convenzione.yml",
+   "sha256": "68afc03a8889ba9dda17c19e4e5a4838b8633bb0169cbe4613bdf9669856cfff"
   },
   {
    "path": "catalog/cards/terzo-settore/cinque-per-mille.yml",

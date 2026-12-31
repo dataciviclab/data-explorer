@@ -1,0 +1,104 @@
+dataset: terna_capacita_rinnovabile
+
+title: "Capacità rinnovabile per regione"
+title_en: "Renewable capacity by region"
+description: "Potenza netta rinnovabile installata per regione e fonte (Terna)."
+description_en: "Installed net renewable capacity by region and source (Terna)."
+source: Terna S.p.A.
+source_url: https://www.terna.it/
+
+blocks:
+  - type: kpi
+    measures:
+      - mart: terna_capacita_rinnovabile__mart_serie_italia
+        x: anno
+        y: potenza_totale_mw
+        label: Potenza rinnovabile totale (MW)
+        label_en: "Total renewable capacity (MW)"
+        format: num
+        delta: true
+      - mart: terna_capacita_rinnovabile__mart_serie_italia
+        x: anno
+        y: n_fonti
+        label: Fonti
+        label_en: "Sources"
+        format: num
+
+  - type: series
+    mart: terna_capacita_rinnovabile__mart_serie_italia
+    x: anno
+    y: potenza_totale_mw
+    y_label: Potenza rinnovabile totale (MW)
+    y_label_en: "Total renewable capacity (MW)"
+    y_format: num
+    title: "Potenza rinnovabile totale per anno"
+    title_en: "Total renewable capacity by year"
+    note: "Serie completa 2000–ultimo anno completo; la pagina legacy partiva dal 2015."
+    note_en: "Full series 2000–latest complete year; the legacy page started in 2015."
+
+  - type: map
+    mart: terna_capacita_rinnovabile__mart_regioni_fonti_nette
+    x: anno
+    dimension: regione
+    dimension_label: Regione
+    dimension_label_en: "Region"
+    measure: potenza_totale_mw
+    measure_label: Potenza (MW)
+    measure_label_en: "Capacity (MW)"
+    measure_format: num
+    level: regioni
+    aggregation: sum
+    title: "Potenza rinnovabile per regione"
+    title_en: "Renewable capacity by region"
+    note: "Ultimo anno completo; somma delle fonti per regione."
+    note_en: "Latest complete year; sum of sources by region."
+
+  - type: series_by
+    mart: terna_capacita_rinnovabile__mart_composizione_fonte
+    x: anno
+    y: potenza_totale_mw
+    dimension: fonti
+    dimension_label: Fonte
+    dimension_label_en: "Source"
+    y_label: Potenza (MW)
+    y_label_en: "Capacity (MW)"
+    y_format: num
+    title: "Capacità rinnovabile per fonte"
+    title_en: "Renewable capacity by source"
+    note: "Una linea per fonte; 2000–ultimo anno completo."
+    note_en: "One line per source; 2000–latest complete year."
+
+  - type: composition
+    mart: terna_capacita_rinnovabile__mart_composizione_fonte
+    x: anno
+    y: potenza_totale_mw
+    by: fonti
+    by_label: Fonte
+    by_label_en: "Source"
+    y_label: Quota sulla potenza nazionale
+    y_label_en: "Share of national capacity"
+    normalize: true
+    title: "Mix per fonte"
+    title_en: "Capacity mix by source"
+
+  - type: ranking
+    mart: terna_capacita_rinnovabile__mart_ranking_regione
+    x: anno
+    dimension: regione
+    dimension_label: Regione
+    dimension_label_en: "Region"
+    measure: potenza_totale_mw
+    measure_label: Potenza rinnovabile (MW)
+    measure_label_en: "Renewable capacity (MW)"
+    measure_format: num
+    top: 20
+    view: bars
+    title: "Regioni per potenza rinnovabile"
+    title_en: "Regions by renewable capacity"
+
+notes:
+  - "Capacità netta installata (tipo_capacita = 'Netta'); copertura 2000–2024, dati 2024 preliminari."
+  - "L'anomalia Fotovoltaico 2009 è nella fonte ed è marcata in anomalia_fonte nei mart."
+notes_en:
+  - "Net installed capacity (tipo_capacita = 'Netta'); coverage 2000–2024, 2024 data preliminary."
+  - "The 2009 photovoltaic anomaly is in the source and flagged by anomalia_fonte in the marts."

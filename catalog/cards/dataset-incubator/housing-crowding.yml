@@ -1,0 +1,63 @@
+dataset: istat_housing_crowding
+
+title: "Densità abitativa"
+title_en: "Housing crowding"
+description: "Indice di densità abitativa (componenti per 100 mq) per titolo di godimento, Italia."
+description_en: "Housing crowding index (occupants per 100 sqm) by tenure status, Italy."
+source: ISTAT — Dataflow 33_179
+source_url: https://esploradati.istat.it/
+
+blocks:
+  - type: kpi
+    measures:
+      - mart: istat_housing_crowding__mart_crowding_tenure_italy
+        x: anno
+        y: componenti_per_100mq
+        where: {titolo_godimento_codice: "1"}
+        label: Affitto — componenti per 100 mq
+        label_en: "Rent — occupants per 100 sqm"
+        format: num
+      - mart: istat_housing_crowding__mart_crowding_tenure_italy
+        x: anno
+        y: componenti_per_100mq
+        where: {titolo_godimento_codice: "2"}
+        label: Proprietà — componenti per 100 mq
+        label_en: "Ownership — occupants per 100 sqm"
+        format: num
+
+  - type: series_by
+    mart: istat_housing_crowding__mart_crowding_tenure_italy
+    x: anno
+    y: componenti_per_100mq
+    dimension: titolo_godimento
+    dimension_label: Titolo di godimento
+    dimension_label_en: "Tenure status"
+    y_label: Componenti per 100 mq
+    y_label_en: "Occupants per 100 sqm"
+    y_format: num
+    title: "Densità abitativa per titolo di godimento"
+    title_en: "Housing crowding by tenure status"
+
+  - type: ranking
+    mart: istat_housing_crowding__mart_crowding_tenure_italy
+    x: anno
+    dimension: titolo_godimento
+    dimension_label: Titolo di godimento
+    dimension_label_en: "Tenure status"
+    measure: componenti_per_100mq
+    measure_label: Componenti per 100 mq
+    measure_label_en: "Occupants per 100 sqm"
+    measure_format: num
+    top: 2
+    view: bars
+    title: "Densità per titolo di godimento"
+    title_en: "Crowding by tenure status"
+    note: "Indice non additivo: barre per anno, non composizione."
+    note_en: "Non-additive index: bars by year, not a composition."
+
+notes:
+  - "Copertura 2004–2025; livello nazionale (Italia), nessuna disaggregazione regionale."
+  - "Valori più alti indicano maggiore affollamento abitativo."
+notes_en:
+  - "Coverage 2004–2025; national level (Italy), no regional breakdown."
+  - "Higher values indicate greater housing crowding."

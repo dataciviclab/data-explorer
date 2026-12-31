@@ -1,0 +1,50 @@
+dataset: consip_consumi_convenzione
+
+title: "Consumi in convenzione Consip"
+title_en: "Consip framework spending"
+description: "Spesa della PA per beni e servizi acquistati tramite convenzioni Consip, per regione e tipologia di amministrazione."
+description_en: "Public administration spending on goods and services through Consip frameworks, by region and administration type."
+source: Consip S.p.A. / MEF
+source_url: https://dati.consip.it/
+
+blocks:
+  - type: map
+    mart: consip_consumi_convenzione__mart_spesa_per_territorio
+    x: anno_riferimento
+    dimension: regione_pa
+    dimension_label: Regione della PA
+    dimension_label_en: "Public administration region"
+    measure: spesa_totale
+    measure_label: Spesa (€)
+    measure_label_en: "Spending (€)"
+    measure_format: euroCompact
+    level: regioni
+    aggregation: sum
+    title: "Spesa Consip per regione della PA"
+    title_en: "Consip spending by public administration region"
+    note: "Ultimo anno completo; somma su province, tipologie e regione fornitore. La regione è quella della PA acquirente."
+    note_en: "Latest complete year; summed across provinces, administration types and supplier region. The region is that of the purchasing public administration."
+
+  - type: composition
+    mart: consip_consumi_convenzione__mart_spesa_per_territorio
+    x: anno_riferimento
+    y: spesa_totale
+    by: tipologia_amministrazione
+    by_label: Tipologia di amministrazione
+    by_label_en: "Administration type"
+    y_label: Quota della spesa
+    y_label_en: "Share of spending"
+    normalize: true
+    title: "Spesa per tipologia di amministrazione"
+    title_en: "Spending by administration type"
+    note: "Quote sul totale dell'anno; 25 tipologie nella fonte, senza filtro top."
+    note_en: "Shares of the yearly total; 25 administration types in the source, without a top filter."
+
+notes:
+  - "Copertura 2024–2026; la regione indicata è quella della PA acquirente, non del fornitore."
+  - "Solo acquisti tramite convenzioni Consip attive: esclusi acquisti diretti, MEPA e accordi quadro."
+  - "Totale annuo e classifica per tipologia non sono blocchi diretti: il mart non ha una riga aggregata per anno/regione e ranking/composition non fanno top."
+notes_en:
+  - "Coverage 2024–2026; the region is that of the purchasing public administration, not the supplier."
+  - "Consip framework purchases only: direct purchases, MEPA and framework agreements are excluded."
+  - "Yearly total and ranking by type are not direct blocks: the mart has no aggregated row per year/region and ranking/composition have no top."
