@@ -109,7 +109,7 @@ Inputs.table(topRel, {
 
 ## Limiti
 
-- **Copertura**: XIX legislatura, dal 2022. Il 2022 è parziale (inizio legislatura)${data.kpi.ultimo_anno_dati > data.kpi.anno_completo ? ` e il ${data.kpi.ultimo_anno_dati} è in corso` : ""}: KPI e classifiche usano gli ultimi due anni completi (${data.kpi.anni_kpi.join("-")}).
+- **Copertura**: XIX legislatura, dal 2022. Il 2022 è parziale (inizio legislatura)${data.kpi.ultimo_anno_dati > data.kpi.anno_completo ? ` e il ${data.kpi.ultimo_anno_dati} è parziale` : ""}: KPI e classifiche usano gli ultimi due anni completi (${data.kpi.anni_kpi.join("-")}).
 - **Interventi**: il dataset registra gli interventi in aula. Non include interventi in commissione o scritti.
 - **Relatori**: nei dati il tipo è sempre "Relatore". Il dataset non distingue tra relatore di maggioranza e di minoranza.
 - **Nominativi**: i nomi sono ricavati dal dataset dei deputati (`camera_deputati_legislature`), limitatamente alla XIX legislatura. Deputati non presenti nella XIX non hanno nome.
