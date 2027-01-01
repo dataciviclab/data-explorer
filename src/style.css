@@ -93,3 +93,19 @@ code {
 .dcl-principi, .dcl-canali { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
 .dcl-principi > div, .dcl-canali > div { padding: 1rem 1.1rem; border: 1px solid var(--theme-foreground-faintest); border-radius: 8px; }
 .dcl-principi h3, .dcl-canali h3 { margin-top: 0; }
+
+/* Valori KPI su una riga. Il corpo era fisso a 32px: nelle file da quattro, a
+ * 1280px, la scheda è larga 153px e «2016–2026» o «€ 21,5 Mld» andavano a capo.
+ * Ora il corpo segue la larghezza della scheda: 14,55cqi fa stare il valore più
+ * lungo e torna a 32px da 220px in su, quindi le file da tre a 1280px e le
+ * schede su mobile non cambiano. Le pagine progetto hanno già il loro corpo. */
+.card:has(> .big) {
+  container-type: inline-size;
+}
+.card > .big {
+  white-space: nowrap;
+  font-size: min(32px, 14.55cqi);
+}
+.grid-cols-4 > .card > .big > small {
+  font-size: 0.55em;
+}
