@@ -26,6 +26,11 @@ export const VALUE_LANG = {
   bdap_entrate_stato: { source: "it" },
   istat_pil_territoriale: { source: "it", license: null },
   ade_cinque_per_mille: { source: "it" },
+  ispra_emissioni_ghg: { source: "it" },
+  terna_elettricita_per_fonte: { source: "it" },
+  terna_capacita_rinnovabile: { source: "it" },
+  consip_consumi_convenzione: { source: "it" },
+  istat_housing_crowding: { source: "it" },
 };
 
 /**
@@ -165,7 +170,7 @@ export const TEXT = { it: IT, en: EN };
 
 // Geometria di ogni livello delle mappe: id di `geometrie.js`, da cui vengono
 // il file caricato, l'avviso sotto la mappa e la voce «Confini della mappa».
-const GEOMETRIA = { regioni: "istat-regioni-2026", nuts3: "gisco-nuts3-2021-60m" };
+const GEOMETRIA = { regioni: "istat-regioni-2026", nuts3: "gisco-nuts3-2021-60m", province: "istat-province-2026" };
 const fileGeometria = (livello) => GEOMETRIE[GEOMETRIA[livello]].file;
 
 const PAGE = { it: { dir: "schede" }, en: { dir: "en/data-cards" } };
@@ -183,7 +188,7 @@ toc: false
 
 ${jsBlock([
   `import { num, euroCompact, pct, numFix } from "${root}import/format-utils.js";`,
-  `import { loadItalianRegions } from "${root}import/geo-utils.js";`,
+  `import { loadItalianRegions, loadItalianProvinces } from "${root}import/geo-utils.js";`,
   `import { renderBlocks } from "${root}import/blocks.js";`,
   `import { confiniMappa } from "${root}import/geometrie.js";${T.extraImport}`,
 ])}
@@ -236,6 +241,11 @@ if (mappe.some((block) => block.level === "nuts3")) {
   geometrie.nuts3 = "${GEOMETRIA.nuts3}";
   const nuts3 = await FileAttachment("${files}data/${fileGeometria("nuts3")}").json();
   geo = { ...(geo || {}), nuts3, geometrie };
+}
+if (mappe.some((block) => block.level === "province")) {
+  geometrie.province = "${GEOMETRIA.province}";
+  const topo = await FileAttachment("${files}data/${fileGeometria("province")}").json();
+  geo = { ...(geo || {}), ...(await loadItalianProvinces(topo)), geometrie };
 }
 \`\`\`
 

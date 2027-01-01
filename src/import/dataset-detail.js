@@ -10,6 +10,7 @@
  * grafico, legenda, tooltip e tabella, sempre distinto dallo zero.
  */
 import { aggregateMapRows, areeNuts3, celleKpi, localizeBlock, renderBlock, valoriPerCodice } from "./blocks.js";
+import { chiaveProvince, indiceProvince, trovaProvincia } from "./geo-utils.js";
 import { euroCompact, num, numFix, pct } from "./format-utils.js";
 import { intlLocale } from "./i18n/locale.js";
 
@@ -217,6 +218,20 @@ export function coperturaNuts3(block, nuts3) {
   return { ...conta(aree), italia: conta(aree.filter((id) => id.startsWith("IT"))), anno: block.year };
 }
 
+/** Aree provinciali con e senza valore; le province con più poligoni contano una volta. */
+export function coperturaProvince(block, provinceGeo) {
+  const features = provinceGeo?.features ?? [];
+  const indice = indiceProvince(features);
+  const aree = new Set(features.map((f) => chiaveProvince(f.properties)));
+  const conValore = new Set();
+  for (const row of block.data || []) {
+    if (typeof row?.value !== "number") continue;
+    const p = trovaProvincia(indice, row.region);
+    if (p) conValore.add(chiaveProvince(p));
+  }
+  return { n: conValore.size, tot: aree.size, anno: block.year };
+}
+
 /** Nota sui valori con dato ma senza area: solo i motivi presenti; vuota se non ce ne sono. */
 export function testoNonDisegnati(conti, anno, locale = "it") {
   const T = tx(locale);
@@ -335,12 +350,25 @@ export function kpiHtml(block, scelto, locale = "it") {
     .join("")}</div>`;
 }
 
+/** Valori della mappa provinciale: tutte le righe del blocco, ordinate per nome. */
+export function tabellaProvince(block, locale = "it") {
+  const T = tx(locale);
+  const fmt = formatter(locale);
+  const righe = [...(block.data || [])].sort((a, b) => String(a.region).localeCompare(String(b.region), "it"));
+  return tabella({
+    caption: titoloBlocco(block, null, locale),
+    heads: [[block.dimension_label], [block.measure_label, true]],
+    rows: righe.map((r) => `<tr><th scope="row"${lang("it", locale)}>${esc(r.region)}</th><td class="dcl-num">${cella(r.value, block.measure_format, fmt, T)}</td></tr>`),
+  });
+}
+
 /** Tabella equivalente di un blocco; per i NUTS 3 la costruisce il browser (serve la geometria). */
 export function tabellaBlocco(block, scelto, locale = "it") {
   if (block.type === "series") return tabellaSerie(block, locale);
   if (block.type === "series_by") return tabellaSerieBy(block, locale);
   if (block.type === "ranking") return tabellaClassifica(block, scelto, locale);
-  if (block.type === "map" && block.level !== "nuts3") return tabellaRegioni(block, locale);
+  if (block.type === "map" && (block.level || "regioni") === "regioni") return tabellaRegioni(block, locale);
+  if (block.type === "map" && block.level === "province") return tabellaProvince(block, locale);
   return "";
 }
 

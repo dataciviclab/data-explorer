@@ -93,7 +93,7 @@ export const TEXT = {
 };
 
 // Geometria di ogni livello delle mappe: id di `geometrie.js`.
-const GEOMETRIA = { regioni: "istat-regioni-2026", nuts3: "gisco-nuts3-2021-60m" };
+const GEOMETRIA = { regioni: "istat-regioni-2026", nuts3: "gisco-nuts3-2021-60m", province: "istat-province-2026" };
 const PAGE = { it: { dir: "catalogo" }, en: { dir: "en/catalog" } };
 const SITE = "https://explorer.dataciviclab.org";
 
@@ -304,9 +304,12 @@ function datasetScript(locale, livelli, slug) {
   const root = rootPrefix(PAGE[locale].dir);
   const files = filePrefix(PAGE[locale].dir);
   const file = (l) => `${files}data/${GEOMETRIE[GEOMETRIA[l]].file}`;
+  const geoImports = [];
+  if (livelli.includes("regioni")) geoImports.push("loadItalianRegions");
+  if (livelli.includes("province")) geoImports.push("loadItalianProvinces");
   return jsBlock([
     `import { mountCitation, mountDatasetDetail } from "${root}import/dataset-detail.js";`,
-    ...(livelli.includes("regioni") ? [`import { loadItalianRegions } from "${root}import/geo-utils.js";`] : []),
+    ...(geoImports.length ? [`import { ${geoImports.join(", ")} } from "${root}import/geo-utils.js";`] : []),
     `const cards = await FileAttachment("${files}data/cards.json").json();`,
     `const card = cards[${JSON.stringify(slug)}];`,
     `mountCitation({ locale: "${locale}" });`,
@@ -321,6 +324,10 @@ function datasetScript(locale, livelli, slug) {
     ...(livelli.includes("nuts3") ? [
       `geometrie.nuts3 = "${GEOMETRIA.nuts3}";`,
       `geo.nuts3 = await FileAttachment("${file("nuts3")}").json();`,
+    ] : []),
+    ...(livelli.includes("province") ? [
+      `geometrie.province = "${GEOMETRIA.province}";`,
+      `Object.assign(geo, await loadItalianProvinces(await FileAttachment("${file("province")}").json()));`,
     ] : []),
     `mountDatasetDetail({ card, geo, plot, d3, html, locale: "${locale}" });`,
   ]);

@@ -36,6 +36,23 @@ blocks:
     note: "Prezzi correnti, ultimo anno disponibile."
     note_en: "Current prices, latest available year."
 
+  - type: map
+    mart: istat_pil_territoriale__pil_territoriale
+    x: anno
+    dimension: territorio_nome
+    dimension_label: Provincia
+    dimension_label_en: "Province"
+    measure: pil_mln_eu
+    measure_label: PIL (mln €)
+    measure_label_en: "GDP (€ m)"
+    measure_format: mlnEur
+    level: province
+    where: {livello: provincia}
+    title: PIL per provincia
+    title_en: "GDP by province"
+    note: "Prezzi correnti; le province hanno una copertura più corta."
+    note_en: "Current prices; provinces have shorter coverage."
+
   - type: ranking
     mart: istat_pil_territoriale__pil_territoriale
     x: anno

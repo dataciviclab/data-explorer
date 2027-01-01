@@ -11,7 +11,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { relatedDatasets } from "./frames.mjs";
-import { coperturaNuts3 } from "../src/import/dataset-detail.js";
+import { coperturaNuts3, coperturaProvince } from "../src/import/dataset-detail.js";
 import { aggregateMapRows } from "../src/import/blocks.js";
 import { GEOMETRIE } from "../src/import/geometrie.js";
 import { conteggiPerNota } from "./nuts3-non-disegnati.mjs";
@@ -41,11 +41,16 @@ export function datasetPageData(slug, locale, root = ROOT) {
   const dataset = catalog.datasets.find((d) => d.url_slug === slug && d.published);
   if (!card || !dataset) throw new Error(`${slug}: slug migrato senza scheda pubblicata nello snapshot`);
   const installed = join(root, ".snapshot/installed.json");
+  let provinceGeo = null;
   const copertura = card.blocks.map((b) => {
     if (b.type !== "map") return null;
     if (b.level === "nuts3") {
       const nuts3 = json(`src/data/${GEOMETRIE["gisco-nuts3-2021-60m"].file}`);
       return { ...coperturaNuts3(b, nuts3), nonDisegnati: conteggiPerNota(slug, b, nuts3) };
+    }
+    if (b.level === "province") {
+      provinceGeo ??= json(`src/data/${GEOMETRIE["istat-province-2026"].file}`).objects.provinces.geometries;
+      return coperturaProvince(b, { features: provinceGeo });
     }
     // Una regione può avere più poligoni nel file: si contano i nomi.
     const geometrie = json(`src/data/${GEOMETRIE["istat-regioni-2026"].file}`).objects.regioni.geometries;

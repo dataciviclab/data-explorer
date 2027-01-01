@@ -226,7 +226,7 @@ describe("scheda: voce «Confini della mappa» in Provenienza", () => {
 
     it(`la pagina (${locale}) dichiara la geometria che carica`, () => {
       const md = renderDataCardPage(locale);
-      for (const [livello, id] of [["nuts3", GISCO], ["regioni", ISTAT]]) {
+      for (const [livello, id] of [["nuts3", GISCO], ["regioni", ISTAT], ["province", "istat-province-2026"]]) {
         const i = md.indexOf(`geometrie.${livello} = "${id}"`);
         assert.ok(i > 0, livello);
         assert.ok(md.slice(i, i + 200).includes(`data/${GEOMETRIE[id].file}")`), `${livello}: file della voce`);

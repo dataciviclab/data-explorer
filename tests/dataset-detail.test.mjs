@@ -12,7 +12,7 @@ import { html } from "htl";
 import * as plot from "@observablehq/plot";
 import { areeNuts3, celleKpi, renderBlock, valoriPerCodice } from "../src/import/blocks.js";
 import {
-  DETAIL_TEXT, anniSelezionabili, annoBlocco, bloccoLocale, coperturaNuts3, filtraNuts3, formatter, mountCitation, mountDatasetDetail, righeNuts3, serieByCompleta, serieCompleta, tabellaBlocco, tabellaNuts3, testoNonDisegnati, titoloBlocco,
+  DETAIL_TEXT, anniSelezionabili, annoBlocco, bloccoLocale, coperturaNuts3, coperturaProvince, filtraNuts3, formatter, mountCitation, mountDatasetDetail, righeNuts3, serieByCompleta, serieCompleta, tabellaBlocco, tabellaNuts3, tabellaProvince, testoNonDisegnati, titoloBlocco,
 } from "../src/import/dataset-detail.js";
 import { renderDatasetPage, valoreMarcato } from "../src/import/pages/dataset-page.js";
 import { ALTRA_EDIZIONE, conteggiPerNota, incoerenzeElenchi, nonDisegnati, TERRITORI_ESCLUSI } from "../scripts/nuts3-non-disegnati.mjs";
@@ -123,6 +123,46 @@ function hex(c) {
   const m = /rgb\((\d+), ?(\d+), ?(\d+)\)/.exec(c);
   return m ? `#${m.slice(1).map((v) => Number(v).toString(16).padStart(2, "0")).join("")}` : String(c);
 }
+
+describe("mappa provinciale", () => {
+  const square = (x, y) => ({ type: "Polygon", coordinates: [[[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1], [x, y]]] });
+  const provinceFeatures = [
+    ["Torino", "TO", "001"],
+    ["Bolzano/Bozen", "BZ", "021"],
+    ["Trento", "TN", "022"],
+    ["Valle d'Aosta/Vallée d'Aoste", "AO", "007"],
+  ].map(([prov_name, prov_acr, prov_istat_code], i) => ({
+    type: "Feature",
+    properties: { prov_name, prov_acr, prov_istat_code },
+    geometry: square(7 + i * 2, 45),
+  }));
+  const provinceGeo = { features: provinceFeatures };
+  const map = { type: "map", level: "province", title: "PIL per provincia", year: 2023, dimension_label: "Provincia", measure_label: "PIL", measure_format: "num", data: [{ region: "TO", value: 10 }, { region: "Bolzano-Bozen", value: 20 }, { region: "Trento", value: 30 }, { region: "Valle d'Aosta", value: 40 }, { region: "Sud Sardegna", value: 50 }] };
+
+  it("copertura dai dati: sigle, nomi alternativi e valori fuori geometria", () => {
+    assert.deepEqual(coperturaProvince(map, provinceGeo), { n: 4, tot: 4, anno: 2023 });
+  });
+
+  it("tabella equivalente: tutte le righe del dato, Bolzano e Trento separate", () => {
+    const doc = text(tabellaBlocco(map, null, "it"));
+    const rows = [...doc.querySelectorAll("tbody tr")].map((tr) => [...tr.cells].map((c) => c.textContent));
+    assert.equal(rows.length, 5);
+    assert.ok(rows.some((r) => r[0] === "Bolzano-Bozen" && r[1] === "20"));
+    assert.ok(rows.some((r) => r[0] === "Trento" && r[1] === "30"));
+    assert.ok(rows.some((r) => r[0] === "Sud Sardegna" && r[1] === "50"));
+    assert.equal(doc.querySelector("caption").textContent, "PIL per provincia · 2023");
+  });
+
+  it("la mappa si disegna con la geometria provinciale", () => inBrowser("", (w) => {
+    const block = { ...map, title: "" };
+    const el = renderBlock(block, { html, plot, width: 640, fmt: formatter("it"), geo: { geometrie: { province: "istat-province-2026" }, provinceGeo }, locale: "it" });
+    const div = w.document.createElement("div");
+    div.append(el);
+    assert.ok(div.querySelector("svg"));
+    assert.match(div.textContent, /4 province con dato su 4/);
+    assert.match(div.textContent, /Valori senza area sulla mappa: Sud Sardegna/);
+  }));
+});
 
 describe("anni dichiarati", () => {
   it("selettore: solo gli anni di KPI e classifica, dal più recente", () => {

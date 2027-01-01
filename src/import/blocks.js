@@ -11,7 +11,7 @@
  *                     measure_format, data: [{label, value}]}
  */
 
-import { normalizzaReg, buildMapLookup } from "./geo-utils.js";
+import { normalizzaReg, buildMapLookup, indiceProvince, trovaProvincia, chiaveProvince } from "./geo-utils.js";
 import { avvisoGeometria, geometria } from "./geometrie.js";
 import { categorical, scheme, sequential } from "./palette.js";
 
@@ -37,6 +37,8 @@ export const BLOCK_TEXT = {
     rankingYear: (year) => `Anno ${year} · `,
     compositionBy: "Composizione per ",
     mapCoverage: (n, m) => `${n} regioni con dato su ${m} · `,
+    mapCoverageProvince: (n, m) => `${n} province con dato su ${m}`,
+    mapOutside: (elenco) => `Valori senza area sulla mappa: ${elenco}.`,
     mapLatest: " · ultimo anno disponibile",
     unsupported: "Blocco non supportato: ",
   },
@@ -48,6 +50,8 @@ export const BLOCK_TEXT = {
     rankingYear: (year) => `Year ${year} · `,
     compositionBy: "Composition by ",
     mapCoverage: (n, m) => `${n} of ${m} NUTS 3 regions with data · `,
+    mapCoverageProvince: (n, m) => `${n} of ${m} provinces with data`,
+    mapOutside: (elenco) => `Values without an area on the map: ${elenco}.`,
     mapLatest: " · latest available year",
     unsupported: "Unsupported block: ",
   },
@@ -542,6 +546,81 @@ function renderNuts3Map(block, { html, plot, width, fmt, geo, d3, copertura }) {
   return html`${head}${coperturaMappa}${senza.length ? voceSenzaDato(html, block) : ""}${chart}${avvisoMappa(html, block, geo, "nuts3")}`;
 }
 
+/**
+ * Mappa provinciale: join sul codice provincia (`prov_acr`, codice ISTAT) o,
+ * in fallback, sul nome normalizzato. Non passa da `aggregateMapRows`: quel
+ * raggruppamento fonde Bolzano e Trento nel Trentino, qui sono due province.
+ */
+function renderProvinceMap(block, { html, plot, width, fmt, geo, copertura }) {
+  const head = blockHead(html, block);
+  if (!geo?.provinceGeo || !block.data?.length) {
+    return html`${head}${emptyBlock(html, block.title || textOf(block).fallback.map, block, block.title ? langOf(block, "title") : "")}`;
+  }
+  const features = geo.provinceGeo.features || [];
+  const indice = indiceProvince(features);
+  const byKey = new Map();
+  const fuori = [];
+  for (const row of block.data) {
+    const p = trovaProvincia(indice, row.region);
+    if (!p || typeof row.value !== "number") {
+      fuori.push(String(row.region));
+      continue;
+    }
+    byKey.set(chiaveProvince(p), row.value);
+  }
+  const aree = new Map();
+  for (const f of features) {
+    const p = f.properties;
+    if (p) aree.set(chiaveProvince(p), p);
+  }
+  const con = features.filter((f) => byKey.has(chiaveProvince(f.properties)));
+  const senza = features.filter((f) => !byKey.has(chiaveProvince(f.properties)));
+  const values = [...byKey.values()];
+  const min = values.length ? Math.min(...values) : 0;
+  const max = values.length ? Math.max(...values) : 1;
+  const domain = min === max ? [0, max || 1] : [min, max];
+  const altezza = Math.round(Math.min(460, Math.max(260, width * 1.0)));
+  const chart = plot.plot({
+    width,
+    height: altezza,
+    x: { axis: null },
+    y: { axis: null },
+    projection: { type: "mercator", domain: geo.provinceGeo },
+    color: {
+      type: "quantile",
+      n: 6,
+      range: sequential[scheme()],
+      domain,
+      label: block.measure_label,
+      legend: true,
+      tickFormat: (value) =>
+        Math.abs(value) >= 1000 ? `${Math.round(value / 1000)}k` : String(Math.round(value)),
+    },
+    marks: [
+      senza.length
+        ? plot.geo(senza, {
+            ...SENZA_DATO,
+            tip: true,
+            title: (f) => `${f.properties.prov_name} (${f.properties.prov_acr}): ${textOf(block).mapNoData}`,
+          })
+        : null,
+      con.length
+        ? plot.geo(con, {
+            fill: (f) => byKey.get(chiaveProvince(f.properties)),
+            stroke: "#ffffff",
+            strokeWidth: 0.25,
+            tip: true,
+            title: (f) => `${f.properties.prov_name} (${f.properties.prov_acr}): ${fmt(byKey.get(chiaveProvince(f.properties)), block.measure_format)}`,
+          })
+        : null,
+      geo.confiniProv ? plot.geo(geo.confiniProv, { stroke: "#555", strokeWidth: 0.35 }) : null,
+    ],
+  });
+  const coperturaMappa = copertura === false ? "" : html`<p style="opacity:0.7; font-size:0.9rem">${textOf(block).mapCoverageProvince(byKey.size, aree.size)}</p>`;
+  const fuoriNota = fuori.length ? html`<p style="opacity:0.7; font-size:0.9rem">${textOf(block).mapOutside(fuori.join(", "))}</p>` : "";
+  return html`${head}${coperturaMappa}${fuoriNota}${senza.length ? voceSenzaDato(html, block) : ""}${chart}${avvisoMappa(html, block, geo, "province")}`;
+}
+
 function renderMap(block, { html, plot, width, fmt, geo, d3, copertura }) {
   const livello = block.level || "regioni";
   // Geometria senza voce in geometrie.js: la mappa non si disegna per intero
@@ -552,6 +631,9 @@ function renderMap(block, { html, plot, width, fmt, geo, d3, copertura }) {
   }
   if (livello === "nuts3") {
     return renderNuts3Map(block, { html, plot, width, fmt, geo, d3, copertura });
+  }
+  if (livello === "province") {
+    return renderProvinceMap(block, { html, plot, width, fmt, geo, copertura });
   }
   const head = blockHead(html, block);
   if (!geo || !block.data.length) {
@@ -593,7 +675,7 @@ function renderMap(block, { html, plot, width, fmt, geo, d3, copertura }) {
       plot.geo(geo.confiniReg, { stroke: "#555", strokeWidth: 0.5 }),
     ],
   });
-  return html`${head}<p style="opacity:0.7; font-size:0.9rem">${inLang(html, block.dimension_label, langOf(block, "dimension_label"))}${textOf(block).mapLatest}</p>${chart}${avvisoMappa(html, block, geo, "regioni")}`;
+  return html`${head}<p style="opacity:0.7; font-size:0.9rem">${inLang(html, block.dimension_label, langOf(block, "dimension_label"))}${textOf(block).mapLatest}</p>${chart}${avvisoMappa(html, block, geo, livello)}`;
 }
 
 function renderRanking(block, { html, plot, width, fmt, anno }) {

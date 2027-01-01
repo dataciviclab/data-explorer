@@ -5,7 +5,7 @@ toc: false
 
 ```js
 import { num, euroCompact, pct, numFix } from "../import/format-utils.js";
-import { loadItalianRegions } from "../import/geo-utils.js";
+import { loadItalianRegions, loadItalianProvinces } from "../import/geo-utils.js";
 import { renderBlocks } from "../import/blocks.js";
 import { confiniMappa } from "../import/geometrie.js";
 ```
@@ -69,6 +69,11 @@ if (mappe.some((block) => block.level === "nuts3")) {
   geometrie.nuts3 = "gisco-nuts3-2021-60m";
   const nuts3 = await FileAttachment("../data/nuts3-2021-60M.geojson").json();
   geo = { ...(geo || {}), nuts3, geometrie };
+}
+if (mappe.some((block) => block.level === "province")) {
+  geometrie.province = "istat-province-2026";
+  const topo = await FileAttachment("../data/province.topojson").json();
+  geo = { ...(geo || {}), ...(await loadItalianProvinces(topo)), geometrie };
 }
 ```
 

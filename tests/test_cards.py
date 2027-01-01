@@ -699,6 +699,45 @@ class TestMap:
             assert block["aggregation"] == aggregation
             assert block["data"] == [{"region": "Lazio", "value": expected}]
 
+    def test_livello_provincia_accettato_e_reportato(self, entry, monkeypatch):
+        monkeypatch.setattr(bc, "latest_run", lambda slug: {})
+        monkeypatch.setattr(bc, "last_complete_year", lambda: 2025)
+        spec = {
+            "dataset": entry["slug"],
+            "blocks": [
+                {
+                    "type": "map",
+                    "mart": "anac_bandi_gara__mart_annuale",
+                    "x": "anno",
+                    "dimension": "provincia",
+                    "measure": "valore",
+                    "level": "province",
+                }
+            ],
+        }
+        rows = {"anac_bandi_gara__mart_annuale": [{"x": 2025, "region": "TO", "value": 3}]}
+        block = bc.build_card(entry, spec, _fetch(rows))["blocks"][0]
+        assert block["level"] == "province"
+        assert block["data"] == [{"region": "TO", "value": 3}]
+
+    def test_livello_non_valido(self, cards_dir, catalog):
+        _write(
+            cards_dir,
+            "anac-bandi-gara",
+            """
+            dataset: anac_bandi_gara
+            blocks:
+              - type: map
+                mart: anac_bandi_gara__mart_annuale
+                x: anno
+                dimension: regione
+                measure: valore
+                level: comuni
+            """,
+        )
+        _, errors = bc.load_specs(catalog)
+        assert any("`level` deve essere uno di" in e for e in errors)
+
     def test_aggregazione_non_valida(self, cards_dir, catalog):
         _write(
             cards_dir,

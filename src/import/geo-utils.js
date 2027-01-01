@@ -92,6 +92,86 @@ export async function loadItalianRegions(regTopo) {
 }
 
 /**
+ * Prepara feature GeoJSON + confini da province.topojson (ISTAT UTS).
+ *
+ * Stessa forma di `loadItalianRegions`: il chiamante passa il TopoJSON già
+ * letto, il modulo non usa FileAttachment.
+ */
+export async function loadItalianProvinces(provTopo) {
+  const { feature, mesh } = await import("npm:topojson-client");
+  return {
+    provinceGeo: feature(provTopo, provTopo.objects.provinces),
+    confiniProv: mesh(provTopo, provTopo.objects.provinces, (a, b) => a !== b),
+  };
+}
+
+/** Nome provincia normalizzato per il join di fallback (nome → area). */
+export function normalizzaProvincia(nome) {
+  return String(nome ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, " ")
+    .trim();
+}
+
+// Varianti diffuse nei mart che non coincidono con il nome ISTAT.
+const PROVINCE_ALIASES = {
+  "REGGIO EMILIA": "REGGIO NELL EMILIA",
+  "REGGIO DI CALABRIA": "REGGIO CALABRIA",
+  BOLZANO: "BOLZANO BOZEN",
+  BOZEN: "BOLZANO BOZEN",
+  AOSTA: "VALLE D AOSTA VALLEE D AOSTE",
+  "VALLE D AOSTA": "VALLE D AOSTA VALLEE D AOSTE",
+};
+
+/**
+ * Indice delle province per codice e nome: `prov_acr` (sigla), codice ISTAT
+ * a 3 cifre e nome normalizzato. Le geometrie possono essere feature o
+ * proprietà (TopoJSON/FeatureCollection); le province con più poligoni
+ * condividono gli stessi indici.
+ */
+export function indiceProvince(geometrie) {
+  const byAcr = new Map();
+  const byCode = new Map();
+  const byName = new Map();
+  for (const g of geometrie || []) {
+    const p = g?.properties ?? g;
+    if (!p) continue;
+    if (p.prov_acr) byAcr.set(String(p.prov_acr).trim().toUpperCase(), p);
+    if (p.prov_istat_code != null) byCode.set(String(p.prov_istat_code).trim().padStart(3, "0"), p);
+    if (p.prov_name) byName.set(normalizzaProvincia(p.prov_name), p);
+  }
+  return { byAcr, byCode, byName };
+}
+
+/** Righe/provincia risolta dall'indice, o `null` se non riconosciuta. */
+export function trovaProvincia(indice, valore) {
+  const raw = String(valore ?? "").trim();
+  if (!raw) return null;
+  const acr = raw.toUpperCase();
+  if (indice.byAcr.has(acr)) return indice.byAcr.get(acr);
+  if (/^\d{1,3}$/.test(raw)) {
+    const code = raw.padStart(3, "0");
+    if (indice.byCode.has(code)) return indice.byCode.get(code);
+  }
+  let nome = normalizzaProvincia(raw);
+  nome = PROVINCE_ALIASES[nome] ?? nome;
+  if (indice.byName.has(nome)) return indice.byName.get(nome);
+  // Nomi composti con sottotitolo (es. Valle d'Aosta/Vallée d'Aoste): un solo
+  // nome che inizia con quello cercato, o viceversa, senza ambiguità.
+  const candidates = [...indice.byName.entries()]
+    .filter(([key]) => key.startsWith(`${nome} `) || nome.startsWith(`${key} `))
+    .map(([, p]) => p);
+  return candidates.length === 1 ? candidates[0] : null;
+}
+
+/** Chiave stabile di una provincia (codice ISTAT), per deduplicare i poligoni. */
+export function chiaveProvince(properties) {
+  return String(properties?.prov_istat_code ?? properties?.prov_acr ?? properties?.prov_name ?? "").trim();
+}
+
+/**
  * Tokenizza un nome regione per fuzzy matching: toglie punti, slash,
  * apostrofi e parole comuni, restituisce un set di token significativi.
  *

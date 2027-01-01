@@ -39,6 +39,17 @@ export const GEOMETRIE = {
     condizioni: "https://www.istat.it/note-legali/",
     ridistribuzione: "CC BY 4.0",
   },
+  "istat-province-2026": {
+    file: "province.topojson",
+    fonte: "ISTAT",
+    edizione: "1° gennaio 2026",
+    scala: null, // versione generalizzata, semplificata per il web
+    semplificata: true, // semplificazione aggiunta da noi (mapshaper, 30%)
+    avviso: null,
+    soloNonCommerciale: false,
+    condizioni: "https://www.istat.it/note-legali/",
+    ridistribuzione: "CC BY 4.0",
+  },
   // Mappa della home, che carica il file da sé (nome = id): qui solo lo stato.
   // Il file cita ISTAT e GISCO insieme, ma l'origine non è dimostrata: nessuna
   // attribuzione finché non viene ricostruita.
@@ -108,6 +119,10 @@ export function confiniMappa(ids, locale, html) {
  */
 const DICITURE = {
   "istat-regioni-2026": {
+    it: "Confini: ISTAT, 1° gennaio 2026, geometria semplificata",
+    en: "Boundaries: ISTAT, 1 January 2026, simplified geometry",
+  },
+  "istat-province-2026": {
     it: "Confini: ISTAT, 1° gennaio 2026, geometria semplificata",
     en: "Boundaries: ISTAT, 1 January 2026, simplified geometry",
   },

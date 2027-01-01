@@ -55,6 +55,17 @@ test("--loaders, cache vuota: il loader gira una volta e il catalogo resta in ca
   assert.equal(datasetPageData("prova", "it", root).dataset.title, "dal loader");
 });
 
+test("copertura della mappa provinciale dalla geometria registrata", (t) => {
+  const card = { blocks: [{ type: "map", level: "province", year: 2023, data: [{ region: "TO", value: 1 }, { region: "Trento", value: 2 }, { region: "Inventata", value: 3 }] }] };
+  const topo = { objects: { provinces: { geometries: [
+    { properties: { prov_name: "Torino", prov_acr: "TO", prov_istat_code: "001" } },
+    { properties: { prov_name: "Trento", prov_acr: "TN", prov_istat_code: "022" } },
+  ] } } };
+  const root = cartella(t, { "src/data/cards.json": { prova: card }, [SNAPSHOT]: catalogo("x"), "src/data/province.topojson": topo });
+  const data = datasetPageData("prova", "it", root);
+  assert.deepEqual(data.copertura[0], { n: 2, tot: 2, anno: 2023 });
+});
+
 test("--loaders, cache piena: il loader non gira e la cache non cambia", (t) => {
   const root = cartella(t, { "src/data/cards.json": cards, "src/data/catalog.json.py": "", [CACHE]: catalogo("dalla cache") });
   const giri = interprete(t, root);

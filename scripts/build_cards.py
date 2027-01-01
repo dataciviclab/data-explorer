@@ -183,7 +183,7 @@ BLOCK_KEYS: dict[str, set[str]] = {
         "note",
         "mart",
         "x",
-        # "regioni" (default, regioni italiane) | "nuts3" (Europa, join sul codice)
+        # "regioni" (default) | "nuts3" (Europa) | "province" (Italia, join sul codice)
         "level",
         "dimension",
         "dimension_label",
@@ -236,6 +236,7 @@ DEFAULT_X_LABEL = "Anno"
 DEFAULT_FORMAT = "num"
 DEFAULT_TOP = 20
 MAP_AGGREGATIONS = ("sum", "avg", "median")
+MAP_LEVELS = ("regioni", "nuts3", "province")
 # Quante serie mostrare se il blocco `series_by` non dichiara `top`.
 DEFAULT_SERIES_BY_TOP = 8
 
@@ -369,6 +370,8 @@ def _validate_block(path: Path, block: dict, entry: dict, errors: list[str]) -> 
         errors.append(f"{path.name}: blocco {kind}, `dimension_lang` deve essere uno di {list(DIMENSION_LANGS)}")
     if "aggregation" in block and block["aggregation"] not in MAP_AGGREGATIONS:
         errors.append(f"{path.name}: blocco {kind}, `aggregation` deve essere uno di {list(MAP_AGGREGATIONS)}")
+    if kind == "map" and "level" in block and block["level"] not in MAP_LEVELS:
+        errors.append(f"{path.name}: blocco map, `level` deve essere uno di {list(MAP_LEVELS)}")
     _validate_where(path, block.get("where"), errors)
     _validate_period(path, block, errors)
     _validate_secondary_count(path, block, errors)

@@ -75,6 +75,29 @@ describe("map lookup dopo l'aggregazione", () => {
   });
 });
 
+describe("join province", () => {
+  it("risolve sigla, codice ISTAT e nome normalizzato", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { indiceProvince, trovaProvincia } = await import("../src/import/geo-utils.js");
+    const topo = JSON.parse(readFileSync("src/data/province.topojson", "utf-8"));
+    const geometries = topo.objects.provinces.geometries;
+    const indice = indiceProvince(geometries);
+    assert.equal(geometries.length, 110);
+    assert.equal(trovaProvincia(indice, "TO").prov_name, "Torino");
+    assert.equal(trovaProvincia(indice, "to").prov_acr, "TO");
+    assert.equal(trovaProvincia(indice, "001").prov_name, "Torino");
+    assert.equal(trovaProvincia(indice, 1).prov_name, "Torino");
+    assert.equal(trovaProvincia(indice, "Torino").prov_acr, "TO");
+    // Nomi alternativi: Bolzano/Bozen, accenti, Valle d'Aosta con sottotitolo.
+    assert.equal(trovaProvincia(indice, "Bolzano-Bozen").prov_acr, "BZ");
+    assert.equal(trovaProvincia(indice, "Forlì-Cesena").prov_acr, "FC");
+    assert.equal(trovaProvincia(indice, "Valle d'Aosta").prov_acr, "AO");
+    assert.equal(trovaProvincia(indice, "Sud Sardegna"), null);
+    assert.equal(trovaProvincia(indice, ""), null);
+    assert.equal(trovaProvincia(indice, "Provincia inventata"), null);
+  });
+});
+
 describe("marginiBarre()", () => {
   const lungo = "Arr. de Bruxelles-Capitale/Arr. Brussel-Hoofdstad";
 
