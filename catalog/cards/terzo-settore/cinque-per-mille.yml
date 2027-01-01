@@ -33,6 +33,23 @@ blocks:
     note: "Ultimo anno completo."
     note_en: "Last complete year."
 
+  - type: map
+    mart: ade_cinque_per_mille__five_per_mille_per_provincia
+    x: anno
+    dimension: sigla_provincia
+    dimension_label: Provincia (sigla)
+    dimension_label_en: "Province (code)"
+    measure: importo_totale
+    measure_label: Importo erogabile
+    measure_label_en: "Payable amount"
+    measure_format: euroCompact
+    level: province
+    aggregation: sum
+    title: Importo erogabile per provincia
+    title_en: "Payable amount by province"
+    note: "Ultimo anno completo; somma dei comuni della provincia (sigla). L'importo medio comunale non è additivo."
+    note_en: "Last complete year; sum of the province's municipalities (code). The municipal average is not additive."
+
   - type: ranking
     mart: ade_cinque_per_mille__five_per_mille_top_enti
     x: anno
@@ -64,5 +81,7 @@ blocks:
 
 notes:
   - "I dati aggregano gli enti beneficiari per anno."
+  - "La mappa provinciale somma i comuni per sigla; la sigla SU (Sud Sardegna) non è sulla mappa: la geometria ISTAT 2026 usa le 8 unità storiche della Sardegna."
 notes_en:
   - "The data aggregate beneficiary organisations by year."
+  - "The provincial map sums municipalities by code; code SU (Sud Sardegna) is not on the map: ISTAT 2026 geometry uses Sardinia's 8 historical units."

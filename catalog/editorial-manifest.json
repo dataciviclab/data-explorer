@@ -811,11 +811,11 @@
   },
   {
    "path": "catalog/cards/open-consip/consip-consumi-convenzione.yml",
-   "sha256": "68afc03a8889ba9dda17c19e4e5a4838b8633bb0169cbe4613bdf9669856cfff"
+   "sha256": "0caed19b25c741004d83fd44a0e638cb2fc6ccb1dd912430c54bb0c63865c860"
   },
   {
    "path": "catalog/cards/terzo-settore/cinque-per-mille.yml",
-   "sha256": "1a1726aecd4c53f3ceb9a2cfeade05c0f855e3f9f0d5f604ef56a2e3be84868c"
+   "sha256": "5d0a9d1aa07e1ffca9e1cb4062c91406b69646d72b4010f6b0b4ce39ac17d924"
   },
   {
    "path": "catalog/themes.json",

@@ -25,6 +25,23 @@ blocks:
     note: "Ultimo anno completo; somma su province, tipologie e regione fornitore. La regione è quella della PA acquirente."
     note_en: "Latest complete year; summed across provinces, administration types and supplier region. The region is that of the purchasing public administration."
 
+  - type: map
+    mart: consip_consumi_convenzione__mart_spesa_per_territorio
+    x: anno_riferimento
+    dimension: sigla_provincia_pa
+    dimension_label: Provincia della PA (sigla)
+    dimension_label_en: "Public administration province (code)"
+    measure: spesa_totale
+    measure_label: Spesa (€)
+    measure_label_en: "Spending (€)"
+    measure_format: euroCompact
+    level: province
+    aggregation: sum
+    title: "Spesa Consip per provincia della PA"
+    title_en: "Consip spending by public administration province"
+    note: "Ultimo anno completo; somma su tipologie e regione fornitore. La provincia è quella della PA acquirente (sigla di join)."
+    note_en: "Latest complete year; summed across administration types and supplier region. The province is that of the purchasing public administration (join code)."
+
   - type: composition
     mart: consip_consumi_convenzione__mart_spesa_per_territorio
     x: anno_riferimento
@@ -41,10 +58,12 @@ blocks:
     note_en: "Shares of the yearly total; 25 administration types in the source, without a top filter."
 
 notes:
-  - "Copertura 2024–2026; la regione indicata è quella della PA acquirente, non del fornitore."
+  - "Copertura 2024–2026; la regione e la provincia indicate sono quelle della PA acquirente, non del fornitore."
   - "Solo acquisti tramite convenzioni Consip attive: esclusi acquisti diretti, MEPA e accordi quadro."
+  - "Geometria ISTAT 2026: la Sardegna è nelle 8 unità storiche; la sigla SU (Sud Sardegna) non è disegnata."
   - "Totale annuo e classifica per tipologia non sono blocchi diretti: il mart non ha una riga aggregata per anno/regione e ranking/composition non fanno top."
 notes_en:
-  - "Coverage 2024–2026; the region is that of the purchasing public administration, not the supplier."
+  - "Coverage 2024–2026; the region and province shown are those of the purchasing public administration, not the supplier."
   - "Consip framework purchases only: direct purchases, MEPA and framework agreements are excluded."
+  - "ISTAT 2026 geometry: Sardinia uses the 8 historical units; code SU (Sud Sardegna) is not drawn."
   - "Yearly total and ranking by type are not direct blocks: the mart has no aggregated row per year/region and ranking/composition have no top."
