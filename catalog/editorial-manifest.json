@@ -135,6 +135,42 @@
    "description_en": "Public administration spending on goods and services through Consip frameworks, by region and administration type."
   },
   {
+   "slug": "elezioni-comunali",
+   "dataset": "elezioni_comunali",
+   "title": "Elezioni comunali",
+   "description": "Elezioni comunali italiane: affluenza, candidati e voti dai dati Eligendo DAIT.",
+   "source": "Ministero dell'Interno — Eligendo DAIT",
+   "title_en": "Municipal elections",
+   "description_en": "Italian municipal elections: turnout, candidates and votes from Eligendo DAIT."
+  },
+  {
+   "slug": "elezioni-europee",
+   "dataset": "elezioni_europee",
+   "title": "Elezioni europee",
+   "description": "Elezioni europee 1979–2024: affluenza e voti per lista (Eligendo DAIT).",
+   "source": "Ministero dell'Interno — Eligendo DAIT",
+   "title_en": "European elections",
+   "description_en": "European elections 1979–2024: turnout and votes by list (Eligendo DAIT)."
+  },
+  {
+   "slug": "elezioni-politiche",
+   "dataset": "elezioni_politiche",
+   "title": "Elezioni politiche",
+   "description": "Elezioni politiche 1948–2022: affluenza, liste e candidati per Camera e Senato (Eligendo DAIT).",
+   "source": "Ministero dell'Interno — Eligendo DAIT",
+   "title_en": "General elections",
+   "description_en": "General elections 1948–2022: turnout, lists and candidates for the Chamber and Senate (Eligendo DAIT)."
+  },
+  {
+   "slug": "elezioni-regionali",
+   "dataset": "elezioni_regionali",
+   "title": "Elezioni regionali",
+   "description": "Elezioni regionali 1970–2025: affluenza e voti per lista (Eligendo DAIT).",
+   "source": "Ministero dell'Interno — Eligendo DAIT",
+   "title_en": "Regional elections",
+   "description_en": "Regional elections 1970–2025: turnout and votes by list (Eligendo DAIT)."
+  },
+  {
    "slug": "eurostat-crime-nuts3",
    "dataset": "eurostat_crime_nuts3",
    "title": "Furti denunciati in Europa",
@@ -169,6 +205,15 @@
    "source": "ISTAT — Conti economici territoriali",
    "title_en": "Territorial GDP",
    "description_en": "GDP, value added and net taxes by region and province (ISTAT, current prices)."
+  },
+  {
+   "slug": "pnrr-gare",
+   "dataset": "pnrr_gare",
+   "title": "PNRR — gare",
+   "description": "Gare d'appalto dei progetti PNRR (fonte ReGiS): collegamento CUP–CIG, importi, procedura e submisura.",
+   "source": "MEF — Italia Domani (italiadomani.gov.it)",
+   "title_en": "PNRR — tenders",
+   "description_en": "PNRR project tenders (ReGiS source): CUP–CIG link, amounts, procedure and sub-measure."
   },
   {
    "slug": "capacita-rinnovabile",
@@ -812,6 +857,26 @@
   {
    "path": "catalog/cards/open-consip/consip-consumi-convenzione.yml",
    "sha256": "0caed19b25c741004d83fd44a0e638cb2fc6ccb1dd912430c54bb0c63865c860"
+  },
+  {
+   "path": "catalog/cards/open-elezioni/elezioni-comunali.yml",
+   "sha256": "1a306f4804f1a71b22814f033dd2aafa8bef50af409cc2bf4b74475c04b6e298"
+  },
+  {
+   "path": "catalog/cards/open-elezioni/elezioni-europee.yml",
+   "sha256": "557e1418a422cf0ee462c5cfb37b20010a58116bce181fbc2fdec0f5049d5779"
+  },
+  {
+   "path": "catalog/cards/open-elezioni/elezioni-politiche.yml",
+   "sha256": "b3b6fe858214f9633387a3ffb7f2874b1bb5460f6740692d5e34fb1911da9c12"
+  },
+  {
+   "path": "catalog/cards/open-elezioni/elezioni-regionali.yml",
+   "sha256": "b6866a6b7e0fb084ff745a7899c6dc590a2351d3d30e20ea3089adba4687df65"
+  },
+  {
+   "path": "catalog/cards/open-pnrr/pnrr-gare.yml",
+   "sha256": "ae3c916a283c7af4a4ddcdf708b7aae4a85f2baeaa6d51f227b397b7f1b07349"
   },
   {
    "path": "catalog/cards/terzo-settore/cinque-per-mille.yml",

@@ -1,0 +1,78 @@
+dataset: elezioni_comunali
+
+title: "Elezioni comunali"
+title_en: "Municipal elections"
+description: "Elezioni comunali italiane: affluenza, candidati e voti dai dati Eligendo DAIT."
+description_en: "Italian municipal elections: turnout, candidates and votes from Eligendo DAIT."
+source: "Ministero dell'Interno — Eligendo DAIT"
+source_url: https://dait.interno.gov.it/
+
+blocks:
+  - type: kpi
+    measures:
+      - mart: elezioni_comunali__mart_serie_italia
+        x: anno
+        y: affluenza_pct
+        where: {turno: 1}
+        label: Affluenza primo turno (%)
+        label_en: "First-round turnout (%)"
+        format: pct
+        delta: true
+      - mart: elezioni_comunali__mart_serie_italia
+        x: anno
+        y: comuni
+        where: {turno: 1}
+        label: Comuni al voto
+        label_en: "Municipalities voting"
+        format: num
+
+  - type: series
+    mart: elezioni_comunali__mart_serie_italia
+    x: anno
+    y: affluenza_pct
+    where: {turno: 1}
+    y_label: Affluenza primo turno (%)
+    y_label_en: "First-round turnout (%)"
+    y_format: pct
+    title: "Affluenza alle comunali, primo turno"
+    title_en: "Turnout in municipal elections, first round"
+    note: "Serie 1964–ultimo anno completo."
+    note_en: "Series 1964–latest complete year."
+
+  - type: map
+    mart: elezioni_comunali__mart_serie_regione
+    x: anno
+    where: {turno: 1}
+    dimension: regione
+    dimension_label: Regione
+    dimension_label_en: "Region"
+    measure: affluenza_pct
+    measure_label: Affluenza (%)
+    measure_label_en: "Turnout (%)"
+    measure_format: pct
+    level: regioni
+    title: "Affluenza per regione, primo turno"
+    title_en: "Turnout by region, first round"
+    note: "Ultimo anno completo: solo le regioni con elezioni in quell'anno."
+    note_en: "Latest complete year: only regions holding elections that year."
+
+  - type: ranking
+    mart: elezioni_comunali__mart_ranking_candidato
+    x: anno
+    dimension: candidato
+    dimension_label: Candidato
+    dimension_label_en: "Candidate"
+    measure: voti_candidato
+    measure_label: Voti
+    measure_label_en: "Votes"
+    measure_format: num
+    top: 10
+    title: "Candidati con più voti"
+    title_en: "Candidates with the most votes"
+    note: "Ultimo anno completo; ogni riga è un candidato in un comune (possibili omonimie)."
+    note_en: "Latest complete year; each row is a candidate in a municipality (possible homonyms)."
+
+notes:
+  - "Copertura 1964–2026; le serie e le mappe usano il primo turno (turno = 1)."
+notes_en:
+  - "Coverage 1964–2026; series and maps use the first round (turno = 1)."

@@ -1,0 +1,52 @@
+dataset: elezioni_regionali
+
+title: "Elezioni regionali"
+title_en: "Regional elections"
+description: "Elezioni regionali 1970–2025: affluenza e voti per lista (Eligendo DAIT)."
+description_en: "Regional elections 1970–2025: turnout and votes by list (Eligendo DAIT)."
+source: "Ministero dell'Interno — Eligendo DAIT"
+source_url: https://dait.interno.gov.it/
+
+blocks:
+  - type: kpi
+    measures:
+      - mart: elezioni_regionali__mart_serie_italia
+        x: anno
+        y: affluenza_pct
+        label: Affluenza (%)
+        label_en: "Turnout (%)"
+        format: pct
+        delta: true
+
+  - type: series
+    mart: elezioni_regionali__mart_serie_italia
+    x: anno
+    y: affluenza_pct
+    y_label: Affluenza (%)
+    y_label_en: "Turnout (%)"
+    y_format: pct
+    title: "Affluenza alle regionali"
+    title_en: "Turnout in regional elections"
+    note: "Serie Italia 1970–ultimo anno completo; aggrega le regioni al voto."
+    note_en: "Italy series 1970–latest complete year; aggregates the regions holding elections."
+
+  - type: ranking
+    mart: elezioni_regionali__mart_voti_per_lista
+    x: anno
+    dimension: lista
+    dimension_label: Lista
+    dimension_label_en: "List"
+    measure: pct_voti
+    measure_label: Quota di voti (%)
+    measure_label_en: "Vote share (%)"
+    measure_format: pct
+    top: 10
+    title: "Liste per quota di voti"
+    title_en: "Lists by vote share"
+    note: "Ultimo anno completo."
+    note_en: "Latest complete year."
+
+notes:
+  - "Copertura 1970–2025; le elezioni regionali sono scaglionate: ogni anno riguarda solo alcune regioni."
+notes_en:
+  - "Coverage 1970–2025; regional elections are staggered: each year covers only some regions."

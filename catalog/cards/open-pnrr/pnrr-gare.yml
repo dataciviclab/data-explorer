@@ -1,0 +1,75 @@
+dataset: pnrr_gare
+
+title: "PNRR — gare"
+title_en: "PNRR — tenders"
+description: "Gare d'appalto dei progetti PNRR (fonte ReGiS): collegamento CUP–CIG, importi, procedura e submisura."
+description_en: "PNRR project tenders (ReGiS source): CUP–CIG link, amounts, procedure and sub-measure."
+source: "MEF — Italia Domani (italiadomani.gov.it)"
+source_url: https://italiadomani.gov.it/
+
+blocks:
+  - type: kpi
+    measures:
+      - mart: pnrr_gare__mart_serie_anno
+        x: anno
+        y: pct_aggiudicazione
+        label: Quota aggiudicata (%)
+        label_en: "Awarded share (%)"
+        format: pct
+        delta: true
+      - mart: pnrr_gare__mart_serie_anno
+        x: anno
+        y: n_gare
+        label: Gare
+        label_en: "Tenders"
+        format: num
+
+  - type: series
+    mart: pnrr_gare__mart_serie_anno
+    x: anno
+    y: pct_aggiudicazione
+    y_label: Quota aggiudicata (%)
+    y_label_en: "Awarded share (%)"
+    y_format: pct
+    title: "Quota aggiudicata per anno"
+    title_en: "Awarded share by year"
+    note: "Serie 1998–ultimo anno completo; il 2026 è escluso perché parziale."
+    note_en: "Series 1998–latest complete year; 2026 is excluded as partial."
+
+  - type: ranking
+    mart: pnrr_gare__mart_top_gare
+    dimension: cup
+    dimension_label: CUP
+    dimension_label_en: "CUP"
+    measure: importo_complessivo_gara
+    measure_label: Importo complessivo gara
+    measure_label_en: "Total tender amount"
+    measure_format: euroCompact
+    top: 10
+    title: "Top 10 gare per importo complessivo"
+    title_en: "Top 10 tenders by total amount"
+    note: "Snapshot 2026: classifica senza anno."
+    note_en: "2026 snapshot: ranking without a year."
+
+  - type: ranking
+    mart: pnrr_gare__mart_procedura
+    dimension: descrizione_procedura_aggiudicazione
+    dimension_label: Procedura di aggiudicazione
+    dimension_label_en: "Award procedure"
+    measure: n_gare
+    measure_label: Gare
+    measure_label_en: "Tenders"
+    measure_format: num
+    top: 10
+    view: table
+    title: "Procedure di aggiudicazione per numero di gare"
+    title_en: "Award procedures by number of tenders"
+    note: "Snapshot 2026: classifica senza anno."
+    note_en: "2026 snapshot: ranking without a year."
+
+notes:
+  - "Copertura 2016–2026; KPI e serie usano gli anni completi, le classifiche lo snapshot 2026."
+  - "Il mart top gare è ordinato per importo complessivo della gara."
+notes_en:
+  - "Coverage 2016–2026; KPIs and series use complete years, rankings use the 2026 snapshot."
+  - "The top-tenders mart is ranked by total tender amount."

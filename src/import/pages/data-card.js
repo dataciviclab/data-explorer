@@ -31,6 +31,11 @@ export const VALUE_LANG = {
   terna_capacita_rinnovabile: { source: "it" },
   consip_consumi_convenzione: { source: "it" },
   istat_housing_crowding: { source: "it" },
+  elezioni_europee: { source: "it" },
+  elezioni_comunali: { source: "it" },
+  elezioni_politiche: { source: "it" },
+  elezioni_regionali: { source: "it" },
+  pnrr_gare: { source: "it" },
 };
 
 /**
