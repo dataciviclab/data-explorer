@@ -10,13 +10,16 @@ data_driven: true
 
 ```js
 const data = await FileAttachment("../data/elezioni-comunali.json").json();
+const nomeRegione = r => r.toLowerCase().replace(/(^|[\s'-])\p{L}/gu, c => c.toUpperCase());
+const piuVotanti = [...data.per_regione].sort((a, b) => b.affluenza - a.affluenza).slice(0, 3)
+  .map(d => `${nomeRegione(d.regione)} (${numFix(d.affluenza, 1)}%)`);
 const plot = await import("npm:@observablehq/plot");
 import { num, numFix, pct, tableFormat } from "../import/format-utils.js";
 ```
 
 # Elezioni Comunali — cosa votano i comuni italiani?
 
-**${num(data.kpi.tot_comuni)} comuni con elezioni dal ${data.kpi.first_year} al ${data.kpi.last_year}. L'affluenza è passata dal ${data.kpi.affluenza_first}% al ${data.kpi.affluenza_last}%.** Le comunali sono il voto più vicino ai cittadini — ma anche quello meno seguito.
+**${num(data.kpi.tot_comuni)} comuni con elezioni dal ${data.kpi.first_year} al ${data.kpi.last_year}. L'affluenza al primo turno era del ${data.kpi.affluenza_first}% nel ${data.kpi.first_year} e del ${data.kpi.affluenza_last}% nel ${data.kpi.last_year}, ma ogni anno votano comuni diversi.** Le comunali sono il voto più vicino ai cittadini.
 
 Risultati delle elezioni comunali per sindaco: candidati, liste, voti, seggi e affluenza. I dati coprono turno 1 e turno 2, tutti i comuni italiani con elezioni nei periodi indicati.
 
@@ -54,7 +57,7 @@ display(plot.plot({
 
 ## 2. Affluenza per regione
 
-Il Nord vota più del Sud? Le regioni con più affluenza sono quelle con più tradizione civica.
+Il Nord vota più del Sud? Nel ${data.kpi.last_year} le tre regioni con più affluenza sono ${piuVotanti[0]}, ${piuVotanti[1]} e ${piuVotanti[2]}.
 
 ```js
 display(plot.plot({
@@ -81,7 +84,7 @@ display(plot.plot({
 
 ---
 
-## 3. I sindaci più votati
+## 3. I candidati sindaco più votati
 
 I candidati sindaco con più voti assoluti — i numeri della democrazia locale.
 

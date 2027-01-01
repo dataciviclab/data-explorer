@@ -538,6 +538,8 @@ def _registry_interrotti():
                            "pnrr_pagamenti__mart_composizione_fonte"],
         "pnrr_progetti": ["pnrr_progetti__mart_sintesi", "pnrr_progetti__mart_stato_avanzamento",
                           "pnrr_progetti__mart_missione", "pnrr_progetti__mart_composizione_fase_iter"],
+        "elezioni_comunali": ["elezioni_comunali__mart_serie_italia", "elezioni_comunali__mart_serie_regione",
+                              "elezioni_comunali__mart_ranking_candidato"],
     }
     pnrr = []
     for slug, refs in pnrr_marts.items():
@@ -547,7 +549,6 @@ def _registry_interrotti():
     entries = [
         sbs,
         _clean("ade_cinque_per_mille", [2021, 2022, 2023]),
-        _clean("elezioni_comunali", list(range(2016, 2026))),
         _clean("fts_eu_grants", list(range(2019, 2026))),
         *pnrr,
     ]
@@ -715,20 +716,20 @@ def test_la_stima_dei_dataset_multi_file_include_il_glob():
 
 def test_il_glob_della_stima_si_espande_nella_fase_operativa():
     """Loader reale interrotto: la stima comprende anche un file presente nel
-    bucket ma non tra le partizioni dichiarate (2015), trovato dalla listing."""
+    bucket ma non tra le partizioni dichiarate (2018), trovato dalla listing."""
     entries, _ = _registry_interrotti()
-    glob = ep.to_https(next(e for e in entries if e["slug"] == "elezioni_comunali")["location"]["path"])
-    extra = glob.replace("*", "2015")
-    recorded = {"elezioni-comunali": {"urls": [], "complete": False, "violation": False, "error": "IndexError"}}
-    result = ep.preflight(["elezioni-comunali"], ["elezioni-comunali"], cards_base=None, cards_full=False,
+    glob = ep.to_https(next(e for e in entries if e["slug"] == "fts_eu_grants")["location"]["path"])
+    extra = glob.replace("*", "2018")
+    recorded = {"fts-eu-grants": {"urls": [], "complete": False, "violation": False, "error": "IndexError"}}
+    result = ep.preflight(["fts-eu-grants"], ["fts-eu-grants"], cards_base=None, cards_full=False,
                           cards_only=[], recorder=lambda names: recorded, head=lambda u: 1,
                           cards_planner=lambda *a, **k: {}, mart_lister=lambda m: [],
-                          glob_lister=lambda u: [extra, glob.replace("*", "2016")] if u == glob else [],
+                          glob_lister=lambda u: [extra, glob.replace("*", "2019")] if u == glob else [],
                           datasets=entries)
     assert result["ok"] is True, result["errors"]
-    # 10 partizioni dichiarate (2016-2025) + 2015 dalla listing; il glob non resta come URL.
-    assert result["incremental"]["bytes"] == 11
-    assert result["full_dynamic"]["complete"] is True and result["full_dynamic"]["bytes"] == 11
+    # 7 partizioni dichiarate (2019-2025) + 2018 dalla listing; il glob non resta come URL.
+    assert result["incremental"]["bytes"] == 8
+    assert result["full_dynamic"]["complete"] is True and result["full_dynamic"]["bytes"] == 8
 
 
 def test_loader_non_invalidato_senza_copertura_rende_il_full_non_determinabile():

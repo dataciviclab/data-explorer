@@ -16,16 +16,24 @@ import { num, numFix, pct, tableFormat } from "../import/format-utils.js";
 
 ```js
 // Primo quesito di ogni referendum per il trend
-const primoQuesito = data.trend.filter(d => d.quesito === 1);
+// (una consultazione è una data: nel 2016 sono due)
+const primoQuesito = data.trend
+  .filter(d => d.quesito === 1)
+  .map(d => ({...d, data: d.data ?? String(d.anno)})) // snapshot precedente: solo l'anno
+  .map(d => ({...d, giorno: new Date(d.data)}));
+const dataIt = iso => iso.split("-").reverse().join("/");
 const last = primoQuesito[primoQuesito.length - 1];
 const first = primoQuesito[0];
+const affluenzaMin = d3.least(primoQuesito, d => d.affluenza);
+const affluenzaMax = d3.greatest(primoQuesito, d => d.affluenza);
+const sottoMeta = primoQuesito.filter(d => d.affluenza < 50).length;
 ```
 
 # Referendum — Sì o No? L'Italia decide
 
-**${data.kpi.tot_referendum} quesiti referendari dal ${data.kpi.first_year} al ${data.kpi.last_year}. L'affluenza ai referendum è sempre più alta delle elezioni politiche — ma non basta a fermare il calo.** I referendum sono lo strumento diretto della democrazia italiana: dalla cancellazione della Finanziaria (2011) al taglio dei parlamentari (2020).
+**${data.kpi.tot_referendum} quesiti referendari dal ${data.kpi.first_year} al ${data.kpi.last_year}. L'affluenza cambia molto da un referendum all'altro: dal ${numFix(affluenzaMin.affluenza, 1)}% del ${dataIt(affluenzaMin.data)} al ${numFix(affluenzaMax.affluenza, 1)}% del ${dataIt(affluenzaMax.data)}.** I referendum sono lo strumento diretto della democrazia italiana: dall'acqua pubblica e dal nucleare (2011) al taglio dei parlamentari (2020).
 
-Risultati dei referendum abrogativi e costituzionali per comune: voti SI/NO, affluenza, schede bianche e nulle. I dati coprono tutti i quesiti dal 1995 al 2022.
+Risultati dei referendum abrogativi e costituzionali per comune: voti SI/NO, affluenza, schede bianche e nulle. I dati coprono tutti i quesiti dal ${data.kpi.first_year} al ${data.kpi.last_year}.
 
 ---
 
@@ -40,27 +48,27 @@ Risultati dei referendum abrogativi e costituzionali per comune: voti SI/NO, aff
 </div>
 </div>
 
-I referendum hanno affluenza più alta delle politiche — ma non sempre il Sì prevale. Il grafico mostra l'affluenza e la quota SI per ogni quesito.
+L'affluenza varia molto e il Sì non prevale sempre. Il grafico mostra l'affluenza e la quota SI per il primo quesito di ogni consultazione.
 
 ```js
 display(plot.plot({
   title: "Affluenza e quota SI per referendum",
   width: 800, height: 350,
-  x: {tickFormat: String, label: "Anno"},
+  x: {type: "utc", tickFormat: d => String(d.getUTCFullYear()), label: "Anno"},
   y: {grid: true, label: "%", domain: [0, 100]},
   color: {domain: ["Affluenza", "Quota SI"], range: ["#3182bd", "#2ca02c"], legend: true},
   marks: [
-    plot.lineY(primoQuesito, {x: "anno", y: "affluenza", stroke: "#3182bd", strokeWidth: 2}),
-    plot.dot(primoQuesito, {x: "anno", y: "affluenza", fill: "#3182bd", r: 4}),
-    plot.lineY(primoQuesito, {x: "anno", y: "pct_si", stroke: "#2ca02c", strokeWidth: 2}),
-    plot.dot(primoQuesito, {x: "anno", y: "pct_si", fill: "#2ca02c", r: 4}),
-    plot.tip(primoQuesito.filter(d => [1995, 2001, 2006, 2011, 2020, 2022].includes(d.anno)), {x: "anno", y: "affluenza", title: d => `${d.anno}: affluenza ${d.affluenza}%, SI ${d.pct_si}%`}),
+    plot.lineY(primoQuesito, {x: "giorno", y: "affluenza", stroke: "#3182bd", strokeWidth: 2}),
+    plot.dot(primoQuesito, {x: "giorno", y: "affluenza", fill: "#3182bd", r: 4}),
+    plot.lineY(primoQuesito, {x: "giorno", y: "pct_si", stroke: "#2ca02c", strokeWidth: 2}),
+    plot.dot(primoQuesito, {x: "giorno", y: "pct_si", fill: "#2ca02c", r: 4}),
+    plot.tip(primoQuesito.filter(d => [1995, 2001, 2006, 2011, 2020, 2022].includes(d.anno)), {x: "giorno", y: "affluenza", title: d => `${dataIt(d.data)}: affluenza ${d.affluenza}%, SI ${d.pct_si}%`}),
     plot.ruleY([50])
   ]
 }))
 ```
 
-> L'affluenza (blu) è sempre superiore al 50%; la quota SI (verde) oscilla. Quando il Sì supera il 60%, il referendum passa quasi sempre.
+> L'affluenza (blu) è sotto il 50% in ${sottoMeta} consultazioni su ${primoQuesito.length}; la quota SI (verde) oscilla. Nei referendum abrogativi, senza quorum il risultato non è valido anche se il Sì prevale.
 
 ---
 
@@ -92,11 +100,11 @@ display(plot.plot({
 
 ---
 
-## 3. Tutti i quesiti
+## 3. Il primo quesito di ogni consultazione
 
 ```js
 const { header: tblHeader, format: tblFormat } = tableFormat({
-  anno: { label: "Anno", fmt: "num" },
+  data: { label: "Data", fmt: "string" },
   quesito: { label: "Quesito", fmt: "num" },
   affluenza: { label: "Affluenza", fmt: "pct" },
   si: { label: "Voti SI", fmt: "num" },
@@ -107,12 +115,12 @@ const { header: tblHeader, format: tblFormat } = tableFormat({
 
 ```js
 Inputs.table(primoQuesito.map(d => ({
-  anno: d.anno, quesito: d.quesito,
+  data: d.data,
   affluenza: d.affluenza, si: d.si, no: d.no, pct_si: d.pct_si
 })), {
-  columns: ["anno", "quesito", "affluenza", "si", "no", "pct_si"],
-  header: tblHeader, format: tblFormat,
-  rows: 20, width: "100%", sort: "anno", reverse: true
+  columns: ["data", "affluenza", "si", "no", "pct_si"],
+  header: tblHeader, format: {...tblFormat, data: dataIt},
+  rows: 20, width: {data: 82}, sort: "data", reverse: true
 })
 ```
 

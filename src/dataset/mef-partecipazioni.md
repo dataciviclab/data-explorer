@@ -11,7 +11,7 @@ data_driven: true
 
 # Partecipazioni pubbliche
 
-**Nel ${annoSel} la PA italiana detiene ${num(totPartecipate)} partecipazioni in società, con ${num(totAddetti)} addetti e oneri dichiarati per ${euroCompact(totOneri)}. La domanda che apre i dati: perché le poche partecipazioni di Regioni e Stato costano più delle molte dei Comuni?**
+**Nel ${annoSel} la PA italiana detiene ${num(totPartecipate)} partecipazioni in società, con ${num(totAddetti)} addetti e oneri dichiarati per ${euroCompact(totOneri)}. La domanda che apre i dati: perché in media una partecipazione delle Regioni costa molto più di una dei Comuni?**
 
 Quante società sono controllate dalla PA italiana, quanto costano e quanti addetti impiegano? I dati MEF mostrano le partecipazioni pubbliche per categoria di amministrazione (Comuni, Regioni, Università, ecc.) e settore economico.
 
@@ -22,7 +22,11 @@ import { num, euroCompact, tableFormat } from "../import/format-utils.js";
 ```
 
 ```js
-const data = await FileAttachment("../data/mef-partecipazioni.json").json();
+const partecipazioni = await FileAttachment("../data/mef-partecipazioni.json").json();
+// Lo snapshot precedente è un elenco di righe senza totali: la pagina resta leggibile
+// finché il job dati non pubblica il nuovo formato.
+const data = partecipazioni.righe ?? partecipazioni;
+const totali = partecipazioni.totali ?? [];
 ```
 
 ```js
@@ -32,10 +36,16 @@ const annoSel = view(Inputs.select(new Map(anni.map(a => [String(a), a])), {labe
 
 ```js
 const filtered = data.filter(d => d.anno === annoSel);
-const totPartecipate = d3.sum(filtered, d => d.num_partecipate);
-const totOneri = d3.sum(filtered, d => d.totale_oneri);
-const totAddetti = d3.sum(filtered, d => d.totale_addetti);
-const mediaQuota = d3.mean(filtered, d => d.quota_media);
+// Una società partecipata da più categorie compare in più righe: addetti e
+// società distinte dell'anno arrivano dal loader, non dalla somma delle righe.
+const totale = totali.find(d => d.anno === annoSel) ?? {
+  num_partecipate: d3.sum(filtered, d => d.num_partecipate),
+  totale_oneri: d3.sum(filtered, d => d.totale_oneri),
+};
+const totPartecipate = totale.num_partecipate;
+const totOneri = totale.totale_oneri;
+const totAddetti = totale.totale_addetti ?? null;
+const mediaQuota = totale.quota_media ?? null;
 ```
 
 ```js
@@ -45,7 +55,10 @@ const perCategoria = Array.from(
     num: d3.sum(v, d => d.num_partecipate),
     oneri: d3.sum(v, d => d.totale_oneri),
     addetti: d3.sum(v, d => d.totale_addetti),
-    quota_media: d3.mean(v, d => d.quota_media),
+    // media semplice sulle partecipazioni, non media delle medie di settore
+    quota_media: d3.sum(v, d => d.num_quote) > 0
+      ? d3.sum(v, d => d.quota_media * d.num_quote) / d3.sum(v, d => d.num_quote)
+      : null,
   }), d => d.categoria),
   ([categoria, v]) => ({categoria, ...v})
 ).sort((a, b) => b.num - a.num);
@@ -72,17 +85,19 @@ const trendPerCat = Array.from(
 
 // Top 7 categorie per trend (raggruppa il resto in "Altre")
 const topCats = perCategoria.slice(0, 7).map(d => d.categoria);
-const trendChart = trendPerCat.map(d => ({
-  ...d,
-  categoria: topCats.includes(d.categoria) ? d.categoria : "Altre"
-}));
+const trendChart = d3.rollups(
+  trendPerCat,
+  v => d3.sum(v, d => d.num),
+  d => d.anno,
+  d => topCats.includes(d.categoria) ? d.categoria : "Altre"
+).flatMap(([anno, cats]) => cats.map(([categoria, num]) => ({anno, categoria, num})));
 ```
 
 <div class="grid grid-cols-4">
   <div class="card">
     <h3>Partecipazioni</h3>
     <span class="big">${num(totPartecipate)}</span>
-    <small style="opacity:0.6">società distinte</small>
+    ${totale.societa_distinte == null ? "" : html`<small style="opacity:0.6">in ${num(totale.societa_distinte)} società distinte</small>`}
   </div>
   <div class="card">
     <h3>Oneri totali</h3>
@@ -94,7 +109,7 @@ const trendChart = trendPerCat.map(d => ({
   </div>
   <div class="card">
     <h3>Quota media</h3>
-    <span class="big">${Math.round(mediaQuota * 10) / 10}%</span>
+    <span class="big">${mediaQuota == null ? "—" : `${Math.round(mediaQuota * 10) / 10}%`}</span>
     <small style="opacity:0.6">partecipazione media</small>
   </div>
 </div>
@@ -103,7 +118,7 @@ const trendChart = trendPerCat.map(d => ({
 
 ## Partecipazioni per categoria e settore
 
-I Comuni detengono la maggior parte delle partecipazioni, concentrate nel settore secondario (municipalizzate, utilities, società strumentali). Le Regioni hanno meno società ma con oneri molto più alti (sanità, trasporti). Le Università e le Camere di Commercio completano il quadro con partecipazioni prevalentemente nel terziario.
+I Comuni detengono la maggior parte delle partecipazioni, divise tra terziario e secondario (municipalizzate, utilities, società strumentali). Le Regioni hanno meno partecipazioni, ma con oneri medi molto più alti (sanità, trasporti). Le Università e le Camere di Commercio completano il quadro con partecipazioni prevalentemente nel terziario.
 
 ```js
 Plot.plot({
@@ -131,10 +146,14 @@ Plot.plot({
 
 ## Oneri per categoria PA
 
-L'onere finanziario maggiore è sostenuto dalle Regioni (sanità e trasporti), nonostante abbiano meno partecipazioni dei Comuni. Il dato è invertito rispetto al numero di società: poche ma costose.
+Nel ${annoSel} l'onere finanziario maggiore è di: ${perOneri[0].categoria} (${euroCompact(perOneri[0].oneri)}). In media una partecipazione costa ${euroCompact(onereMedio("Regioni"))} alle Regioni, soprattutto per sanità e trasporti, e ${euroCompact(onereMedio("Comuni"))} ai Comuni.
 
 ```js
 const perOneri = [...perCategoria].filter(d => d.oneri > 0).sort((a, b) => b.oneri - a.oneri);
+const onereMedio = categoria => {
+  const c = perCategoria.find(d => d.categoria === categoria);
+  return c && c.num > 0 ? c.oneri / c.num : null;
+};
 ```
 
 ```js
@@ -163,7 +182,7 @@ Plot.plot({
 
 ## Evoluzione 2020-2023
 
-Come cambia il numero di partecipazioni per categoria nel tempo? Le linee mostrano l'evoluzione annuale delle principali categorie. Le partecipazioni dei Comuni sono in lieve calo, mentre Regioni e Università restano stabili.
+Come cambia il numero di partecipazioni per categoria nel tempo? Le linee mostrano l'evoluzione annuale delle principali categorie. Le partecipazioni di Comuni, Regioni e Università sono in aumento.
 
 ```js
 Plot.plot({
@@ -208,15 +227,15 @@ Inputs.table(perCategoria, {
 
 ## La domanda che resta
 
-Il numero di società partecipate racconta solo metà della storia: le Regioni ne detengono poche ma con oneri elevati (sanità e trasporti), i Comuni molte ma leggere. Resta aperta la domanda di quanto questo portafoglio partecipato pesi davvero sui bilanci pubblici, e quanto valga la pena di mantenerlo così com'è.
+Il numero di società partecipate racconta solo metà della storia: le Regioni ne detengono poche ma in media molto più costose (sanità e trasporti), i Comuni molte e in media più leggere. Resta aperta la domanda di quanto questo portafoglio partecipato pesi davvero sui bilanci pubblici, e quanto valga la pena di mantenerlo così com'è.
 
 ## Limiti
 
 - **Copertura**: la serie copre il periodo 2020-2023. Dati precedenti non sono disponibili.
-- **Partecipazioni**: il numero indica società distinte in cui la PA detiene quote (deduplicate per denominazione).
-- **Addetti**: il totale addetti è deduplicato per società (MAX per partecipata) per evitare il doppio conteggio quando più enti detengono quote della stessa azienda. Il dato potrebbe comunque includere alcune duplicazioni residue.
+- **Partecipazioni**: il numero indica le coppie amministrazione e società. Le società distinte sono indicate a parte.
+- **Addetti**: ogni società conta una volta per anno, anche se più enti ne detengono quote; per categoria può comparire in più righe. Sono esclusi quattro valori non plausibili dichiarati alla fonte: ACEA ATO 2 (2023), Fondazione ITS Antonio Bruno (2020 e 2021) e GE.SE.SA. (2020). Altri valori cambiano molto da un anno all'altro e restano inclusi, per esempio A2A nel 2023 e HERA nel 2021: la causa può essere il passaggio tra dati della sola società e dati di gruppo.
 - **Oneri**: gli oneri impegnati sono quelli dichiarati dalle amministrazioni. La metodologia di rendicontazione può variare tra enti.
-- **Quota media**: la quota di partecipazione media è calcolata come media semplice tra le partecipazioni, non ponderata per oneri o addetti.
+- **Quota media**: la quota di partecipazione media è calcolata come media semplice tra le partecipazioni con quota diretta dichiarata, non ponderata per oneri o addetti.
 - **Fonte**: i dati provengono dal MEF — Dipartimento dell'Economia, portale Partecipazioni Pubbliche.
 
 ---
