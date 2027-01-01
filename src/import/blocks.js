@@ -546,6 +546,24 @@ function renderNuts3Map(block, { html, plot, width, fmt, geo, d3, copertura }) {
   return html`${head}${coperturaMappa}${senza.length ? voceSenzaDato(html, block) : ""}${chart}${avvisoMappa(html, block, geo, "nuts3")}`;
 }
 
+/** Dimensioni delle mappe italiane: più alte e con una larghezza massima, così il Paese non resta un francobollo in una colonna larga. */
+function dimensioniMappa(width) {
+  const larghezza = Math.min(width, 900);
+  return { larghezza, altezza: Math.round(Math.min(700, Math.max(320, larghezza * 0.78))) };
+}
+
+/** Etichette compatte della legenda: numeri grandi senza sovrapposizioni. */
+function formatTickMappa(block, fmt) {
+  const locale = block._locale === "en" ? "en-GB" : "it-IT";
+  return (value) => {
+    if (!Number.isFinite(value)) return "";
+    if (Math.abs(value) >= 1000) {
+      return new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 0 }).format(value);
+    }
+    return fmt(value, block.measure_format);
+  };
+}
+
 /**
  * Mappa provinciale: join sul codice provincia (`prov_acr`, codice ISTAT) o,
  * in fallback, sul nome normalizzato. Non passa da `aggregateMapRows`: quel
@@ -575,26 +593,26 @@ function renderProvinceMap(block, { html, plot, width, fmt, geo, copertura }) {
   }
   const con = features.filter((f) => byKey.has(chiaveProvince(f.properties)));
   const senza = features.filter((f) => !byKey.has(chiaveProvince(f.properties)));
-  const values = [...byKey.values()];
-  const min = values.length ? Math.min(...values) : 0;
-  const max = values.length ? Math.max(...values) : 1;
-  const domain = min === max ? [0, max || 1] : [min, max];
-  const altezza = Math.round(Math.min(460, Math.max(260, width * 1.0)));
+  const { larghezza, altezza } = dimensioniMappa(width);
+  const tickFormat = formatTickMappa(block, fmt);
   const chart = plot.plot({
-    width,
+    width: larghezza,
     height: altezza,
     x: { axis: null },
     y: { axis: null },
     projection: { type: "mercator", domain: geo.provinceGeo },
     color: {
+      // Quantile sui valori presenti: la scala lineare con poche unità molto
+      // grandi (Roma, Milano) lasciava tutte le altre province dello stesso
+      // colore chiaro. La legenda resta larga abbastanza per etichette compatte.
       type: "quantile",
-      n: 6,
+      n: 5,
+      domain: [...byKey.values()],
       range: sequential[scheme()],
-      domain,
       label: block.measure_label,
       legend: true,
-      tickFormat: (value) =>
-        Math.abs(value) >= 1000 ? `${Math.round(value / 1000)}k` : String(Math.round(value)),
+      width: Math.min(420, larghezza),
+      tickFormat,
     },
     marks: [
       senza.length
@@ -642,27 +660,24 @@ function renderMap(block, { html, plot, width, fmt, geo, d3, copertura }) {
   const rows = aggregateMapRows(block.data, block.aggregation || "sum");
   const lookup = buildMapLookup(rows, geo.regioniGeo, "region", "value");
   const valueOf = (feature) => lookup.get(normalizzaReg(feature.properties.DEN_REG)) ?? null;
-  const values = rows.map((row) => row.value).filter((value) => typeof value === "number");
-  const min = Math.min(...values);
-  const max = Math.max(...values);
-  const domain = min === max ? [0, max || 1] : [min, max];
-  const altezza = Math.round(Math.min(460, Math.max(260, width * 1.0)));
+  const { larghezza, altezza } = dimensioniMappa(width);
   const chart = plot.plot({
-    width,
+    width: larghezza,
     height: altezza,
     x: { axis: null },
     y: { axis: null },
     projection: { type: "mercator", domain: geo.regioniGeo },
     color: {
+      // Quantile sui valori delle aree (una volta per regione, non per
+      // poligono) e legenda larga abbastanza per etichette compatte.
       type: "quantile",
-      n: 6,
+      n: 5,
+      domain: rows.map((row) => row.value).filter((value) => typeof value === "number"),
       range: sequential[scheme()],
-      domain,
       label: block.measure_label,
       legend: true,
-      // Le soglie dei quantili sono numeri grandi: compatte, o si sovrappongono.
-      tickFormat: (value) =>
-        Math.abs(value) >= 1000 ? `${Math.round(value / 1000)}k` : String(Math.round(value)),
+      width: Math.min(420, larghezza),
+      tickFormat: formatTickMappa(block, fmt),
     },
     marks: [
       plot.geo(geo.regioniGeo, {
