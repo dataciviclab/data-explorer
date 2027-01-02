@@ -364,6 +364,7 @@ if (isMainModule()) {
     const readData = source === "snapshot" ? readSnapshotData : readLoaderData;
     const catalog = readData("catalog.json");
     const themes = readData("themes.json");
+    const sourceIds = readData("osservatorio.json").sources.map((s) => s.id);
     const snapshot = source === "snapshot" ? installedSnapshot() : null;
 
     const pages = buildSidebar(themes, catalog);
@@ -453,6 +454,11 @@ export default {
   dynamicPaths: async function* () {
     for (const slug of ${JSON.stringify(themes.map((t) => t.slug))}) {
       yield \`/temi/\${slug}\`;
+    }
+    // Schede fonte dell'Osservatorio, nelle due lingue.
+    for (const slug of ${JSON.stringify(sourceIds)}) {
+      yield \`/osservatori/\${slug}\`;
+      yield \`/en/observatories/\${slug}\`;
     }
     // Pagine tematiche inglesi (U-05 lotto 3, B2): solo se la rotta è tradotta.
     for (const slug of ${JSON.stringify(routeById("themes")?.translated ? themes.map((t) => t.slug) : [])}) {

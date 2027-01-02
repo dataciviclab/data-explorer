@@ -24,7 +24,7 @@ const ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
 
 /** Pagine generate dai template: page loader, cartella, render, testi. */
 const PAGES = [
-  { loader: "esplora.md.js", path: "/esplora", enLoader: "en/explore", enDir: "en", render: renderExplorePage, text: EXPLORE, imports: ["import/explorer.js"], files: ["catalog.json", "themes.json"] },
+  { loader: "esplora.md.js", path: "/esplora", enLoader: "en/explore", enDir: "en", render: renderExplorePage, text: EXPLORE, imports: ["import/explorer.js"], files: ["catalog.json", "themes.json", "osservatorio.json"] },
   { loader: "catalogo.md.js", path: "/catalogo", enLoader: "en/catalog", enDir: "en", render: renderCatalogPage, text: CATALOG, imports: ["import/explorer.js"], files: ["catalog.json", "themes.json"] },
   { loader: "progetti/index.md.js", path: "/progetti/", enLoader: "en/projects/index", enDir: "en/projects", render: renderProjectsIndexPage, text: PROJECTS, imports: ["import/projects.js"], files: ["projects.json", "catalog.json"] },
   { loader: "schede/index.md.js", path: "/schede/", enLoader: "en/data-cards/index", enDir: "en/data-cards", render: renderDataCardsIndexPage, text: CARDS, imports: [], files: ["cards.json"] },
@@ -66,7 +66,9 @@ describe("lotto 3: page loader e template condivisi", () => {
     const projectDetail = resolveRoute("/progetti/x").route.translated ? ["en/projects/[slug].md.js"] : [];
     // F1 lotto 1: pagina unificata del dataset, verificata in dataset-detail.
     const datasetPages = ["catalogo/[slug].md.js", "en/catalog/[slug].md.js"];
-    assert.deepEqual(pageLoaders(), [...PAGES.map((p) => p.loader), ...published, ...projectDetail, ...datasetPages].sort());
+    // I-17: Osservatori, scheda fonte e Visualizzazioni, verificate in observatory.test.mjs.
+    const observatory = ["osservatori.md.js", "osservatori/[slug].md.js", "visualizzazioni.md.js", "en/observatories.md.js", "en/observatories/[slug].md.js", "en/visualizations.md.js"];
+    assert.deepEqual(pageLoaders(), [...PAGES.map((p) => p.loader), ...published, ...projectDetail, ...datasetPages, ...observatory].sort());
   });
 
   for (const page of PAGES) {

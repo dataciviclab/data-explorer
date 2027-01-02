@@ -20,6 +20,8 @@ export const norm = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, 
 export const CORE_PAGES = [
   { title: "Esplora", summary: "Hub di esplorazione: catalogo, temi, visualizzazioni", path: "/esplora" },
   { title: "Catalogo dataset", summary: "Ricerca, filtri per tema e stato, vista griglia o lista", path: "/catalogo" },
+  { title: "Osservatori", summary: "Stato e protocolli delle fonti pubbliche monitorate", path: "/osservatori" },
+  { title: "Visualizzazioni", summary: "Grafici, mappe e viste incrociate per tipo", path: "/visualizzazioni" },
   { title: "Progetti", summary: "Le schede progetto pubbliche", path: "/progetti/" },
   { title: "Metodo", summary: "Metodologia e qualità dei dati", path: "/metodo/" },
   { title: "Documentazione tecnica", summary: "Strumenti open source e contratto dataset.yml", path: "/metodo/documentazione/" },
@@ -35,12 +37,14 @@ export const CORE_PAGES = [
  * dalla tabella delle rotte, sommari dal dizionario (`labSub`) o nuovi (G3).
  * Stesso ordine di `CORE_PAGES`, stesse rotte: nessun percorso scritto a mano.
  */
-const CORE_IDS = ["explorer", "catalog", "projects", "methodology", "documentation", "data-cards", "collaborations", "community", "about", "contacts"];
+const CORE_IDS = ["explorer", "catalog", "observatories", "visualizations", "projects", "methodology", "documentation", "data-cards", "collaborations", "community", "about", "contacts"];
 /** Sezioni della navigazione rese in inglese nel sottotitolo (nuovo testo, G3). */
 const SECTIONS_EN = { "Visioni incrociate": "Cross-dataset views" };
 const CORE_SUMMARIES_EN = {
   explorer: "Exploration hub: catalogue, themes, visualisations",
   catalog: "Search, theme and status filters, grid or list view",
+  observatories: "Status and protocols of monitored public sources",
+  visualizations: "Charts, maps and cross-dataset views by type",
   projects: "Public project sheets",
   methodology: "Methodology and data quality",
   "data-cards": "Column dictionary and sources",

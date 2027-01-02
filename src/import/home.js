@@ -4,9 +4,9 @@
  * `GlobalSearch.tsx` di platform-prototype.
  *
  * Regola: solo dati reali già prodotti dall'Explorer (catalog.json,
- * projects.json, GeoJSON delle regioni). Dove il producer non esiste ancora
- * (Osservatorio I-17, KPI I-16) il blocco mantiene la sua composizione e
- * dichiara lo stato di attesa, senza numeri inventati.
+ * projects.json, osservatorio.json, GeoJSON delle regioni). Se una fonte non
+ * ha risposto all'ultimo aggiornamento il blocco mantiene la sua composizione
+ * e lo dichiara, senza numeri inventati.
  */
 
 /* global document */
@@ -15,7 +15,8 @@ import { num as formatNum } from "./format-utils.js";
 import { localizedHref } from "./i18n/routes.js";
 import { italianMarker } from "./i18n/strings.js";
 import { projectField } from "./pages/project.js";
-import { localField, datasetHref } from "./explorer.js";
+import { localField, datasetHref, licenceTag } from "./explorer.js";
+import { isStale, markStale, protocolCounts, radarMatrix, radarSummary } from "./observatory.js";
 
 const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ESC[c]);
@@ -32,8 +33,11 @@ export const HOME_TEXT = {
   it: {
     mapLabel: "Mappa geografica reale delle 20 regioni italiane (GeoJSON semplificato locale), usata come mappa di copertura e orientamento senza valori regionali stimati",
     mapTitle: "Copertura nazionale",
-    mapSources: (n) => `20 regioni · ${n} fonti nel catalogo`,
-    mapPublished: (n) => `${n} dataset pubblicati`,
+    mapRegions: "20 regioni",
+    mapSources: (n) => `20 regioni · ${n} fonti monitorate`,
+    mapPublished: (n, sources) => `${n} dataset pubblicati da ${sources} fonti`,
+    observatoryCta: (n) => `Osservatorio ${n} fonti`,
+    protocolsLabel: (n) => `Protocolli reali (${n} fonti monitorate):`,
     kpiProjects: "Schede progetto",
     kpiProjectsPop: (active, ref) => `${active} attive · ${ref} riferimento storico`,
     kpiRegistry: "Registro dataset-incubator",
@@ -42,9 +46,14 @@ export const HOME_TEXT = {
     kpiCatalogPop: (pub, inc, pages) => `${pub} pubblicati · ${inc} in incubazione · ${pages} pagine Explorer`,
     kpiRepos: "Repository GitHub",
     kpiAvailable: "disponibile",
-    kpiPending: "in attesa",
+    kpiPending: "non disponibile",
     kpiSourceTitle: (s) => `Fonte: ${s}`,
-    pendingKpi: "Dato non ancora disponibile",
+    pendingKpi: "Dato non disponibile nell'ultimo aggiornamento",
+    kpiStale: "non aggiornato",
+    kpiRegistryPop: (marts, date) => `${marts} mart · aggiornato al ${date}`,
+    kpiRadarPop: (g, y, r, date) => `${g} verdi · ${y} gialle · ${r} rosse · rilevazione ${date}`,
+    kpiReposPop: (date) => `repository pubblici · letti il ${date}`,
+    protocolsUnavailable: "non disponibili",
     srcProjects: "Catalogo progetti",
     srcCatalog: "Catalogo dataset",
     srcOrg: "organizzazione dataciviclab",
@@ -53,16 +62,16 @@ export const HOME_TEXT = {
     projectPublished: "dataset pubblicati",
     projectPeriod: "periodo coperto",
     projectGo: "Scheda",
-    licensePendingTitle: "Licenza da verificare: controlla i termini d'uso presso la fonte originale",
-    licensePendingLabel: "Licenza da verificare",
-    licenseShort: "Licenza ?",
     columns: "col.",
   },
   en: {
     mapLabel: "Real geographic map of the 20 Italian regions (local simplified GeoJSON), used as a coverage and orientation map with no estimated regional values",
     mapTitle: "National coverage",
-    mapSources: (n) => `20 regions · ${n} sources in the catalogue`,
-    mapPublished: (n) => `${n} published datasets`,
+    mapRegions: "20 regions",
+    mapSources: (n) => `20 regions · ${n} monitored sources`,
+    mapPublished: (n, sources) => `${n} datasets published from ${sources} sources`,
+    observatoryCta: (n) => `${n}-source Observatory`,
+    protocolsLabel: (n) => `Real protocols (${n} monitored sources):`,
     kpiProjects: "Project sheets",
     kpiProjectsPop: (active, ref) => `${active} active · ${ref} historical reference`,
     kpiRegistry: "dataset-incubator registry",
@@ -71,9 +80,14 @@ export const HOME_TEXT = {
     kpiCatalogPop: (pub, inc, pages) => `${pub} published · ${inc} incubating · ${pages} Explorer pages`,
     kpiRepos: "GitHub repositories",
     kpiAvailable: "available",
-    kpiPending: "pending",
+    kpiPending: "not available",
     kpiSourceTitle: (s) => `Source: ${s}`,
-    pendingKpi: "Figure not yet available",
+    pendingKpi: "Figure not available in the latest update",
+    kpiStale: "out of date",
+    kpiRegistryPop: (marts, date) => `${marts} marts · updated ${date}`,
+    kpiRadarPop: (g, y, r, date) => `${g} green · ${y} yellow · ${r} red · checked ${date}`,
+    kpiReposPop: (date) => `public repositories · read on ${date}`,
+    protocolsUnavailable: "not available",
     srcProjects: "Project catalogue",
     srcCatalog: "Dataset catalogue",
     srcOrg: "dataciviclab organisation",
@@ -82,9 +96,6 @@ export const HOME_TEXT = {
     projectPublished: "published datasets",
     projectPeriod: "period covered",
     projectGo: "Sheet",
-    licensePendingTitle: "Licence to be verified: check the terms of use with the original source",
-    licensePendingLabel: "Licence to be verified",
-    licenseShort: "Licence ?",
     columns: "col.",
   },
 };
@@ -143,11 +154,12 @@ export function catalogSources(catalog) {
 }
 
 /**
- * SVG della mappa. Le regioni sono focalizzabili (Tab, Invio): il contenitore è un
+ * SVG della mappa. `monitored`: fonti del radar, un perimetro distinto dalle
+ * fonti che hanno dataset pubblicati nel catalogo. Le regioni sono focalizzabili (Tab, Invio): il contenitore è un
  * gruppo etichettato, non un'immagine, perché `role="img"` rende i figli
  * presentazionali e axe segnala gli interattivi annidati (`nested-interactive`, R-06).
  */
-export function mapSvg(geo, catalog, locale = "it") {
+export function mapSvg(geo, catalog, locale = "it", monitored = 0) {
   const T = txt(locale);
   const num = (x) => formatNum(x, locale);
   const macro = (p) => (locale === "en" && p.macro_en ? p.macro_en : p.macro_it);
@@ -166,12 +178,12 @@ export function mapSvg(geo, catalog, locale = "it") {
     return `<path class="dcl-map-region" d="${ringToSvgPath(f.geometry.coordinates[0])}" tabindex="0" role="button" aria-pressed="false" data-code="${esc(p.code)}" aria-label="${esc(`${p.name} (${p.nuts2}, ${macro(p)})`)}"><title>${esc(`${p.name} · ISTAT ${p.code} · ${p.nuts2} (${macro(p)})`)}</title></path>`;
   }).join("");
   const [rx, ry] = projectItaly(12.49, 41.9);
-  return `<svg viewBox="0 0 340 385" class="dcl-map-svg" role="group" aria-label="${T.mapLabel}">${ticksLat}${ticksLon}${regions}<circle cx="${rx}" cy="${ry}" r="2.8" class="dcl-map-rome"/><circle cx="${rx}" cy="${ry}" r="6.5" class="dcl-map-rome-ring"/><g transform="translate(198, 74)" class="dcl-map-label"><text x="0" y="0" class="dcl-map-label-title">${T.mapTitle}</text><text x="0" y="12.5" class="dcl-map-label-sub">${T.mapSources(sources.length)}</text><text x="0" y="24" class="dcl-map-label-sub">${T.mapPublished(num(published))}</text></g></svg>`;
+  return `<svg viewBox="0 0 340 385" class="dcl-map-svg" role="group" aria-label="${T.mapLabel}">${ticksLat}${ticksLon}${regions}<circle cx="${rx}" cy="${ry}" r="2.8" class="dcl-map-rome"/><circle cx="${rx}" cy="${ry}" r="6.5" class="dcl-map-rome-ring"/><g transform="translate(198, 74)" class="dcl-map-label"><text x="0" y="0" class="dcl-map-label-title">${T.mapTitle}</text><text x="0" y="12.5" class="dcl-map-label-sub">${monitored ? T.mapSources(num(monitored)) : T.mapRegions}</text><text x="0" y="24" class="dcl-map-label-sub">${T.mapPublished(num(published), num(sources.length))}</text></g></svg>`;
 }
 
-export function renderMap(target, geo, catalog, locale = "it") {
+export function renderMap(target, geo, catalog, locale = "it", monitored = 0) {
   if (!target) return;
-  target.innerHTML = mapSvg(geo, catalog, locale);
+  target.innerHTML = mapSvg(geo, catalog, locale, monitored);
 
   const inspector = target.parentElement.querySelector(".dcl-map-inspector");
   const hint = inspector?.innerHTML;
@@ -205,27 +217,44 @@ export function renderMap(target, geo, catalog, locale = "it") {
 
 // ── Fascia KPI (popolazioni distinte) ───────────────────────────────────────
 
-/** KPI: solo quelli calcolabili dai dati dell'Explorer; gli altri in attesa. */
-export function homeKpis(catalog, projectsDoc, locale = "it") {
+/**
+ * KPI calcolati dai dati: ognuno dichiara la sua fonte e, se diversa da quella
+ * del catalogo, la sua data. Una sezione assente resta «non disponibile»; una
+ * lettura quotidiana troppo vecchia è «non aggiornata».
+ */
+export function homeKpis(catalog, projectsDoc, observatory, locale = "it", now = new Date()) {
   const T = txt(locale);
   const num = (x) => formatNum(x, locale);
   const projects = projectsDoc.projects;
   const active = projects.filter((p) => p.status === "active").length;
   const pages = catalog.datasets.filter((d) => d.has_page).length;
+  const radar = radarSummary(observatory);
+  const ok = (section) => (section?.status === "ok" ? section : null);
+  const registry = ok(observatory?.registry);
+  const repos = ok(observatory?.repositories);
+  const fresh = (day) => (isStale(day, now) ? T.kpiStale : T.kpiAvailable);
+  const kpi = (label, source, data) => (data ? { label, source, ...data } : { label, source, pending: T.pendingKpi });
   return [
     {
       label: T.kpiProjects, status: T.kpiAvailable, value: num(projects.length),
       population: T.kpiProjectsPop(num(active), num(projects.length - active)),
       source: T.srcProjects,
     },
-    { label: T.kpiRegistry, pending: T.pendingKpi, source: "dataset-incubator · registry" },
-    { label: T.kpiRadar, pending: T.pendingKpi, source: "source-observatory" },
+    // Il registro cambia solo quando cambiano i dataset: la data c'è, ma l'età non è un ritardo.
+    kpi(T.kpiRegistry, "dataset-incubator · registry", registry && {
+      status: T.kpiAvailable, value: num(registry.datasets), population: T.kpiRegistryPop(num(registry.marts), registry.updated_at),
+    }),
+    kpi(T.kpiRadar, "source-observatory", radar && {
+      status: fresh(radar.date), value: num(radar.total), population: T.kpiRadarPop(num(radar.GREEN), num(radar.YELLOW), num(radar.RED), radar.date),
+    }),
     {
       label: T.kpiCatalog, status: T.kpiAvailable, value: num(catalog.total),
       population: T.kpiCatalogPop(num(catalog.published), num(catalog.incubating), num(pages)),
       source: T.srcCatalog,
     },
-    { label: T.kpiRepos, pending: T.pendingKpi, source: T.srcOrg },
+    kpi(T.kpiRepos, T.srcOrg, repos && {
+      status: fresh(repos.read_at), value: num(repos.public), population: T.kpiReposPop(repos.read_at),
+    }),
   ];
 }
 
@@ -302,7 +331,7 @@ export function homeDatasets(catalog, max = 6) {
     .slice(0, max);
 }
 
-export function renderDatasets(target, catalog, locale = "it") {
+export function renderDatasets(target, catalog, locale = "it", cards = {}) {
   if (!target) return;
   const T = txt(locale);
   const num = (x) => formatNum(x, locale);
@@ -323,7 +352,7 @@ export function renderDatasets(target, catalog, locale = "it") {
         <h3 class="dcl-card-title is-sm"${fieldLang(name)}><a href="${esc(href)}"${italianOnly ? ' hreflang="it"' : ""}>${esc(name.value)}${italianOnly ? itMark(locale) : ""}</a></h3>
         <p class="dcl-card-desc is-2"${fieldLang(description)}>${esc(description.value)}</p>
       </div>
-      <div class="dcl-card-foot"><span class="dcl-mono-muted">${esc((d.source_id || "").toUpperCase())} · ${num((d.columns || []).length)} ${T.columns}</span><span class="dcl-license-pending" title="${T.licensePendingTitle}" aria-label="${T.licensePendingLabel}">${icon("triangle-alert")}<span>${T.licenseShort}</span></span></div>
+      <div class="dcl-card-foot"><span class="dcl-mono-muted">${esc((d.source_id || "").toUpperCase())} · ${num((d.columns || []).length)} ${T.columns}</span>${cards ? licenceTag(cards[d.url_slug]?.license, locale) : ""}</div>
     </div>`;
   }).join("");
   const count = $("#dcl-home-datasets-count");
@@ -333,13 +362,40 @@ export function renderDatasets(target, catalog, locale = "it") {
 // La ricerca globale (header e hero) la gestisce la shell: scripts/shell.mjs
 // e scripts/search-index.mjs, uguale su tutte le pagine.
 
+// ── Osservatorio fonti ──────────────────────────────────────────────────────
+
+/** Matrice del radar e protocolli sotto la mappa. */
+export function renderObservatory(observatory, locale = "it") {
+  const panel = $("#dcl-home-observatory");
+  if (panel) {
+    panel.innerHTML = radarMatrix(observatory, locale, { compact: true });
+    markStale(panel, locale);
+  }
+  const protocols = $("#dcl-home-protocols");
+  if (!protocols) return;
+  const T = txt(locale);
+  const counts = protocolCounts(observatory?.sources ?? [], locale);
+  if (!counts.length) {
+    protocols.textContent = T.protocolsUnavailable;
+    return;
+  }
+  const total = formatNum(observatory.sources.length, locale);
+  protocols.innerHTML = counts.map((p) => `<span><strong>${formatNum(p.count, locale)}</strong> ${esc(p.protocol)}</span>`).join("");
+  const label = $(".dcl-map-protocols-label");
+  if (label) label.textContent = T.protocolsLabel(total);
+  const cta = $('.dcl-hero-ctas [data-dcl-route="observatories"] > span');
+  if (cta) cta.textContent = T.observatoryCta(total);
+}
+
 /** Monta tutti i blocchi dati della homepage. */
-export function mountHome({ catalog, projects, geo, locale = "it" }) {
+export function mountHome({ catalog, projects, geo, observatory, cards, locale = "it" }) {
   applyRouteLinks(document.querySelector(".dcl-home"), locale);
-  renderMap($("#dcl-home-map"), geo, catalog, locale);
-  renderKpis($("#dcl-home-kpis"), homeKpis(catalog, projects, locale), locale);
+  renderMap($("#dcl-home-map"), geo, catalog, locale, observatory?.sources?.length);
+  renderKpis($("#dcl-home-kpis"), homeKpis(catalog, projects, observatory, locale), locale);
+  renderObservatory(observatory, locale);
   renderProjects($("#dcl-home-projects"), projects, locale);
-  renderDatasets($("#dcl-home-datasets"), catalog, locale);
+  // Le licenze stanno nelle schede: il resto della pagina non le aspetta.
+  Promise.resolve(cards).catch(() => null).then((c) => renderDatasets($("#dcl-home-datasets"), catalog, locale, c));
   const date = $("#dcl-home-kpi-date");
   if (date) date.textContent = String(catalog.updated_at || "").slice(0, 10);
 }

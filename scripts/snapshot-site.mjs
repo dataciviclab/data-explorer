@@ -59,6 +59,18 @@ const SOURCE_PAGES = new Set(["index", "ecosistema"]);
 const INSTALLED = ".snapshot/installed.json";
 const UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
 export const MAX_AGE_HOURS = 26;
+/**
+ * Solo metadati pubblici il cui stato «non disponibile» è già previsto dalle
+ * pagine: se lo snapshot è precedente al loader, il sito si pubblica lo stesso
+ * dichiarandolo, senza aspettare la prima run dati. Ogni altro file resta
+ * obbligatorio; il job dati (`snapshot.py`) li pretende tutti, questo compreso.
+ */
+export const PLACEHOLDERS = {
+  "data/osservatorio.json": {
+    radar: { status: "unavailable" }, registry: { status: "unavailable" }, repositories: { status: "unavailable" }, sources: [],
+  },
+};
+const placeholderText = (rel) => `${JSON.stringify(PLACEHOLDERS[rel])}\n`;
 
 /** `src/data/<nome>.json.py` → `<nome>` (stessa regola di scripts/snapshot.py). */
 export function loaderNames(root = ROOT) {
@@ -153,7 +165,7 @@ export function verifySnapshot(dir, { root = ROOT, sha } = {}) {
   } catch (error) {
     return [...errors, `completezza: ${error.message}`];
   }
-  for (const rel of expected.keys()) if (!listed.has(rel)) errors.push(`completezza: manca ${rel}`);
+  for (const rel of expected.keys()) if (!listed.has(rel) && !PLACEHOLDERS[rel]) errors.push(`completezza: manca ${rel}`);
   for (const rel of listed.keys()) if (!expected.has(rel)) errors.push(`completezza: file non atteso ${rel}`);
   for (const rel of walk(dir)) {
     if (rel !== "index.json" && !listed.has(rel)) errors.push(`completezza: file non indicizzato ${rel}`);
@@ -339,6 +351,17 @@ export function install(dir, { root = ROOT, sha, stale = "warn", now = Date.now(
   if (tracked.errors.length) return { errors: tracked.errors };
 
   const plan = index.files.map((entry) => ({ entry, rel: destination(entry.path) }));
+  // Segnaposto dei soli file ammessi, se il sito ha il loader e lo snapshot no.
+  const listed = new Set(index.files.map((entry) => entry.path));
+  const absent = loaderNames(root).map((name) => `data/${name}.json`).filter((rel) => PLACEHOLDERS[rel] && !listed.has(rel));
+  for (const rel of absent) {
+    const text = placeholderText(rel);
+    plan.push({
+      placeholder: text,
+      entry: { path: rel, sha256: createHash("sha256").update(text).digest("hex"), bytes: Buffer.byteLength(text), produced_at: index.generated_at },
+      rel: destination(rel),
+    });
+  }
   const targets = new Set(plan.map(({ rel }) => rel));
   const previous = readInstalled(root);
   // Artefatti estranei allo snapshot: quelli dell'installazione precedente e
@@ -358,10 +381,11 @@ export function install(dir, { root = ROOT, sha, stale = "warn", now = Date.now(
   const produced = new Map();
   try {
     // 2. staging e verifica delle copie
-    for (const { entry, rel } of plan) {
+    for (const { entry, rel, placeholder } of plan) {
       const tmp = join(staged, rel);
       mkdirSync(dirname(tmp), { recursive: true });
-      copy(join(dir, entry.path), tmp);
+      if (placeholder === undefined) copy(join(dir, entry.path), tmp);
+      else writeFileSync(tmp, placeholder, "utf-8");
       if (statSync(tmp).size !== entry.bytes || sha256(tmp) !== entry.sha256) throw new Error(`copia alterata di ${entry.path}`);
       // Data di modifica = quando il dato è stato calcolato (`produced_at`):
       // Framework la scrive nelle pagine (`lastModified`), quindi lo stesso
@@ -417,7 +441,8 @@ export function install(dir, { root = ROOT, sha, stale = "warn", now = Date.now(
     writeFileSync(tmpInstalled, `${JSON.stringify(installed, null, 1)}\n`, "utf-8");
     move(tmpInstalled, join(root, INSTALLED));
     rmSync(work, { recursive: true, force: true });
-    return { errors: [], warnings: stalled, installed };
+    const notes = absent.map((rel) => `${rel} assente dallo snapshot: pubblicato come «non disponibile» fino alla prossima run dati`);
+    return { errors: [], warnings: [...stalled, ...notes], installed };
   } catch (error) {
     const problems = [];
     for (const rel of placed) {

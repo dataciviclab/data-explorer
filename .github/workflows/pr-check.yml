@@ -286,7 +286,7 @@ jobs:
         run: python3 scripts/prefetch.py --report "$REPORT" --workers 4
 
       - name: Refresh metadata cache (catalog/themes)
-        run: rm -f src/.observablehq/cache/data/catalog.json src/.observablehq/cache/data/themes.json
+        run: rm -f src/.observablehq/cache/data/catalog.json src/.observablehq/cache/data/themes.json src/.observablehq/cache/data/osservatorio.json
 
       # Una scheda fuori dalla cartella del suo `registry_source` è un errore
       # qui e solo un avviso nella giornaliera (DE#390).

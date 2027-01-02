@@ -134,10 +134,10 @@ describe("shell bilingue", () => {
   it("rotte italiane identiche a quelle pubblicate (U-03)", () => {
     assert.deepEqual(routesFor("it"), {
       home: { href: "/", label: "DataCivicLab" },
-      explorer: { href: "/esplora", label: "Esplora", match: ["/esplora", "/catalogo", "/temi", "/dataset", "/schede", "/cross-views"] },
+      explorer: { href: "/esplora", label: "Esplora", match: ["/esplora", "/catalogo", "/temi", "/dataset", "/schede", "/cross-views", "/visualizzazioni"] },
       catalog: { href: "/catalogo", label: "Catalogo dataset", match: ["/catalogo"] },
-      observatories: { href: null, label: "Osservatori", pending: "Stato delle fonti pubbliche monitorate", pendingLabel: "· in arrivo" },
-      visualizations: { href: null, label: "Visualizzazioni", pending: "Grafici e mappe dei dati pubblici", pendingLabel: "· in arrivo" },
+      observatories: { href: "/osservatori", label: "Osservatori", match: ["/osservatori"] },
+      visualizations: { href: "/visualizzazioni", label: "Visualizzazioni", match: ["/visualizzazioni"] },
       projects: { href: "/progetti/", label: "Progetti", match: ["/progetti"] },
       methodology: { href: "/metodo/", label: "Metodo", match: ["/metodo"] },
       collaborations: { href: "/collaborazioni", label: "Collaborazioni", match: ["/collaborazioni"] },
@@ -179,7 +179,7 @@ describe("shell bilingue", () => {
     assert.ok(it.length > 0);
     // Lotto 2: Contatti è tradotta, la CTA porta alla pagina inglese senza marcatore.
     assert.match(enHeader, /<a class="dcl-cta" href="\/en\/contacts">Ask a question<\/a>/);
-    assert.match(enHeader, /<span class="dcl-pending-label">· coming soon<\/span>/);
+    assert.match(enHeader, /<a class="dcl-nav-link" href="\/en\/observatories">Observatories<\/a>/);
     assert.match(enHeader, /title="The Lab&#39;s technical tools"><span><span class="dcl-pending-name">Lab Ops<\/span> <span class="dcl-pending-label">· not available<\/span>/);
     assert.match(enFooter, /<a class="dcl-foot-lockup" href="\/en\/">/);
     assert.doesNotMatch(enShell, /aria-current="page"[^>]*hreflang="it"|hreflang="it"[^>]*aria-current="page"/);
@@ -245,9 +245,9 @@ describe("formattazione per lingua", () => {
   it("KPI della homepage nelle due lingue", () => {
     const catalog = { total: 1200, published: 45, incubating: 1100, datasets: [{ has_page: true }] };
     const projects = { projects: [{ status: "active" }, { status: "reference" }] };
-    assert.equal(homeKpis(catalog, projects)[3].population, "45 pubblicati · 1100 in incubazione · 1 pagine Explorer");
-    assert.equal(homeKpis(catalog, projects, "en")[3].population, "45 published · 1,100 incubating · 1 Explorer pages");
-    assert.equal(homeKpis(catalog, projects, "en")[3].value, "1,200");
+    assert.equal(homeKpis(catalog, projects, undefined)[3].population, "45 pubblicati · 1100 in incubazione · 1 pagine Explorer");
+    assert.equal(homeKpis(catalog, projects, undefined, "en")[3].population, "45 published · 1,100 incubating · 1 Explorer pages");
+    assert.equal(homeKpis(catalog, projects, undefined, "en")[3].value, "1,200");
   });
 });
 
@@ -288,7 +288,7 @@ describe("homepage inglese", () => {
   it("stessi dati e stesso modulo, lingua esplicita, link italiani marcati", () => {
     const md = readFileSync(join(ROOT, "src/en/index.md"), "utf-8");
     assert.match(md, /import \{mountHome\} from "\.\.\/import\/home\.js";/);
-    assert.match(md, /mountHome\(\{catalog, projects, geo, locale: "en"\}\);/);
+    assert.match(md, /mountHome\(\{catalog, projects, geo, observatory, cards: FileAttachment\("\.\.\/data\/cards\.json"\)\.json\(\), locale: "en"\}\);/);
     for (const href of [...md.matchAll(/<a [^>]*href="(\/[^"]*)"[^>]*>/g)]) {
       if (!href[1].startsWith("/en")) assert.match(href[0], /hreflang="it"/, href[0]);
     }

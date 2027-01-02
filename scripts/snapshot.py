@@ -69,6 +69,8 @@ INDEX = "index.json"
 ACB_TOPIC_INDEX_URL = (
     "https://raw.githubusercontent.com/dataciviclab/agent-context-builder/context/topic_index.json"
 )
+# Loader di soli metadati: letti via HTTP, nessun GCS, rigenerati a ogni run.
+METADATA_LOADERS = ("catalog", "themes", "osservatorio")
 # Pagine sorgente di src/progetti/: non sono artefatti e non vanno nello snapshot.
 SOURCE_PAGES = {"index.md", "ecosistema.md"}
 
@@ -605,7 +607,7 @@ def build(args: argparse.Namespace) -> int:
     if invalidate_cache.main(command) != 0:
         return 1
     names = set(report.read_text(encoding="utf-8").split())
-    names |= {"catalog", "themes"}  # metadati: sempre freschi, come nel deploy attuale
+    names |= set(METADATA_LOADERS)  # metadati: sempre freschi, come nel deploy attuale
     loaders = loader_names()
     texts = {n: (LOADERS_DIR / f"{n}.json.py").read_text(encoding="utf-8") for n in loaders}
     current_year = last_complete_year(now.date())
@@ -615,7 +617,7 @@ def build(args: argparse.Namespace) -> int:
             print(f"cambio d'anno (ultimo anno completo {current_year}): {len(by_year)} loader "
                   f"da rigenerare: {', '.join(by_year)}", file=sys.stderr)
         names |= set(by_year)
-    for name in ("catalog", "themes", *sorted(names)):
+    for name in (*METADATA_LOADERS, *sorted(names)):
         (data_dir / f"{name}.json").unlink(missing_ok=True)
     report.write_text("\n".join(sorted(names)) + "\n", encoding="utf-8")
 
@@ -673,7 +675,7 @@ def build(args: argparse.Namespace) -> int:
     for rel, kind in expected.items():
         name = rel[len("data/"):-len(".json")] if kind == "loader" else None
         source_at = sources.get(name) if name else acb["source_updated_at"]
-        if name in ("catalog", "themes") or kind != "loader":
+        if name in METADATA_LOADERS or kind != "loader":
             source_at = acb["source_updated_at"]
         year = None
         if name and year_dependent(texts.get(name, "")):

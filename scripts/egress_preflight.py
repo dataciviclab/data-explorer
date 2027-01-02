@@ -310,6 +310,7 @@ def offline_registration(frozen: dict, seen: set[str], violations: list[str],
         # Registry congelati dal processo padre, anche se già caricati.
         if str(LOADERS_DIR) not in sys.path:
             sys.path.insert(0, str(LOADERS_DIR))
+        import _osservatorio  # noqa: PLC0415
         import _registry  # noqa: PLC0415
         import _util  # noqa: PLC0415
         import _views  # noqa: PLC0415
@@ -331,7 +332,20 @@ def offline_registration(frozen: dict, seen: set[str], violations: list[str],
                 raise NetworkBlocked(message)
             return Registry.from_dict(payload)
 
+        def frozen_public(url: str) -> dict:
+            public = frozen.get("public") or {}
+            if url not in public:
+                message = f"{BLOCKED}: {url} non congelato"
+                violations.append(message)
+                raise NetworkBlocked(message)
+            if public[url] is None:
+                # La fonte non ha risposto al processo padre: non è un accesso
+                # remoto del loader, che la dichiara «non disponibile».
+                raise LookupError(f"{url} non disponibile")
+            return public[url]
+
         patches.everywhere(_registry.fetch_json, frozen_fetch)
+        patches.everywhere(_osservatorio.fetch_public, frozen_public)
         patches.everywhere(_views._repo_registry, frozen_repo_registry)  # noqa: SLF001
         patches.set(_registry, "_REGISTRY_CACHE", None)
         _util._LOCATION_CACHE.clear()  # noqa: SLF001
@@ -462,6 +476,7 @@ def isolation_prefix(candidates: list[list[str]] | None = None,
 def freeze_inputs(datasets: list[dict]) -> dict:
     """Fase operativa: registry ACB e registry dei repo, una volta per run."""
     sys.path.insert(0, str(LOADERS_DIR))
+    import _osservatorio  # noqa: PLC0415
     import _registry  # noqa: PLC0415
     import _views  # noqa: PLC0415
     from lab_connectors.registry.client import registry_to_dict  # noqa: PLC0415
@@ -472,7 +487,15 @@ def freeze_inputs(datasets: list[dict]) -> dict:
             repos[repo] = registry_to_dict(_views._repo_registry(repo))  # noqa: SLF001
         except Exception as exc:  # noqa: BLE001 — il loader che ne ha bisogno risulterà in violazione
             print(f"! registry del repo {repo} non disponibile: {exc}", file=sys.stderr)
-    return {"acb": _registry.fetch_json(_registry.ACB_TOPIC_INDEX_URL), "repos": repos}
+    # Metadati pubblici dell'Osservatorio (HTTP, mai GCS).
+    public = {}
+    for url in _osservatorio.PUBLIC_URLS:
+        try:
+            public[url] = _osservatorio.fetch_public(url)
+        except Exception as exc:  # noqa: BLE001 — facoltativi: il loader li dichiara non disponibili
+            print(f"! {url} non disponibile: {exc}", file=sys.stderr)
+            public[url] = None
+    return {"acb": _registry.fetch_json(_registry.ACB_TOPIC_INDEX_URL), "repos": repos, "public": public}
 
 
 def record_loaders(names: Iterable[str], frozen: dict, workers: int = 8,

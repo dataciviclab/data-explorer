@@ -25,12 +25,10 @@ export const TEXT = {
     catalogLink: "Apri catalogo con filtri",
     vizTitle: "Visualizzazioni e mappe",
     vizDesc: "Grafici, mappa regionale italiana GeoJSON, alternativa testuale e tabella equivalente.",
-    vizPending: "In arrivo",
-    vizPendingTitle: "Grafici e mappe dei dati pubblici",
+    vizLink: "Apri le visualizzazioni",
     obsTitle: "Osservatorio fonti",
     obsDesc: "Stato operativo e protocolli delle fonti pubbliche monitorate.",
-    obsPending: "In arrivo",
-    obsPendingTitle: "Stato delle fonti pubbliche monitorate",
+    obsLink: "Apri l'Osservatorio",
     themesTitle: "Temi coperti dal catalogo",
     sqlTitle: "Query SQL in sola lettura",
     sqlPendingTitle: "Strumenti tecnici del laboratorio",
@@ -51,12 +49,10 @@ export const TEXT = {
     catalogLink: "Browse the catalogue",
     vizTitle: "Visualisations & maps",
     vizDesc: "Charts, a GeoJSON map of Italian regions, text alternatives and equivalent tables.",
-    vizPending: "Coming soon",
-    vizPendingTitle: "Charts and maps of public data",
+    vizLink: "Browse the visualisations",
     obsTitle: "Source observatory",
     obsDesc: "Operational status and protocols of monitored public sources.",
-    obsPending: "Coming soon",
-    obsPendingTitle: "Status of monitored public sources",
+    obsLink: "Open the observatory",
     themesTitle: "Themes covered by the catalogue",
     sqlTitle: "Read-only SQL queries",
     sqlPendingTitle: "The Lab's technical tools",
@@ -77,6 +73,8 @@ export function renderExplorePage(locale = "it") {
   const files = filePrefix(P.dir);
   const arrow = icon("arrow-right");
   const catalog = routeLink("catalog", locale);
+  const viz = routeLink("visualizations", locale);
+  const observatories = routeLink("observatories", locale);
   const lead = T.lead({ total: '<span id="dcl-hub-total"></span>', published: '<span id="dcl-hub-published"></span>' });
   return `---
 title: ${T.title}
@@ -103,11 +101,11 @@ Dati reali da catalog.json e themes.json (src/import/explorer.js). -->
 </div>
 <div class="dcl-entry">
 <div class="dcl-entry-body"><div class="dcl-entry-top">${icon("chart-column", "dcl-icon dcl-entry-icon")}<span class="dcl-entry-kpi">GeoJSON · CVD-safe</span></div><h2 class="dcl-entry-title">${T.vizTitle}</h2><p class="dcl-entry-desc">${T.vizDesc}</p></div>
-<span class="dcl-link is-pending" title="${T.vizPendingTitle}"><span>${T.vizPending}</span>${arrow}</span>
+<a class="dcl-link" ${viz.attrs}><span>${T.vizLink}</span>${arrow}</a>
 </div>
 <div class="dcl-entry">
-<div class="dcl-entry-body"><div class="dcl-entry-top">${icon("radio", "dcl-icon dcl-entry-icon")}<span class="dcl-entry-kpi">—</span></div><h2 class="dcl-entry-title">${T.obsTitle}</h2><p class="dcl-entry-desc">${T.obsDesc}</p></div>
-<span class="dcl-link is-pending" title="${T.obsPendingTitle}"><span>${T.obsPending}</span>${arrow}</span>
+<div class="dcl-entry-body"><div class="dcl-entry-top">${icon("radio", "dcl-icon dcl-entry-icon")}<span class="dcl-entry-kpi" id="dcl-hub-sources-kpi"></span></div><h2 class="dcl-entry-title">${T.obsTitle}</h2><p class="dcl-entry-desc">${T.obsDesc}</p></div>
+<a class="dcl-link" ${observatories.attrs}><span>${T.obsLink}</span>${arrow}</a>
 </div>
 </section>
 <section class="dcl-hub-section">
@@ -125,7 +123,8 @@ ${jsBlock([
   `import {mountHub} from "${root}import/explorer.js";`,
   `const catalog = await FileAttachment("${files}data/catalog.json").json();`,
   `const themes = await FileAttachment("${files}data/themes.json").json();`,
-  `mountHub({catalog, themes${mountLocale(locale)}});`,
+  `const observatory = await FileAttachment("${files}data/osservatorio.json").json();`,
+  `mountHub({catalog, themes, observatory${mountLocale(locale)}});`,
 ])}
 `;
 }

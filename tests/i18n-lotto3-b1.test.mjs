@@ -53,7 +53,7 @@ describe("campi editoriali e fallback italiano (L3-F02)", () => {
     assert.match(html, /<span class="dcl-accent-text" lang="it">Sanità<\/span>/);
     assert.match(html, /<p class="dcl-card-desc is-plain" lang="it">Spesa per regione<\/p>/);
     assert.match(html, /AIFA · Published/);
-    assert.match(html, /aria-label="Licence to be verified"/);
+    assert.match(html, /aria-label="Licence not declared"/);
     assert.doesNotMatch(html, /<(article|div|h2)[^>]*lang="it"/, "nessun lang sui contenitori con testo inglese");
   });
   it("scheda inglese con traduzioni: nessun lang, testi inglesi", () => {
@@ -191,7 +191,7 @@ describe("rotte e shell del blocco 1", () => {
   });
   it("navigazione: Explore attiva anche sul catalogo inglese", () => {
     // Dal blocco 2.1 anche le pagine tematiche inglesi, dal 2.2 le schede.
-    assert.deepEqual(routesFor("en").explorer.match, ["/en/explore", "/en/catalog", "/en/themes", "/en/data-cards"]);
+    assert.deepEqual(routesFor("en").explorer.match, ["/en/explore", "/en/catalog", "/en/themes", "/en/data-cards", "/en/visualizations"]);
     assert.match(renderShellHeader({ path: "/en/catalog", title: "Dataset catalogue" }), /<a class="dcl-nav-link" href="\/en\/explore" aria-current="(page|true)">Explore<\/a>/);
   });
   it("percorso: Home › Explore › Dataset catalogue", () => {
@@ -200,8 +200,8 @@ describe("rotte e shell del blocco 1", () => {
     assert.deepEqual(breadcrumbItems("/catalogo", "Catalogo dataset"), [["Home", "/"], ["Esplora", "/esplora"], ["Catalogo dataset", null]], "italiano invariato");
   });
   it("le pagine inglesi montano i componenti in inglese; il catalogo è collegato senza « · IT»", () => {
-    assert.match(renderExplorePage("en"), /mountHub\(\{catalog, themes, locale: "en"\}\);/);
-    assert.match(renderCatalogPage("en"), /mountCatalog\(\{catalog, themes, locale: "en"\}\);/);
+    assert.match(renderExplorePage("en"), /mountHub\(\{catalog, themes, observatory, locale: "en"\}\);/);
+    assert.match(renderCatalogPage("en"), /mountCatalog\(\{catalog, themes, cards: await schede, locale: "en"\}\);/);
     assert.match(renderExplorePage("en"), /<a class="dcl-link" href="\/en\/catalog"><span>Browse the catalogue<\/span>/);
   });
 });

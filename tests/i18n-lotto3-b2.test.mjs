@@ -86,7 +86,7 @@ describe("pagina tematica inglese (mountTheme)", () => {
 
   it("template inglese: mount con locale, titolo del tab dal nome inglese", () => {
     const md = renderThemePage("en");
-    assert.match(md, /mountTheme\(\{theme, catalog, themes, locale: "en"\}\);/);
+    assert.match(md, /mountTheme\(\{theme, catalog, themes, cards: await schede, locale: "en"\}\);/);
     assert.match(md, /document\.title = theme\.name_en \?\? theme\.name;/);
     assert.ok(existsSync(join(ROOT, "src/en/themes/[slug].md.js")));
   });

@@ -442,6 +442,27 @@ function voceSenzaDato(html, block) {
 }
 
 /**
+ * Classi di colore di una mappa: quantili sui valori delle regioni disegnate, una
+ * classe per ogni colore della scala. Con molti valori uguali, o meno valori che
+ * colori, alcune classi resterebbero vuote: si tolgono, e i colori rimasti si
+ * distribuiscono su tutta la scala. `equilibrate`: ogni classe ha all'incirca lo
+ * stesso numero di aree (uno di scarto, o il 10%).
+ */
+export function classiMappa(valori, colori, plot) {
+  const quantili = plot.scale({ color: { type: "quantile", range: colori, domain: valori } }).domain;
+  const soglie = [];
+  for (const t of quantili) {
+    if (valori.some((v) => v < t && !(v < soglie.at(-1)))) soglie.push(t);
+  }
+  const n = soglie.length + 1;
+  const range = Array.from({ length: n }, (_, i) => colori[Math.round((n > 1 ? i / (n - 1) : 0.5) * (colori.length - 1))]);
+  const quante = range.map((_, i) => valori.filter((v) => !(v < soglie[i - 1]) && !(v >= soglie[i])).length);
+  const media = valori.length / n;
+  const equilibrate = n > 1 && quante.every((q) => Math.abs(q - media) <= Math.max(1, media * 0.1));
+  return { soglie, range, equilibrate };
+}
+
+/**
  * Mappa NUTS3: la geometria è in EPSG:4326, il join è sul **codice** (`geo`),
  * non sul nome, e l'inquadratura è continentale (Azzorre, Canarie, Madera e
  * Svalbard allargano il riquadro fino a rendere l'Europa illeggibile).

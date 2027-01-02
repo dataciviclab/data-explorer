@@ -33,6 +33,7 @@ export function pageExistsIn(root) {
     let rel = to.replace(/^\//, "") || "index";
     const found = resolveRoute(to);
     if (found?.route.id === "catalog-detail" && isMigrated(found.params.slug)) rel = found.route[found.locale].slice(1).replace(":slug", "[slug]");
+    if (found?.route.id === "source-detail") rel = found.route[found.locale].slice(1).replace(":slug", "[slug]");
     return [`src/${rel}.md`, `src/${rel}.md.js`, `src/${rel}/index.md`, `src/${rel}/index.md.js`]
       .some((file) => existsSync(resolve(root, file)));
   };
