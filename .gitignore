@@ -16,7 +16,6 @@ __pycache__/
 # Le pagine .md sono manuali/editoriali — NON ignorarle
 
 .coverage
-scripts/verifica/
 test-results/
 
 # Schede dataset generate da scripts/build-cards.py (artefatto, non sorgente)
