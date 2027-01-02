@@ -12,7 +12,7 @@ data_driven: true
 # Spesa sanitaria regionale LEA — quanta fasciatura e quanta prevenzione?
 
 ```js
-import { normalizzaReg, loadItalianRegions, buildMapLookup } from "../import/geo-utils.js";
+import { normalizzaReg, loadItalianRegions, buildRegLookupWithTrentino } from "../import/geo-utils.js";
 import { num, euroCompact, pct, numFix, tableFormat } from "../import/format-utils.js";
 ```
 
@@ -38,7 +38,8 @@ const macroFiltered = macro.filter(d => d.anno === annoSel);
 const totSpesa = d3.sum(regFiltered, d => d.importo_totale);
 const nRegioni = regFiltered.length;
 
-const regLookup = buildMapLookup(regFiltered, regioniGeo, "descrizione_regione", "importo_totale");
+// Le due province autonome sono separate nella fonte: la spesa in euro si somma.
+const regLookup = buildRegLookupWithTrentino(regFiltered, "descrizione_regione", v => d3.sum(v, d => d.importo_totale));
 
 const trend = Array.from(
   d3.rollup(regioni, v => d3.sum(v, d => d.importo_totale), d => d.anno_riferimento),
@@ -54,7 +55,7 @@ const totMacro = d3.sum(macroFiltered, d => d.importo_totale);
 const prevenzionePct = totMacro > 0 ? macroFiltered.filter(d => d.descrizione_voce_contabile.startsWith("Prevenzione")).reduce((s, d) => s + d.importo_totale, 0) / totMacro * 100 : 0;
 ```
 
-**Nel ${String(annoSel)} le regioni italiane hanno speso ${euroCompact(totSpesa)} per i LEA, con una crescita di ${deltaPct > 0 ? "+" : ""}${deltaPct}% rispetto al ${String(annoMin)}. Ma quanto va in cura e quanto in prevenzione? La prevenzione resta marginalmente finanziata: meno del ${pct(prevenzionePct, 1)} della spesa totale.**
+**Nel ${String(annoSel)} le regioni italiane hanno speso ${euroCompact(totSpesa)} per i LEA, con una crescita di ${deltaPct > 0 ? "+" : ""}${deltaPct}% rispetto al ${String(annoMin)}. Ma quanto va in cura e quanto in prevenzione? La prevenzione resta marginalmente finanziata: circa il ${pct(prevenzionePct, 1)} della spesa totale.**
 
 I costi sostenuti dalle regioni per garantire i Livelli Essenziali di Assistenza, disaggregati per regione, macro-area (prevenzione, distrettuale, ospedaliera, ricerca) e voce contabile.
 
@@ -78,7 +79,7 @@ I costi sostenuti dalle regioni per garantire i Livelli Essenziali di Assistenza
 
 ## 1. Come è cresciuta la spesa sanitaria LEA nel tempo?
 
-L'incremento riflette sia l'inflazione sanitaria sia l'ampliamento progressivo dei livelli di assistenza garantiti. La traiettoria è costante e inesorabile.
+L'incremento riflette sia l'inflazione sanitaria sia l'ampliamento progressivo dei livelli di assistenza garantiti. La spesa cresce ogni anno.
 
 ```js
 Plot.plot({
@@ -140,7 +141,7 @@ Plot.plot({
 })
 ```
 
-> **Nota**: la spesa include le transazioni inter-ente per mobilità sanitaria (prestazioni acquistate da altri enti SSN), contate sia dall'ente pagante sia dall'ente erogante. Il costo operativo diretto è inferiore di circa il valore delle prestazioni sanitarie.
+> **Nota**: la spesa è il totale consolidato di ogni regione. Gli scambi tra aziende sanitarie della stessa regione sono contati una volta sola.
 
 ---
 
@@ -204,8 +205,7 @@ Inputs.table(regFiltered, {
 ## Limiti
 
 - **Copertura**: la serie copre il periodo 2019-2024. I dati 2024 sono preliminari.
-- **Doppia contabilizzazione**: la spesa totale include le prestazioni sanitarie tra enti SSN (mobilità sanitaria), contate sia dall'ente pagante sia dall'ente erogante.
-- **Enti esclusi**: le voci aggregate (codice ente '000' e '999') sono escluse per evitare duplicazioni contabili.
+- **Perimetro**: si usa la riga di consolidato regionale (codice ente '999'). Comprende le aziende sanitarie e la gestione sanitaria accentrata della Regione, e conta una volta sola gli scambi interni.
 - **Pro capite**: il dato di spesa pro capite non è ancora disponibile in questo dataset (richiederebbe di combinarlo con la popolazione ISTAT).
 
 ---

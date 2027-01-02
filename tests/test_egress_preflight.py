@@ -537,6 +537,8 @@ def _registry_interrotti():
                            "pnrr_pagamenti__mart_composizione_fonte"],
         "pnrr_progetti": ["pnrr_progetti__mart_sintesi", "pnrr_progetti__mart_stato_avanzamento",
                           "pnrr_progetti__mart_missione", "pnrr_progetti__mart_composizione_fase_iter"],
+        "elezioni_comunali": ["elezioni_comunali__mart_serie_italia", "elezioni_comunali__mart_serie_regione",
+                              "elezioni_comunali__mart_ranking_candidato"],
     }
     pnrr = []
     for slug, refs in pnrr_marts.items():
@@ -546,7 +548,6 @@ def _registry_interrotti():
     entries = [
         sbs,
         _clean("ade_cinque_per_mille", [2021, 2022, 2023]),
-        _clean("elezioni_comunali", list(range(2016, 2026))),
         _clean("fts_eu_grants", list(range(2019, 2026))),
         *pnrr,
     ]
@@ -717,19 +718,19 @@ def test_la_stima_dei_dataset_multi_file_usa_le_partizioni():
 def test_la_stima_non_usa_listing_anonima_per_clean():
     """Con le partizioni del registry il pre-flight non tocca il listing CLEAN."""
     entries, _ = _registry_interrotti()
-    recorded = {"elezioni-comunali": {"urls": [], "complete": False, "violation": False, "error": "IndexError"}}
+    recorded = {"fts-eu-grants": {"urls": [], "complete": False, "violation": False, "error": "IndexError"}}
 
     def lister(url):
         raise AssertionError(f"listing CLEAN inatteso: {url}")
 
-    result = ep.preflight(["elezioni-comunali"], ["elezioni-comunali"], cards_base=None, cards_full=False,
+    result = ep.preflight(["fts-eu-grants"], ["fts-eu-grants"], cards_base=None, cards_full=False,
                           cards_only=[], recorder=lambda names: recorded, head=lambda u: 1,
                           cards_planner=lambda *a, **k: {}, mart_lister=lambda m: [],
                           glob_lister=lister, datasets=entries)
     assert result["ok"] is True, result["errors"]
-    # 10 partizioni dichiarate (2016-2025), nessun file extra da listing.
-    assert result["incremental"]["bytes"] == 10
-    assert result["full_dynamic"]["complete"] is True and result["full_dynamic"]["bytes"] == 10
+    # 7 partizioni dichiarate (2019-2025), nessun file extra da listing.
+    assert result["incremental"]["bytes"] == 7
+    assert result["full_dynamic"]["complete"] is True and result["full_dynamic"]["bytes"] == 7
 
 
 def test_expand_clean_non_coperto_non_fa_listing_anonimo():

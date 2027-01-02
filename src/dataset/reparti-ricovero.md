@@ -45,7 +45,10 @@ const perDisciplina = Array.from(d3.rollup(dataArricchiti, v => ({
     const totOrd = d3.sum(v, d => d.posti_letto_degenza_ordinaria);
     return totOrd > 0 ? (totUtil / totOrd) * 100 : null;
   })(),
-  degenza_media: d3.mean(v, d => d.degenza_media_ordinaria),
+  // media pesata per i dimessi
+  degenza_media: d3.sum(v, d => d.dimessi) > 0
+    ? d3.sum(v, d => d.degenza_media_ordinaria * d.dimessi) / d3.sum(v, d => d.dimessi)
+    : null,
 }), d => d.disciplina), ([disciplina, v]) => ({disciplina, ...v}))
   .sort((a,b) => b.letti_ordinari - a.letti_ordinari);
 
@@ -55,9 +58,12 @@ const totaleLettiOrd = d3.sum(dataArricchiti, d => d.posti_letto_degenza_ordinar
 const totaleLettiDH = d3.sum(dataArricchiti, d => d.posti_letto_day_hospital);
 const totaleLettiDS = d3.sum(dataArricchiti, d => d.posti_letto_day_surgery);
 const totaleLettiUtil = d3.sum(dataArricchiti, d => d.posti_letto_utilizzati);
+
+// Rapporto tra i totali, non media dei tassi di disciplina
+const occupazioneMedia = totaleLettiOrd > 0 ? totaleLettiUtil / totaleLettiOrd * 100 : null;
 ```
 
-**Le discipline con più letti ordinari sono Medicina Generale (${num(topDiscipline[0]?.letti_ordinari)} letti), Chirurgia e Ortopedia. Il tasso di occupazione medio è del ${pct(d3.mean(perDisciplina.filter(d => d.letti_ordinari > 500), d => d.tasso_medio))}.**
+**Le discipline con più letti ordinari sono Medicina Generale (${num(topDiscipline[0]?.letti_ordinari)} letti), Chirurgia e Ortopedia. Il tasso di occupazione medio è del ${pct(occupazioneMedia)}.**
 
 <div class="grid grid-cols-4">
   <div class="card">
@@ -134,7 +140,7 @@ Plot.plot({
   height: 400,
   marginLeft: 200,
   y: {label: null, tickSize: 0},
-  x: {grid: true, label: "Tasso di occupazione (%)", domain: [50, 90]},
+  x: {grid: true, label: "Tasso di occupazione (%)", domain: [0, 100]},
   color: {scheme: "RdYlGn", domain: [50, 90], legend: true},
   marks: [
     Plot.barX(perDisciplinaUtil, {
@@ -149,7 +155,7 @@ Plot.plot({
 })
 ```
 
-> **Nota**: il tasso di utilizzo è calcolato come (giornate di degenza / giornate disponibili) × 100. Valori superiori a 85% indicano saturazione. Sono incluse solo discipline con almeno 500 letti ordinari.
+> **Nota**: il tasso di utilizzo è calcolato come (posti letto utilizzati / posti letto di degenza ordinaria) × 100. Valori superiori a 85% indicano saturazione. Sono incluse solo discipline con almeno 500 letti ordinari.
 
 ---
 
@@ -196,7 +202,7 @@ display(Plot.plot({
 
 ## Confronto regionale
 
-La distribuzione dei posti letto per disciplina varia significativamente tra regioni. La griglia sotto confronta le prime 6 regioni per numero di letti nelle principali discipline.
+La distribuzione dei posti letto per disciplina varia significativamente tra regioni. La griglia sotto confronta le prime 4 regioni per numero di letti nelle principali discipline.
 
 ```js
 const topDisciplineNazionali = perDisciplina.slice(0, 8).map(d => d.disciplina);
@@ -280,7 +286,7 @@ const { header, format } = tableFormat({
   posti_letto_degenza_ordinaria: { label: "Letti ordinari", fmt: "num" },
   posti_letto_utilizzati: { label: "Letti utilizzati", fmt: "num" },
   tasso_occupazione: { label: "Tasso occupaz. %", fmt: "pct" },
-  degenza_media_ordinaria: { label: "Degenza media (gg)", fmt: "num" },
+  degenza_media_ordinaria: { label: "Degenza media (gg)", fmt: "num", decimals: 1 },
 });
 ```
 

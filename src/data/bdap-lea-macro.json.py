@@ -1,57 +1,57 @@
 #!/usr/bin/env python3
-"""Data loader: BDAP LEA — spesa per regione e macro-area (prevenzione, distrettuale, ospedaliera, ricerca).
+"""Data loader: BDAP LEA — spesa per regione e macro-area.
 
-Deriva la macro-area dal primo carattere del codice voce contabile:
-  1 = Prevenzione collettiva e sanità pubblica
-  2 = Assistenza distrettuale
-  3 = Assistenza ospedaliera
-  (4 = Ricerca — non ha voci di dettaglio nei dati correnti)
+Legge il consolidato regionale (ente 999) e le sole voci di totale del Modello
+LEA: 19999 prevenzione, 29999 distrettuale, 39999 ospedaliera, 48888 ricerca.
+Le voci di dettaglio sono gerarchiche (un genitore contiene i figli): sommarle
+conta più volte gli stessi euro e faceva finire il totale generale 49999 dentro
+«Ricerca».
+
+Resta sul clean perché nessun mart espone il consolidato regionale:
+`mart_totale_ente` contiene solo i singoli enti, la cui somma conta due volte
+gli scambi tra aziende sanitarie.
 """
-import json, sys
+import json
+import sys
+
 sys.path.insert(0, "src/data")
-from _util import get_location, _parquet_exists, _parquet_refs
+from _util import _parquet_refs, get_location
 from _views import dataset_years
 from lab_connectors.duckdb import safe_connect
 
+MACRO_AREE = {
+    "19999": "Prevenzione e sanità pubblica",
+    "29999": "Assistenza distrettuale",
+    "39999": "Assistenza ospedaliera",
+    "48888": "Ricerca",
+}
+
 slug = "bdap_lea"
 years = dataset_years(slug, since=2019, until="last_complete")
-
-location = get_location(slug)
-valid_years = [y for y in years if _parquet_exists(slug, y, location)]
-if not valid_years:
-    json.dump([], sys.stdout)
-    sys.exit(0)
+if not years:
+    raise RuntimeError("bdap-lea-macro: nessun anno disponibile")
 
 parquet_refs = " UNION ALL ".join(
-    f"SELECT * FROM read_parquet(\'{url}\')" for url in _parquet_refs(slug, valid_years, location))
+    f"SELECT * FROM read_parquet('{url}')" for url in _parquet_refs(slug, years, get_location(slug)))
+voci = ", ".join(f"'{voce}'" for voce in MACRO_AREE)
 
 with safe_connect() as con:
     rows = con.sql(f"""
-        SELECT
-            anno_riferimento AS anno,
-            descrizione_regione,
-            macro_area AS descrizione_voce_contabile,
-            SUM(importo_totale) AS importo_totale
-        FROM (
-            SELECT *,
-                CASE LEFT(codice_voce_contabile, 1)
-                    WHEN '1' THEN 'Prevenzione e sanità pubblica'
-                    WHEN '2' THEN 'Assistenza distrettuale'
-                    WHEN '3' THEN 'Assistenza ospedaliera'
-                    WHEN '4' THEN 'Ricerca'
-                END AS macro_area
-            FROM ({parquet_refs})
-        )
-        WHERE codice_ente_ssn NOT IN ('000', '999')
-          AND macro_area IS NOT NULL
-        GROUP BY anno_riferimento, descrizione_regione, macro_area
-        ORDER BY anno_riferimento, descrizione_regione, macro_area
+        SELECT anno_riferimento, descrizione_regione, codice_voce_contabile, importo_totale
+        FROM ({parquet_refs})
+        WHERE codice_ente_ssn = '999'
+          AND codice_voce_contabile IN ({voci})
+          AND importo_totale IS NOT NULL
+        ORDER BY anno_riferimento, descrizione_regione, codice_voce_contabile
     """).fetchall()
 
-data = [
-    {"anno": int(r[0]), "descrizione_regione": r[1],
-     "descrizione_voce_contabile": r[2], "importo_totale": float(r[3])}
-    for r in rows
-]
+if not rows:
+    raise RuntimeError("bdap-lea-macro: nessuna riga di consolidato regionale (ente 999)")
+if len({r[:3] for r in rows}) != len(rows):
+    raise RuntimeError("bdap-lea-macro: più righe di consolidato per regione, anno e voce")
 
-json.dump(data, sys.stdout, ensure_ascii=False)
+json.dump([
+    {"anno": int(anno), "descrizione_regione": regione,
+     "descrizione_voce_contabile": MACRO_AREE[voce], "importo_totale": importo}
+    for anno, regione, voce, importo in rows
+], sys.stdout, ensure_ascii=False)
