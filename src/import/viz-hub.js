@@ -1,12 +1,14 @@
 /**
  * viz-hub.js — riquadri di Visualizzazioni trasposti da platform-prototype:
- * ChartFrame, RegionalChoroplethMapFrame e ItalyChoroplethMap, GhgDetailChart,
- * SectorBarChart. Stessa struttura, dati reali al posto di quelli dimostrativi.
+ * ChartFrame, RegionalChoroplethMapFrame, GhgDetailChart, SectorBarChart. Stessa
+ * struttura, dati reali al posto di quelli dimostrativi. La mappa regionale è il
+ * componente condiviso con le pagine dei dataset (`choropleth-map.js`).
  *
  * Il disegno è in funzioni pure che restituiscono HTML: le usa il page loader al
  * build e, per la mappa, il browser quando cambia l'indicatore. Nessun file da
  * caricare dopo l'apertura: geometria e valori sono già nella pagina.
  */
+import { alternativaMappa, barraMappa, filtroMacroaree, metodoMappa, modelloRegioni, montaMappa, tabellaMappa, testoMappa, vistaMappa } from "./choropleth-map.js";
 import { numFix } from "./format-utils.js";
 import { icon } from "./icons.js";
 import { dated, esc, statusBadge } from "./observatory.js";
@@ -39,84 +41,47 @@ export const viewToggle = (T, first, label) => `<div class="dcl-views" role="gro
 
 // ── Mappa regionale ────────────────────────────────────────────────────────
 
-/** Proiezione del prototipo: equirettangolare, calibrata a 42°N. */
-export const projectItaly = (lon, lat) => [46 + (lon - 6.6) * 24, 32 + (47.15 - lat) * 32];
 const one = (v) => Number(v.toFixed(1));
 
-const graticule = () => [46, 42, 38].map((lat) => {
-  const y = one(projectItaly(6.6, lat)[1]);
-  return `<line x1="36" y1="${y}" x2="41" y2="${y}"></line><text x="32" y="${one(y + 3)}" text-anchor="end">${lat}°N</text>`;
-}).join("") + [8, 12, 16].map((lon) => {
-  const x = one(projectItaly(lon, 47.15)[0]);
-  return `<line x1="${x}" y1="19" x2="${x}" y2="25"></line><text x="${x}" y="14" text-anchor="middle">${lon}°E</text>`;
-}).join("");
-
-const fillOf = (r) => (r.bin === null ? "url(#dcl-viz-missing)" : `var(--dcl-seq-${r.color})`);
-const swatch = (r) => `<span class="dcl-viz-swatch" style="background:${r.bin === null ? "var(--dcl-map-missing)" : `var(--dcl-seq-${r.color})`}" aria-hidden="true"></span>`;
-/** Regioni con dato, dal valore più alto. */
-const ranked = (ind) => ind.rows.filter((r) => r.value !== null).sort((a, b) => b.value - a.value);
-
-function inspector(T, ind, row, locale) {
-  if (!row) return `<span class="dcl-viz-hint">${T.inspectorHint}</span>`;
+/** Modello e opzioni del componente condiviso per un indicatore. */
+function regional(T, ind, paths, locale) {
   const t = T.indicators[ind.id];
-  const exact = ind.format === "euro" && row.value >= 1e6 ? `${T.exact} ${numFix(row.value, 0, locale)} €` : "";
-  return `<div><span class="dcl-viz-who">${icon("map-pin")}<strong>${esc(row.name)}</strong><span class="dcl-mono">ISTAT ${row.code} · ${row.nuts2}</span></span><span class="dcl-mono"><strong>${row.value === null ? T.noData : vizFormat(row.value, ind.format, locale)}</strong>${row.rank ? ` #${row.rank}/${ind.covered}` : ""}</span></div><div class="dcl-mono"><span>${exact}</span><span>${ind.year} · ${t.source}</span></div>`;
+  const rounded = (v) => ind.format === "euro" && v >= 1e6;
+  return {
+    t,
+    model: modelloRegioni(new Map(Object.entries(ind.values))),
+    options: {
+      id: "dcl-viz-regional-map", locale, tracciati: paths,
+      formato: (v) => vizFormat(v, ind.format, locale),
+      esatto: (v) => (rounded(v) ? `${numFix(v, 0, locale)} €` : ""),
+      misura: t.label, unita: t.shortUnit, periodo: String(ind.year), fonte: t.source, titolo: `${t.label}, ${ind.year}`,
+    },
+  };
 }
 
-/** Vista mappa: cornice con graticola e ispettore, legenda, riepilogo. */
-function mapView(T, ind, paths, locale) {
-  const t = T.indicators[ind.id];
-  const fmt = (v) => vizFormat(v, ind.format, locale);
-  const top = ranked(ind);
-  const areas = ind.rows.map((r) => {
-    const text = `${r.name}, ISTAT ${r.code}: ${r.value === null ? T.noData : fmt(r.value)}. ${ind.year}, ${t.source}`;
-    return `<path data-code="${r.code}" data-bin="${r.bin ?? "missing"}" d="${paths[r.code]}" tabindex="0" role="button" aria-pressed="false" aria-label="${esc(text)}" style="fill:${fillOf(r)}"></path>`;
-  }).join("");
-  const classes = ind.bins.map((b, i) => `<button type="button" data-class="${i}"><span class="dcl-viz-swatch" style="background:var(--dcl-seq-${b.color})" aria-hidden="true"></span><span>${b.min === b.max ? fmt(b.min) : `${fmt(b.min)} – ${fmt(b.max)}`}</span><span>${b.count} ${T.regShort}</span></button>`).join("");
-  const missing = ind.rows.length - ind.covered;
-  const fact = (label, value) => `<div><dt>${label}</dt><dd>${value}</dd></div>`;
-  const at = (r) => `${esc(r.name)} · <strong>${fmt(r.value)}</strong>`;
-  return `<div class="dcl-viz-map" data-dcl-view="chart"><div class="dcl-viz-mapbox"><svg viewBox="0 0 364 408" role="group" aria-label="${esc(T.mapLabel(t.label, ind.year, t.source))}"><defs><pattern id="dcl-viz-missing" width="6" height="6" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse"><rect width="6" height="6" style="fill:var(--dcl-map-missing)"></rect><line x1="0" y1="0" x2="0" y2="6" style="stroke:var(--dcl-map-missing-hatch)" stroke-width="1.4"></line></pattern></defs><g class="dcl-viz-graticule" aria-hidden="true">${graticule()}</g><g class="dcl-viz-areas">${areas}</g><path class="dcl-viz-ring" aria-hidden="true"></path></svg><div class="dcl-viz-inspector" role="status" aria-live="polite">${inspector(T, ind, null, locale)}</div></div>`
-    + `<div class="dcl-viz-side"><div class="dcl-viz-legend"><div><strong>${T.legend(ind.bins.length)}</strong><span class="dcl-mono">${t.shortUnit}</span></div><p class="dcl-mono">${ind.year} · ${t.source}</p><div class="dcl-viz-classes">${classes}${missing ? `<button type="button" data-class="missing" class="is-missing"><svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true"><rect x="0.5" y="0.5" width="15" height="11" rx="1.5" fill="url(#dcl-viz-missing)" style="stroke:var(--dcl-map-stroke)"></rect></svg><span>${T.noData}</span><span>${missing} ${T.regShort}</span></button>` : ""}</div></div>`
-    + `<dl class="dcl-viz-facts">${fact(T.max, at(top[0]))}${fact(T.min, at(top.at(-1)))}${fact(T.covered, `${ind.covered} / ${ind.rows.length}`)}</dl></div></div>`;
-}
-
-const SORT = { code: "code", name: "name", value: "value" };
-/** Righe della tabella equivalente, ordinate come chiede l'intestazione. */
-export function sortRows(rows, key, dir, locale = "it") {
-  const sign = dir === "asc" ? 1 : -1;
-  return [...rows].sort((a, b) => {
-    if (key === "value" && (a.value === null || b.value === null)) return (a.value === null) - (b.value === null) || a.code.localeCompare(b.code);
-    const cmp = key === "value" ? a.value - b.value : String(a[key]).localeCompare(String(b[key]), locale);
-    return sign * cmp || a.code.localeCompare(b.code);
-  });
-}
-const tableBody = (T, ind, key, dir, locale) => sortRows(ind.rows, key, dir, locale).map((r) => `<tr><td class="dcl-mono">${r.code}</td><th scope="row">${esc(r.name)}</th><td class="dcl-mono">${r.nuts2}</td><td class="dcl-num">${r.value === null ? T.noData : `<strong>${vizFormat(r.value, ind.format, locale)}</strong>`}</td><td class="dcl-mono">${swatch(r)}${r.rank ? `#${r.rank}` : T.noData}</td></tr>`).join("");
-function tableView(T, ind, locale) {
-  const t = T.indicators[ind.id];
-  const head = (key, label, cls = "") => `<th scope="col"${cls ? ` class="${cls}"` : ""} aria-sort="${key === "value" ? "descending" : "none"}"><button type="button" data-sort="${SORT[key]}">${label}${icon("arrow-up-down")}</button></th>`;
-  return `<div class="dcl-viz-tablebox" data-dcl-view="table" hidden tabindex="0" role="region" aria-label="${esc(`${t.label}, ${ind.year}`)}"><table class="dcl-viz-table"><thead><tr>${head("code", "ISTAT")}${head("name", T.colRegion)}<th scope="col">NUTS2</th>${head("value", `${T.colValue} (${t.shortUnit})`, "dcl-num")}<th scope="col">${T.colClass}</th></tr></thead><tbody>${tableBody(T, ind, "value", "desc", locale)}</tbody></table></div>`;
-}
-
-function method(T, ind) {
-  const t = T.indicators[ind.id];
-  const item = (label, value) => `<div><dt>${label}</dt><dd>${value}</dd></div>`;
+function method(T, ind, t, locale) {
   const source = t.url ? `<a href="${t.url}" target="_blank" rel="noopener noreferrer">${t.source}${icon("external-link")}</a>` : t.source;
-  return `<div class="dcl-viz-method"><div class="dcl-viz-method-title">${T.method}</div><dl>${item(T.originalSource, source)}${item(T.pipeline, `<span class="dcl-mono">${ind.repo ? `${esc(ind.repo)} · ` : ""}${ind.link}</span>`)}${item(T.dataLicence, `<span class="dcl-mono ${ind.licence ? "" : "is-pending"}">${ind.licence ? "" : `${T.licence}: `}${licenceText(T, ind.licence)}</span>`)}${item(T.periodRun, `<span class="dcl-mono">${ind.year} · ${T.updated.toLowerCase()} ${dated(ind.date)}</span>`)}${item(T.coverage, t.coverage)}${item(T.geometry, T.geometryText)}</dl><div class="dcl-viz-method-note"><strong>${T.methodNote}:</strong> ${t.note}</div></div>`;
+  return metodoMappa({
+    fonte: source,
+    pipeline: `${ind.repo ? `${esc(ind.repo)} · ` : ""}${ind.link}`,
+    licenza: ind.licence ? licenceText(T, ind.licence) : `<span class="is-pending">${licenceText(T)}</span>`,
+    periodo: `${ind.year} · ${T.updated.toLowerCase()} ${dated(ind.date)}`,
+    copertura: t.coverage,
+    geometria: T.geometryText,
+  }, [t.note], locale);
 }
 
-/** Le tre parti del riquadro che cambiano con l'indicatore. */
+/** Le parti del riquadro che cambiano con l'indicatore. */
 export function regionalParts(T, ind, paths, locale) {
-  const t = T.indicators[ind.id];
-  const top = ranked(ind);
-  const at = (r) => `${esc(r.name)} (${vizFormat(r.value, ind.format, locale)})`;
-  const partial = ind.covered < ind.rows.length;
-  const meta = (label, value) => `<span><strong>${label}:</strong> ${value}</span>`;
+  const { t, model, options } = regional(T, ind, paths, locale);
+  const partial = model.coperte < model.totale;
+  const M = testoMappa(locale);
+  const extended = { ...options, unita: t.unit };
   return {
     head: frameHead(T, { title: t.label, subtitle: t.subtitle(ind.year), real: true, date: ind.date, partial }, locale),
-    body: `<div class="dcl-viz-metabar"><div class="dcl-mono">${meta(T.reference, ind.year)}<span aria-hidden="true">·</span>${meta(T.unit, t.unit)}<span aria-hidden="true">·</span>${meta(T.coverage, `${ind.covered}/${ind.rows.length} ${T.regions}`)}</div>${viewToggle(T, T.map, T.mapOrTable)}</div>${mapView(T, ind, paths, locale)}${tableView(T, ind, locale)}${method(T, ind)}`,
-    banner: partial ? `<div class="dcl-obs-banner" role="note">${icon("triangle-alert")}<div><strong>${T.partialTitle}</strong><p>${t.partial}</p></div></div>` : "",
-    alt: textAlt(T, T.regionalAlt(t.label, ind.year, t.unit, t.source, ind.covered, ind.rows.length, at(top[0]), at(top.at(-1)))),
+    body: `<div class="dcl-viz-metabar">${barraMappa(model, extended)}${viewToggle(T, T.map, T.mapOrTable)}</div>${filtroMacroaree(model, options)}<div data-dcl-view="chart">${vistaMappa(model, options)}</div><div data-dcl-view="table" hidden>${tabellaMappa(model, options)}</div>${method(T, ind, t, locale)}`,
+    banner: partial ? `<div class="dcl-obs-banner" role="note">${icon("triangle-alert")}<div><strong>${T.partialTitle}</strong><p>${t.partial ?? `${M.copertura}: ${model.coperte}/${model.totale} ${M.regioni}`}</p></div></div>` : "",
+    alt: textAlt(T, alternativaMappa(model, extended)),
     foot: frameFoot(T, { source: t.source, licence: ind.licence, date: ind.date, unit: t.unit }),
   };
 }
@@ -126,64 +91,36 @@ export function mountRegional(root, { T, indicators, locale = "it", onRender = (
   if (!root) return;
   const slot = (name) => root.querySelector(`[data-slot="${name}"]`);
   // La geometria è già nella pagina: si rilegge da lì, non si scarica due volte.
-  const paths = Object.fromEntries([...root.querySelectorAll("path[data-code]")].map((p) => [p.dataset.code, p.getAttribute("d")]));
+  const paths = Object.fromEntries([...root.querySelectorAll("path[data-area]")].map((p) => [p.dataset.area, p.getAttribute("d")]));
   const buttons = [...root.querySelectorAll("[data-dcl-choice] button")];
-  let ind = indicators[0];
+  const pressed = (selector) => root.querySelector(`${selector}[aria-pressed="true"]`);
+  let detach = () => {};
 
-  const wire = () => {
+  // Macroarea e vista scelte restano quando cambia l'indicatore, come nel prototipo.
+  const wire = (ind, area = "", view = "chart") => {
     const body = slot("body");
-    const areas = [...body.querySelectorAll("path[data-code]")];
-    const box = body.querySelector(".dcl-viz-inspector");
-    const ring = body.querySelector(".dcl-viz-ring");
-    let pinned = null;
-    const inspect = (code) => {
-      const row = ind.rows.find((r) => r.code === code);
-      box.innerHTML = inspector(T, ind, row, locale);
-      if (row) ring.setAttribute("d", paths[code]);
-      else ring.removeAttribute("d");
-    };
-    const pin = (code) => {
-      pinned = pinned === code ? null : code;
-      areas.forEach((a) => a.setAttribute("aria-pressed", String(a.dataset.code === pinned)));
-      inspect(pinned ?? code);
-    };
-    areas.forEach((a) => {
-      const { code } = a.dataset;
-      for (const e of ["mouseenter", "focus"]) a.addEventListener(e, () => inspect(code));
-      for (const e of ["mouseleave", "blur"]) a.addEventListener(e, () => inspect(pinned));
-      a.addEventListener("click", () => pin(code));
-      a.addEventListener("keydown", (e) => {
-        if (e.key !== "Enter" && e.key !== " ") return;
-        e.preventDefault();
-        pin(code);
-      });
-    });
-    body.querySelectorAll("[data-class]").forEach((b) => {
-      const dim = (cls) => areas.forEach((a) => a.classList.toggle("is-dim", cls !== null && a.dataset.bin !== cls));
-      for (const e of ["mouseenter", "focus"]) b.addEventListener(e, () => dim(b.dataset.class));
-      for (const e of ["mouseleave", "blur"]) b.addEventListener(e, () => dim(null));
-    });
+    body.querySelectorAll(".dcl-map-filter button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.gruppo === area)));
+    const { model, options } = regional(T, ind, paths, locale);
+    detach();
+    detach = montaMappa(body, model, options).stacca;
     const views = [...body.querySelectorAll(".dcl-views button")];
-    views.forEach((b) => b.addEventListener("click", () => {
-      views.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-      body.querySelectorAll("[data-dcl-view]").forEach((v) => { v.hidden = v.dataset.dclView !== b.value; });
-    }));
-    let key = "value", dir = "desc";
-    body.querySelectorAll("[data-sort]").forEach((b) => b.addEventListener("click", () => {
-      dir = key === b.dataset.sort ? (dir === "asc" ? "desc" : "asc") : b.dataset.sort === "value" ? "desc" : "asc";
-      key = b.dataset.sort;
-      body.querySelectorAll("th[aria-sort]").forEach((th) => th.setAttribute("aria-sort", th.contains(b) ? (dir === "asc" ? "ascending" : "descending") : "none"));
-      body.querySelector("tbody").innerHTML = tableBody(T, ind, key, dir, locale);
-    }));
+    const show = (id) => {
+      views.forEach((b) => b.setAttribute("aria-pressed", String(b.value === id)));
+      body.querySelectorAll("[data-dcl-view]").forEach((v) => { v.hidden = v.dataset.dclView !== id; });
+    };
+    views.forEach((b) => b.addEventListener("click", () => show(b.value)));
+    show(view);
     onRender(root);
   };
   buttons.forEach((b) => b.addEventListener("click", () => {
+    const area = pressed(".dcl-map-filter button")?.dataset.gruppo;
+    const view = pressed(".dcl-views button")?.value;
     buttons.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-    ind = indicators.find((i) => i.id === b.value);
+    const ind = indicators.find((i) => i.id === b.value);
     for (const [name, html] of Object.entries(regionalParts(T, ind, paths, locale))) slot(name).innerHTML = html;
-    wire();
+    wire(ind, area, view);
   }));
-  wire();
+  wire(indicators[0]);
 }
 
 // ── Serie storica ──────────────────────────────────────────────────────────

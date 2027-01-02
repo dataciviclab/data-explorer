@@ -16,7 +16,7 @@ import { avviaSePresente } from "../scripts/verifica/browser.js";
 import { problemiVista, vistaAttesa } from "../scripts/verifica/vista.mjs";
 import { chiudi, inventario, NonCompletato, variantiAttese, verificaCopertura } from "../scripts/verifica/schede.mjs";
 import { MIGRATED } from "../src/import/i18n/routes.js";
-import { anniAttesi, annoSchedaSemplice, graficoAtteso, leggiNumero, mostra, periodoAtteso, problemiBlocco, problemiFonte, problemiGrafico, problemiParita, problemiSchedaSemplice, regioniAttese } from "../scripts/verifica/attese.mjs";
+import { anniAttesi, graficoAtteso, leggiNumero, mostra, periodoAtteso, problemiBlocco, problemiFonte, problemiGrafico, problemiParita, problemiSchedaSemplice, regioniAttese } from "../scripts/verifica/attese.mjs";
 import { DETAIL_TEXT, bloccoLocale, formatter, tabellaBlocco, titoloBlocco } from "../src/import/dataset-detail.js";
 import { celleKpi } from "../src/import/blocks.js";
 
@@ -132,7 +132,7 @@ describe("scrittura dei numeri nelle due lingue", () => {
 
 describe("grafici", () => {
   it("segni attesi dai dati della scheda, non dal disegno", () => {
-    assert.deepEqual(graficoAtteso(SERIE), { tipo: "dot", minimo: 3, linee: 2 });
+    assert.deepEqual(graficoAtteso(SERIE), { tipo: "line", minimo: 5, linee: 2 });
     assert.equal(graficoAtteso(CLASSIFICA), null, "classifica in tabella");
     assert.deepEqual(graficoAtteso({ ...CLASSIFICA, view: "bars" }, 2023), { tipo: "bar", minimo: 1 });
     assert.deepEqual(graficoAtteso({ ...CLASSIFICA, view: "bars", data: [{ year: 2024, label: "A", value: 0 }, { year: 2024, label: "B", value: 2 }] }), { tipo: "bar", minimo: 1 });
@@ -140,9 +140,9 @@ describe("grafici", () => {
     assert.equal(graficoAtteso(NUTS3).minimo, 2);
   });
   it("meno segni del previsto, linee assenti o grafico assente", () => {
-    const visto = { svg: true, visibili: 3, nascosti: 0, linee: 2, motivi: [], coperti: [], nota: "" };
+    const visto = { svg: true, visibili: 5, nascosti: 0, linee: 2, motivi: [], coperti: [], nota: "" };
     assert.deepEqual(problemiGrafico(graficoAtteso(SERIE), visto), []);
-    assert.match(problemiGrafico(graficoAtteso(SERIE), { ...visto, visibili: 2 }).join(), /2 segni visibili.*3 attesi/);
+    assert.match(problemiGrafico(graficoAtteso(SERIE), { ...visto, visibili: 4 }).join(), /4 segni visibili.*5 attesi/);
     assert.match(problemiGrafico(graficoAtteso(SERIE), { ...visto, linee: 1 }).join(), /1 linee visibili.*2 attese/);
     assert.deepEqual(problemiGrafico(graficoAtteso(SERIE), null), ["grafico non disegnato"]);
     assert.deepEqual(problemiGrafico(graficoAtteso(NUTS3), { ...visto, visibili: 1, nota: "1 valore" }), []);
@@ -250,7 +250,7 @@ describe("grafici", () => {
     const SENZA_ETICHETTE = /^blocco 1 \(ranking\), etichette del grafico: [^;]*$/;
     prova("grafico senza etichette, con il titolo", `${TITOLO}; document.querySelectorAll("#figura svg text").forEach((e) => e.remove())`, SENZA_ETICHETTE);
     prova("grafico senza etichette degli assi, con titolo e legenda", `${TITOLO}; document.querySelectorAll("#grafico text").forEach((e) => e.remove())`, SENZA_ETICHETTE);
-    it("mappa: bastano i valori della legenda, a rampa o a classi, ma non il titolo", async (t) => {
+    it("mappa: servono i valori della legenda, non basta il titolo", async (t) => {
       if (!page) return t.skip(assente);
       const mappa = { type: "map", level: "region", data: [{ year: 2023, code: "01", value: 1 }] };
       const etichette = async (guasto) => {
@@ -258,10 +258,10 @@ describe("grafici", () => {
         await page.evaluate(`${TITOLO}; document.querySelectorAll("#grafico text").forEach((e) => e.remove()); ${guasto}`);
         return (await problemiVista(page, vistaAttesa({ blocks: [mappa, KPI, CLASSIFICA] }, true, { scelto: 2023 }))).filter((p) => p.includes("etichette del grafico"));
       };
-      const togli = 'document.getElementById("legenda").remove()';
-      assert.deepEqual(await etichette(""), []);
-      assert.deepEqual(await etichette(`${togli}; document.getElementById("figura").insertAdjacentHTML("afterbegin", "<span class=plot-a1-swatch>0–50%</span>")`), []);
-      assert.equal((await etichette(togli)).length, 1);
+      const classi = (voci) => `document.getElementById("figura").insertAdjacentHTML("afterbegin", '<div class="dcl-map-classes">${voci}</div>')`;
+      assert.match((await etichette("")).join(), /etichette del grafico: 0 in pagina, 1 attesi/, "il titolo non basta");
+      assert.deepEqual(await etichette(classi("<button>0 – 50</button>")), []);
+      assert.match((await etichette(classi('<button style="opacity:0">0 – 50</button>'))).join(), /non visibile/);
     });
 
     // Indicatori, tabelle e testi: la stessa logica dei grafici.
@@ -466,7 +466,7 @@ describe("blocchi contro la scheda", () => {
     assert.deepEqual(problemiBlocco(NUTS3, vistaNuts3), []);
   });
   it("trova un valore sbagliato in ogni tipo di blocco", () => {
-    const casi = [[SERIE, 1, /serie diversi/], [CLASSIFICA, 2, /classifica diversa/], [REGIONI, 1, /regionali diversi/]];
+    const casi = [[SERIE, 1, /serie diversi/], [CLASSIFICA, 2, /classifica diversa/], [REGIONI, 3, /regionali diversi/]];
     for (const [b, cella, atteso] of casi) assert.match(problemiBlocco(b, con(pagina(b), (v) => { v.tabella.righe[0][cella] = "999.999"; })).join(), atteso);
     assert.match(problemiBlocco(NUTS3, con(vistaNuts3, (v) => { v.tabella.righe[0][3] = "11"; })).join(), /NUTS 3 diversi/);
     assert.match(problemiBlocco(NUTS3, con(vistaNuts3, (v) => { v.tabella.righe[1][3] = "0"; })).join(), /NUTS 3 diversi/);
@@ -475,7 +475,7 @@ describe("blocchi contro la scheda", () => {
     const togli = (v) => v.tabella.righe.pop();
     assert.match(problemiBlocco(SERIE, con(pagina(SERIE), togli)).join(), /periodi assenti.*2023/);
     assert.match(problemiBlocco(CLASSIFICA, con(pagina(CLASSIFICA), togli)).join(), /1 righe in classifica, 2 attese/);
-    assert.match(problemiBlocco(REGIONI, con(pagina(REGIONI), togli)).join(), /regioni assenti/);
+    assert.match(problemiBlocco(REGIONI, con(pagina(REGIONI), togli)).join(), /19 regioni in tabella, 20 attese/);
     assert.match(problemiBlocco(SERIE, con(pagina(SERIE), (v) => { v.grafici = 0; })).join(), /grafico non disegnato/);
     assert.match(problemiBlocco(SERIE, con(pagina(SERIE), (v) => { v.titolo = "Spesa"; })).join(), /senza il periodo/);
     assert.match(problemiBlocco(NUTS3, con(vistaNuts3, (v) => { v.note.nonDisegnati = ""; })).join(), /1 valori senza area/);
@@ -571,26 +571,19 @@ describe("fonte, licenza e parità", () => {
 });
 
 describe("schede non ancora unificate", () => {
-  const card = { name: "Prova", name_en: "Test", source: "ISTAT", source_url: "https://www.istat.it/", license: "", blocks: [{ type: "kpi", items: [{ label: "Totale", label_en: "Total", format: "pct", value: 30, series: [{ x: 2023, y: 10 }, { x: 2024, y: 30 }] }] }] };
-  const visto = { nome: "Prova", titoli: [], kpi: [["Totale", "30,0%"]], tabelle: [], grafici: 0, voci: ["Fonte: ISTAT", "Licenza: non dichiarata"], link: ["https://www.istat.it/"] };
+  const card = { name: "Prova", name_en: "Test", source: "ISTAT", source_url: "https://www.istat.it/", license: "", blocks: [] };
+  const visto = { nome: "Prova", voci: ["Fonte: ISTAT", "Licenza: non dichiarata"], link: ["https://www.istat.it/"] };
   const prova = (cambia) => problemiSchedaSemplice(card, { ...visto, ...cambia }).join();
-  it("con soli indicatori: una pagina vuota o con valori errati non passa", () => {
+  it("nome, fonte, licenza e collegamento dalla scheda", () => {
     assert.equal(prova({}), "");
-    assert.match(problemiSchedaSemplice(card, { nome: "", titoli: [], kpi: [], tabelle: [], grafici: 0, voci: [], link: [] }).join(), /nome del dataset.*0 indicatori mostrati, 1 attesi.*fonte assente.*licenza assente.*collegamento/);
-    assert.match(prova({ kpi: [["Totale", "31,0%"]] }), /indicatori diversi/);
-    assert.match(prova({ kpi: [["Totale", "30"]] }), /indicatori diversi/);
+    assert.match(prova({ nome: "", voci: [], link: [] }), /nome del dataset.*fonte assente.*licenza assente.*collegamento/);
     assert.match(prova({ voci: ["Fonte: ISTAT"] }), /licenza/);
-    assert.deepEqual(problemiSchedaSemplice(card, { ...visto, nome: "Test", kpi: [["Total", "30.0%"]], voci: ["Source: ISTAT", "Licence: not declared"] }, "en"), []);
+    assert.deepEqual(problemiSchedaSemplice(card, { ...visto, nome: "Test", voci: ["Source: ISTAT", "Licence: not declared"] }, "en"), []);
   });
-  it("classifiche all'anno di apertura e grafici presenti", () => {
-    const con2 = { ...card, blocks: [...card.blocks, CLASSIFICA, SERIE] };
-    const tabella = { teste: ["#", "Provincia", "Valore"], righe: [["1", "Milano", "50,0%"], ["2", "Napoli", "40,1%"]] };
-    const pag = { ...visto, titoli: ["Prime", "Spesa"], tabelle: [tabella], grafici: 1 };
-    assert.equal(annoSchedaSemplice(con2.blocks), 2024);
-    assert.deepEqual(problemiSchedaSemplice(con2, pag), []);
-    assert.match(problemiSchedaSemplice(con2, { ...pag, grafici: 0 }).join(), /0 grafici disegnati/);
-    assert.match(problemiSchedaSemplice(con2, { ...pag, titoli: ["Prime"] }).join(), /titoli assenti: Spesa/);
-    assert.match(problemiSchedaSemplice(con2, { ...pag, tabelle: [{ ...tabella, righe: [["2", "Milano", "50,0%"], ["1", "Napoli", "40,1%"]] }] }).join(), /posizioni errate/);
+  it("i blocchi si controllano come nelle pagine dei dataset", () => {
+    const sel = (unificata) => vistaAttesa({ blocks: [SERIE, CLASSIFICA] }, unificata, { scelto: 2023 });
+    assert.deepEqual(sel(false).grafici, sel(true).grafici);
+    assert.deepEqual(sel(false).obbligatori.filter((o) => !/^(fonte|licenza)$/.test(o.nome)), sel(true).obbligatori.filter((o) => !/^(fonte|licenza)$/.test(o.nome)));
   });
 });
 

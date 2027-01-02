@@ -9,7 +9,8 @@
  * Nessun dato imputato: un anno o un'area senza valore resta «nessun dato» in
  * grafico, legenda, tooltip e tabella, sempre distinto dallo zero.
  */
-import { aggregateMapRows, areeNuts3, celleKpi, localizeBlock, renderBlock, valoriPerCodice } from "./blocks.js";
+import { areeNuts3, celleKpi, localizeBlock, modelloBlocco, opzioniMappa, quoteComposizione, renderBlock, valoriPerCodice } from "./blocks.js";
+import { montaMappa, tabellaMappa } from "./choropleth-map.js";
 import { euroCompact, num, numFix, pct } from "./format-utils.js";
 import { intlLocale } from "./i18n/locale.js";
 
@@ -35,6 +36,7 @@ export const DETAIL_TEXT = {
     annoScelto: (a) => `Anno mostrato: ${a}.`,
     selettore: "Anno",
     selettoreNota: "La selezione agisce su indicatori e classifica.",
+    selettoreNotaKpi: "La selezione agisce sugli indicatori.",
     livelloKpi: "questi indicatori",
     livelli: { Provincia: "le province", Regione: "le regioni" },
     livelloAltro: "questa classifica",
@@ -42,12 +44,18 @@ export const DETAIL_TEXT = {
     grafico: "Grafico",
     tabella: "Tabella equivalente",
     vista: "Vista",
-    legenda: "Legenda", // solo per lettori di schermo
+    classi: "Ogni classe di colore raggruppa circa lo stesso numero di aree con dati disponibili.",
+    // alternativa testuale dei grafici
+    altSerie: (m, v, a, w, b) => `${m}: da ${v} nel ${a} a ${w} nel ${b}.`,
+    altQuote: (a, l) => `Nel ${a}: ${l}.`,
+    altPrimi: (p, v, u, w) => `Al primo posto ${p} (${v}), all'ultimo posto dell'elenco ${u} (${w}).`,
+    altTabella: "Tutti i valori sono nella tabella equivalente.",
     posizione: "Posizione",
     codice: "Codice",
     area: "Area",
     paese: "Paese",
     valore: "Valore",
+    gruppo: "Gruppo",
     anno: "Anno",
     cerca: "Cerca area o codice",
     tutti: "Tutti i paesi",
@@ -79,6 +87,7 @@ export const DETAIL_TEXT = {
     annoScelto: (a) => `Year shown: ${a}.`,
     selettore: "Year",
     selettoreNota: "The selection applies to the key figures and the ranking.",
+    selettoreNotaKpi: "The selection applies to the key figures.",
     livelloKpi: "these figures",
     livelli: { Provincia: "provinces", Regione: "regions" },
     livelloAltro: "this ranking",
@@ -86,12 +95,17 @@ export const DETAIL_TEXT = {
     grafico: "Chart",
     tabella: "Equivalent table",
     vista: "View",
-    legenda: "Legend",
+    classi: "Each colour class groups approximately the same number of areas with available data.",
+    altSerie: (m, v, a, w, b) => `${m}: from ${v} in ${a} to ${w} in ${b}.`,
+    altQuote: (a, l) => `In ${a}: ${l}.`,
+    altPrimi: (p, v, u, w) => `First in the list: ${p} (${v}); last in the list: ${u} (${w}).`,
+    altTabella: "All values are in the equivalent table.",
     posizione: "Rank",
     codice: "Code",
     area: "Region",
     paese: "Country",
     valore: "Value",
+    gruppo: "Group",
     anno: "Year",
     cerca: "Search region or code",
     tutti: "All countries",
@@ -175,6 +189,11 @@ export function serieCompleta(data) {
 export function titoloBlocco(block, scelto, locale = "it") {
   const T = tx(locale);
   if (block.type === "series") return `${block.title} · ${block.data[0].x}–${block.data[block.data.length - 1].x}`;
+  if (block.type === "composition") {
+    const anni = block.data.map((d) => d.x).sort((a, b) => (a < b ? -1 : 1));
+    if (!anni.length) return block.title;
+    return `${block.title} · ${anni[0] === anni.at(-1) ? anni[0] : `${anni[0]}–${anni.at(-1)}`}`;
+  }
   const { anno } = annoBlocco(block, scelto);
   if (block.type === "kpi") return `${T.kpiTitle} · ${anno}`;
   return `${block.title} · ${anno ?? T.aumentiAnni}`;
@@ -190,7 +209,9 @@ export function coperturaNuts3(block, nuts3) {
   const valori = valoriPerCodice(block.data);
   const aree = areeNuts3(nuts3).map((f) => f.properties.id);
   const conta = (ids) => ({ n: ids.filter((id) => valori.has(id)).length, tot: ids.length });
-  return { ...conta(aree), italia: conta(aree.filter((id) => id.startsWith("IT"))), anno: block.year };
+  // `modello`: ciò che la cornice scrive al build, senza le 1.475 aree.
+  const { coperte, totale, massimo, minimo, equilibrate } = modelloBlocco(block, nuts3);
+  return { ...conta(aree), italia: conta(aree.filter((id) => id.startsWith("IT"))), anno: block.year, modello: { aree: [], coperte, totale, massimo, minimo, equilibrate } };
 }
 
 /** Nota sui valori con dato ma senza area: solo i motivi presenti; vuota se non ce ne sono. */
@@ -245,16 +266,56 @@ export function tabellaClassifica(block, scelto, locale = "it") {
   });
 }
 
-/** Valori della mappa regionale: gli stessi della mappa (province autonome sommate). */
-export function tabellaRegioni(block, locale = "it") {
+/**
+ * Composizione: una riga per anno e gruppo, nell'ordine della legenda, con quota e
+ * valore. Anno e gruppo sono entrambi intestazioni di riga: scendendo lungo una
+ * colonna il lettore di schermo legge tutti e due.
+ */
+export function tabellaComposizione(block, locale = "it") {
   const T = tx(locale);
   const fmt = formatter(locale);
-  const righe = aggregateMapRows(block.data).sort((a, b) => a.region.localeCompare(b.region, "it"));
+  const gruppo = String(block.by_label || T.gruppo);
+  const ordine = new Map((block.groups || []).map((g, i) => [g, i]));
+  const righe = quoteComposizione(block).sort((a, b) => (a.x === b.x ? (ordine.get(a.group) ?? 0) - (ordine.get(b.group) ?? 0) : a.x < b.x ? -1 : 1));
   return tabella({
+    cls: ` is-composition${righe.length > 20 ? " is-tall" : ""}`,
     caption: titoloBlocco(block, null, locale),
-    heads: [[block.dimension_label], [block.measure_label, true]],
-    rows: righe.map((r) => `<tr><th scope="row"${lang("it", locale)}>${esc(r.region)}</th><td class="dcl-num">${cella(r.value, block.measure_format, fmt, T)}</td></tr>`),
+    heads: [[block.x_label || T.anno], [gruppo.charAt(0).toUpperCase() + gruppo.slice(1)], ...(block.normalize ? [[block.y_label, true]] : []), [block.normalize ? T.valore : block.y_label || T.valore, true]],
+    rows: righe.map((r) => `<tr><th scope="row">${esc(r.x)}</th><th scope="row"${lang(block.dimension_lang ?? "it", locale)}>${esc(r.group)}</th>${block.normalize ? `<td class="dcl-num">${cella(r.quota, "pct", fmt, T)}</td>` : ""}<td class="dcl-num">${cella(r.y, block.y_format, fmt, T)}</td></tr>`),
   });
+}
+
+/** Le 20 regioni della mappa, con codice, valore e classe (province autonome sommate). */
+export function tabellaRegioni(block, locale = "it") {
+  return tabellaMappa(modelloBlocco(block), { ...opzioniMappa(block, { fmt: formatter(locale) }), titolo: titoloBlocco(block, null, locale) });
+}
+
+/** Alternativa testuale in HTML di linee, barre e composizioni; quella delle mappe è in choropleth-map.js. */
+export function alternativaBlocco(block, scelto, locale = "it") {
+  const T = tx(locale);
+  const fmt = formatter(locale);
+  const di = (campo) => (block._it?.has(campo) ? `<span lang="it">${esc(block[campo])}</span>` : esc(block[campo]));
+  const marca = lang(block.dimension_lang ?? "it", locale);
+  const voce = (v) => (marca ? `<span${marca}>${esc(v)}</span>` : esc(v));
+  let testo = "";
+  if (block.type === "series") {
+    const estremi = (campo, nome) => {
+      const punti = block.data.filter((p) => p[campo] != null);
+      if (punti.length < 2) return "";
+      const [a, b] = [punti[0], punti.at(-1)];
+      return T.altSerie(di(nome), fmt(a[campo], block.y_format), a.x, fmt(b[campo], block.y_format), b.x);
+    };
+    testo = [estremi("y", "y_label"), block.secondary_label ? estremi("s", "secondary_label") : ""].filter(Boolean).join(" ");
+  } else if (block.type === "composition" && block.data.length) {
+    const anno = block.data.map((d) => d.x).reduce((a, b) => (a > b ? a : b));
+    const righe = quoteComposizione(block).filter((d) => d.x === anno && d.y != null).sort((a, b) => b.y - a.y);
+    testo = T.altQuote(anno, righe.map((d) => `${voce(d.group)} ${block.normalize && d.quota != null ? fmt(d.quota, "pct") : fmt(d.y, block.y_format)}`).join("; "));
+  } else if (block.type === "ranking") {
+    const { anno } = annoBlocco(block, scelto);
+    const righe = eClassificaPerAnno(block) ? block.data.filter((r) => r.year === anno) : block.data;
+    if (righe.length > 1) testo = T.altPrimi(voce(righe[0].label), fmt(righe[0].value, block.measure_format), voce(righe.at(-1).label), fmt(righe.at(-1).value, block.measure_format));
+  }
+  return testo && `${testo} ${T.altTabella}`;
 }
 
 // Codici paese di Eurostat diversi da ISO 3166.
@@ -300,6 +361,7 @@ export function kpiHtml(block, scelto, locale = "it") {
 export function tabellaBlocco(block, scelto, locale = "it") {
   if (block.type === "series") return tabellaSerie(block, locale);
   if (block.type === "ranking") return tabellaClassifica(block, scelto, locale);
+  if (block.type === "composition") return tabellaComposizione(block, locale);
   if (block.type === "map" && block.level !== "nuts3") return tabellaRegioni(block, locale);
   return "";
 }
@@ -315,13 +377,6 @@ export function avvisoAnno(block, scelto, locale = "it") {
 
 /** Blocco nella lingua della pagina; `_dimensione` resta italiana e sceglie il nome del livello. */
 export const bloccoLocale = (block, locale = "it") => ({ ...localizeBlock(block, locale), _dimensione: block.dimension_label });
-
-/** Nome della legenda a colori: misura e valori della scala, non il titolo del grafico. */
-function nomeLegenda(svg, T) {
-  const testi = [...svg.querySelectorAll("text")].map((t) => t.textContent.trim()).filter(Boolean);
-  const valori = testi.filter((t) => /^[-−]?\d/.test(t));
-  return `${T.legenda}: ${[testi.filter((t) => !valori.includes(t)).join(" "), valori.join("; ")].filter(Boolean).join(", ")}`;
-}
 
 // ── Browser ─────────────────────────────────────────────────────────────────
 
@@ -387,11 +442,14 @@ export function mountDatasetDetail({ card, geo, plot, d3, html, locale = "it", r
   const select = root.querySelector("[data-ds-year]");
   const live = root.querySelector("[data-ds-live]");
   const frames = card.blocks.map((block, i) => ({ block: bloccoLocale(block, locale), raw: block, el: root.querySelector(`[data-ds-block="${i}"]`) })).filter((f) => f.el);
+  const fonte = card.source || card.source_id || "";
   const scelto = () => (select ? Number(select.value) : null);
 
   const disegna = ({ block, raw, el }) => {
     const host = el.querySelector("[data-ds-chart]");
     if (!host || host.closest("[hidden]")) return;
+    // La mappa si adatta da sola a larghezza e tema: si disegna una volta.
+    if (raw.type === "map" && host.childElementCount) return;
     const width = Math.floor(host.clientWidth);
     if (!width) return;
     const { anno } = annoBlocco(block, scelto());
@@ -403,10 +461,14 @@ export function mountDatasetDetail({ card, geo, plot, d3, html, locale = "it", r
       const lunga = Math.max(...raw.data.map((p) => fmt(p.y, raw.y_format).length));
       nudo.margin_left = Math.max(48, Math.round(12 + lunga * 6.2));
     }
-    host.replaceChildren(html`${renderBlock(nudo, { html, plot, width, fmt, geo, d3, anno: segueSelezione(raw) ? anno : null, locale, copertura: false })}`);
+    host.replaceChildren(html`${renderBlock(nudo, { html, plot, width, fmt, geo, d3, anno: segueSelezione(raw) ? anno : null, locale, cornice: true, id: el.querySelector("h2").id, fonte })}`);
+    if (raw.type === "map") {
+      if (host.querySelector(".dcl-map")) montaMappa(el, modelloBlocco(raw, geo?.nuts3), opzioniMappa(block, { fmt, fonte }));
+      return;
+    }
     for (const svg of host.querySelectorAll("svg:not([aria-hidden])")) {
       svg.setAttribute("role", "img");
-      svg.setAttribute("aria-label", /-ramp\b/.test(svg.getAttribute("class")) ? nomeLegenda(svg, T) : titoloBlocco(block, scelto(), locale));
+      svg.setAttribute("aria-label", titoloBlocco(block, scelto(), locale));
     }
   };
 
@@ -424,6 +486,8 @@ export function mountDatasetDetail({ card, geo, plot, d3, html, locale = "it", r
       if (kpi) kpi.innerHTML = kpiHtml(block, scelto(), locale);
       const tab = el.querySelector("[data-ds-table]");
       if (tab) tab.innerHTML = tabellaClassifica(block, scelto(), locale);
+      const alt = el.querySelector("[data-ds-alt]");
+      if (alt) alt.innerHTML = alternativaBlocco(block, scelto(), locale);
       const cop = el.querySelector("[data-ds-coverage-year]");
       if (cop) cop.hidden = Number(cop.dataset.dsCoverageYear) !== annoBlocco(block, scelto()).anno;
       disegna(f);

@@ -10,25 +10,25 @@
  * valgono solo per il resto: su un contenuto obbligatorio sono un errore.
  */
 /* global createImageBitmap, document, getComputedStyle, NodeFilter, OffscreenCanvas, window */
-import { annoDelBlocco, annoSchedaSemplice, celleAttese, graficoAtteso, problemiGrafico } from "./attese.mjs";
+import { annoDelBlocco, celleAttese, graficoAtteso, problemiGrafico } from "./attese.mjs";
 
 // Il grafico di un blocco: non la legenda (`-ramp`, `-swatch`) né i segni decorativi.
 export const GRAFICO = 'svg:not([aria-hidden="true"]):not([class$="-ramp"]):not([class*="-swatch"] svg)';
 // I segni che portano i dati, nei gruppi che Plot nomina: assi, griglia e riferimenti non contano.
-const SEGNI = { bar: '[aria-label="bar"] rect', dot: '[aria-label="dot"] circle', geo: '[aria-label="geo"] path', line: '[aria-label="line"] path' };
+const SEGNI = { bar: '[aria-label="bar"] rect', geo: "[data-area]", line: '[aria-label="line"] path' };
 // Testata e corpo della pagina: menu e piè del sito non sono della scheda.
 const RADICI = ".dcl-pagehead, main";
 /**
  * Nascosti di proposito: il titolo della tabella delle colonne, per gli screen
- * reader, riquadri chiusi, la copertura della mappa in un altro anno, e il titolo delle schede
+ * reader, quello delle regioni, il reticolo della mappa, riquadri chiusi, la copertura della mappa in un altro anno, e il titolo delle schede
  * `/schede/`, che si vede nella testata. I pannelli delle schede «Grafico / Tabella»
  * non selezionate si riconoscono dalla scheda che li comanda. Un `hidden` qualsiasi
  * non basta, e nemmeno `aria-hidden`, che esclude solo i segni senza lettere né cifre,
  * o la classe `dcl-sr-only`: altrove vale solo per dire che un dato non è indicato.
  */
-const DI_PROPOSITO = ".dcl-ds-schema caption .dcl-sr-only, details:not([open]) > :not(summary), [data-ds-coverage-year][hidden], main.dcl-framed h1";
+const DI_PROPOSITO = ".dcl-ds-schema caption .dcl-sr-only, .dcl-map-table caption, .dcl-map-graticule, details:not([open]) > :not(summary), [data-ds-coverage-year][hidden], main.dcl-framed h1";
 // Obbligatori in ogni pagina, quando ci sono: titoli, campi dei metadati, avvisi, note e selettori.
-const TESTI = ".dcl-pagehead h1, .dcl-pagehead .dcl-lead, main h2, main h3, main [data-field], main dt, main dd, .dcl-frame-notice, [data-ds-year-note], main label:not([data-ds-table] *), main [role=tab]";
+const TESTI = ".dcl-pagehead h1, .dcl-pagehead .dcl-lead, main h2, main h3, main [data-field], main :is(dt, dd):not([data-ds-chart] *), .dcl-frame-notice, [data-ds-year-note], main label:not([data-ds-table] *), main [role=tab]";
 
 /** Strumenti comuni, messi nella pagina: una funzione passata al browser non ne vede altre. */
 function installa(diProposito) {
@@ -120,7 +120,11 @@ function guardaGrafico(radice, { grafico, segni, indice = 0, nota, chiave }) {
     return n;
   };
   out.visibili = conta(segni.dati);
-  if (segni.linee) out.linee = conta(segni.linee);
+  // I valori di una serie sono i vertici delle sue linee.
+  if (segni.linee) {
+    out.linee = out.visibili;
+    out.visibili = [...svg.querySelectorAll(segni.linee)].reduce((n, e) => n + (e.getAttribute("d")?.match(/[MLC]/g)?.length ?? 0), 0);
+  }
   out.motivi = [...motivi].slice(0, 3);
   return out;
 }
@@ -467,28 +471,12 @@ export function vistaAttesa(card, unificata, { scelto = null, vista = "iniziale"
   const grafici = [];
   const obbligatori = [];
   const serve = (nome, sel, minimo = 1) => obbligatori.push({ nome, sel, minimo });
-  const anno = unificata ? scelto : annoSchedaSemplice(card.blocks);
   const indicatori = (b) => (b.type === "kpi" ? b.items.length : 0);
   serve("titolo della pagina", ".dcl-pagehead h1");
   serve("sommario della pagina", ".dcl-pagehead .dcl-lead");
-  if (!unificata) {
-    for (const [i, b] of card.blocks.entries()) {
-      const atteso = graficoAtteso(b, anno);
-      if (atteso) grafici.push({ nome: `blocco ${i + 1} (${b.type})`, atteso: { ...atteso, menoNota: false, minimo: atteso.menoNota ? Math.min(1, atteso.minimo) : atteso.minimo }, radice: ".dcl-blocks", indice: grafici.length });
-    }
-    const kpi = card.blocks.reduce((n, b) => n + indicatori(b), 0);
-    const tabelle = card.blocks.filter((b) => b.type === "ranking" && b.view !== "bars" && b.data?.length);
-    serve("nome di un indicatore", ".dcl-blocks .card h3", kpi);
-    serve("valore di un indicatore", ".dcl-blocks .card .big", kpi);
-    serve("titolo di un blocco", ".dcl-blocks h2", card.blocks.filter((b) => b.type !== "kpi" && b.title).length);
-    serve("intestazione di una tabella", ".dcl-blocks thead th", tabelle.length * 2);
-    serve("cella di una tabella", ".dcl-blocks tbody :is(th, td)", tabelle.length * 2);
-    serve("etichette dei grafici", ".dcl-blocks svg text", grafici.length);
-    serve("testo della pagina", TESTI, 0);
-    return { grafici, obbligatori };
-  }
-  serve("fonte", '[data-field="card.source"]');
-  serve("licenza", '[data-field="card.license"]');
+  // Nelle schede `/schede/<slug>` fonte e licenza stanno nell'elenco di provenienza.
+  serve("fonte", unificata ? '[data-field="card.source"]' : ".dcl-ds-frame-foot");
+  serve("licenza", unificata ? '[data-field="card.license"]' : ".dcl-ds-frame-foot");
   if (scelto !== null) serve("selettore dell'anno", "[data-ds-year]");
   const areale = card.blocks.find((b) => b.type === "map" && b.level === "nuts3")?.year;
   for (const [i, b] of card.blocks.entries()) {
@@ -498,9 +486,9 @@ export function vistaAttesa(card, unificata, { scelto = null, vista = "iniziale"
     if (atteso && vista === "iniziale") grafici.push({ nome, atteso, radice: `${base} [data-ds-chart]`, nota: `${base} [data-ds-not-drawn]` });
     const anno = annoDelBlocco(b, scelto);
     if (atteso && vista === "iniziale") {
-      serve(`${nome}, testi del grafico`, `${base} [data-ds-chart]`);
+      serve(`${nome}, testi del grafico`, `${base} [data-ds-chart]${b.type === "map" ? " .dcl-map-side" : ""}`);
       // Il titolo sta nello stesso riquadro: assi e legenda si cercano a parte. Una mappa ha solo la legenda.
-      serve(`${nome}, etichette del grafico`, `${base} [data-ds-chart] ${b.type === "map" ? ':is(svg:not([aria-hidden="true"]) text, [class*="-swatch"])' : `${GRAFICO} text`}`);
+      serve(`${nome}, etichette del grafico`, `${base} [data-ds-chart] ${b.type === "map" ? '.dcl-map-classes button' : `${GRAFICO} text`}`);
     }
     // La copertura delle aree vale per l'anno della mappa NUTS 3: negli altri anni si nasconde, e solo quella.
     serve(`${nome}, nota`, `${base} .dcl-ds-notes p${areale && areale !== anno ? `:not([data-ds-coverage-year="${areale}"])` : ""}`, 0);
@@ -510,7 +498,7 @@ export function vistaAttesa(card, unificata, { scelto = null, vista = "iniziale"
     serve(`${nome}, nome di un indicatore`, `${base} .dcl-ds-kpi h3`, indicatori(b));
     serve(`${nome}, valore di un indicatore`, `${base} .dcl-ds-kpi-value`, indicatori(b));
     if (b.type !== "kpi" && (!atteso || vista === "tabella")) {
-      serve(`${nome}, titolo della tabella`, `${base} [data-ds-table] caption`);
+      if (b.type !== "map" || b.level === "nuts3") serve(`${nome}, titolo della tabella`, `${base} [data-ds-table] caption`);
       serve(`${nome}, intestazione della tabella`, `${base} [data-ds-table] thead th`, 2);
       serve(`${nome}, cella della tabella`, `${base} [data-ds-table] tbody :is(th, td)`, celleAttese(b, scelto));
     }

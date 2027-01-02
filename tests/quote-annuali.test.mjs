@@ -279,7 +279,7 @@ async function barre(data, extra = {}) {
     altezza: n(svg, "height"),
     legenda: [...doc.querySelectorAll('[class*="swatch"]')].filter((s) => s.querySelector(":scope > svg")).map((s) => s.textContent.trim()).filter(Boolean),
     tacche: [...svg.querySelectorAll('[aria-label="y-axis tick label"] text')].map((t) => t.textContent),
-    rect: [...svg.querySelectorAll('[aria-label="bar"] rect')].map((r) => ({ x: n(r, "x"), y: n(r, "y"), h: n(r, "height") })),
+    rect: [...svg.querySelectorAll('[aria-label="bar"]:not([aria-hidden]) rect')].map((r) => ({ x: n(r, "x"), y: n(r, "y"), h: n(r, "height") })),
   };
 }
 const punti = (...v) => v.map(([x, group, y]) => ({ x, group, y }));

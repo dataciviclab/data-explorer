@@ -13,16 +13,17 @@
  * `scripts/dataset-page-data.mjs` legge al build. `data-field` dice da quale
  * campo viene ogni valore.
  */
-import { VALUE_LANG, VALUE_PARTS } from "./data-card.js";
 import { filePrefix, jsBlock, pageText, rootPrefix } from "./page-kit.js";
 import { cardNotes, cardWarnings } from "../data-card.js";
-import {
-  DETAIL_TEXT, anniSelezionabili, annoBlocco, avvisoAnno, bloccoLocale, dataEstesa, esc, kpiHtml, segueSelezione, serieCompleta, tabellaBlocco, testoNonDisegnati, titoloBlocco,
-} from "../dataset-detail.js";
+import { VALUE_LANG, corniciBlocchi, provenienza, valoreMarcato } from "../block-frame.js";
+import { dataEstesa, esc } from "../dataset-detail.js";
 import { num } from "../format-utils.js";
 import { GEOMETRIE, confiniMappa, dicituraConfini } from "../geometrie.js";
 import { dict } from "../i18n/strings.js";
 import { icon } from "../icons.js";
+import { noticeAttrs, noticeClose } from "../licence-notice.js";
+
+export { valoreMarcato };
 
 export const TEXT = {
   it: {
@@ -103,25 +104,6 @@ class Raw { constructor(s) { this.s = s; } toString() { return this.s; } }
 const toHtml = (v) => (Array.isArray(v) ? v.map(toHtml).join("") : v instanceof Raw ? v.s : v == null || v === false ? "" : esc(v));
 const markup = (strings, ...values) => new Raw(strings.reduce((out, s, i) => out + s + (i < values.length ? toHtml(values[i]) : ""), ""));
 
-/**
- * Valore nella sua lingua: `lang` se diversa da quella della pagina, e le
- * porzioni in un'altra lingua marcate a parte (VALUE_PARTS). `null` =
- * identificatore tecnico, mai marcato.
- */
-export function valoreMarcato(value, base, parts, locale) {
-  const wrap = (html, l, around) => (l && l !== around ? `<span lang="${l}">${html}</span>` : html);
-  const inner = base ?? locale;
-  let rest = String(value);
-  let out = "";
-  for (const [text, l] of parts ?? []) {
-    const i = rest.indexOf(text);
-    if (i < 0) continue;
-    out += esc(rest.slice(0, i)) + wrap(esc(text), l, inner);
-    rest = rest.slice(i + text.length);
-  }
-  return wrap(out + esc(rest), base, locale);
-}
-
 /** Lingua dichiarata di un campo della scheda; senza voce il build si ferma. */
 function valueLang(card, field) {
   const entry = VALUE_LANG[card.slug];
@@ -142,55 +124,6 @@ function campo(obj, key, locale) {
 }
 const L = (lang) => (lang ? ` lang="${lang}"` : "");
 
-/** Nota sulla media UE: solo per i blocchi che la mostrano. */
-const mostraMediaUe = (block) => (block.type === "series" && block.secondary_label === "Media UE") || (block.type === "kpi" && block.items.some((i) => /media UE/.test(i.label)));
-
-/** Frame di un blocco (ChartFrame del prototipo): titolo con l'anno, viste, note, fonte e licenza. */
-function frame(raw, i, ctx) {
-  const { card, scelto, locale, copertura, footer, T, D } = ctx;
-  const block = bloccoLocale(raw, locale);
-  const id = `dcl-ds-${i}`;
-  const segue = segueSelezione(raw);
-  const anno = annoBlocco(raw, scelto).anno;
-  const sub = [];
-  if (raw.type === "map" && scelto != null) sub.push(D.annoFisso(raw.year));
-  if (raw.type === "map" && copertura[i]) sub.push(D.copertura(num(copertura[i].n, locale), num(copertura[i].tot, locale), copertura[i].anno));
-  if (raw.type === "map" && copertura[i]?.italia) sub.push(D.coperturaItalia(copertura[i].italia.n, copertura[i].italia.tot, copertura[i].anno));
-
-  const note = [];
-  if (block.note) note.push(`<p${L(block._it?.has("note") ? "it" : "")}>${esc(block.note)}</p>`);
-  if (mostraMediaUe(raw)) note.push(`<p>${D.media}</p>`);
-  if (raw.type === "series") {
-    const { vuoti } = serieCompleta(raw.data);
-    if (vuoti.length) note.push(`<p>${D.anniVuoti(vuoti.join(", "))}</p>`);
-  }
-  // Classifiche di aree NUTS 3: copertura dell'anno della mappa, l'unico per cui
-  // lo snapshot contiene tutte le aree.
-  const nuts3 = copertura.find((c) => c?.italia);
-  if (raw.type === "ranking" && nuts3) {
-    const testo = D.copertura(num(nuts3.n, locale), num(nuts3.tot, locale), nuts3.anno);
-    note.push(`<p${segue ? ` data-ds-coverage-year="${nuts3.anno}"${anno === nuts3.anno ? "" : " hidden"}` : ""}>${testo}</p>`);
-    note.push(`<p>${D.soloConDato}${raw.year == null ? ` ${D.aumenti}` : ""}</p>`);
-  }
-  if (raw.type === "map" && copertura[i]?.nonDisegnati?.totale) note.push(`<p data-ds-not-drawn>${esc(testoNonDisegnati(copertura[i].nonDisegnati, copertura[i].anno, locale))}</p>`);
-  if (raw.type === "map" && raw.level === "regioni" && raw.data.some((r) => /Bolzano|Trento/.test(r.region))) note.push(`<p>${D.trentino}</p>`);
-
-  const avviso = avvisoAnno(block, scelto, locale);
-  const annoNote = segue ? `<p class="dcl-ds-yearnote" data-ds-year-note${avviso ? "" : " hidden"}>${esc(avviso)}</p>` : "";
-  let body;
-  if (raw.type === "kpi") body = `<div data-ds-kpi>${kpiHtml(block, scelto, locale)}</div>`;
-  else {
-    const table = tabellaBlocco(block, scelto, locale);
-    const soloTabella = raw.type === "ranking" && raw.view !== "bars";
-    body = soloTabella ? `<div data-ds-table>${table}</div>` : [
-      `<div class="dcl-ds-tabs" role="tablist" aria-label="${D.vista}" hidden><button type="button" role="tab" id="${id}-tc" aria-controls="${id}-c" aria-selected="false">${D.grafico}</button><button type="button" role="tab" id="${id}-tt" aria-controls="${id}-t" aria-selected="true">${D.tabella}</button></div>`,
-      `<div role="tabpanel" id="${id}-c" aria-labelledby="${id}-tc" hidden><div data-ds-chart></div>${raw.type === "series" && raw.secondary_label === "Media UE" ? `<p class="dcl-mono-11">${esc(block.secondary_label)} · ${D.mediaBreve}</p>` : ""}</div>`,
-      `<div role="tabpanel" id="${id}-t" aria-labelledby="${id}-tt" data-ds-table>${table}</div>`,
-    ].join("");
-  }
-  return `<section class="dcl-ds-frame" data-ds-block="${i}"><div class="dcl-ds-frame-head"><div><h2 id="${id}" data-ds-title${L(block._it?.has("title") ? "it" : "")}>${esc(titoloBlocco(block, scelto, locale))}</h2>${sub.map((s) => `<p>${esc(s)}</p>`).join("")}</div><span class="dcl-mono-11">${T.pipelineRun} ${dataEstesa(card.run?.finished_at, locale)}</span></div><div class="dcl-ds-frame-body">${annoNote}${body}${note.length ? `<div class="dcl-ds-notes">${note.join("")}</div>` : ""}</div>${footer}</section>`;
-}
-
 /**
  * Markdown della pagina di un dataset.
  * @param {"it"|"en"} locale
@@ -198,7 +131,6 @@ function frame(raw, i, ctx) {
  */
 export function renderDatasetPage(locale, data) {
   const T = pageText(TEXT, locale, "Pagina del dataset");
-  const D = DETAIL_TEXT[locale];
   const F = dict(locale).datasetFrame;
   const { card, dataset, related, snapshotAt, copertura } = data;
   const blocks = card.blocks || [];
@@ -210,14 +142,10 @@ export function renderDatasetPage(locale, data) {
 
   // Licenza: un solo stato e un solo valore per banner, metadati, metodo e citazione (LIC/R8).
   const licence = F.licence[card.license ? "declared" : "notDeclared"];
-  const licenceHtml = card.license ? `${valoreMarcato(card.license, valueLang(card, "license"), VALUE_PARTS[card.slug]?.license, locale)} ${T.declared}` : T.notDeclared;
-  const sourceHtml = card.source ? valoreMarcato(card.source, valueLang(card, "source"), VALUE_PARTS[card.slug]?.source, locale) : esc(card.source_id || "—");
-  const sourceLink = card.source_url ? `<a class="dcl-inline-link is-underline" href="${esc(card.source_url)}">${sourceHtml}</a>` : sourceHtml;
-
-  const anni = anniSelezionabili(blocks);
-  const scelto = anni.length > 1 ? anni[0] : null;
-  const footer = `<div class="dcl-ds-frame-foot"><span>${T.source}: <strong>${sourceHtml}</strong></span><span aria-hidden="true">·</span><span>${T.license}: <strong>${licenceHtml}</strong></span></div>`;
-  const ctx = { card, scelto, locale, copertura, footer, T, D };
+  valueLang(card, "source");
+  if (card.license) valueLang(card, "license");
+  const prov = provenienza(card, locale);
+  const { fonte: sourceHtml, fonteLink: sourceLink, licenza: licenceHtml } = prov;
 
   const livelli = [...new Set(blocks.filter((b) => b.type === "map").map((b) => b.level || "regioni"))];
   const geometrie = Object.fromEntries(livelli.map((l) => [l, GEOMETRIA[l]]));
@@ -238,7 +166,6 @@ export function renderDatasetPage(locale, data) {
   const body = [
     `<div id="dcl-main-content" class="dcl-page dcl-ds">`,
     `<section class="dcl-pagehead"><div class="dcl-container dcl-pagehead-inner">`,
-    `<div class="dcl-pagehead-top is-end"><span class="dcl-badge is-icon">${icon("database")}<span>${F.badge} · <span data-field="card.registry_source">${esc(card.registry_source)}</span></span></span></div>`,
     `<div class="dcl-frame-head"><div class="dcl-frame-meta">${card.theme ? `<a class="is-accent" href="${locale === "en" ? "/en/themes/" : "/temi/"}${esc(card.theme)}"${L(theme.lang)}>${esc(theme.text || card.theme)}</a>` : `<span class="is-accent">${F.noTheme}</span>`}<span aria-hidden="true">·</span><span>${esc(card.url_slug)}</span><span aria-hidden="true">·</span><span class="is-strong">${periodo}</span></div>`,
     `<h1 class="dcl-h1"${L(name.lang)}>${esc(name.text)}</h1>`,
     lead.text ? `<p class="dcl-lead"${L(lead.lang)}>${esc(lead.text)}</p>` : "",
@@ -246,11 +173,10 @@ export function renderDatasetPage(locale, data) {
     tags.length ? `<div class="dcl-frame-tags"${locale === "en" ? ' lang="it"' : ""}>${tags.map((t) => `<span>#${esc(t)}</span>`).join("")}</div>` : "",
     `</div></div></section>`,
     `<div class="dcl-container dcl-frame">`,
-    `<div class="dcl-frame-notice">${icon("triangle-alert")}<div><div class="dcl-frame-notice-title">${licence.title}</div><p>${esc(licence.text)}</p></div>${card.source_url ? `<a class="dcl-ds-source" href="${esc(card.source_url)}">${icon("external-link")}<span>${T.source}: ${sourceHtml}</span></a>` : ""}</div>`,
+    `<div class="dcl-frame-notice"${noticeAttrs(esc(card.url_slug), card.license)}>${icon("file-warning")}<div><div class="dcl-frame-notice-title">${icon("file-warning")}<span>${licence.title}</span></div><p>${esc(licence.text)}</p></div>${card.source_url ? `<a class="dcl-ds-source" href="${esc(card.source_url)}">${icon("radio")}<span>${T.source}: ${sourceHtml}</span></a>` : ""}${noticeClose(locale)}</div>`,
     warnings,
     `<div class="dcl-frame-grid"><div class="dcl-ds-main">`,
-    scelto != null ? `<div class="dcl-ds-toolbar"><label for="dcl-ds-year">${D.selettore}</label><select id="dcl-ds-year" data-ds-year aria-describedby="dcl-ds-year-help" autocomplete="off" disabled>${anni.map((a) => `<option value="${a}"${a === scelto ? " selected" : ""}>${a}</option>`).join("")}</select><p id="dcl-ds-year-help">${D.selettoreNota}</p><p class="dcl-ds-live" role="status" data-ds-live></p></div>` : "",
-    ...blocks.map((b, i) => frame(b, i, ctx)),
+    ...corniciBlocchi(card, { locale, copertura, geometrie, prov }),
     `<section class="dcl-ds-frame"><div class="dcl-ds-frame-head"><h2 id="dcl-ds-method">${T.method}</h2></div><div class="dcl-ds-frame-body"><dl class="dcl-meta-list dcl-ds-method">`,
     row(T.source, sourceLink, "card.source"),
     card.source_id ? row(T.sourceId, esc(card.source_id), "card.source_id", true) : "",

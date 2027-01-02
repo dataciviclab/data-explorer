@@ -10,13 +10,12 @@ import { existsSync, readFileSync } from "node:fs";
 import { JSDOM } from "jsdom";
 import { html } from "htl";
 import * as plot from "@observablehq/plot";
-import { areeNuts3, renderBlock, valoriPerCodice } from "../src/import/blocks.js";
+import { areeNuts3, modelloBlocco, valoriPerCodice } from "../src/import/blocks.js";
 import {
   DETAIL_TEXT, anniSelezionabili, annoBlocco, bloccoLocale, coperturaNuts3, filtraNuts3, formatter, mountCitation, mountDatasetDetail, righeNuts3, serieCompleta, tabellaBlocco, tabellaNuts3, testoNonDisegnati, titoloBlocco,
 } from "../src/import/dataset-detail.js";
 import { renderDatasetPage, valoreMarcato } from "../src/import/pages/dataset-page.js";
 import { ALTRA_EDIZIONE, conteggiPerNota, incoerenzeElenchi, nonDisegnati, TERRITORI_ESCLUSI } from "../scripts/nuts3-non-disegnati.mjs";
-import { sequential } from "../src/import/palette.js";
 
 const NUTS3 = JSON.parse(readFileSync("src/data/nuts3-2021-60M.geojson", "utf-8"));
 const GEOMETRIE = { nuts3: "gisco-nuts3-2021-60m", regioni: "istat-regioni-2026" };
@@ -58,50 +57,38 @@ const mount = (locale, fn, over) => inBrowser(renderDatasetPage(locale, data(ove
 });
 
 describe("aree senza dato nella mappa NUTS 3", () => {
-  for (const [locale, noData, zero] of [["it", "nessun dato", "0"], ["en", "no data", "0"]]) {
-    it(`area nulla e area a zero diverse per resa, legenda, tooltip e tabella (${locale})`, () => mount(locale, (doc, w) => {
-      const chart = doc.querySelector('[data-ds-block="2"] [data-ds-chart]');
-      const areas = [...chart.querySelectorAll('g[aria-label="geo"] path')];
+  for (const [locale, noData, inTabella] of [["it", "Dato non disponibile", "nessun dato"], ["en", "Data not available", "no data"]]) {
+    it(`area nulla e area a zero diverse per resa, legenda, ispettore e tabella (${locale})`, () => mount(locale, (doc, w) => {
+      const blocco = doc.querySelector('[data-ds-block="2"]');
+      const areas = [...blocco.querySelectorAll("[data-area]")];
       assert.equal(areas.length, 1475, "tutte le aree inquadrate sono disegnate");
-      // Plot numera i tracciati di ogni gruppo nell'ordine dei dati: prima le aree senza dato, poi le altre.
-      const valori = valoriPerCodice(map.data);
-      const ids = areeNuts3(NUTS3).map((f) => f.properties.id);
-      const ordine = [...ids.filter((id) => !valori.has(id)), ...ids.filter((id) => valori.has(id))];
-      const of = (id) => areas[ordine.indexOf(id)];
-      const fill = (p) => p.getAttribute("fill") ?? p.parentNode.getAttribute("fill");
-      const tooltip = (id) => {
-        const [x, y] = centro(of(id).getAttribute("d"));
-        const svg = of(id).ownerSVGElement;
-        svg.dispatchEvent(Object.assign(new w.MouseEvent("pointermove", { bubbles: true, clientX: x, clientY: y }), { pointerType: "mouse" }));
-        return [...svg.querySelectorAll('g[aria-label="tip"]')].map((g) => g.textContent).join("").replace(/[\s\u200b]+/g, ""); // senza gli a capo del tooltip
+      const of = (id) => blocco.querySelector(`[data-area="${id}"]`);
+      const ispettore = (id) => {
+        of(id).dispatchEvent(new w.Event("mouseenter"));
+        return blocco.querySelector(".dcl-map-inspector").textContent;
       };
-      assert.match(tooltip("ITC11"), new RegExp(`\\(ITC11\\):${zero}$`));
+      assert.match(ispettore("ITC11"), new RegExp(`NUTS 3 ITC11.*0${locale === "it" ? "Zero effettivo" : "Actual zero"}`));
+      assert.match(of("ITC11").getAttribute("style"), /--dcl-seq-\d/, "lo zero ha un colore della scala");
       for (const id of ["ITC14", "ITC13"]) {
-        assert.match(tooltip(id), new RegExp(`\\(${id}\\):${noData.replace(" ", "")}$`));
-        assert.match(fill(of(id)), /--dcl-surface-subtle/);
-        assert.match(of(id).parentNode.getAttribute("stroke"), /--dcl-ink-muted/);
+        assert.match(ispettore(id), new RegExp(`NUTS 3 ${id}.*${noData}`));
+        assert.match(of(id).getAttribute("style"), /url\(#dcl-ds-2-assente\)/);
       }
-      assert.ok(sequential.light.some((c) => c.toLowerCase() === hex(fill(of("ITC11"))).toLowerCase()), "lo zero ha un colore della scala");
-      assert.equal(chart.querySelector(".legenda-senza-dato").textContent, noData);
-      const row = (id) => [...doc.querySelectorAll('[data-ds-block="2"] tbody tr')].find((tr) => tr.cells[0].textContent === id);
-      assert.equal(row("ITC11").cells[3].textContent, zero);
-      assert.equal(row("ITC14").cells[3].textContent, noData);
-      assert.equal(doc.querySelectorAll('[data-ds-block="2"] tbody tr').length, 1475);
+      const voce = blocco.querySelector(".dcl-map-classes .is-missing");
+      assert.equal(voce.children[1].textContent, noData);
+      assert.match(voce.children[2].textContent, /^1[.,]?472 /);
+      const row = (id) => [...blocco.querySelectorAll("tbody tr")].find((tr) => tr.cells[0].textContent === id);
+      assert.equal(row("ITC11").cells[3].textContent, "0");
+      assert.equal(row("ITC14").cells[3].textContent, inTabella);
+      assert.equal(blocco.querySelectorAll("tbody tr").length, 1475);
     }));
   }
 
-  it("la scala dei colori non dipende dalle aree senza dato", () => inBrowser("", (w) => {
-    const soglie = (nuts3) => {
-      const el = renderBlock(map, { html, plot, width: 640, fmt: formatter("it"), geo: { geometrie: GEOMETRIE, nuts3 }, locale: "it" });
-      const div = w.document.createElement("div");
-      div.append(el);
-      const legenda = [...div.querySelectorAll("svg:not([aria-hidden])")][0];
-      return [...legenda.querySelectorAll(".tick, text")].map((t) => t.textContent).join("|");
-    };
+  it("la scala dei colori non dipende dalle aree senza dato", () => {
     const conDato = { ...NUTS3, features: NUTS3.features.filter((f) => ["ITC11", "ITC12", "FR101"].includes(f.properties.id)) };
-    assert.ok(soglie(NUTS3));
-    assert.equal(soglie(NUTS3), soglie(conDato));
-  }));
+    const classi = (nuts3) => modelloBlocco(map, nuts3).classi;
+    assert.ok(classi(NUTS3).length);
+    assert.deepEqual(classi(NUTS3), classi(conDato));
+  });
 
   it("copertura dai dati: extra-regio e valori nulli non contano", () => {
     const c = coperturaNuts3(map, NUTS3);
@@ -110,19 +97,6 @@ describe("aree senza dato nella mappa NUTS 3", () => {
     assert.equal(valoriPerCodice(map.data).has("ITC13"), false);
   });
 });
-
-/** Centro del riquadro di un tracciato. */
-function centro(d) {
-  const n = d.match(/-?\d+(?:\.\d+)?/g).map(Number);
-  const [xs, ys] = [n.filter((_, i) => i % 2 === 0), n.filter((_, i) => i % 2)];
-  return [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
-}
-
-/** Colore `rgb(…)` di Plot in esadecimale. */
-function hex(c) {
-  const m = /rgb\((\d+), ?(\d+), ?(\d+)\)/.exec(c);
-  return m ? `#${m.slice(1).map((v) => Number(v).toString(16).padStart(2, "0")).join("")}` : String(c);
-}
 
 describe("anni dichiarati", () => {
   it("selettore: solo gli anni di KPI e classifica, dal più recente", () => {
@@ -257,7 +231,7 @@ describe("template", () => {
   });
   it("valori non disegnati: nota sotto la mappa, solo se ce ne sono", () => {
     for (const [l, atteso] of [["it", "1 valore del 2024 non compare sulla mappa: 1 non è attribuito a un'area specifica."], ["en", "1 value for 2024 does not appear on the map: 1 is not assigned to a specific region."]]) {
-      assert.equal(page(l).querySelector('[data-ds-block="2"] .dcl-ds-notes [data-ds-not-drawn]').textContent, atteso);
+      assert.equal(page(l).querySelector('[data-ds-block="2"] .dcl-map-method-note [data-ds-not-drawn]').textContent, atteso);
     }
     const senza = data();
     senza.copertura[2] = { ...senza.copertura[2], nonDisegnati: { totale: 0 } };
@@ -385,12 +359,13 @@ describe("lettore di schermo: regressioni", () => {
     assert.equal(doc.querySelectorAll('[data-ds-block="2"] tbody tr').length, areeNuts3(NUTS3).length);
     assert.ok([...doc.querySelectorAll('[data-ds-block="2"] thead th')].every((th) => th.scope === "col"));
   }));
-  for (const [l, nome] of [["it", "Legenda: Furti"], ["en", "Legend: Thefts"]]) it(`mappa e legenda hanno nomi diversi, la legenda con i suoi valori (${l})`, () => mount(l, (doc) => {
-    const nomi = [...doc.querySelectorAll('[data-ds-block="2"] svg[role=img]')].map((s) => s.getAttribute("aria-label"));
-    assert.equal(nomi.length, 2);
-    assert.equal(nomi.filter((n) => n === doc.querySelector('[data-ds-block="2"] h2').textContent).length, 1);
-    const legenda = nomi.find((n) => n.startsWith(nome));
-    assert.match(legenda ?? "", /, -?\d/);
+  for (const [l, nome, legenda] of [["it", /^Mappa coropleta per Furti/, /^Legenda \(/], ["en", /^Choropleth map for Thefts/, /^Legend \(/]]) it(`mappa e legenda hanno nomi diversi, la legenda con i suoi valori (${l})`, () => mount(l, (doc) => {
+    const blocco = doc.querySelector('[data-ds-block="2"]');
+    assert.match(blocco.querySelector(".dcl-map-box > svg").getAttribute("aria-label"), nome);
+    const gruppo = blocco.querySelector(".dcl-map-legend");
+    assert.equal(gruppo.getAttribute("role"), "group");
+    assert.match(gruppo.getAttribute("aria-label"), legenda);
+    assert.match(gruppo.textContent, /\d/);
   }));
   it("cambio di scheda: prima lo stato, poi il focus; frecce ravvicinate e focus spostato altrove", () => mount("it", async (doc, w) => {
     const [a, b] = doc.querySelectorAll('[data-ds-block="1"] [role=tab]');

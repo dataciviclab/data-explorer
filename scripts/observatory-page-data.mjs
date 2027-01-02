@@ -6,10 +6,8 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import * as Plot from "@observablehq/plot";
-import { classiMappa } from "../src/import/blocks.js";
+import { REGIONI, proiettaItalia } from "../src/import/choropleth-map.js";
 import { resolveDataset } from "../src/import/i18n/routes.js";
-import { projectItaly } from "../src/import/viz-hub.js";
 import { readFrontMatter } from "./frames.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -76,9 +74,7 @@ export function publishedViews(root = ROOT) {
   return { cross, datasets, catalogDate: String(catalog.updated_at).slice(0, 10) };
 }
 
-/** Le 20 regioni: codice ISTAT, NUTS2 come nel prototipo, nome mostrato in pagina. */
-const REGION_ROWS = [["01", "ITC1", "Piemonte"], ["02", "ITC2", "Valle d'Aosta"], ["03", "ITC4", "Lombardia"], ["04", "ITH1/ITH2", "Trentino-Alto Adige"], ["05", "ITH3", "Veneto"], ["06", "ITH4", "Friuli-Venezia Giulia"], ["07", "ITC3", "Liguria"], ["08", "ITH5", "Emilia-Romagna"], ["09", "ITI1", "Toscana"], ["10", "ITI2", "Umbria"], ["11", "ITI3", "Marche"], ["12", "ITI4", "Lazio"], ["13", "ITF1", "Abruzzo"], ["14", "ITF2", "Molise"], ["15", "ITF3", "Campania"], ["16", "ITF4", "Puglia"], ["17", "ITF5", "Basilicata"], ["18", "ITF6", "Calabria"], ["19", "ITG1", "Sicilia"], ["20", "ITG2", "Sardegna"]];
-export const REGIONS = REGION_ROWS.map(([, , name]) => name);
+export const REGIONS = REGIONI.map((r) => r.nome);
 const plain = (s) => String(s).toUpperCase().replace(/[^A-Z]/g, "");
 const REGION_BY_NAME = new Map([...REGIONS.map((r) => [plain(r), r]), ["FVGIULIA", "Friuli-Venezia Giulia"]]);
 
@@ -118,31 +114,14 @@ export function regionalIndicators(root = ROOT) {
       if (def.den) s.den += r[def.den];
       sums.set(region, s);
     }
-    const rows = REGION_ROWS.map(([code, nuts2, name]) => {
-      const s = sums.get(name);
-      const value = !s ? null : def.den ? (s.den ? (s.num / s.den) * (def.scale ?? 1) : null) : s.num;
-      return { code, nuts2, name, value };
-    });
-    return { id: def.id, format: def.format, year, ...classify(rows), dataset: catalog.find((d) => d.url_slug === def.slug), licence: cards[def.slug]?.license ?? null };
+    // Codice ISTAT → valore; una regione senza dato resta fuori, mai zero.
+    const values = {};
+    for (const { id, nome } of REGIONI) {
+      const s = sums.get(nome);
+      if (s && (!def.den || s.den)) values[id] = def.den ? (s.num / s.den) * (def.scale ?? 1) : s.num;
+    }
+    return { id: def.id, format: def.format, year, values, dataset: catalog.find((d) => d.url_slug === def.slug), licence: cards[def.slug]?.license ?? null };
   });
-}
-
-/** Posizione, classe e colore di ogni regione: le stesse soglie a quantili delle mappe dei dataset. */
-export function classify(rows) {
-  const known = rows.map((r) => r.value).filter((v) => v !== null);
-  const { soglie, range } = classiMappa(known, ["1", "2", "3", "4", "5", "6", "7"], Plot);
-  const edges = [Math.min(...known), ...soglie, Math.max(...known)];
-  const order = [...known].sort((a, b) => b - a);
-  const binOf = (v) => soglie.filter((t) => v >= t).length;
-  return {
-    covered: known.length,
-    bins: range.map((color, i) => ({ min: edges[i], max: edges[i + 1], color, count: known.filter((v) => binOf(v) === i).length })),
-    rows: rows.map((r) => {
-      if (r.value === null) return { ...r, bin: null, color: null, rank: null };
-      const bin = binOf(r.value);
-      return { ...r, bin, color: range[bin], rank: order.indexOf(r.value) + 1 };
-    }),
-  };
 }
 
 /** Punti di una linea che servono entro la tolleranza (Douglas-Peucker). */
@@ -170,7 +149,7 @@ export function regionPaths(root = ROOT, tolerance = 0.25) {
   const { scale: [sx, sy], translate: [tx, ty] } = topo.transform;
   const arcs = topo.arcs.map((arc) => {
     let x = 0, y = 0;
-    const points = arc.map(([dx, dy]) => projectItaly((x += dx) * sx + tx, (y += dy) * sy + ty));
+    const points = arc.map(([dx, dy]) => proiettaItalia((x += dx) * sx + tx, (y += dy) * sy + ty));
     return simplify(points, tolerance).map(([px, py]) => `${Number(px.toFixed(1))} ${Number(py.toFixed(1))}`);
   });
   const ring = (ids) => ids.flatMap((i, k) => {

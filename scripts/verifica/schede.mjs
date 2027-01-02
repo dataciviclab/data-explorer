@@ -124,7 +124,7 @@ export async function chiudi(browser, server) {
 const pronta = () =>
   !document.querySelector("observablehq-loading") &&
   [...document.querySelectorAll("[data-ds-chart]")].every((h) => h.closest("[hidden]") || h.querySelector("svg")) &&
-  // Scheda non unificata: i blocchi arrivano dopo la misura della colonna.
+  // Scheda non unificata: le cornici arrivano con i dati.
   [...document.querySelectorAll(".dcl-blocks")].every((b) => b.childElementCount) &&
   document.fonts.status === "loaded";
 
@@ -159,10 +159,6 @@ function leggi(grafico) {
     // Scheda non ancora unificata (`/schede/<slug>`).
     semplice: {
       nome: testo(document.querySelector("main h1")),
-      titoli: tutti(".dcl-blocks h2").map(testo),
-      kpi: tutti(".dcl-blocks .card").map((k) => [testo(k.querySelector("h3")), testo(k.querySelector(".big"))]),
-      tabelle: tutti(".dcl-blocks table").map(tabella),
-      grafici: tutti(".dcl-blocks").flatMap((b) => tutti(grafico, b)).length,
       voci: tutti("main li").map(testo),
       link: tutti("main li a[href]").map((a) => a.href),
     },
@@ -235,7 +231,7 @@ async function variante(ctx, pagina, larghezza, tema) {
     // In ogni variante: un colore o una larghezza possono far sparire un contenuto solo lì.
     const card = ctx.cards[pagina.slug];
     const anni = anniAttesi(card.blocks);
-    const scelto = pagina.unificata && anni.length > 1 ? anni[0] : null;
+    const scelto = anni.length > 1 ? anni[0] : null;
     errori.push(...(await problemiVista(page, vistaAttesa(card, pagina.unificata, { scelto }), { lingua: pagina.lingua })));
     if (o.schermate) await page.screenshot({ path: join(o.out, nomeSchermata(pagina, larghezza, tema)), fullPage: true });
     // La prova dei valori parte dalla vista grafico, quindi prima delle tabelle.
@@ -248,7 +244,7 @@ async function variante(ctx, pagina, larghezza, tema) {
     }
     if (await tabelle.count()) {
       await esamina("vista tabella");
-      const problemi = await problemiVista(page, vistaAttesa(card, true, { scelto, vista: "tabella" }), { lingua: pagina.lingua });
+      const problemi = await problemiVista(page, vistaAttesa(card, pagina.unificata, { scelto, vista: "tabella" }), { lingua: pagina.lingua });
       errori.push(...problemi.filter((p) => !errori.includes(p)).map((p) => `vista tabella, ${p}`));
     }
     // La larghezza minima del sito: solo lo scorrimento, senza una variante a parte.
@@ -273,11 +269,7 @@ async function contenuto({ cards }, pagina, page, errori) {
   if (letta.lingua !== lingua) errori.push(`lingua della pagina «${letta.lingua}», attesa «${lingua}»`);
   const altra = localizedHref(unificata ? "catalog-detail" : "data-card", lingua === "it" ? "en" : "it", { slug }).href;
   if (!letta.altraLingua.includes(altra)) errori.push(`il selettore della lingua non porta a ${altra}`);
-  if (!unificata) {
-    errori.push(...problemiSchedaSemplice(card, letta.semplice, lingua));
-    return letta;
-  }
-  errori.push(...problemiFonte(card, letta, lingua));
+  errori.push(...(unificata ? problemiFonte(card, letta, lingua) : problemiSchedaSemplice(card, letta.semplice, lingua)));
   const anni = anniAttesi(card.blocks);
   const scelte = anni.length > 1 ? anni : [null];
   if (letta.anni.join() !== scelte.filter((a) => a !== null).join()) errori.push(`anni del selettore: ${letta.anni.join(", ")}`);
@@ -288,7 +280,7 @@ async function contenuto({ cards }, pagina, page, errori) {
     const { blocchi } = scelto === scelte[0] ? letta : await page.evaluate(leggi, GRAFICO);
     // All'apertura la visibilità l'ha già controllata la variante.
     if (scelto !== scelte[0]) {
-      for (const p of await problemiVista(page, vistaAttesa(card, true, { scelto }), { lingua })) problemi.set(p, [...(problemi.get(p) ?? []), scelto]);
+      for (const p of await problemiVista(page, vistaAttesa(card, pagina.unificata, { scelto }), { lingua })) problemi.set(p, [...(problemi.get(p) ?? []), scelto]);
     }
     for (const [i, b] of card.blocks.entries()) {
       for (const p of problemiBlocco(b, blocchi[i], { locale: lingua, scelto })) {
@@ -353,7 +345,7 @@ function markdown({ pagine: p, dataset, stato, secondi, copertura: c }) {
     `Pagine unificate attese: ${c.unificateAttese}, controllate: ${c.unificateControllate}.${c.nonControllate.length ? ` Non controllate perché escluse dalle opzioni: ${c.nonControllate.join(", ")}.` : ""}`, "",
     ...(c.schedeEscluse.length ? [`Schede non ancora unificate, fuori da questo controllo: ${c.schedeEscluse.join(", ")}.`, ""] : []),
     "| Pagina | Controlli | Errori |", "| --- | --- | --- |",
-    ...p.map((x) => `| ${x.path} | ${x.unificata ? "completi" : "ridotti: valori di serie, mappe, composizioni e barre, altri anni, parità IT/EN e rimandi non confrontati"} | ${x.errori.length} |`), "",
+    ...p.map((x) => `| ${x.path} | ${x.unificata ? "completi" : "ridotti: parità IT/EN e rimandi non confrontati"} | ${x.errori.length} |`), "",
   ];
   for (const x of [...p.map((y) => [y.path, y.errori]), ...dataset.map((y) => [`${y.slug} (IT/EN, rimandi, link)`, y.errori])]) {
     if (x[1].length) righe.push(`## ${x[0]}`, "", ...x[1].map((e) => `- ${e}`), "");

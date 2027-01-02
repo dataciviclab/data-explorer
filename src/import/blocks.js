@@ -11,13 +11,24 @@
  *                     measure_format, data: [{label, value}]}
  */
 
-import { normalizzaReg, buildMapLookup } from "./geo-utils.js";
+import { pct } from "./format-utils.js";
+import { classiMappa, codiceRegione, modelloMappa, modelloRegioni, montaMappa, proiettaItalia, tracciati, valoriRegioni, vistaMappa } from "./choropleth-map.js";
+import { normalizzaReg } from "./geo-utils.js";
 import { avvisoGeometria, geometria } from "./geometrie.js";
 import { categorical, scheme, sequential } from "./palette.js";
+
+export { classiMappa };
 
 // Colori dei dati dalla palette del Lab (lab-ops/standards/data-palette.md).
 // L'accento di marca non è un colore di serie (lab-ops#114).
 const series = (index = 0) => categorical[scheme()][index % categorical[scheme()].length];
+// Stesso slot come token CSS: segue il tema scelto sul sito, anche senza
+// ridisegnare il grafico. Valori di `palette.js` ripetuti in tokens.css; la
+// corrispondenza è verificata in tests/composition.test.mjs.
+const serieTema = (index = 0) => {
+  const slot = index % categorical.light.length;
+  return `var(--dcl-cat-${slot + 1}, ${categorical[scheme()][slot]})`;
+};
 // Seconda serie di confronto (media UE, media paese): neutro del Lab, non una
 // categoria. Stessi valori di `--dcl-chart-muted-1` del prototipo nei due temi;
 // oltre 3:1 sullo sfondo (WCAG 1.4.11), verificato in tests/blocks-contrast.test.mjs.
@@ -34,10 +45,11 @@ export const BLOCK_TEXT = {
     emptySuffix: ": nessun dato disponibile.",
     fallback: { bars: "Barre", series: "Serie", composition: "Composizione", map: "Mappa", ranking: "Classifica" },
     mapNoData: "nessun dato",
+    mapClasses: "Ogni classe di colore raggruppa circa lo stesso numero di aree con dati disponibili.",
     rankingYear: (year) => `Anno ${year} · `,
     compositionBy: "Composizione per ",
-    mapCoverage: (n, m) => `${n} regioni con dato su ${m} · `,
-    mapLatest: " · ultimo anno disponibile",
+    share: "Quota",
+    value: "Valore",
     unsupported: "Blocco non supportato: ",
   },
   en: {
@@ -45,10 +57,11 @@ export const BLOCK_TEXT = {
     emptySuffix: ": no data available.",
     fallback: { bars: "Bars", series: "Series", composition: "Composition", map: "Map", ranking: "Ranking" },
     mapNoData: "no data",
+    mapClasses: "Each colour class groups approximately the same number of areas with available data.",
     rankingYear: (year) => `Year ${year} · `,
     compositionBy: "Composition by ",
-    mapCoverage: (n, m) => `${n} of ${m} NUTS 3 regions with data · `,
-    mapLatest: " · latest available year",
+    share: "Share",
+    value: "Value",
     unsupported: "Unsupported block: ",
   },
 };
@@ -116,11 +129,11 @@ function emptyBlock(html, label, block = {}, lang = "") {
  * prendeva 277px su 311 lasciando 30px alle barre, e i valori stampati dopo
  * la barra finivano fuori dall'svg («20» invece di «20.148»).
  *
- * Larghezze medie dei tick di Plot a 11px: 5,4px per carattere nelle
+ * Larghezze medie del testo a 12px: 6,4px per carattere nelle
  * etichette della dimensione, 7,4 nei valori (spazio iniziale + cifre).
  */
 export function marginiBarre({ larghezza, etichette = [], valori = [], marginLeft, marginRight }) {
-  const caratteri = 5.4;
+  const caratteri = 6.4;
   const perValore = 7.4;
   const piuLunga = etichette.reduce((massimo, testo) => Math.max(massimo, testo.length), 0);
   const massimoValore = valori.reduce((massimo, testo) => Math.max(massimo, testo.length), 0);
@@ -133,11 +146,6 @@ export function marginiBarre({ larghezza, etichette = [], valori = [], marginLef
   return { margine, margineDestro, caratteriY };
 }
 
-export function troncaEtichetta(testo, caratteriMax) {
-  const value = String(testo);
-  return value.length <= caratteriMax ? value : value.slice(0, Math.max(1, caratteriMax - 1)) + "…";
-}
-
 /**
  * `bars` — barre orizzontali ordinate, con etichetta del valore.
  *
@@ -147,7 +155,7 @@ export function troncaEtichetta(testo, caratteriMax) {
  * `fill`: "value" = il colore codifica la misura (scala sequenziale),
  * "category" = una tinta per categoria, assente = tinta unica.
  */
-function renderBars(block, { html, plot, width, fmt }) {
+function renderBars(block, { html, plot, width, fmt, cornice }) {
   const head = blockHead(html, block);
   if (!block.data || !block.data.length) {
     return html`${head}${emptyBlock(html, block.title || textOf(block).fallback.bars, block, block.title ? langOf(block, "title") : "")}`;
@@ -160,7 +168,7 @@ function renderBars(block, { html, plot, width, fmt }) {
   // Margine sinistro dall'etichetta più lunga, ma **non oltre il 40% della
   // larghezza**: a 375px il nome più lungo («Arr. de Bruxelles-Capitale/Arr.
   // Brussel-Hoofdstad») si prendeva 277px su 311 e alle barre restavano 30px.
-  // Oltre quel tetto l'etichetta si tronca (il nome intero resta nel tooltip).
+  // Oltre quel tetto il nome sta sopra la sua barra, come nel prototipo, così si legge intero.
   const larghezza = block.width ?? width;
   const etichette = block.data.map((d) => String(d[yf] ?? ""));
   const valoriScritti =
@@ -174,28 +182,35 @@ function renderBars(block, { html, plot, width, fmt }) {
     marginLeft: block.margin_left,
     marginRight: block.margin_right,
   });
-  const tronca = (testo) => troncaEtichetta(testo, caratteriY);
+  const sopra = etichette.some((t) => t.length > caratteriY);
+  // Un nome più largo del grafico va a capo: due righe per tutte le barre.
+  const righe = etichette.some((t) => t.length * 6.6 > larghezza - 16) ? 2 : 1;
+  const riga = 28 + 16 * righe;
+  const BARRA = 18;
+  const fondo = riga * 0.45; // dal centro al bordo inferiore della fascia (padding 0.1)
   const dominio = block.domain ?? (massimo === minimo
     ? [minimo, massimo * 1.15 || 1]
     : [Math.min(0, minimo), massimo]);
   const chart = plot.plot({
     width: larghezza,
     // Più alto dei grafici a linea: i nomi a sinistra tolgono larghezza alle barre.
-    height: block.height ?? Math.round(Math.min(460, Math.max(360, larghezza * 0.58))),
-    marginLeft: margine,
+    height: block.height ?? (sopra ? riga * etichette.length + 50 : Math.round(Math.min(460, Math.max(360, larghezza * 0.58)))),
+    marginLeft: sopra ? 12 : margine,
     marginRight: margineDestro,
+    style: STILE,
     x: {
-      grid: true,
+      tickSize: 0,
       // Senza etichetta esplicita Plot scriveva «value →», che nel ranking
       // non dice niente: meglio il nome della misura.
-      label: block.x_label ?? block.measure_label ?? null,
+      label: cornice ? null : block.x_label ?? block.measure_label ?? null,
       domain: dominio,
       tickFormat: (value) => fmt(value, block.value_format),
     },
-    y: { label: null, tickSize: 0, tickFormat: tronca },
+    y: { label: null, tickSize: 0, ...(sopra ? { axis: null, padding: 0.1 } : {}) },
     color:
       block.fill === "value" ? { range: sequential[scheme()], legend: false } : undefined,
     marks: [
+      plot.gridX(GRIGLIA),
       block.rule != null
         ? plot.ruleX([block.rule], { stroke: "#d95f0e", strokeDasharray: "4 4" })
         : null,
@@ -205,7 +220,20 @@ function renderBars(block, { html, plot, width, fmt }) {
         fill: block.fill === "category" ? yf : block.fill === "value" ? xf : series(0),
         sort: { y: "-x" },
         tip: true,
+        ...(sopra ? { insetTop: fondo * 2 - BARRA } : {}),
       }),
+      sopra
+        ? plot.text(block.data, {
+            y: yf,
+            text: yf,
+            frameAnchor: "left",
+            lineAnchor: "bottom",
+            lineWidth: (larghezza - 16) / 12,
+            dy: fondo - BARRA - 6,
+            fontWeight: 500,
+            fill: "var(--dcl-ink, var(--theme-foreground))",
+          })
+        : null,
       block.show_value === false
         ? null
         : plot.text(block.data, {
@@ -213,9 +241,12 @@ function renderBars(block, { html, plot, width, fmt }) {
             y: yf,
             text: (d) => " " + fmt(d[xf], block.label_format ?? block.value_format),
             dx: 6,
+            dy: sopra ? fondo - BARRA / 2 : 0,
             textAnchor: "start",
-            fontSize: 11,
+            fontWeight: 600,
+            fill: "var(--dcl-ink, var(--theme-foreground))",
           }),
+      plot.ruleX([0], { stroke: ASSE }),
     ].filter(Boolean),
   });
   return html`${head}${chart}`;
@@ -305,97 +336,206 @@ function renderKpi(block, { html, fmt, anno }) {
 /** Altezza dei grafici per anno: cresce con la larghezza, così su desktop non sono schiacciati. */
 const altezzaSerie = (width, minima) => Math.round(Math.min(420, Math.max(minima, width * 0.53)));
 
-function renderSeries(block, { html, plot, width, fmt }) {
+// Assi e griglia dei grafici del prototipo (GhgDetailChart): testo del corpo del
+// sito, linee dai token, che seguono il tema senza ridisegnare.
+const ASSE = "var(--dcl-chart-axis, var(--theme-foreground-faint))";
+const GRIGLIA = { stroke: "var(--dcl-chart-grid, var(--theme-foreground-faintest))", strokeOpacity: 1 };
+const STILE = { fontFamily: "var(--dcl-font-sans, var(--sans-serif))", fontSize: "12px", color: "var(--dcl-ink-muted, var(--theme-foreground-muted))", fontVariantNumeric: "tabular-nums" };
+
+function renderSeries(block, { html, plot, width, fmt, cornice }) {
   const head = blockHead(html, block);
   if (block.data.length < 2) {
     return html`${head}${emptyBlock(html, block.title || textOf(block).fallback.series, block, block.title ? langOf(block, "title") : "")}`;
   }
   const first = block.data[0].x;
   const last = block.data[block.data.length - 1].x;
+  // Seconda linea dal mart (media UE, media paese): stesso asse, colore
+  // neutro tratteggiato, così non compete con la serie principale.
+  const due = Boolean(block.secondary_label) && block.data.some((d) => d.s != null);
+  const finale = (campo) => block.data.findLast((d) => d[campo] != null);
+  // A fine linea il valore e, se ci sono due serie e lo spazio basta, il nome.
+  const capi = [{ campo: "y", nome: block.y_label, fill: serieTema(0), main: true }, ...(due ? [{ campo: "s", nome: block.secondary_label, fill: SECONDARY_SERIES }] : [])]
+    .map((c) => ({ ...c, punto: finale(c.campo) })).filter((c) => c.punto)
+    .map((c) => ({ ...c, valore: fmt(c.punto[c.campo], block.y_format) }));
+  const larga = (testi) => Math.round(18 + Math.max(0, ...testi.map((t) => t.length)) * 6.4);
+  const conNome = due && larga(capi.map((c) => `${c.nome} · ${c.valore}`)) <= width * 0.3;
+  const testo = (c) => (conNome ? `${c.nome} · ${c.valore}` : c.valore);
+  const height = altezzaSerie(width, 300);
+  // Due etichette troppo vicine si allontanano quanto basta a leggerle.
+  const valori = block.data.flatMap((d) => [d.y, due ? d.s : null]).filter((v) => v != null);
+  const scala = (height - 50) / (Math.max(0, ...valori) - Math.min(0, ...valori) || 1);
+  const distanza = capi.length === 2 ? (capi[0].punto.y - capi[1].punto.s) * scala : Infinity;
+  const scarto = Math.abs(distanza) < 14 ? (14 - Math.abs(distanza)) / 2 : 0;
+  // Un anno isolato tra due vuoti non ha una linea: si vede solo con il suo punto.
+  const isolati = (campo) => block.data.filter((d, i) => d[campo] != null && block.data[i - 1]?.[campo] == null && block.data[i + 1]?.[campo] == null);
   const chart = plot.plot({
     width,
-    height: altezzaSerie(width, 300),
+    height,
+    style: STILE,
     marginLeft: block.margin_left ?? 76,
-    x: { tickFormat: String, label: block.x_label },
+    marginRight: larga(capi.map(testo)),
+    x: { tickFormat: String, label: null, ticks: etichetteAsse(block.data.map((d) => d.x), width - 150), tickSize: 0 },
     y: {
-      grid: true,
-      label: block.y_label,
+      label: cornice ? null : block.y_label,
       tickFormat: (value) => fmt(value, block.y_format),
+      tickSize: 0,
     },
     marks: [
-      plot.lineY(block.data, {
-        x: "x",
-        y: "y",
-        stroke: series(0),
-        strokeWidth: 2,
-        tip: true,
-      }),
-      plot.dot(block.data, { x: "x", y: "y", fill: series(0), tip: true }),
-      // Seconda linea dal mart (media UE, media paese): stesso asse, colore
-      // neutro tratteggiato, così non compete con la serie principale.
-      block.secondary_label && block.data.some((d) => d.s != null)
-        ? plot.lineY(block.data, {
-            x: "x",
-            y: "s",
-            stroke: SECONDARY_SERIES,
-            strokeDasharray: "4 3",
-            tip: true,
-          })
-        : null,
-      plot.ruleY([0]),
+      plot.gridY(GRIGLIA),
+      plot.ruleY([0], { stroke: ASSE }),
+      plot.ruleX([first], { stroke: ASSE }),
+      due ? plot.lineY(block.data, { x: "x", y: "s", stroke: SECONDARY_SERIES, strokeWidth: 1.5, strokeDasharray: "4 2.5", tip: true }) : null,
+      plot.lineY(block.data, { x: "x", y: "y", stroke: serieTema(0), strokeWidth: 2.6, tip: true }),
+      ...capi.map((c) => plot.dot([...isolati(c.campo), c.punto], { x: "x", y: c.campo, r: c.main ? 3.8 : 2.5, fill: c.fill })),
+      ...capi.map((c, i) => plot.text([c.punto], {
+        x: "x", y: c.campo, text: () => testo(c), textAnchor: "start", dx: 9, fontWeight: c.main ? 600 : 500, fill: c.fill,
+        dy: (i === 0) === (distanza >= 0) ? -scarto : scarto,
+      })),
     ].filter(Boolean),
   });
-  const legenda =
-    block.secondary_label && block.data.some((d) => d.s != null)
-      ? html`<p style="opacity:0.8; font-size:0.85rem; margin:0.2rem 0 0">
-          <span style="color:${series(0)}">━</span> ${inLang(html, block.y_label, langOf(block, "y_label"))}
-          &nbsp;·&nbsp;
-          <span style="color:${SECONDARY_SERIES}">┄</span> ${inLang(html, block.secondary_label, langOf(block, "secondary_label"))}, ${first}–${last}
-        </p>`
-      : html`<p style="opacity:0.7; font-size:0.9rem">${inLang(html, block.y_label, langOf(block, "y_label"))}, ${first}–${last}</p>`;
+  let legenda = "";
+  if (due && !conNome) {
+    legenda = html`<p class="dcl-chart-key"><span><span style="border-top:3px solid ${serieTema(0)}"></span>${inLang(html, block.y_label, langOf(block, "y_label"))}</span><span><span style="border-top:2px dashed ${SECONDARY_SERIES}"></span>${inLang(html, block.secondary_label, langOf(block, "secondary_label"))}</span></p>`;
+  } else if (!due && !cornice) {
+    legenda = html`<p style="opacity:0.7; font-size:0.9rem">${inLang(html, block.y_label, langOf(block, "y_label"))}, ${first}–${last}</p>`;
+  }
   return html`${head}${legenda}${chart}`;
 }
 
-function renderComposition(block, { html, plot, width, fmt }) {
+/**
+ * Righe di una composizione con la quota sul totale dell'anno, in percentuale:
+ * la stessa per suggerimento e tabella equivalente. `null` se il valore manca o
+ * se il totale non permette una quota (zero, o un valore negativo nell'anno).
+ */
+export function quoteComposizione(block) {
+  const valido = (d) => d.y != null && Number.isFinite(d.y);
+  const totali = new Map();
+  for (const d of block.data.filter(valido)) {
+    totali.set(d.x, d.y < 0 ? NaN : (totali.get(d.x) ?? 0) + d.y);
+  }
+  return block.data.map((d) => {
+    const totale = totali.get(d.x);
+    return { ...d, quota: valido(d) && totale > 0 ? (d.y / totale) * 100 : null };
+  });
+}
+
+/**
+ * Anni da scrivere sull'asse quando non ci stanno tutti: a passo costante
+ * contando dall'ultimo, che resta sempre. Le barre restano tutte.
+ */
+export function etichetteAsse(valori, spazio) {
+  const larga = Math.max(...valori.map((v) => String(v).length)) * 7 + 10;
+  const passo = Math.max(1, Math.ceil((larga * valori.length) / spazio));
+  return valori.filter((_, i) => (valori.length - 1 - i) % passo === 0);
+}
+
+// Linea tra i segmenti: spessore, e altezza minima (px) del segmento che la ospita.
+const SEPARATORE = 0.75;
+const SEPARATORE_MINIMO = 3;
+
+/**
+ * Confini tra i segmenti di ogni barra, per la linea che li separa: colori
+ * vicini possono avere la stessa luminosità. La linea sta dentro il segmento più
+ * alto dei due (`sotto`: quello inferiore), così uno molto piccolo non viene
+ * coperto; se nessuno dei due la può ospitare non c'è. Le barre non cambiano:
+ * altezze e proporzioni restano quelle dei dati. `altezza`: area del grafico in px.
+ */
+export function confiniComposizione(block, altezza) {
+  const barre = new Map();
+  for (const d of quoteComposizione(block)) {
+    if (d.quota > 0) barre.set(d.x, [...(barre.get(d.x) ?? []), d]);
+  }
+  const totale = (segmenti) => segmenti.reduce((somma, d) => somma + d.y, 0);
+  const massimo = Math.max(...[...barre.values()].map(totale));
+  return [...barre].flatMap(([x, segmenti]) => {
+    const fondo = block.normalize ? totale(segmenti) : massimo;
+    let y = 0;
+    return segmenti.slice(1).flatMap((sopra, i) => {
+      const sotto = segmenti[i];
+      y += sotto.y;
+      if ((Math.max(sotto.y, sopra.y) / fondo) * altezza < SEPARATORE_MINIMO) return [];
+      return [{ x, y: block.normalize ? y / fondo : y, sotto: sotto.y >= sopra.y }];
+    });
+  });
+}
+
+function renderComposition(block, { html, plot, width, fmt, locale, cornice }) {
   const head = blockHead(html, block);
   if (!block.data.length) {
     return html`${head}${emptyBlock(html, block.title || textOf(block).fallback.composition, block, block.title ? langOf(block, "title") : "")}`;
   }
+  const T = textOf(block);
+  const anni = [...new Set(block.data.map((d) => d.x))].sort((a, b) => (a < b ? -1 : 1));
+  const dettaglio = (d) =>
+    [
+      d.group,
+      String(d.x),
+      block.normalize && d.quota != null ? `${T.share}: ${pct(d.quota, 1, locale)}` : null,
+      `${T.value}: ${fmt(d.y, block.y_format)}`,
+    ].filter(Boolean).join("\n");
+  const height = altezzaSerie(width, 340);
+  // 50: margini verticali di Plot (20 sopra, 30 sotto).
+  const confini = confiniComposizione(block, height - 50);
   const chart = plot.plot({
     width,
-    height: altezzaSerie(width, 340),
-    x: { tickFormat: String, label: block.x_label },
+    height,
+    style: STILE,
+    // 60: margini orizzontali di Plot (40 a sinistra, 20 a destra).
+    x: { tickFormat: String, label: cornice ? null : block.x_label, ticks: etichetteAsse(anni, width - 60), tickSize: 0 },
     y: block.normalize
       ? {
-          grid: true,
-          label: block.y_label,
+          tickSize: 0,
+          label: cornice ? null : block.y_label,
           // Lo stack è normalizzato a [0,1]: il dominio va detto esplicito,
           // altrimenti l'asse mostra i valori assoluti (20.000.000.000.000).
           domain: [0, 1],
           tickFormat: (value) => `${Math.round(value * 100)}%`,
         }
       : {
-          grid: true,
-          label: block.y_label,
+          tickSize: 0,
+          label: cornice ? null : block.y_label,
           tickFormat: (value) => fmt(value, block.y_format),
         },
     color: {
       domain: block.groups || [],
-      range: (block.groups || []).map((_, index) => series(index)),
+      range: (block.groups || []).map((_, index) => serieTema(index)),
       legend: true,
     },
     marks: [
-      plot.barY(block.data, {
+      plot.gridY(GRIGLIA),
+      plot.barY(quoteComposizione(block), {
         x: "x",
         y: "y",
         fill: "group",
+        title: dettaglio,
+        tip: true,
         // Plot 0.6 usa `offset: "normalize"`: `stack: "normalize"` viene
         // ignorato e lascia le barre (valori assoluti enormi) fuori dall'SVG.
         ...(block.normalize ? { offset: "normalize" } : {}),
       }),
+      ...[true, false].map((sotto) =>
+        // Rettangoli di altezza nulla allungati verso il segmento che ospita la
+        // linea: `tickY` aggiungerebbe mezzo pixel sugli schermi normali.
+        plot.barY(confini.filter((c) => c.sotto === sotto), {
+          x: "x",
+          y1: "y",
+          y2: "y",
+          [sotto ? "insetBottom" : "insetTop"]: -SEPARATORE,
+          fill: "var(--dcl-surface, var(--theme-background))",
+          ariaHidden: "true",
+        }),
+      ),
+      plot.ruleY([0], { stroke: ASSE }),
     ],
   });
-  return html`${head}<p style="opacity:0.7; font-size:0.9rem">${textOf(block).compositionBy}${inLang(html, block.by_label, langOf(block, "by_label"))}</p>${chart}`;
+  // I quadratini della legenda sono decorativi: il nome è nel testo accanto. Le
+  // voci sono un elenco, altrimenti il lettore di schermo le legge attaccate.
+  for (const svg of chart.querySelectorAll('[class*="-swatch"] > svg')) {
+    svg.setAttribute("aria-hidden", "true");
+    svg.parentElement.setAttribute("role", "listitem");
+    svg.parentElement.parentElement.setAttribute("role", "list");
+  }
+  return html`${head}${cornice ? "" : html`<p style="opacity:0.7; font-size:0.9rem">${T.compositionBy}${inLang(html, block.by_label, langOf(block, "by_label"))}</p>`}${chart}`;
 }
 
 // Le fonti dividono spesso le due P.A. (Bolzano/Trento): il TopoJSON ha una
@@ -419,109 +559,47 @@ export function aggregateMapRows(rows) {
 }
 
 /**
- * Avviso di copyright subito sotto legenda e mappa. Lo decide la provenienza
- * della geometria dichiarata dalla pagina (`geo.geometrie[livello]`, id di
- * `geometrie.js`), non il livello: gli stessi NUTS 3 con una geometria aperta
- * non hanno avviso.
+ * Mappa di un blocco: cornice, legenda e riepilogo di `choropleth-map.js`. I
+ * territori e i valori non dipendono dalla geometria, quindi la pagina ricava lo
+ * stesso modello al build, per la tabella equivalente.
  */
-function avvisoMappa(html, block, geo, livello) {
-  const testo = avvisoGeometria(geo.geometrie?.[livello], block._locale);
-  return testo ? html`<p class="avviso-geometria" style="font-size:0.85rem; margin:-0.5rem 0 1rem; color:var(--theme-foreground-muted)">${testo}</p>` : "";
+export function modelloBlocco(block, nuts3) {
+  if (block.level !== "nuts3") return modelloRegioni(valoriRegioni(aggregateMapRows(block.data)));
+  const aree = areeNuts3(nuts3).map(({ properties: { id, na } }) => ({ id, nome: na ?? id, codice: `NUTS 3 ${id}` }));
+  return modelloMappa({ aree: aree.sort((a, b) => (a.id < b.id ? -1 : 1)), valori: valoriPerCodice(block.data) });
 }
 
-// Stile delle aree senza dato: colori neutri dei token (chiaro e scuro), mai della scala.
-const SENZA_DATO = {
-  fill: "var(--dcl-surface-subtle, var(--theme-background-alt))",
-  stroke: "var(--dcl-ink-muted, var(--theme-foreground-muted))",
-  strokeWidth: 0.5,
+/** Opzioni del componente per un blocco: formato, periodo e testi nella lingua della pagina. */
+export function opzioniMappa(block, { fmt, fonte = "", id = "mappa", anno = block.year }) {
+  const locale = block._locale ?? "it";
+  const compatto = block.measure_format === "euroCompact";
+  return {
+    id,
+    locale,
+    formato: (v) => fmt(v, block.measure_format),
+    // Solo «€ 2,1 Mld» arrotonda: gli altri formati sono già per esteso.
+    esatto: (v) => (!compatto ? "" : locale === "en" ? `€${fmt(v, "num")}` : `${fmt(v, "num")} €`),
+    periodo: String(anno ?? "—"),
+    fonte,
+    misura: block.measure_label ?? "",
+    marca: langOf(block, "measure_label"),
+    unita: unitaDi(block.measure_label, block.measure_format, locale),
+    titolo: [block.title || block.measure_label, anno].filter(Boolean).join(" · "),
+    ...(block.level === "nuts3" ? { scorri: true, italia: false } : {}),
+  };
+}
+
+const UNITA = {
+  it: { euroCompact: "€", mlnEur: "mln €", pct: "%" },
+  en: { euroCompact: "€", mlnEur: "€ m", pct: "%" },
 };
+/** Unità di una misura: dal formato, altrimenti il nome della misura, che la contiene. */
+export const unitaDi = (misura, formato, locale = "it") => (UNITA[locale] ?? UNITA.it)[formato] ?? misura ?? "";
 
-/** Voce «nessun dato» della legenda, separata dalla scala dei colori. */
-function voceSenzaDato(html, block) {
-  return html`<p class="legenda-senza-dato" style="display:flex; align-items:center; gap:0.4rem; font-size:0.85rem; margin:0.25rem 0; color:var(--theme-foreground-muted)"><svg width="18" height="12" aria-hidden="true"><rect x="0.5" y="0.5" width="17" height="11" style="fill:${SENZA_DATO.fill}; stroke:${SENZA_DATO.stroke}"></rect></svg>${textOf(block).mapNoData}</p>`;
-}
+// Riquadro delle aree NUTS 3, quasi quadrato come l'Europa continentale.
+const RIQUADRO_EUROPA = [600, 588];
 
-/**
- * Classi di colore di una mappa: quantili sui valori delle regioni disegnate, una
- * classe per ogni colore della scala. Con molti valori uguali, o meno valori che
- * colori, alcune classi resterebbero vuote: si tolgono, e i colori rimasti si
- * distribuiscono su tutta la scala. `equilibrate`: ogni classe ha all'incirca lo
- * stesso numero di aree (uno di scarto, o il 10%).
- */
-export function classiMappa(valori, colori, plot) {
-  const quantili = plot.scale({ color: { type: "quantile", range: colori, domain: valori } }).domain;
-  const soglie = [];
-  for (const t of quantili) {
-    if (valori.some((v) => v < t && !(v < soglie.at(-1)))) soglie.push(t);
-  }
-  const n = soglie.length + 1;
-  const range = Array.from({ length: n }, (_, i) => colori[Math.round((n > 1 ? i / (n - 1) : 0.5) * (colori.length - 1))]);
-  const quante = range.map((_, i) => valori.filter((v) => !(v < soglie[i - 1]) && !(v >= soglie[i])).length);
-  const media = valori.length / n;
-  const equilibrate = n > 1 && quante.every((q) => Math.abs(q - media) <= Math.max(1, media * 0.1));
-  return { soglie, range, equilibrate };
-}
-
-/**
- * Mappa NUTS3: la geometria è in EPSG:4326, il join è sul **codice** (`geo`),
- * non sul nome, e l'inquadratura è continentale (Azzorre, Canarie, Madera e
- * Svalbard allargano il riquadro fino a rendere l'Europa illeggibile).
- */
-function renderNuts3Map(block, { html, plot, width, fmt, geo, d3, copertura }) {
-  const head = blockHead(html, block);
-  if (!geo?.nuts3 || !block.data?.length) {
-    return html`${head}${emptyBlock(html, block.title || textOf(block).fallback.map, block, block.title ? langOf(block, "title") : "")}`;
-  }
-  const byCode = valoriPerCodice(block.data);
-  const features = areeNuts3(geo.nuts3);
-  const domain = { type: "FeatureCollection", features };
-  const con = features.filter((f) => byCode.has(f.properties.id));
-  const senza = features.filter((f) => !byCode.has(f.properties.id));
-  // Altezza dall'aspetto reale dell'area disegnata, quasi quadrata: con un
-  // riquadro largo e basso l'Europa ne occupava poco più di metà.
-  const altezza = Math.round(Math.min(640, Math.max(240, width * 0.98)));
-  const proiezione = d3
-    ? d3.geoAzimuthalEqualArea()
-        .rotate([-10, -52])
-        .fitExtent([[10, 10], [width - 10, altezza - 20]], domain)
-    : { type: "mercator", domain };
-  const chart = plot.plot({
-    width,
-    height: altezza,
-    // La mappa non ha un asse x/y: lasciarli attivi stampava «value →» a lato
-    // del disegno, a ogni larghezza.
-    x: { axis: null },
-    y: { axis: null },
-    projection: proiezione,
-    color: {
-      type: "quantile",
-      n: 6,
-      range: sequential[scheme()],
-      legend: true,
-      label: block.measure_label,
-      tickFormat: (v) => (Math.abs(v) >= 1000 ? `${Math.round(v / 1000)}k` : String(Math.round(v))),
-    },
-    marks: [
-      // Aree senza dato: disegnate con riempimento neutro e contorno, fuori dalla
-      // scala dei colori (che resta sui soli valori presenti). Lo zero è un
-      // valore e ha il suo colore di scala.
-      senza.length
-        ? plot.geo(senza, { ...SENZA_DATO, tip: true, title: (f) => `${f.properties.na} (${f.properties.id}): ${textOf(block).mapNoData}` })
-        : null,
-      plot.geo(con, {
-        fill: (f) => byCode.get(f.properties.id),
-        stroke: "#ffffff",
-        strokeWidth: 0.25,
-        tip: true,
-        title: (f) => `${f.properties.na} (${f.properties.id}): ${fmt(byCode.get(f.properties.id), block.measure_format)}`,
-      }),
-    ],
-  });
-  const coperturaMappa = copertura === false ? "" : html`<p style="opacity:0.7; font-size:0.9rem">${textOf(block).mapCoverage(con.length, features.length)}${inLang(html, block.dimension_label || "NUTS3", langOf(block, "dimension_label"))}</p>`;
-  return html`${head}${coperturaMappa}${senza.length ? voceSenzaDato(html, block) : ""}${chart}${avvisoMappa(html, block, geo, "nuts3")}`;
-}
-
-function renderMap(block, { html, plot, width, fmt, geo, d3, copertura }) {
+function renderMap(block, { html, fmt, geo, d3, cornice, fonte, id }) {
   const livello = block.level || "regioni";
   // Geometria senza voce in geometrie.js: la mappa non si disegna per intero
   // (nemmeno il titolo); gli altri blocchi della pagina restano.
@@ -529,53 +607,32 @@ function renderMap(block, { html, plot, width, fmt, geo, d3, copertura }) {
     console.error(`Mappa non disegnata, geometria non registrata: ${geo.geometrie?.[livello]} (livello ${livello})`);
     return "";
   }
-  if (livello === "nuts3") {
-    return renderNuts3Map(block, { html, plot, width, fmt, geo, d3, copertura });
-  }
   const head = blockHead(html, block);
-  if (!geo || !block.data.length) {
+  const nuts3 = livello === "nuts3";
+  const modello = (nuts3 ? geo?.nuts3 : geo) && block.data?.length ? modelloBlocco(block, geo.nuts3) : null;
+  if (!modello?.coperte) {
     return html`${head}${emptyBlock(html, block.title || textOf(block).fallback.map, block, block.title ? langOf(block, "title") : "")}`;
   }
-  const rows = aggregateMapRows(block.data);
-  const lookup = buildMapLookup(rows, geo.regioniGeo, "region", "value");
-  const valueOf = (feature) => lookup.get(normalizzaReg(feature.properties.DEN_REG)) ?? null;
-  const values = rows.map((row) => row.value).filter((value) => typeof value === "number");
-  const min = Math.min(...values);
-  const max = Math.max(...values);
-  const domain = min === max ? [0, max || 1] : [min, max];
-  const altezza = Math.round(Math.min(460, Math.max(260, width * 1.0)));
-  const chart = plot.plot({
-    width,
-    height: altezza,
-    x: { axis: null },
-    y: { axis: null },
-    projection: { type: "mercator", domain: geo.regioniGeo },
-    color: {
-      type: "quantile",
-      n: 6,
-      range: sequential[scheme()],
-      domain,
-      label: block.measure_label,
-      legend: true,
-      // Le soglie dei quantili sono numeri grandi: compatte, o si sovrappongono.
-      tickFormat: (value) =>
-        Math.abs(value) >= 1000 ? `${Math.round(value / 1000)}k` : String(Math.round(value)),
-    },
-    marks: [
-      plot.geo(geo.regioniGeo, {
-        fill: valueOf,
-        stroke: "#fff",
-        strokeWidth: 0.5,
-        tip: true,
-        title: (feature) => `${feature.properties.DEN_REG}: ${fmt(valueOf(feature), block.measure_format)}`,
-      }),
-      plot.geo(geo.confiniReg, { stroke: "#555", strokeWidth: 0.5 }),
-    ],
-  });
-  return html`${head}<p style="opacity:0.7; font-size:0.9rem">${inLang(html, block.dimension_label, langOf(block, "dimension_label"))}${textOf(block).mapLatest}</p>${chart}${avvisoMappa(html, block, geo, "regioni")}`;
+  const o = opzioniMappa(block, { fmt, fonte, id });
+  if (nuts3) {
+    const aree = areeNuts3(geo.nuts3);
+    // Riquadro continentale: Azzorre, Canarie, Madera e Svalbard lo allargherebbero
+    // fino a rendere l'Europa illeggibile. Senza d3, proiezione equirettangolare a 52°N.
+    const [w, h] = (o.riquadro = RIQUADRO_EUROPA);
+    const proiezione = d3?.geoAzimuthalEqualArea().rotate([-10, -52]).fitExtent([[8, 8], [w - 8, h - 8]], { type: "FeatureCollection", features: aree });
+    o.tracciati = tracciati(aree, proiezione ? (lon, lat) => proiezione([lon, lat]) : (lon, lat) => [(lon + 25) * 9.2, (72 - lat) * 15], (f) => f.properties.id);
+  } else {
+    o.tracciati = tracciati(geo.regioniGeo.features, proiettaItalia, (f) => codiceRegione(f.properties));
+  }
+  o.avviso = avvisoGeometria(geo.geometrie[livello], block._locale);
+  const host = html`<div class="dcl-map-host"></div>`;
+  host.innerHTML = vistaMappa(modello, o);
+  // Nella pagina del dataset la collega `mountDatasetDetail`, con filtro e tabella.
+  if (!cornice) montaMappa(host, modello, o);
+  return html`${head}${host}`;
 }
 
-function renderRanking(block, { html, plot, width, fmt, anno }) {
+function renderRanking(block, { html, plot, width, fmt, anno, cornice }) {
   const head = blockHead(html, block);
   // Con il selettore anno la classifica si filtra sul blocco; il `top` è già
   // calcolato per anno lato build.
@@ -591,7 +648,7 @@ function renderRanking(block, { html, plot, width, fmt, anno }) {
     // grezzi per `pct` ed `euroCompact` (con `num` non si vedeva).
     return renderBars(
       { ...block, data: righe, x: "value", y: "label", value_format: block.measure_format },
-      { html, plot, width, fmt }
+      { html, plot, width, fmt, cornice }
     );
   }
   const subtitle = annoMostrato ? textOf(block).rankingYear(annoMostrato) : "";
