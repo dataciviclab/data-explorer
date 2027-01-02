@@ -29,6 +29,7 @@ import { MIGRATED, resolveDataset, routeById } from "../src/import/i18n/routes.j
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..");
+const LOADER_RUNNER = "scripts/run_loader.py";
 
 // ── Sorgente dei dati ───────────────────────────────────────────────────────
 
@@ -65,7 +66,7 @@ export function readLoaderData(slug, root = ROOT) {
     throw new Error(`Data loader non trovato: ${loaderPath}`);
   }
   const [python, ...args] = (process.env.PYTHON3 || "python3").split(/\s+/);
-  const raw = execFileSync(python, [...args, loaderPath], {
+  const raw = execFileSync(python, [...args, LOADER_RUNNER, loaderPath], {
     encoding: "utf-8",
     cwd: root,
     maxBuffer: 64 * 1024 * 1024,
@@ -91,7 +92,9 @@ export function installedSnapshot(root = ROOT) {
 
 /** Interpreti del config: con lo snapshot nessun loader `.py` viene eseguito. */
 export function interpreters(source, python = process.env.PYTHON3 || "python3") {
-  return { ".py": source === "snapshot" ? null : python.split(/\s+/) };
+  return {
+    ".py": source === "snapshot" ? null : [...python.split(/\s+/), LOADER_RUNNER],
+  };
 }
 
 // ── Generazione sidebar ─────────────────────────────────────────────────────

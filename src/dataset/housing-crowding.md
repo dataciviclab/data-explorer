@@ -26,13 +26,24 @@ const annoSel = view(Inputs.select(new Map(anni.map(a => [String(a), a])), {labe
 
 ```js
 const filtered = data.filter(d => d.anno === annoSel);
-const totale = d3.mean(filtered, d => d.componenti_per_100mq);
-const minVal = d3.min(filtered, d => d.componenti_per_100mq);
-const maxVal = d3.max(filtered, d => d.componenti_per_100mq);
-const densityGap = maxVal - minVal;
+// indice ISTAT del totale famiglie, non media tra le categorie
+const totale = filtered.find(d => d.titolo_godimento === "Totale famiglie")?.componenti_per_100mq;
+const densita = (righe, titolo) => righe.find(d => d.titolo_godimento === titolo)?.componenti_per_100mq;
+const affitto = densita(filtered, "Affitto");
+const proprieta = densita(filtered, "Proprietà");
+const densityGap = affitto - proprieta;
+
+// divario affitto/proprietà per anno
+const divari = Array.from(
+  d3.rollup(data, v => densita(v, "Affitto") - densita(v, "Proprietà"), d => d.anno),
+  ([anno, punti]) => ({anno, punti})
+).sort((a, b) => a.anno - b.anno);
+const divarioPrimo = divari[0];
+const divarioUltimo = divari[divari.length - 1];
+const divarioMassimo = d3.greatest(divari, d => d.punti);
 ```
 
-**Nel ${String(annoSel)} la densità abitativa media è di ${numFix(totale, 1)} componenti per 100 mq, con un divario di ${numFix(densityGap, 1)} punti tra chi affitta (${numFix(maxVal, 1)}) e chi possiede (${numFix(minVal, 1)}).**
+**Nel ${String(annoSel)} la densità abitativa media è di ${numFix(totale, 1)} componenti per 100 mq, con un divario di ${numFix(densityGap, 1)} punti tra chi affitta (${numFix(affitto, 1)}) e chi possiede (${numFix(proprieta, 1)}).**
 
 Indice di densità abitativa (componenti per 100 mq) per titolo di godimento. I dati mostrano come evolve l'affollamento abitativo in Italia e le differenze tra proprietà e affitto. Ogni numero di questa pagina è calcolato dai dati pubblicati.
 
@@ -90,7 +101,7 @@ Plot.plot({
 
 ## 2. Evoluzione 2004–2025
 
-Come cambia la densità abitativa nel tempo? Il divario tra proprietà e affitto si è ridotto negli ultimi vent'anni.
+Come cambia la densità abitativa nel tempo? Il divario tra proprietà e affitto era di ${numFix(divarioPrimo.punti, 1)} punti nel ${String(divarioPrimo.anno)} ed è di ${numFix(divarioUltimo.punti, 1)} nel ${String(divarioUltimo.anno)}, con un massimo di ${numFix(divarioMassimo.punti, 1)} nel ${String(divarioMassimo.anno)}.
 
 ```js
 const trend = data.sort((a, b) => a.anno - b.anno);

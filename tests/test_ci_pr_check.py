@@ -450,8 +450,8 @@ def test_offline_installa_senza_eseguire_codice_dei_pacchetti_con_la_rete():
 @pytest.mark.parametrize(("line", "ok"), [
     ("duckdb>=1.5.3,<2", True),
     ("pyyaml>=6.0  # commento", True),
-    ("lab-connectors==0.19.0", True),
-    ("lab-connectors[duckdb]==0.19.0", True),
+    ("lab-connectors==0.20.0", True),
+    ("lab-connectors[duckdb]==0.20.0", True),
     ('pkg==1.0 ; python_version >= "3.12"', True),
     ("pkg==1.0 --hash=sha256:abc", False),
     ("pkg==1.0 \\", False),
@@ -481,6 +481,15 @@ def test_dipendenze_python_ammesse(line, ok):
 
 def test_requirements_reale_ammesso():
     assert ci_offline.check_sources((ROOT / "requirements.txt").read_text(encoding="utf-8")) == []
+
+
+def test_requirements_include_extra_gcs_per_firma_clean():
+    """signed_url importa google-cloud-storage: l'extra gcs deve esserci in CI."""
+    linee = [
+        line.split("#", 1)[0].strip()
+        for line in (ROOT / "requirements.txt").read_text(encoding="utf-8").splitlines()
+    ]
+    assert any(line.startswith("lab-connectors[gcs]==") for line in linee)
 
 
 def test_requirements_dev_reale_ammesso():
@@ -530,3 +539,25 @@ def test_nel_namespace_la_loopback_funziona_e_la_rete_no():
                          capture_output=True, text=True, check=False)
     assert out.returncode == 0, out.stderr
     assert out.stdout.strip() == "LOOPBACK_OK_RETE_BLOCCATA"
+
+
+def test_integration_usa_wif_senza_segreti_statici():
+    job = JOBS["integration"]
+    assert job["permissions"] == {"contents": "read", "id-token": "write"}
+    steps = _steps("integration")
+    auth = next(s for s in steps if str(s.get("uses", "")).startswith("google-github-actions/auth@"))
+    assert auth.get("if") == "env.DCL_CLEAN_SIGNING == 'on'"
+    assert "workload_identity_provider" in auth["with"]
+    assert "project_id" in auth["with"]
+    assert "service_account" not in auth["with"]
+    assert "DCL_GCS_SIGNER" in job["env"]
+    assert "vars.DCL_CLEAN_SIGNING || 'off'" in job["env"]["DCL_CLEAN_SIGNING"]
+    assert "secrets." not in str(WORKFLOW)
+    auth_idx = steps.index(auth)
+    for name in ("Python setup",):
+        assert next(i for i, s in enumerate(steps) if s.get("name") == name) < auth_idx
+    assert next(i for i, s in enumerate(steps) if s.get("uses", "").startswith("actions/setup-node@")) < auth_idx
+    assert next(i for i, s in enumerate(steps) if "npm ci" in str(s.get("run", ""))) < auth_idx
+    assert auth_idx < next(
+        i for i, s in enumerate(steps) if s.get("name") == "Prefetch loader cache (parallel)"
+    )

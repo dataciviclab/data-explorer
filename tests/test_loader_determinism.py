@@ -114,16 +114,18 @@ def test_bdap_spese_stato(tmp_path, monkeypatch):
 
 def test_mef_partecipazioni(tmp_path, monkeypatch):
     cols = {"anno": "INTEGER", "amministrazione_categoria": "VARCHAR", "partecipata_settore_attivita": "VARCHAR",
-            "partecipata_denominazione": "VARCHAR", "totale_oneri_importo_impegnato": "BIGINT",
+            "partecipata_denominazione": "VARCHAR", "partecipata_codice_fiscale": "VARCHAR",
+            "totale_oneri_importo_impegnato": "BIGINT",
             "quota_partecipazione_diretta": "DOUBLE", "partecipata_numero_di_addetti": "BIGINT"}
-    rows = [(2023, "Comuni", settore, f"Società {i}", 100 + i, q, i)
+    # 2022: nessun valore escluso dal loader
+    rows = [(2022, "Comuni", settore, f"Società {i}", f"CF{i % 3}", 100 + i, q, i)
             for settore in ("Terziario", "Secondario") for i, q in enumerate(FLOATS)]
 
     def build(seed):
         return {"mef_partecipazioni": [write_parquet(tmp_path / f"mef-{seed}.parquet", cols, rows, seed)]}
 
     assert_deterministic(build, lambda refs: run_loader(
-        "mef-partecipazioni", monkeypatch, refs=refs, years={"mef_partecipazioni": [2023]}))
+        "mef-partecipazioni", monkeypatch, refs=refs, years={"mef_partecipazioni": [2022]}))
 
 
 def test_pnrr_progetti(tmp_path, monkeypatch):
@@ -284,21 +286,24 @@ def test_cinque_per_mille(tmp_path, monkeypatch):
 
 
 def test_elezioni_comunali(tmp_path, monkeypatch):
-    cols = {"data_elezione": "DATE", "turno": "INTEGER", "elettori": "INTEGER", "votanti": "INTEGER",
-            "regione": "VARCHAR", "comune": "VARCHAR", "candidato": "VARCHAR", "lista": "VARCHAR",
-            "voti_lista": "INTEGER", "voti_candidato": "INTEGER"}
-    rows = [
-        ("2024-06-09", 1, 100, 60, "Lombardia", "Milano", "Rossi", "Lista B", 30, 100),
-        ("2024-06-09", 1, 100, 60, "Lombardia", "Milano", "Rossi", "Lista A", 30, 50),
-        ("2024-06-09", 1, 100, 60, "Lazio", "Roma", "Bianchi", "Lista C", 20, 100),
-        ("2024-06-09", 1, 100, 60, "Toscana", "Firenze", "Verdi", "Lista D", 10, 100),
-    ]
+    serie = {"anno": "INTEGER", "turno": "INTEGER", "elettori": "BIGINT", "votanti": "BIGINT", "comuni": "BIGINT"}
+    ranking = {"anno": "INTEGER", "data_elezione": "DATE", "regione": "VARCHAR", "comune": "VARCHAR",
+               "candidato": "VARCHAR", "lista": "VARCHAR", "voti_candidato": "BIGINT", "elettori": "BIGINT"}
+    regioni = ("Lombardia", "Lazio", "Toscana")
+    marts = {
+        "elezioni_comunali__mart_serie_italia": (serie, [(2024, 1, 300, 180, 3), (2024, 2, 100, 60, 1)]),
+        "elezioni_comunali__mart_serie_regione": (
+            {"regione": "VARCHAR", **serie}, [(regione, 2024, 1, 100, 60, 1) for regione in regioni]),
+        "elezioni_comunali__mart_ranking_candidato": (
+            ranking, [(2024, "2024-06-09", regione, f"Comune {c}", "ROSSI", "LISTA", 100, 100)
+                      for regione in regioni for c in range(10)]),
+    }
 
     def build(seed):
-        return {"elezioni_comunali": [write_parquet(tmp_path / f"comunali-{seed}.parquet", cols, rows, seed)]}
+        return {ref: [write_parquet(tmp_path / f"{ref}-{seed}.parquet", cols, rows, seed)]
+                for ref, (cols, rows) in marts.items()}
 
-    assert_deterministic(build, lambda refs: run_loader(
-        "elezioni-comunali", monkeypatch, refs=refs, years={"elezioni_comunali": [2024]}))
+    assert_deterministic(build, lambda m: run_loader("elezioni-comunali", monkeypatch, refs={}, marts=m))
 
 
 def test_elezioni_politiche(tmp_path, monkeypatch):
@@ -325,15 +330,21 @@ def test_elezioni_politiche(tmp_path, monkeypatch):
 
 
 def test_elezioni_referendum(tmp_path, monkeypatch):
-    cols = {"data_elezione": "DATE", "num_quesito": "INTEGER", "regione": "VARCHAR",
-            "elettori": "INTEGER", "votanti": "INTEGER", "voti_si": "INTEGER", "voti_no": "INTEGER"}
-    rows = [("2022-06-12", 1, regione, 100, 60, 30, 20) for regione in ("Lombardia", "Lazio", "Toscana")]
+    cols = {"anno": "INTEGER", "data_elezione": "DATE", "num_quesito": "BIGINT", "elettori": "BIGINT",
+            "votanti": "BIGINT", "voti_si": "BIGINT", "voti_no": "BIGINT"}
+    marts = {
+        "elezioni_referendum__mart_serie_quesito": (
+            cols, [(2022, "2022-06-12", q, 300, 180, 90, 60) for q in (1, 2, 3)]),
+        "elezioni_referendum__mart_serie_regione": (
+            {"regione": "VARCHAR", **cols},
+            [(regione, 2022, "2022-06-12", 1, 100, 60, 30, 20) for regione in ("Lombardia", "Lazio", "Toscana")]),
+    }
 
     def build(seed):
-        return {"elezioni_referendum": [write_parquet(tmp_path / f"referendum-{seed}.parquet", cols, rows, seed)]}
+        return {ref: [write_parquet(tmp_path / f"{ref}-{seed}.parquet", c, rows, seed)]
+                for ref, (c, rows) in marts.items()}
 
-    assert_deterministic(build, lambda refs: run_loader(
-        "elezioni-referendum", monkeypatch, refs=refs, years={"elezioni_referendum": [2022]}))
+    assert_deterministic(build, lambda m: run_loader("elezioni-referendum", monkeypatch, refs={}, marts=m))
 
 
 def test_fts_eu_grants(tmp_path, monkeypatch):

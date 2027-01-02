@@ -341,9 +341,8 @@ def test_loader_interrotto_stima_conservativa_su_dataset_e_mart_citati(monkeypat
 
 
 def test_dataset_multi_file_conta_ogni_partizione():
-    # Ogni partizione dichiarata più il glob, espanso poi dalla listing.
+    # Solo le partizioni dichiarate: il glob grezzo non si rimanda alla listing.
     assert ep.dataset_files(DATASETS[1]) == [
-        f"{U}dataciviclab-clean/ap/anac_bandi_gara/*/anac_bandi_gara_*_clean.parquet",
         f"{U}dataciviclab-clean/ap/anac_bandi_gara/2024/anac_bandi_gara_2024_clean.parquet",
         f"{U}dataciviclab-clean/ap/anac_bandi_gara/2025/anac_bandi_gara_2025_clean.parquet",
     ]
@@ -538,6 +537,8 @@ def _registry_interrotti():
                            "pnrr_pagamenti__mart_composizione_fonte"],
         "pnrr_progetti": ["pnrr_progetti__mart_sintesi", "pnrr_progetti__mart_stato_avanzamento",
                           "pnrr_progetti__mart_missione", "pnrr_progetti__mart_composizione_fase_iter"],
+        "elezioni_comunali": ["elezioni_comunali__mart_serie_italia", "elezioni_comunali__mart_serie_regione",
+                              "elezioni_comunali__mart_ranking_candidato"],
     }
     pnrr = []
     for slug, refs in pnrr_marts.items():
@@ -547,7 +548,6 @@ def _registry_interrotti():
     entries = [
         sbs,
         _clean("ade_cinque_per_mille", [2021, 2022, 2023]),
-        _clean("elezioni_comunali", list(range(2016, 2026))),
         _clean("fts_eu_grants", list(range(2019, 2026))),
         *pnrr,
     ]
@@ -706,29 +706,91 @@ def test_dataset_senza_percorso_gs_non_e_dimostrabile():
     assert provable is False and "senza percorso gs://" in why
 
 
-def test_la_stima_dei_dataset_multi_file_include_il_glob():
-    """Un anno chiesto fuori dalle partizioni dichiarate è coperto dalla listing."""
+def test_la_stima_dei_dataset_multi_file_usa_le_partizioni():
     entry = _clean("elezioni_comunali", [2016, 2017])
     files = ep.dataset_files(entry)
-    assert ep.to_https(entry["location"]["path"]) in files and len(files) == 3
+    glob = ep.to_https(entry["location"]["path"])
+    assert glob not in files and len(files) == 2
+    entry_senza = {**entry, "partitions": {}}
+    assert ep.dataset_files(entry_senza) == [glob]
 
 
-def test_il_glob_della_stima_si_espande_nella_fase_operativa():
-    """Loader reale interrotto: la stima comprende anche un file presente nel
-    bucket ma non tra le partizioni dichiarate (2015), trovato dalla listing."""
+def test_la_stima_non_usa_listing_anonima_per_clean():
+    """Con le partizioni del registry il pre-flight non tocca il listing CLEAN."""
     entries, _ = _registry_interrotti()
-    glob = ep.to_https(next(e for e in entries if e["slug"] == "elezioni_comunali")["location"]["path"])
-    extra = glob.replace("*", "2015")
-    recorded = {"elezioni-comunali": {"urls": [], "complete": False, "violation": False, "error": "IndexError"}}
-    result = ep.preflight(["elezioni-comunali"], ["elezioni-comunali"], cards_base=None, cards_full=False,
+    recorded = {"fts-eu-grants": {"urls": [], "complete": False, "violation": False, "error": "IndexError"}}
+
+    def lister(url):
+        raise AssertionError(f"listing CLEAN inatteso: {url}")
+
+    result = ep.preflight(["fts-eu-grants"], ["fts-eu-grants"], cards_base=None, cards_full=False,
                           cards_only=[], recorder=lambda names: recorded, head=lambda u: 1,
                           cards_planner=lambda *a, **k: {}, mart_lister=lambda m: [],
-                          glob_lister=lambda u: [extra, glob.replace("*", "2016")] if u == glob else [],
-                          datasets=entries)
+                          glob_lister=lister, datasets=entries)
     assert result["ok"] is True, result["errors"]
-    # 10 partizioni dichiarate (2016-2025) + 2015 dalla listing; il glob non resta come URL.
-    assert result["incremental"]["bytes"] == 11
-    assert result["full_dynamic"]["complete"] is True and result["full_dynamic"]["bytes"] == 11
+    # 7 partizioni dichiarate (2019-2025), nessun file extra da listing.
+    assert result["incremental"]["bytes"] == 7
+    assert result["full_dynamic"]["complete"] is True and result["full_dynamic"]["bytes"] == 7
+
+
+def test_expand_clean_non_coperto_non_fa_listing_anonimo():
+    with pytest.raises(RuntimeError, match="glob CLEAN non coperto"):
+        ep.expand([f"{U}dataciviclab-clean/x/*/f_*.parquet"])
+
+
+def test_preflight_usa_partizioni_dal_registry_congelato_non_da_build_catalog(monkeypatch):
+    """build_catalog non espone partitions: il pre-flight deve leggere il registry congelato."""
+    from src.data._registry import build_catalog
+
+    entry = {
+        "slug": "demo",
+        "name": "Demo",
+        "stage": "published",
+        "registry_source": "fonte",
+        "category": "ambiente",
+        "period": {"start": 2024, "end": 2025},
+        "source": "Fonte",
+        "source_id": "fonte",
+        "location": {
+            "type": "gcs",
+            "path": "gs://dataciviclab-clean/p/demo/*/demo_*_clean.parquet",
+            "multi_file": True,
+        },
+        "partitions": {"2024": 1, "2025": 1},
+        "columns": [],
+        "mart_refs": [],
+    }
+    raw_acb = {"generated_at": "2026-12-28T00:00:00", "datasets": {"fonte": [entry]}}
+    catalog = build_catalog({"datasets": [entry], "signals_by_id": {}})["datasets"]
+    assert all("partitions" not in item for item in catalog)
+
+    glob = ep.to_https(entry["location"]["path"])
+    frozen = {"acb": raw_acb, "repos": {}}
+    recorded = {
+        "catalog": {"urls": [glob], "complete": True, "violation": False, "error": None},
+    }
+    monkeypatch.setattr(ep, "freeze_inputs", lambda datasets: frozen)
+    monkeypatch.setattr(ep, "record_loaders", lambda names, frozen=None: recorded)
+
+    result = ep.preflight(
+        ["catalog"], ["catalog"], cards_base=None, cards_full=False, cards_only=[],
+        head=lambda u: 10, cards_planner=lambda *a, **k: {}, mart_lister=lambda m: [],
+        datasets=catalog,
+    )
+    assert result["ok"] is True, result["errors"]
+    assert result["incremental"]["bytes"] == 20
+
+
+def test_preflight_glob_clean_scoperto_riporta_no_go_senza_crash():
+    recorded = {"x": {"urls": [f"{U}dataciviclab-clean/x/*/f_*.parquet"],
+                      "complete": True, "violation": False, "error": None}}
+    result = ep.preflight(["x"], ["x"], cards_base=None, cards_full=False,
+                          cards_only=[], recorder=lambda names: recorded, head=lambda u: 1,
+                          cards_planner=lambda *a, **k: {}, mart_lister=lambda m: [],
+                          datasets=DATASETS)
+    assert result["ok"] is False
+    assert any("glob CLEAN non coperto" in error for error in result["errors"])
+    assert "NO-GO" in ep.summary_markdown(result)
 
 
 def test_loader_non_invalidato_senza_copertura_rende_il_full_non_determinabile():
@@ -787,3 +849,48 @@ def test_dcl_client_name_obbligatorio(monkeypatch, value):
                           mart_lister=lambda m: [], datasets=DATASETS)
     assert result["ok"] is False and "DCL_CLIENT_NAME" in result["errors"][0]
     assert ep.head_size(url("a")) is None, "senza identità valida nessuna HEAD"
+
+
+def test_head_url_firma_solo_clean_col_signer(monkeypatch):
+    """Con signer attivo la HEAD su CLEAN firma method=HEAD; MART resta pubblico."""
+    import lab_connectors.gcs.paths as gcs_paths
+
+    seen: list[tuple[str, object]] = []
+
+    def fake_clean(uri: str, **kwargs: object) -> str:
+        seen.append((uri, kwargs.get("method")))
+        return "https://signed.example/" + uri
+
+    monkeypatch.setenv("DCL_GCS_SIGNER", "signer@example")
+    monkeypatch.delenv("DCL_CLEAN_SIGNING", raising=False)
+    monkeypatch.setattr(gcs_paths, "clean_url", fake_clean)
+    clean = f"{ep.GCS}dataciviclab-clean/x/y.parquet"
+    mart = f"{ep.GCS}dataciviclab-mart/x/y.parquet"
+    assert ep._head_url(clean) == "https://signed.example/gs://dataciviclab-clean/x/y.parquet"
+    assert seen == [("gs://dataciviclab-clean/x/y.parquet", "HEAD")]
+    assert ep._head_url(mart) == mart
+    assert len(seen) == 1
+
+    seen.clear()
+    monkeypatch.setenv("DCL_CLEAN_SIGNING", "off")
+    assert ep._head_url(clean) == clean
+    assert seen == []
+
+    monkeypatch.setenv("DCL_CLEAN_SIGNING", "on")
+    assert ep._head_url(clean) == "https://signed.example/gs://dataciviclab-clean/x/y.parquet"
+    assert seen == [("gs://dataciviclab-clean/x/y.parquet", "HEAD")]
+
+
+def test_head_size_errore_firma_e_fail_closed(monkeypatch):
+    """Un errore ADC/IAM sulla firma non interrompe il pre-flight: None."""
+
+    def fail(_url: str) -> str:
+        raise RuntimeError("signed_url: ADC non disponibile")
+
+    monkeypatch.setattr(ep, "_head_url", fail)
+    monkeypatch.setattr(
+        ep.urllib.request,
+        "urlopen",
+        lambda *a, **k: (_ for _ in ()).throw(AssertionError("HEAD inattesa")),
+    )
+    assert ep.head_size(url("a")) is None

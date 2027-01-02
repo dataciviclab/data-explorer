@@ -486,3 +486,169 @@ class TestLoaderCompat:
             text = loader.read_text(encoding="utf-8")
             for symbol in removed:
                 assert symbol not in text, f"{loader.name} usa {symbol}"
+
+
+class TestRegistryFirstClean:
+    """Registry-first: partizioni da ACB evitano HEAD/listino su CLEAN."""
+
+    def test_glob_con_partizioni_non_lista_ne_fa_head(self, monkeypatch):
+        from src.data import _util
+
+        def fail(*args, **kwargs):
+            raise AssertionError("accesso GCS inatteso")
+
+        monkeypatch.setattr(_util, "location_urls", fail)
+        monkeypatch.setattr(_util, "object_exists", fail)
+        loc = {
+            "path": f"gs://{CLEAN_BUCKET}/p/s/*/s_*_clean.parquet",
+            "_partitions": {"2023": 1, "2024": 2},
+        }
+        assert _util._parquet_exists("s", 2024, loc) is True
+        assert _util._parquet_exists("s", 2022, loc) is False
+
+    def test_file_singolo_con_partizioni_non_fa_head(self, monkeypatch):
+        from src.data import _util
+
+        monkeypatch.setattr(
+            _util,
+            "object_exists",
+            lambda *a, **k: (_ for _ in ()).throw(AssertionError("HEAD inatteso")),
+        )
+        loc = {
+            "path": f"gs://{CLEAN_BUCKET}/p/s/2025/s_2025_clean.parquet",
+            "_partitions": {"2025": 1},
+        }
+        assert _util._parquet_exists("s", 2025, loc) is True
+        assert _util._parquet_exists("s", 2024, loc) is False
+
+
+class TestSignedCleanUrls:
+    """Con DCL_GCS_SIGNER gli URL CLEAN sono firmati V4, senza HEAD anonime."""
+
+    def test_refs_firmati_da_location_glob_per_anno(self, monkeypatch):
+        from src.data import _util
+
+        monkeypatch.setenv("DCL_GCS_SIGNER", "signer@example")
+        visti: list[str] = []
+
+        def fake_clean(uri: str, **_kwargs) -> str:
+            visti.append(uri)
+            return "https://signed.example/" + uri.rsplit("/", 1)[-1]
+
+        monkeypatch.setattr(_util, "clean_url", fake_clean)
+        loc = {"path": f"gs://{CLEAN_BUCKET}/p/s/*/s_*_clean.parquet"}
+        refs = _util._parquet_refs("s", [2023, 2024], loc)
+        assert refs == [
+            "https://signed.example/s_2023_clean.parquet",
+            "https://signed.example/s_2024_clean.parquet",
+        ]
+        assert visti == [
+            f"gs://{CLEAN_BUCKET}/p/s/2023/s_2023_clean.parquet",
+            f"gs://{CLEAN_BUCKET}/p/s/2024/s_2024_clean.parquet",
+        ]
+
+    def test_refs_firmati_fallback_canonico(self, monkeypatch):
+        from src.data import _util
+
+        monkeypatch.setenv("DCL_GCS_SIGNER", "signer@example")
+        monkeypatch.setattr(_util, "clean_url", lambda uri, **k: "signed:" + uri)
+        assert _util._parquet_refs("slug", [2024], None) == [
+            f"signed:gs://{CLEAN_BUCKET}/slug/2024/slug_2024_clean.parquet"
+        ]
+
+    def test_single_file_ref_firmato_non_fa_head(self, monkeypatch):
+        from src.data import _util
+
+        monkeypatch.setenv("DCL_GCS_SIGNER", "signer@example")
+        monkeypatch.setattr(_util, "clean_url", lambda uri, **k: "signed:" + uri)
+        monkeypatch.setattr(
+            _util,
+            "object_exists",
+            lambda *a, **k: (_ for _ in ()).throw(AssertionError("HEAD inattesa")),
+        )
+        loc = {"path": f"gs://{CLEAN_BUCKET}/p/s/2026/s_2026_clean.parquet"}
+        assert _util.single_file_ref("s", loc) == (
+            f"signed:gs://{CLEAN_BUCKET}/p/s/2026/s_2026_clean.parquet"
+        )
+
+    def test_refs_firmati_glob_senza_anni_da_partizioni_senza_listing(self, monkeypatch):
+        from src.data import _util
+
+        monkeypatch.setenv("DCL_GCS_SIGNER", "signer@example")
+        monkeypatch.setattr(_util, "clean_url", lambda uri, **k: "signed:" + uri)
+        monkeypatch.setattr(
+            _util,
+            "expand_glob",
+            lambda *a, **k: (_ for _ in ()).throw(AssertionError("listing inatteso")),
+        )
+        loc = {
+            "path": f"gs://{CLEAN_BUCKET}/p/s/*/s_*_clean.parquet",
+            "_partitions": {"2023": 1, "2024": 2},
+        }
+        assert _util._parquet_refs("s", [], loc) == [
+            f"signed:gs://{CLEAN_BUCKET}/p/s/2023/s_2023_clean.parquet",
+            f"signed:gs://{CLEAN_BUCKET}/p/s/2024/s_2024_clean.parquet",
+        ]
+
+    def test_glob_senza_partizioni_con_signer_e_errore_esplicito(self, monkeypatch):
+        from src.data import _util
+
+        monkeypatch.setenv("DCL_GCS_SIGNER", "signer@example")
+        monkeypatch.setattr(
+            _util,
+            "expand_glob",
+            lambda *a, **k: (_ for _ in ()).throw(AssertionError("listing inatteso")),
+        )
+        loc = {"path": f"gs://{CLEAN_BUCKET}/p/s/*/s_*_clean.parquet"}
+        with pytest.raises(RuntimeError, match="partizioni mancanti nel registry"):
+            _util._parquet_refs("s", [], loc)
+        with pytest.raises(RuntimeError, match="partizioni mancanti nel registry"):
+            _util._parquet_exists("s", 2024, loc)
+
+    def test_glob_pubblico_senza_anni_usa_partizioni_senza_listing(self, monkeypatch):
+        from src.data import _util
+
+        monkeypatch.delenv("DCL_GCS_SIGNER", raising=False)
+        monkeypatch.delenv("DCL_CLEAN_SIGNING", raising=False)
+        monkeypatch.setattr(
+            _util,
+            "expand_glob",
+            lambda *a, **k: (_ for _ in ()).throw(AssertionError("listing inatteso")),
+        )
+        loc = {
+            "path": f"gs://{CLEAN_BUCKET}/p/s/*/s_*_clean.parquet",
+            "_partitions": {"2023": 1, "2024": 2},
+        }
+        assert _util._parquet_refs("s", [], loc) == [
+            f"https://storage.googleapis.com/{CLEAN_BUCKET}/p/s/2023/s_2023_clean.parquet",
+            f"https://storage.googleapis.com/{CLEAN_BUCKET}/p/s/2024/s_2024_clean.parquet",
+        ]
+
+    def test_interruttore_signing_on_off(self, monkeypatch):
+        from src.data import _util
+
+        monkeypatch.setenv("DCL_GCS_SIGNER", "signer@example")
+        monkeypatch.delenv("DCL_CLEAN_SIGNING", raising=False)
+        assert _util._signing_enabled() is True
+        monkeypatch.setenv("DCL_CLEAN_SIGNING", "on")
+        assert _util._signing_enabled() is True
+        monkeypatch.setenv("DCL_CLEAN_SIGNING", "off")
+        assert _util._signing_enabled() is False
+        monkeypatch.setenv("DCL_CLEAN_SIGNING", "invalido")
+        assert _util._signing_enabled() is False
+        monkeypatch.delenv("DCL_GCS_SIGNER", raising=False)
+        monkeypatch.setenv("DCL_CLEAN_SIGNING", "on")
+        assert _util._signing_enabled() is False
+
+    def test_parquet_exists_file_singolo_con_signer_non_fa_head(self, monkeypatch):
+        from src.data import _util
+
+        monkeypatch.setenv("DCL_GCS_SIGNER", "signer@example")
+        monkeypatch.setattr(
+            _util,
+            "object_exists",
+            lambda *a, **k: (_ for _ in ()).throw(AssertionError("HEAD inattesa")),
+        )
+        loc = {"path": f"gs://{CLEAN_BUCKET}/p/s/2026/s_2026_clean.parquet"}
+        assert _util._parquet_exists("s", 2026, loc) is True
+        assert _util._parquet_exists("s", 2025, loc) is False

@@ -766,7 +766,7 @@
   },
   {
    "path": "src/dataset/bdap-lea.md",
-   "sha256": "f76843265926488bb06e06e21dfa4815f075a7b2a8ddaa9e9597429f9f36fa9a"
+   "sha256": "ffdd93f3a3fac8e33a8600e0a8d643a1cb5360c3d64ef8e77cdae38efd5d28f9"
   },
   {
    "path": "src/dataset/bdap-spese-stato.md",
@@ -794,7 +794,7 @@
   },
   {
    "path": "src/dataset/elezioni-comunali.md",
-   "sha256": "db046caeecb358fe0e1387aa02a7daa216c4bed0b3820c4876df46bc1972125d"
+   "sha256": "42352e7fce13fd0589b539515a0ef141521f60165de33e19693838f7e04ea002"
   },
   {
    "path": "src/dataset/elezioni-europee.md",
@@ -806,7 +806,7 @@
   },
   {
    "path": "src/dataset/elezioni-referendum.md",
-   "sha256": "3132b9a0f257c55b0fdcc03d8e7ff669957240ec626068d26ad101355809dc1e"
+   "sha256": "b1d125d07bafc79ec12c3431950ebb79c9fc483354aacfe8720baa2934f76fd8"
   },
   {
    "path": "src/dataset/elezioni-regionali.md",
@@ -830,7 +830,7 @@
   },
   {
    "path": "src/dataset/housing-crowding.md",
-   "sha256": "f768f5da21769be12ac4121bc00ebe7c5b3213d1a98207f7a0337c159e85db30"
+   "sha256": "53e50aa5504f059f9f06eac1354e454e3642c714a6e1f1e5653c3be6dd5f3427"
   },
   {
    "path": "src/dataset/irpef-comunale.md",
@@ -850,7 +850,7 @@
   },
   {
    "path": "src/dataset/mef-partecipazioni.md",
-   "sha256": "3eded1eda2f01996de2b98e5fe558351b774cb8fbaf82cd661eed639379b186f"
+   "sha256": "52edf2de1143913b3d30332b21d9d91705fda70b58bec43ba7fdf97897294455"
   },
   {
    "path": "src/dataset/mim-alunni-corso-eta.md",
@@ -898,7 +898,7 @@
   },
   {
    "path": "src/dataset/reparti-ricovero.md",
-   "sha256": "2280d1afb5f9bc4d425ffcad21732e2fe27c70c2b7c4a53d207fabb49efe7dd6"
+   "sha256": "7a7d7abec0f433faea85c21185dcd10e7a7ab68076432187f441d3be05afba7d"
   },
   {
    "path": "src/dataset/rifiuti-urbani.md",
