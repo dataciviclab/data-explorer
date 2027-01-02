@@ -25,6 +25,12 @@
   --monospace-font: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
+/* Titoli e numeri grandi (`.big`) a 600 come nel prototipo: il framework li
+ * mette a 700. Il 700 resta per `strong` e intestazioni di tabella. I titoli
+ * hanno il colore pieno del testo, non quello attenuato del framework. */
+:root { --font-big: 600 32px/1 var(--sans-serif); }
+:is(h1, h2, h3, h4, h5, h6) { font-weight: 600; color: var(--dcl-ink, var(--theme-foreground)); }
+
 /* Tema e token: definiti in tokens.css, sotto i selettori `:root`,
  * `[data-theme="light"]` e `[data-theme="dark"]`. Qui non si scrivono valori:
  * il selettore della shell e `prefers-color-scheme` devono dire la stessa cosa,

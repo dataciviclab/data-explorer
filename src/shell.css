@@ -1767,7 +1767,7 @@
 }
 .dcl-kpi-head {
   display: flex;
-  align-items: flex-start;
+  align-items: baseline;
   justify-content: space-between;
   gap: 0.5rem;
 }
@@ -1815,6 +1815,22 @@
   font-size: 10px;
   color: var(--dcl-band-ink-muted, var(--theme-background-alt));
 }
+/* Titolo, valore, descrizione e fonte stanno sulle stesse righe in tutte le card
+ * affiancate: ogni fila prende lo spazio della card più alta, senza altezze fisse.
+ * In colonna singola ogni card ha le proprie righe, quindi nessuno spazio vuoto. */
+@supports (grid-template-rows: subgrid) {
+  .dcl-kpi {
+    display: grid;
+    grid-row: span 4;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: subgrid;
+    row-gap: 0.375rem;
+  }
+  .dcl-kpi-top { display: contents; }
+  .dcl-kpi-src { margin-top: 0.125rem; }
+}
+.dcl-kpi-date,
+.dcl-band-date span { white-space: nowrap; }
 .dcl-kpi-src .dcl-icon {
   width: 0.75rem;
   height: 0.75rem;

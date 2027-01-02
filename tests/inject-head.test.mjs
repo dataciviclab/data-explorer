@@ -34,8 +34,8 @@ describe("inject()", () => {
     const parziale = PAGINA('<style>@font-face{font-family:"IBM Plex Sans";font-style:normal;font-weight:400;font-display:swap;src:url("/fonts/ibm-plex-sans-latin-400-normal.woff2") format("woff2")}</style>');
     const { html, aggiunte } = inject(parziale);
     assert.deepEqual(aggiunte.sort(), ["favicon", "favicon-dark", "fonts"]);
-    // tutte e cinque le dichiarazioni presenti una volta sola
-    for (const peso of [400, 500, 600]) {
+    // tutte le dichiarazioni presenti una volta sola
+    for (const peso of [400, 500, 600, 700]) {
       const n = html.split(`font-family:"IBM Plex Sans";font-style:normal;font-weight:${peso}`).length - 1;
       assert.equal(n, 1, `peso ${peso} duplicato`);
     }
@@ -60,9 +60,9 @@ describe("inject()", () => {
     assert.deepEqual(missingParts(completo), []);
   });
 
-  it("le cinque dichiarazioni sono esattamente cinque", () => {
+  it("le dichiarazioni sono esattamente sette", () => {
     const facce = fontFaces();
-    assert.equal((facce.match(/@font-face/g) || []).length, 5);
+    assert.equal((facce.match(/@font-face/g) || []).length, 7);
   });
 });
 
