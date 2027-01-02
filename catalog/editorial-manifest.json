@@ -409,7 +409,7 @@
    "slug": "ispra-emissioni-ghg",
    "url_slug": "ispra-emissioni-ghg",
    "title": "Emissioni GHG da processi energetici",
-   "description": "Emissioni di gas serra da processi energetici per settore — ISPRA Inventario Nazionale UNFCCC/EEA, 1990-2023",
+   "description": "Emissioni di gas serra da processi energetici per settore — ISPRA Inventario Nazionale UNFCCC/EEA",
    "datasets": [
     "ispra_emissioni_ghg"
    ],
@@ -834,11 +834,11 @@
   },
   {
    "path": "src/dataset/irpef-comunale.md",
-   "sha256": "40af1abaa882a3ef744a5db22ee8aba4bc6d7b557fef89723e098a1961bbd075"
+   "sha256": "5c1d02be304d90111342fd3ce3266770412ef9ff8d0dbd3874a1817129b962a0"
   },
   {
    "path": "src/dataset/ispra-emissioni-ghg.md",
-   "sha256": "cd08e4d9f73294d144995d5d3ec0f485d9f8ea657eac230eee53fb5ddbf5b8f3"
+   "sha256": "cfbca75ad92fe0c5168d74148f02253feaa5a623b7654ea78ba94999a96bfd2c"
   },
   {
    "path": "src/dataset/istat-gini-regionale.md",

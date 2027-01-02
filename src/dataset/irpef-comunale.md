@@ -200,6 +200,7 @@ Inputs.table(searchCap, {
 - **Reddito medio**: è il rapporto tra reddito imponibile totale e numero di contribuenti. Non tiene conto della distribuzione interna (disuguaglianza) né delle differenze del costo della vita tra territori; è un reddito imponibile, non disponibile.
 - **Contribuenti**: i totali per regione si ottengono sommando le dichiarazioni per comune; un contribuente con più fonti di reddito può essere conteggiato una sola volta a seconda della metodologia di deduplicazione del MEF.
 - **Capoluoghi**: la lista comprende 18 dei 20 capoluoghi di regione: mancano Aosta e Catanzaro.
+- **Umbria**: La variazione del reddito medio tra il 2023 e il 2024 risente della diminuzione del numero di contribuenti rilevata nella fonte MEF. Le cause di questa variazione non sono state accertate.
 
 ---
 
