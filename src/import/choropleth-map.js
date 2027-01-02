@@ -228,7 +228,7 @@ const campione = (colore) => `<span class="dcl-map-swatch${colore ? "" : " is-mi
 
 function ispettore(r, m, o) {
   const T = testoMappa(o.locale);
-  if (!r) return `<span class="dcl-map-hint">${o.scorri ? T.suggerimentoAree : T.suggerimento}</span>`;
+  if (!r) return `<span class="dcl-choropleth-hint">${o.scorri ? T.suggerimentoAree : T.suggerimento}</span>`;
   const esatto = r.valore === null ? "" : o.esatto?.(r.valore) ?? "";
   return `<div><span class="dcl-map-who">${icon("map-pin")}<strong>${esc(r.nome)}</strong><span class="dcl-map-mono">${esc(r.codice)}</span></span>`
     + `<span class="dcl-map-what"><strong>${r.valore === null ? T.assente : esc(o.formato(r.valore))}</strong>${r.valore === 0 ? `<span class="dcl-map-zero">${T.zero}</span>` : ""}${r.posizione ? `<span class="dcl-map-rank">#${num(r.posizione, o.locale)}/${num(m.coperte, o.locale)}</span>` : ""}</span></div>`
@@ -259,8 +259,8 @@ export function vistaMappa(m, o) {
     + (mancanti ? `<button type="button" aria-pressed="false" data-classe="assente" class="is-missing">${campione(null)}<span>${T.assente}</span><span>${num(mancanti, o.locale)} ${conta}</span></button>` : "");
   const estremo = (righe) => (righe.length ? `<span>${esc(righe[0].nome)}</span> · <strong>${esc(o.formato(righe[0].valore))}</strong>${righe.length > 1 ? ` ${T.pari(righe.length - 1)}` : ""}` : "—");
   const fatto = (nome, valore) => `<div><dt>${nome}</dt><dd>${valore}</dd></div>`;
-  return `<div class="dcl-map${o.scorri ? " is-dense" : ""}"><div class="dcl-map-box"><svg viewBox="0 0 ${w} ${h}" ${svg}><defs><pattern id="${trama}" width="6" height="6" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse"><rect width="6" height="6" class="dcl-map-missing"></rect><line x1="0" y1="0" x2="0" y2="6" class="dcl-map-hatch"></line></pattern></defs>${o.italia === false ? "" : graticola()}<g class="dcl-map-areas"${o.scorri ? ' aria-hidden="true"' : ""}>${aree}</g><path class="dcl-map-ring" aria-hidden="true"></path></svg>`
-    + `<div class="dcl-map-inspector" role="status" aria-live="polite">${ispettore(null, m, o)}</div></div>`
+  return `<div class="dcl-choropleth${o.scorri ? " is-dense" : ""}"><div class="dcl-map-box"><svg viewBox="0 0 ${w} ${h}" ${svg}><defs><pattern id="${trama}" width="6" height="6" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse"><rect width="6" height="6" class="dcl-map-missing"></rect><line x1="0" y1="0" x2="0" y2="6" class="dcl-map-hatch"></line></pattern></defs>${o.italia === false ? "" : graticola()}<g class="dcl-map-areas"${o.scorri ? ' aria-hidden="true"' : ""}>${aree}</g><path class="dcl-map-ring" aria-hidden="true"></path></svg>`
+    + `<div class="dcl-choropleth-inspector" role="status" aria-live="polite">${ispettore(null, m, o)}</div></div>`
     + `<div class="dcl-map-side"><div class="dcl-map-legend" role="group" aria-label="${T.legenda(m.classi.length)}"><div><strong>${T.legenda(m.classi.length)}</strong><span class="dcl-map-mono">${unitaHtml(o)}</span></div><p class="dcl-map-mono">${esc(o.periodo)} · ${esc(o.fonte)}</p><div class="dcl-map-classes">${voci}</div></div>`
     + `<dl class="dcl-map-facts">${fatto(T.massimo, estremo(m.massimo))}${fatto(T.minimo, estremo(m.minimo))}${fatto(o.scorri ? T.coperteAree : T.coperte, `${num(m.coperte, o.locale)} / ${num(m.totale, o.locale)}`)}</dl>${o.avviso ? `<p class="dcl-map-credit">${esc(o.avviso)}</p>` : ""}</div></div>`;
 }
@@ -335,7 +335,7 @@ export function montaMappa(radice, m, o) {
   const per = new Map(m.aree.map((r) => [r.id, r]));
   const aree = [...radice.querySelectorAll("[data-area]")];
   const disegnate = new Map(aree.map((a) => [a.dataset.area, a]));
-  const box = radice.querySelector(".dcl-map-inspector");
+  const box = radice.querySelector(".dcl-choropleth-inspector");
   const anello = radice.querySelector(".dcl-map-ring");
   const filtro = radice.querySelector(".dcl-map-filter");
   const corpo = radice.querySelector(".dcl-map-table tbody");

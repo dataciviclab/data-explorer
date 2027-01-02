@@ -4,6 +4,7 @@
  */
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { resolve } from "node:path";
 import * as plot from "@observablehq/plot";
@@ -164,7 +165,7 @@ describe("componente della mappa", () => {
   it("selezione con Invio e Spazio: stato annunciato, resta dopo aver lasciato la regione, si toglie ripetendola", () => {
     const { r, w } = pagina();
     const lazio = r.querySelector('[data-area="12"]');
-    const box = r.querySelector(".dcl-map-inspector");
+    const box = r.querySelector(".dcl-choropleth-inspector");
     const premi = (key) => lazio.dispatchEvent(new w.KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
     assert.equal(lazio.getAttribute("tabindex"), "0");
     premi("Enter");
@@ -209,10 +210,23 @@ describe("componente della mappa", () => {
     assert.equal(svg.tabIndex ?? svg.getAttribute("tabindex"), 0);
     const premi = (key) => svg.dispatchEvent(new window.KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
     premi("ArrowRight");
-    assert.match(r.querySelector(".dcl-map-inspector").textContent, /Piemonte/);
+    assert.match(r.querySelector(".dcl-choropleth-inspector").textContent, /Piemonte/);
     premi("End");
-    assert.match(r.querySelector(".dcl-map-inspector").textContent, /Sardegna/);
+    assert.match(r.querySelector(".dcl-choropleth-inspector").textContent, /Sardegna/);
     premi("ArrowRight");
-    assert.match(r.querySelector(".dcl-map-inspector").textContent, /Piemonte/);
+    assert.match(r.querySelector(".dcl-choropleth-inspector").textContent, /Piemonte/);
+  });
+});
+
+describe("mappa della Home", () => {
+  it("non condivide classi con il componente: le sue regole non spostano il riquadro dell'hero", () => {
+    const leggi = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8");
+    const classi = (testo) => new Set(testo.match(/\bdcl-(?:map|choropleth)(?:-[a-z]+)*\b/g));
+    const componente = classi(leggi("import/choropleth-map.js"));
+    for (const f of ["index.md", "en/index.md", "import/home.js"]) {
+      const home = classi(leggi(f));
+      assert.ok(home.size > 2, f);
+      assert.deepEqual([...home].filter((c) => componente.has(c)), [], f);
+    }
   });
 });

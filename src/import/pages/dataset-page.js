@@ -173,7 +173,7 @@ export function renderDatasetPage(locale, data) {
     tags.length ? `<div class="dcl-frame-tags"${locale === "en" ? ' lang="it"' : ""}>${tags.map((t) => `<span>#${esc(t)}</span>`).join("")}</div>` : "",
     `</div></div></section>`,
     `<div class="dcl-container dcl-frame">`,
-    `<div class="dcl-frame-notice"${noticeAttrs(esc(card.url_slug), card.license)}>${icon("file-warning")}<div><div class="dcl-frame-notice-title">${icon("file-warning")}<span>${licence.title}</span></div><p>${esc(licence.text)}</p></div>${card.source_url ? `<a class="dcl-ds-source" href="${esc(card.source_url)}">${icon("radio")}<span>${T.source}: ${sourceHtml}</span></a>` : ""}${noticeClose(locale)}</div>`,
+    `<div class="dcl-frame-notice"${noticeAttrs(esc(card.url_slug), card.license)}>${icon("file-warning")}<div><div class="dcl-frame-notice-title">${licence.title}</div><p>${esc(licence.text)}</p></div>${card.source_url ? `<a class="dcl-ds-source" href="${esc(card.source_url)}">${icon("radio")}<span>${T.source}: ${sourceHtml}</span></a>` : ""}${noticeClose(locale)}</div>`,
     warnings,
     `<div class="dcl-frame-grid"><div class="dcl-ds-main">`,
     ...corniciBlocchi(card, { locale, copertura, geometrie, prov }),

@@ -463,7 +463,7 @@ export function mountDatasetDetail({ card, geo, plot, d3, html, locale = "it", r
     }
     host.replaceChildren(html`${renderBlock(nudo, { html, plot, width, fmt, geo, d3, anno: segueSelezione(raw) ? anno : null, locale, cornice: true, id: el.querySelector("h2").id, fonte })}`);
     if (raw.type === "map") {
-      if (host.querySelector(".dcl-map")) montaMappa(el, modelloBlocco(raw, geo?.nuts3), opzioniMappa(block, { fmt, fonte }));
+      if (host.querySelector(".dcl-choropleth")) montaMappa(el, modelloBlocco(raw, geo?.nuts3), opzioniMappa(block, { fmt, fonte }));
       return;
     }
     for (const svg of host.querySelectorAll("svg:not([aria-hidden])")) {
