@@ -27,8 +27,11 @@ export function vizFormat(value, format, locale = "it") {
 export const frameHead = (T, { title, subtitle = "", real = false, date, partial = false }, locale) =>
   `<div><figcaption>${title}</figcaption>${subtitle ? `<p>${subtitle}</p>` : ""}</div><div class="dcl-frame-status">${real ? `<span class="dcl-real-badge"><span aria-hidden="true"></span>${T.realBadge}</span>` : ""}${date ? statusBadge(partial ? "YELLOW" : "GREEN", locale, { label: partial ? T.partial : T.updated, date }) : ""}</div>`;
 
+/** Stesso significato del resto del sito: assente o dichiarata, mai verificata. */
+const licenceText = (T, licence) => licence ? `${esc(licence)} (${T.licenceDeclared})` : T.licencePending;
+
 export const frameFoot = (T, { source, licence = null, date, unit = "" }) =>
-  `<div><span>${T.source}: <strong>${source}</strong></span><span aria-hidden="true">·</span><span>${T.licence}: <strong${licence ? "" : ' class="is-pending"'}>${licence ? esc(licence) : T.licencePending}</strong></span>${date ? `<span aria-hidden="true">·</span><span class="dcl-mono">${T.updatedShort} ${dated(date)}</span>` : ""}</div>${unit ? `<span class="dcl-mono">${T.unit}: ${unit}</span>` : ""}`;
+  `<div><span>${T.source}: <strong>${source}</strong></span><span aria-hidden="true">·</span><span>${T.licence}: <strong${licence ? "" : ' class="is-pending"'}>${licenceText(T, licence)}</strong></span>${date ? `<span aria-hidden="true">·</span><span class="dcl-mono">${T.updatedShort} ${dated(date)}</span>` : ""}</div>${unit ? `<span class="dcl-mono">${T.unit}: ${unit}</span>` : ""}`;
 
 export const textAlt = (T, text) => `<div class="dcl-textalt"><strong>${T.textAlternative}:</strong> ${text}</div>`;
 
@@ -99,7 +102,7 @@ function method(T, ind) {
   const t = T.indicators[ind.id];
   const item = (label, value) => `<div><dt>${label}</dt><dd>${value}</dd></div>`;
   const source = t.url ? `<a href="${t.url}" target="_blank" rel="noopener noreferrer">${t.source}${icon("external-link")}</a>` : t.source;
-  return `<div class="dcl-viz-method"><div class="dcl-viz-method-title">${T.method}</div><dl>${item(T.originalSource, source)}${item(T.pipeline, `<span class="dcl-mono">${ind.repo ? `${esc(ind.repo)} · ` : ""}${ind.link}</span>`)}${item(T.dataLicence, `<span class="dcl-mono ${ind.licence ? "" : "is-pending"}">${ind.licence ? esc(ind.licence) : `${T.licence}: ${T.licencePending.toLowerCase()}`}</span>`)}${item(T.periodRun, `<span class="dcl-mono">${ind.year} · ${T.updated.toLowerCase()} ${dated(ind.date)}</span>`)}${item(T.coverage, t.coverage)}${item(T.geometry, T.geometryText)}</dl><div class="dcl-viz-method-note"><strong>${T.methodNote}:</strong> ${t.note}</div></div>`;
+  return `<div class="dcl-viz-method"><div class="dcl-viz-method-title">${T.method}</div><dl>${item(T.originalSource, source)}${item(T.pipeline, `<span class="dcl-mono">${ind.repo ? `${esc(ind.repo)} · ` : ""}${ind.link}</span>`)}${item(T.dataLicence, `<span class="dcl-mono ${ind.licence ? "" : "is-pending"}">${ind.licence ? "" : `${T.licence}: `}${licenceText(T, ind.licence)}</span>`)}${item(T.periodRun, `<span class="dcl-mono">${ind.year} · ${T.updated.toLowerCase()} ${dated(ind.date)}</span>`)}${item(T.coverage, t.coverage)}${item(T.geometry, T.geometryText)}</dl><div class="dcl-viz-method-note"><strong>${T.methodNote}:</strong> ${t.note}</div></div>`;
 }
 
 /** Le tre parti del riquadro che cambiano con l'indicatore. */

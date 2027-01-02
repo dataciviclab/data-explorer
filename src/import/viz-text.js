@@ -7,7 +7,7 @@ const SPLIT = { it: "Bolzano e Trento sommate in Trentino-Alto Adige.", en: "Bol
 export const VIZ_TEXT = {
   it: {
     realBadge: "Dati reali dalle pipeline DataCivicLab", updated: "Aggiornato", partial: "Dati parziali", updatedShort: "Agg.",
-    source: "Fonte", licence: "Licenza", licencePending: "Da verificare", unit: "Unità", textAlternative: "Alternativa testuale",
+    source: "Fonte", licence: "Licenza", licencePending: "non dichiarata", licenceDeclared: "dichiarata, non verificata", unit: "Unità", textAlternative: "Alternativa testuale",
     chart: "Grafico", map: "Mappa", table: "Tabella equivalente", viewsOf: "Grafico o tabella equivalente", mapOrTable: "Vista mappa o tabella equivalente",
     choose: "Seleziona indicatore regionale", reference: "Riferimento", coverage: "Copertura", regions: "regioni", regShort: "reg.",
     inspectorHint: "Passa il cursore, fai clic o usa Tab su una regione per codice ISTAT, valore, unità, periodo e fonte.",
@@ -34,7 +34,7 @@ export const VIZ_TEXT = {
   },
   en: {
     realBadge: "Real data from DataCivicLab pipelines", updated: "Updated", partial: "Partial data", updatedShort: "Upd.",
-    source: "Source", licence: "Licence", licencePending: "To be verified", unit: "Unit", textAlternative: "Text alternative",
+    source: "Source", licence: "Licence", licencePending: "not declared", licenceDeclared: "declared, not verified", unit: "Unit", textAlternative: "Text alternative",
     chart: "Chart", map: "Map", table: "Equivalent table", viewsOf: "Chart or equivalent table", mapOrTable: "Map or equivalent table view",
     choose: "Select regional indicator", reference: "Period", coverage: "Coverage", regions: "regions", regShort: "reg.",
     inspectorHint: "Hover, click, or Tab onto any region for ISTAT code, value, unit, period, and source.",

@@ -1705,8 +1705,11 @@
   color: var(--dcl-ink, var(--theme-foreground));
 }
 
-/* Fascia KPI (fascia scura) */
+/* Fascia KPI: stessi colori nei due temi, per scelta. Gli elementi interni usano i
+ * token --dcl-band-ink-*, qui ridefiniti; il footer mantiene i propri. */
 .dcl-band {
+  --dcl-band-ink-bg: var(--dcl-kpi-band-bg);
+  --dcl-band-ink-fg: var(--dcl-kpi-band-fg);
   position: relative;
   overflow: hidden;
   border-bottom: 1px solid var(--dcl-band-ink-border, var(--theme-foreground-faint));
