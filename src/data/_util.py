@@ -23,14 +23,15 @@ import re
 import sys
 
 from lab_connectors.duckdb import safe_connect
-from lab_connectors.gcs import object_exists
-from lab_connectors.gcs.paths import (
+from lab_connectors.gcs import (
     CLEAN_BUCKET,
+    GcsObjectError,
     clean_url,
     expand_glob,
     gs_url,
     https_url,
     location_urls,
+    object_exists,
     parse_gs_url,
     resolve,
 )
@@ -179,7 +180,7 @@ def _parquet_exists(slug: str, year: int, location: dict | None = None) -> bool:
             )
         try:
             urls = location_urls(location)
-        except Exception:
+        except (RuntimeError, GcsObjectError):
             return object_exists(*parse_gs_url(path.replace("*", str(year))))
         return any(_year_of(url) == year for url in urls)
     return _canonical_exists(slug, year)
@@ -229,7 +230,7 @@ def single_file_ref(slug: str, location: dict | None = None) -> str | None:
             return ref if object_exists(bucket, key) else None
         if ref.startswith("gs://"):
             return ref if object_exists(*parse_gs_url(ref)) else None
-    except Exception:
+    except GcsObjectError:
         # Rete/permessi: meglio provare a leggere il file che fallire qui.
         return ref
     return ref
