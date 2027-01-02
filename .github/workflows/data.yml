@@ -37,6 +37,7 @@ on:
 # Solo questo workflow scrive sul repository, e solo sul branch `snapshots`.
 permissions:
   contents: write
+  id-token: write
 
 # In coda, mai interrotto a metà di un push. Il push non forzato è il controllo
 # finale: se il branch è avanzato nel frattempo, questa esecuzione non pubblica.
@@ -50,6 +51,8 @@ jobs:
     env:
       DCL_CLIENT_NAME: dcl-data-explorer-snapshot/${{ github.run_id }}
       SNAPSHOT_BRANCH: snapshots
+      DCL_CLEAN_SIGNING: ${{ vars.DCL_CLEAN_SIGNING || 'off' }}
+      DCL_GCS_SIGNER: ${{ vars.DCL_GCS_SIGNER || 'dcl-clean-signer@dataciviclab.iam.gserviceaccount.com' }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -66,6 +69,16 @@ jobs:
 
       - name: Python setup
         uses: dataciviclab/.github/actions/python-setup@main
+
+      # WIF diretta: ADC è external_account e la firma CLEAN impersona la
+      # signer SA (DCL_GCS_SIGNER) via IAM SignBlob. Saltata quando
+      # l'interruttore è su off. Nessuna chiave statica.
+      - name: Google auth (WIF, lettura CLEAN)
+        if: env.DCL_CLEAN_SIGNING == 'on'
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER || 'projects/217326868340/locations/global/workloadIdentityPools/dataciviclab-pool/providers/github-actions' }}
+          project_id: ${{ vars.GCP_PROJECT_ID || 'dataciviclab' }}
 
       # Base = ultimo snapshot valido, fissato a uno SHA. Senza branch: bootstrap.
       - name: Resolve base snapshot

@@ -113,7 +113,9 @@ describe("sorgente dei dati (U-02, lotto C)", () => {
 
   it("con lo snapshot il config non esegue loader .py", () => {
     assert.deepEqual(interpreters("snapshot", "python3"), { ".py": null });
-    assert.deepEqual(interpreters("loaders", "py -3"), { ".py": ["py", "-3"] });
+    assert.deepEqual(interpreters("loaders", "py -3"), {
+      ".py": ["py", "-3", "scripts/run_loader.py"],
+    });
   });
 
   it("readSnapshotData legge solo il file statico e fallisce se manca, senza ripieghi", () => {

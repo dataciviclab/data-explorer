@@ -10,6 +10,7 @@ sys.path.insert(0, "src/data")
 from _util import get_location, single_file_ref
 from _views import latest_year
 from lab_connectors.duckdb import safe_connect
+from lab_connectors.gcs.paths import public_url
 
 
 SLUG = "silos_infrastrutture"
@@ -18,6 +19,9 @@ location = get_location(SLUG)
 URL = single_file_ref(SLUG, location)
 if not URL:
     raise RuntimeError(f"silos-infrastrutture: parquet non trovato per {SLUG}")
+# URL può essere firmato (CLEAN privato): nel JSON va solo l'identità pubblica
+# canonica, mai la firma.
+SOURCE_PARQUET = public_url(location["path"]) if location and location.get("path") else URL.split("?", 1)[0]
 
 
 def rows(con, query: str) -> list[dict]:
@@ -33,7 +37,7 @@ with safe_connect() as con:
         "meta": {
             "slug": SLUG,
             "year": YEAR,
-            "source_parquet": URL,
+            "source_parquet": SOURCE_PARQUET,
             "note": "SILOS è gerarchico: i livelli vanno letti separatamente per evitare doppio conteggio.",
         },
         "per_livello": rows(

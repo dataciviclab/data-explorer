@@ -86,6 +86,37 @@ def to_https(url: str) -> str:
     return GCS + url[len("gs://"):] if url.startswith("gs://") else url
 
 
+def _declared_globs(entries: Iterable[dict]) -> dict[str, list[str]]:
+    """Glob CLEAN del registry congelato → file espliciti (gs:// e https://).
+
+    Il registry ACB è la fonte del set di file CLEAN: il pre-flight non deve
+    fare listing anonimi né chiedere ``storage.objects.list`` all'identità WIF.
+    """
+    declared: dict[str, list[str]] = {}
+    for entry in entries:
+        path = ((entry or {}).get("location") or {}).get("path") or ""
+        if not isinstance(path, str) or not path.startswith("gs://") or "*" not in path:
+            continue
+        years = sorted(
+            str(year)
+            for year in (entry.get("partitions") or {})
+            if str(year).isdigit()
+        )
+        if not years:
+            continue
+        gs_files = [path.replace("*", year) for year in years]
+        declared[path] = gs_files
+        declared[to_https(path)] = [to_https(item) for item in gs_files]
+    return declared
+
+
+def _frozen_entries(frozen: dict) -> list[dict]:
+    entries: list[dict] = []
+    for group in ((frozen.get("acb") or {}).get("datasets") or {}).values():
+        entries.extend(group if isinstance(group, list) else [group])
+    return entries
+
+
 # ── 1. File letti da un loader: registrazione completamente offline ─────────
 #
 # Incidente del 06/12 (platform-prototype#4): una verifica locale aveva
@@ -256,20 +287,25 @@ def offline_registration(frozen: dict, seen: set[str], violations: list[str],
         # dichiarato «esiste» (stima prudente). Un glob di un dataset ACB si
         # espande sulle partizioni dichiarate nel registry congelato; un glob
         # sconosciuto (es. un mart) resta un glob e lo espande il processo
-        # padre, con un listing autorizzato.
-        declared: dict[str, list[str]] = {}
-        for group in ((frozen.get("acb") or {}).get("datasets") or {}).values():
-            for entry in group if isinstance(group, list) else [group]:
-                path = ((entry or {}).get("location") or {}).get("path") or ""
-                years = sorted(str(y) for y in (entry.get("partitions") or {}) if str(y).isdigit())
-                if "*" in path and years:
-                    declared[path] = [path.replace("*", year) for year in years]
+        # padre, senza listing CLEAN anonimo.
+        declared = _declared_globs(_frozen_entries(frozen))
 
         def offline_glob(path, *args, **kwargs):
             return list(declared.get(path, [path]))
 
         patches.everywhere(gcs.object_exists, lambda *a, **k: True)
         patches.everywhere(gcs_paths.expand_glob, offline_glob)
+        # Firma URL (clean_url/signed_url) non è accesso ai dati ma richiede
+        # rete IAM: nella registrazione offline restituisce l'URL canonico,
+        # che la fase operativa firma per la HEAD.
+        patches.everywhere(
+            gcs_paths.clean_url,
+            lambda uri, **kwargs: to_https(str(uri)),
+        )
+        patches.everywhere(
+            gcs_paths.signed_url,
+            lambda uri, **kwargs: to_https(str(uri)),
+        )
 
         # Registry congelati dal processo padre, anche se già caricati.
         if str(LOADERS_DIR) not in sys.path:
@@ -476,12 +512,27 @@ def record_loaders(names: Iterable[str], frozen: dict, workers: int = 8,
             return dict(zip(names, pool.map(run, names)))
 
 
-def expand(urls: Iterable[str], lister: Callable[[str], list[str]] | None = None) -> dict[str, list[str]]:
-    """Fase operativa: un glob registrato diventa l'elenco dei file reali."""
-    def default(url: str) -> list[str]:
-        from lab_connectors.gcs.paths import expand_glob  # noqa: PLC0415
+def expand(urls: Iterable[str], lister: Callable[[str], list[str]] | None = None,
+           declared: dict[str, list[str]] | None = None) -> dict[str, list[str]]:
+    """Fase operativa: un glob registrato diventa l'elenco dei file reali.
 
-        return [to_https(u) for u in expand_glob("gs://" + url[len(GCS):])]
+    I glob CLEAN si espandono solo dalle partizioni del registry congelato
+    (``declared``): nessun listing anonimo o autenticato sul bucket privato.
+    I glob MART/public possono ancora usare la listing pubblica.
+    """
+    declared = declared or {}
+
+    def default(url: str) -> list[str]:
+        if url in declared:
+            return list(declared[url])
+        from lab_connectors.gcs.paths import CLEAN_BUCKET, expand_glob  # noqa: PLC0415
+
+        if url.startswith(f"{GCS}{CLEAN_BUCKET}/") or url.startswith(f"gs://{CLEAN_BUCKET}/"):
+            raise RuntimeError(
+                f"glob CLEAN non coperto dalle partizioni del registry: {url}"
+            )
+        gs = "gs://" + url[len(GCS):] if url.startswith(GCS) else url
+        return [to_https(u) for u in expand_glob(gs)]
 
     out = {}
     for url in sorted(set(urls)):
@@ -509,19 +560,21 @@ def mentioned(text: str, datasets: list[dict]) -> tuple[list[dict], list[str]]:
 
 
 def dataset_files(entry: dict) -> list[str]:
-    """Tutti i parquet clean del dataset.
+    """Tutti i parquet clean del dataset dichiarati nel registry.
 
-    Path puntuale: quel file. Glob: ogni partizione dichiarata **e** il glob
-    stesso, che la fase operativa espande listando il bucket. Così la stima
-    copre qualunque anno il loader chieda (anche fuori dalle partizioni
-    dichiarate): un file letto deve esistere, e se esiste la listing lo trova.
+    Con partizioni note il glob si risolve solo sui file dichiarati: nessun
+    glob grezzo rimandato alla listing (che con CLEAN privato fallirebbe o
+    richiederebbe permessi di listing). Senza partizioni resta il glob, che la
+    fase operativa tratterà come scoperto (fail-closed per CLEAN).
     """
     path = (entry.get("location") or {}).get("path") or ""
     if not path.startswith("gs://"):
         return []
     if "*" in path:
-        years = sorted(str(y) for y in (entry.get("partitions") or {}) if str(y).isdigit())
-        return sorted({to_https(path)} | {to_https(path.replace("*", year)) for year in years})
+        years = sorted({str(y) for y in (entry.get("partitions") or {}) if str(y).isdigit()})
+        if years:
+            return sorted({to_https(path.replace("*", year)) for year in years})
+        return [to_https(path)]
     return [to_https(path)]
 
 
@@ -786,20 +839,40 @@ def client_name() -> str | None:
 
 
 
+def _signing_enabled() -> bool:
+    """Interruttore firma CLEAN condiviso con i loader (``_util``)."""
+    if str(LOADERS_DIR) not in sys.path:
+        sys.path.insert(0, str(LOADERS_DIR))
+    from _util import _signing_enabled as enabled  # noqa: PLC0415
+
+    return enabled()
+
+
+def _head_url(url: str) -> str:
+    """URL per la HEAD: firma HEAD gli oggetti CLEAN quando abilitato."""
+    if not _signing_enabled():
+        return url
+    from lab_connectors.gcs.paths import CLEAN_BUCKET, clean_url  # noqa: PLC0415
+
+    if url.startswith(f"{GCS}{CLEAN_BUCKET}/"):
+        return clean_url("gs://" + url[len(GCS):], method="HEAD")
+    return url
+
+
 def head_size(url: str) -> int | None:
     """`Content-Length` dell'oggetto; 0 se non esiste; None se non verificabile."""
     client = client_name()
     if client is None:
         return None  # non attribuibile: dimensione non verificabile, quindi fail-closed
     agent = f"{client} egress-preflight"
-    request = urllib.request.Request(url, method="HEAD", headers={"User-Agent": agent})
     try:
+        request = urllib.request.Request(_head_url(url), method="HEAD", headers={"User-Agent": agent})
         with urllib.request.urlopen(request, timeout=30) as response:  # noqa: S310 — solo URL GCS pubblici
             length = response.headers.get("Content-Length")
             return int(length) if length is not None else None
     except urllib.error.HTTPError as exc:
         return 0 if exc.code == 404 else None
-    except (urllib.error.URLError, TimeoutError, ValueError):
+    except Exception:  # noqa: BLE001 — firma/ADC/rete: fail-closed, mai interrompere il pre-flight
         return None
 
 
@@ -884,7 +957,7 @@ def evaluate(incremental: dict[str, list[str]], full: dict[str, list[str]], know
     full_complete = not full_uncovered and not full_unknown and not fatal
     by_consumer = sorted(((sum(known.get(u) or 0 for u in urls), name, len(urls))
                           for name, urls in incremental.items()), reverse=True)
-    errors = [f"isolamento della registrazione violato: {message}" for message in fatal or []]
+    errors = list(fatal or [])
     if inc_unknown:
         errors.append(f"dimensione non verificabile per {len(inc_unknown)} file della run (fail-closed)")
     if inc_bytes > limit:
@@ -977,27 +1050,50 @@ def preflight(invalidated: Iterable[str], all_loaders: Iterable[str], *, cards_b
     texts = {n: (LOADERS_DIR / f"{n}.json.py").read_text(encoding="utf-8")
              for n in all_loaders if (LOADERS_DIR / f"{n}.json.py").exists()}
     # Registrazione offline (input congelati), poi fase operativa: glob e HEAD.
+    frozen: dict = {}
     try:
-        recorded = recorder(all_loaders) if recorder else record_loaders(all_loaders, freeze_inputs(datasets))
+        if recorder:
+            recorded = recorder(all_loaders)
+        else:
+            frozen = freeze_inputs(datasets)
+            recorded = record_loaders(all_loaders, frozen)
     except IsolationUnavailable as exc:
-        return evaluate({}, {}, {}, limit=limit, conservative=[], fatal=[str(exc)])
-    fatal = [f"{name}: {result.get('error')}" for name, result in sorted(recorded.items()) if result.get("violation")]
+        return evaluate({}, {}, {}, limit=limit, conservative=[], fatal=[
+            f"isolamento della registrazione violato: {exc}"])
+    fatal = [
+        f"isolamento della registrazione violato: {name}: {result.get('error')}"
+        for name, result in sorted(recorded.items())
+        if result.get("violation")
+    ]
     if fatal:
         # Nessun tetto su una registrazione non affidabile: la run si ferma.
         return evaluate({}, {}, {}, limit=limit, conservative=[], fatal=fatal)
-    globs = expand({u for r in recorded.values() for u in r.get("urls") or [] if "*" in u}, lister=glob_lister)
-    for result in recorded.values():
-        result["urls"] = sorted({f for u in result.get("urls") or [] for f in globs.get(u, [u])})
-    loaders = loader_pairs(recorded, datasets, texts, mart_lister=mart_lister)
-    blocking = [u for u in loaders.uncovered if u.split(":", 1)[0] in invalidated]
-    if blocking:
+    declared = _declared_globs([*datasets, *_frozen_entries(frozen)])
+    try:
+        globs = expand(
+            {u for r in recorded.values() for u in r.get("urls") or [] if "*" in u},
+            lister=glob_lister,
+            declared=declared,
+        )
+        for result in recorded.values():
+            result["urls"] = sorted({f for u in result.get("urls") or [] for f in globs.get(u, [u])})
+        loaders = loader_pairs(recorded, datasets, texts, mart_lister=mart_lister)
+        blocking = [u for u in loaders.uncovered if u.split(":", 1)[0] in invalidated]
+        if blocking:
+            return evaluate({}, {}, {}, limit=limit, conservative=[], fatal=[
+                f"copertura della stima conservativa non dimostrata per {u}" for u in blocking])
+        # I glob della stima conservativa (dataset multi-file) si espandono
+        # dalle stesse partizioni del registry: nessun listing CLEAN.
+        estimate_globs = expand(
+            {u for urls in loaders.pairs.values() for u in urls if "*" in u},
+            lister=glob_lister,
+            declared=declared,
+        )
+        for key, urls in loaders.pairs.items():
+            loaders.pairs[key] = sorted({f for u in urls for f in estimate_globs.get(u, [u])})
+    except Exception as exc:  # noqa: BLE001 — errore pre-flight: report fail-closed, non crash
         return evaluate({}, {}, {}, limit=limit, conservative=[], fatal=[
-            f"copertura della stima conservativa non dimostrata per {u}" for u in blocking])
-    # I glob della stima conservativa (dataset multi-file) si espandono come
-    # quelli registrati: la listing trova ogni file esistente.
-    estimate_globs = expand({u for urls in loaders.pairs.values() for u in urls if "*" in u}, lister=glob_lister)
-    for key, urls in loaders.pairs.items():
-        loaders.pairs[key] = sorted({f for u in urls for f in estimate_globs.get(u, [u])})
+            f"espansione glob pre-flight non riuscita: {exc}"])
     planner = cards_planner or card_marts
     lister = mart_lister or mart_files
     planned = planner(cards_base, full=cards_full, only=cards_only)
