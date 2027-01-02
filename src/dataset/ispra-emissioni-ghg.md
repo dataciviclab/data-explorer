@@ -1,9 +1,10 @@
 ---
 title: Emissioni GHG da processi energetici
-description: Emissioni di gas serra da processi energetici per settore — ISPRA Inventario Nazionale UNFCCC/EEA, 1990-2023
+description: Emissioni di gas serra da processi energetici per settore — ISPRA Inventario Nazionale UNFCCC/EEA
 source: ISPRA — Indicatori Ambientali
 source_url: https://indicatoriambientali.isprambiente.it/
 period: "1990–2024"
+period_dai_dati: true
 last_modified: 2026-07-12
 dataset_slug: ispra_emissioni_ghg
 data_driven: true
@@ -15,7 +16,7 @@ data_driven: true
 
 Emissioni di gas serra da processi energetici in Italia, per settore economico: industrie energetiche, industrie manifatturiere, residenziale e servizi, trasporti. Ogni numero di questa pagina è calcolato dai dati pubblicati.
 
-**Fonte**: [ISPRA](https://indicatoriambientali.isprambiente.it/) · **Periodo**: 1990–2023
+**Fonte**: [ISPRA](https://indicatoriambientali.isprambiente.it/) · **Periodo**: ${String(annoMin)}–${String(annoMax)}
 
 ```js
 import { num, numFix, pct, unit, tableFormat } from "../import/format-utils.js";
@@ -115,7 +116,7 @@ Le emissioni da industrie energetiche e manifatturiere sono in calo strutturale 
 
 ```js
 Plot.plot({
-  title: "Emissioni GHG per settore — 1990-2023",
+  title: `Emissioni GHG per settore — ${String(annoMin)}–${String(annoMax)}`,
   width: 800,
   height: 350,
   x: {tickFormat: d => String(d), label: null},
@@ -167,7 +168,7 @@ Inputs.table(data.slice().sort((a, b) => b.anno - a.anno), {
   columns: ["anno", ...settori, "totale"],
   header,
   format,
-  rows: 34,
+  rows: data.length,
   width: "100%"
 })
 ```
@@ -176,7 +177,7 @@ Inputs.table(data.slice().sort((a, b) => b.anno - a.anno), {
 
 ## Limiti
 
-- **Copertura**: la serie copre il periodo 1990-2023. I dati più recenti possono essere soggetti a revisione da parte di ISPRA nell'ambito dell'Inventario Nazionale UNFCCC/EEA.
+- **Copertura**: la serie copre il periodo ${String(annoMin)}–${String(annoMax)}. I dati più recenti possono essere soggetti a revisione da parte di ISPRA nell'ambito dell'Inventario Nazionale UNFCCC/EEA.
 - **Perimetro**: le emissioni riguardano esclusivamente i processi energetici (combustione), non l'intero inventario nazionale GHG (che include anche processi industriali non energetici, agricoltura e rifiuti).
 - **Totale**: la colonna "totale" è la somma dei quattro settori riportati e non coincide con il totale nazionale delle emissioni GHG.
 

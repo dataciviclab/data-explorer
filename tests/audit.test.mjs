@@ -3,6 +3,7 @@
  * `ispra-emissioni-ghg` (loader vuoto) prima della pubblicazione.
  */
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import {
@@ -14,6 +15,7 @@ import {
   parseFrontmatter,
   parsePeriod,
   pageDatasetIssue,
+  periodMismatch,
   periodOverclaim,
   periodStale,
   periodViolation,
@@ -73,6 +75,21 @@ test("periodStale segnala un period fermo a un anno completo già pubblicato", (
 test("periodOverclaim segnala un period più avanti dei dati", () => {
   assert.deepEqual(periodOverclaim("2004–2025", [2004, 2024]), [2025]);
   assert.deepEqual(periodOverclaim("2004–2024", [2004, 2024]), []);
+});
+
+test("periodMismatch pretende il primo e l'ultimo anno dei dati", () => {
+  assert.equal(periodMismatch("1990–2024", new Set([1990, 2000, 2024])), null);
+  assert.deepEqual(periodMismatch("1990–2023", new Set([1990, 2024])), { declared: [1990, 2023], expected: [1990, 2024] });
+  assert.deepEqual(periodMismatch("1990–2025", new Set([1990, 2024])), { declared: [1990, 2025], expected: [1990, 2024] });
+  assert.deepEqual(periodMismatch("", new Set([1990, 2024])), { declared: null, expected: [1990, 2024] });
+  assert.deepEqual(periodMismatch("1990–2024", new Set()), { declared: [1990, 2024], expected: null });
+});
+
+test("emissioni: il periodo viene dai dati, nessun intervallo scritto a mano fuori da `period`", () => {
+  const text = readFileSync(new URL("../src/dataset/ispra-emissioni-ghg.md", import.meta.url), "utf-8");
+  assert.equal(parseFrontmatter(text).period_dai_dati, "true");
+  const rest = text.replace(/^period: .*$/m, "");
+  assert.deepEqual(rest.match(/\b(?:19|20)\d{2}\s*[-–—]\s*(?:19|20)\d{2}\b/g), null);
 });
 
 test("parseFrontmatter gestisce stringhe e liste", () => {

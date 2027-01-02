@@ -8,13 +8,15 @@
  * Errori (fanno fallire il job):
  *   1. un loader produce un output vuoto;
  *   2. la pagina mostra anni fuori dal `period` dichiarato nel frontmatter;
- *   3. un dataset `published` non ha una superficie (pagina o scheda).
+ *   3. un dataset `published` non ha una superficie (pagina o scheda);
+ *   4. una pagina con `period_dai_dati: true` dichiara un `period` diverso dal
+ *      primo e dall'ultimo anno dei suoi dati.
  *
  * Avvisi (non bloccano):
- *   4. un loader contiene un path GCS hardcoded;
- *   5. il `period` di una pagina è fermo a un anno completo già pubblicato,
+ *   5. un loader contiene un path GCS hardcoded;
+ *   6. il `period` di una pagina è fermo a un anno completo già pubblicato,
  *      oppure dichiara un anno che i dati non hanno;
- *   6. una mappa non copre tutte le regioni del TopoJSON (esclusioni
+ *   7. una mappa non copre tutte le regioni del TopoJSON (esclusioni
  *      dichiarate in `mappe_escluse`, unificazioni P.A. gestite in pagina
  *      vengono saltate: non sono verificabili staticamente).
  *
@@ -100,6 +102,20 @@ export function periodOverclaim(period, publishedYears) {
   if (!range || !Array.isArray(publishedYears) || publishedYears.length === 0) return [];
   const maxPublished = Math.max(...publishedYears);
   return maxPublished < range[1] ? [range[1]] : [];
+}
+
+/**
+ * Il `period` deve coincidere con il primo e l'ultimo anno dei dati.
+ * Vale per le pagine che lo chiedono con `period_dai_dati: true`: mostrano
+ * tutta la serie, senza filtri, quindi ogni scarto è un testo non aggiornato.
+ * Restituisce `null` se coincide, altrimenti il periodo atteso e quello scritto.
+ */
+export function periodMismatch(period, years) {
+  const range = parsePeriod(period);
+  const list = [...(years || [])];
+  const expected = list.length ? [Math.min(...list), Math.max(...list)] : null;
+  if (range && expected && range[0] === expected[0] && range[1] === expected[1]) return null;
+  return { declared: range, expected };
 }
 
 /** Frontmatter YAML minimale: stringhe, numeri e liste `[a, b]`. */
@@ -295,6 +311,15 @@ async function main() {
         errors.push(`pagina ${page}: dataset_slug "${issue.slug}" assente dal catalogo`);
       } else if (issue.url) {
         errors.push(`pagina ${page}: dataset_slug → url "${issue.url}", la pagina non è linkata`);
+      }
+    }
+
+    if (fm.period_dai_dati === "true") {
+      const years = new Set(refsOf(text).flatMap((ref) => [...collectYears(outputs[ref])]));
+      const mismatch = periodMismatch(fm.period, years);
+      if (mismatch) {
+        const expected = mismatch.expected ? mismatch.expected.join("–") : "nessun anno";
+        errors.push(`pagina ${page}: period "${fm.period || ""}", ma i dati coprono ${expected} — aggiorna il frontmatter e il manifest`);
       }
     }
 
