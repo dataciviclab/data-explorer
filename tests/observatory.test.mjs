@@ -89,11 +89,10 @@ describe("dati dell'Osservatorio", () => {
     assert.match(licenceTag("CC BY 4.0", "en"), /CC BY 4\.0 \(declared, not verified\)/);
     assert.match(card({ name: "X", url_slug: "x", columns: [] }, 2, "it", { x: { license: "CC BY 4.0" } }), /dichiarata, non verificata/);
     assert.match(card({ name: "X", url_slug: "x", columns: [] }), /title="Licenza non dichiarata: /);
-    const d = doc(renderSourcePage("it", sourcePageData("istat_sdmx")));
-    const tags = [...d.querySelectorAll(".dcl-obs-dataset")].map((c) => [c.querySelector(".dcl-obs-dataset-top span").textContent, Boolean(c.querySelector(".dcl-license-pending"))]);
-    const declared = JSON.parse(readFileSync("src/data/cards.json", "utf-8"));
-    assert.ok(tags.length > 0);
-    for (const [slug, pending] of tags) assert.equal(pending, !declared[slug]?.license, slug);
+    const published = [{ ...DATASET, licence: "CC BY 4.0" }, { ...DATASET, url_slug: "b", licence: null }];
+    const d = doc(renderSourcePage("it", { obs: OBS, source: OBS.sources[0], published, unpublished: 0 }));
+    const pending = [...d.querySelectorAll(".dcl-obs-dataset")].map((c) => Boolean(c.querySelector(".dcl-license-pending")));
+    assert.deepEqual(pending, [false, true]);
   });
   it("KPI della home: valori dai dati, data propria, non aggiornato e non disponibile", () => {
     const catalog = { total: 4, published: 2, incubating: 2, datasets: [] };
