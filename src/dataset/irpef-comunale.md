@@ -207,4 +207,4 @@ Inputs.table(searchCap, {
 
 - [MEF — Dipartimento delle Finanze (fonte originale)](https://www1.finanze.gov.it/)
 - [Query SQL — strumento esterno](https://dataciviclab-dashboard.streamlit.app/Query_SQL). Potrebbe essere necessario accedere. Seleziona manualmente il dataset.
-- [Pipeline](https://github.com/dataciviclab/dataset-incubator/tree/main/candidates/irpef-comunale)
+- [Pipeline](pipeline:irpef_comunale)

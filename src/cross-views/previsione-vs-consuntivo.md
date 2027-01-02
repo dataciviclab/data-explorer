@@ -179,4 +179,4 @@ Inputs.table(table, {
 - [Definizione SQL dell'analisi](https://github.com/dataciviclab/data-explorer/blob/main/cross-views/defs/previsione-vs-consuntivo.sql), riutilizzabile in altri strumenti e notebook
 - [Query SQL — strumento esterno](https://dataciviclab-dashboard.streamlit.app/Query_SQL). Potrebbe essere necessario accedere. Seleziona manualmente il dataset.
 - [Entrate dello Stato](/dataset/entrate-stato) — il complemento di questa vista
-- [Pipeline spese](https://github.com/dataciviclab/dataset-incubator/tree/main/candidates/bdap-spese-stato) · [Pipeline pagamenti](https://github.com/dataciviclab/dataset-incubator/tree/main/candidates/bdap-pagamenti-stato)
+- [Pipeline spese](pipeline:bdap_spese_stato) · [Pipeline pagamenti](pipeline:bdap_pagamenti_stato)

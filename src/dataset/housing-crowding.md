@@ -170,4 +170,4 @@ Inputs.table(trend, {
 
 - [ISTAT — Esplora dati](https://esploradati.istat.it/)
 - [Query SQL — strumento esterno](https://dataciviclab-dashboard.streamlit.app/Query_SQL). Potrebbe essere necessario accedere. Seleziona manualmente il dataset.
-- [Pipeline](https://github.com/dataciviclab/dataset-incubator/tree/main/candidates/istat-housing-crowding)
+- [Pipeline](pipeline:istat_housing_crowding)

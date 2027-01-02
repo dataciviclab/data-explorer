@@ -214,4 +214,4 @@ Inputs.table(regFiltered, {
 
 - [BDAP — Open Data (fonte originale)](https://bdap-opendata.rgs.mef.gov.it/)
 - [Query SQL — strumento esterno](https://dataciviclab-dashboard.streamlit.app/Query_SQL). Potrebbe essere necessario accedere. Seleziona manualmente il dataset.
-- [Pipeline](https://github.com/dataciviclab/dataset-incubator/tree/main/candidates/bdap-lea)
+- [Pipeline](pipeline:bdap_lea)

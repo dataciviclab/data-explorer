@@ -141,4 +141,4 @@ Inputs.table(genere, {
 
 - [Camera dei Deputati — Dati aperti](https://dati.camera.it/)
 - [Query SQL — strumento esterno](https://dataciviclab-dashboard.streamlit.app/Query_SQL). Potrebbe essere necessario accedere. Seleziona manualmente il dataset.
-- [Pipeline](https://github.com/dataciviclab/open-politica/tree/main/datasets/camera-deputati-legislature)
+- [Pipeline](pipeline:camera_deputati_legislature)

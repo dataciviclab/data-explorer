@@ -195,4 +195,4 @@ Solo **${byConcedente[0]?.concedente}** ha erogato ${euroCompact(byConcedente[0]
 
 - [MIMIT — RNA](https://www.rna.gov.it/) — fonte originale
 - [Query SQL — strumento esterno](https://dataciviclab-dashboard.streamlit.app/Query_SQL). Potrebbe essere necessario accedere. Seleziona manualmente il dataset.
-- [Pipeline](https://github.com/dataciviclab/dataset-incubator/tree/main/candidates/rna-aiuti-stato)
+- [Pipeline](pipeline:rna_aiuti_stato)

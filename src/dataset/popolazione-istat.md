@@ -197,4 +197,4 @@ Inputs.table(filtered, {
 
 - [ISTAT — Esplora dati](https://esploradati.istat.it/)
 - [Query SQL — strumento esterno](https://dataciviclab-dashboard.streamlit.app/Query_SQL). Potrebbe essere necessario accedere. Seleziona manualmente il dataset.
-- [Pipeline](https://github.com/dataciviclab/dataset-incubator/tree/main/candidates/popolazione-istat-comunale-2019-2025)
+- [Pipeline](pipeline:popolazione_istat_comunale_2019_2025)

@@ -244,4 +244,4 @@ Il numero di società partecipate racconta solo metà della storia: le Regioni n
 
 - [MEF — Partecipazioni Pubbliche](https://www.mef.gov.it/)
 - [Query SQL — strumento esterno](https://dataciviclab-dashboard.streamlit.app/Query_SQL). Potrebbe essere necessario accedere. Seleziona manualmente il dataset.
-- [Pipeline](https://github.com/dataciviclab/dataset-incubator/tree/main/candidates/mef-partecipazioni)
+- [Pipeline](pipeline:mef_partecipazioni)

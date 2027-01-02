@@ -209,5 +209,5 @@ Il Mezzogiorno è l'obiettivo dichiarato delle politiche di coesione, ma la capa
 ## Risorse
 
 - [OpenCoesione (fonte originale)](https://opencoesione.gov.it/)
-- [Pipeline](https://github.com/dataciviclab/dataset-incubator/tree/main/candidates/opencoesione-progetti)
+- [Pipeline](pipeline:opencoesione_progetti)
 - [Query SQL — strumento esterno](https://dataciviclab-dashboard.streamlit.app/Query_SQL). Potrebbe essere necessario accedere. Seleziona manualmente il dataset.

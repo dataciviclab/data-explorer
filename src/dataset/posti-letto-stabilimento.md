@@ -217,4 +217,4 @@ Inputs.table(perRegioneAnno, {
 
 - [Ministero della Salute — Banca Dati Posti Letto](https://www.salute.gov.it/portale/lea/dettaglioContenutiLea.jsp?lingua=italiano&id=5551&area=Lea&menu=vuoto)
 - [Query SQL — strumento esterno](https://dataciviclab-dashboard.streamlit.app/Query_SQL). Potrebbe essere necessario accedere. Seleziona manualmente il dataset.
-- [Pipeline](https://github.com/dataciviclab/dataset-incubator/tree/main/candidates/posti-letto-stabilimento)
+- [Pipeline](pipeline:posti_letto_stabilimento)

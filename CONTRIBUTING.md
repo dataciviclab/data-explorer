@@ -138,6 +138,8 @@ Struttura tipo (dataset-first, in quest'ordine):
 8. eventuale blocco secondario di lettura
 9. tabella finale ricercabile + `Limiti` + `Risorse`
 
+Il link alla pipeline si scrive `[Pipeline](pipeline:<dataset_slug>)`: repository e cartella stanno solo in `catalog/pipelines.json`. `npm run lint` verifica pagine e mappa senza rete; `npm run pipelines:check` verifica le destinazioni su GitHub e, con `-- --update`, corregge la mappa.
+
 Pagine di riferimento (canoniche):
 - `src/dataset/entrate-stato.md` — serie, KPI, soglia 50%, confronto pre/post
 - `src/dataset/cinque-per-mille.md` — mappa coropletica + categorie + concentrazione

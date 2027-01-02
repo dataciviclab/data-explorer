@@ -758,183 +758,183 @@
   },
   {
    "path": "src/dataset/anac-bandi-gara.md",
-   "sha256": "6b8faff90245bd6374238ea7093a3ea84e584fd0f6c57d5cadc6b24bb248667f"
+   "sha256": "f30b913a265fafbcb227846fdce4ff9c05c2ed62dcd20bb805528a6a0d626848"
   },
   {
    "path": "src/dataset/attivita-aula.md",
-   "sha256": "915581fbb3ff7288adde5cef3b121d4a6903b6df7e991dd8b99f27b2090388d1"
+   "sha256": "1fb7fd16f0c7b8b2d9244d70dc2ece77f6b4316fa130dd056a8c189122b80862"
   },
   {
    "path": "src/dataset/bdap-lea.md",
-   "sha256": "ffdd93f3a3fac8e33a8600e0a8d643a1cb5360c3d64ef8e77cdae38efd5d28f9"
+   "sha256": "9d2a3713606e0319bdb793d592de012ebbe0b2a3cad0abb4603335fe64c85223"
   },
   {
    "path": "src/dataset/bdap-spese-stato.md",
-   "sha256": "39df398cc107aa27b6c214fa596c2ab88b679beb54ec4eed98f5cf3a7456cadb"
+   "sha256": "9544f73f082309bb82070d16120fb7f7bfe9a55cb24dd80e9bf0258479de9e04"
   },
   {
    "path": "src/dataset/camera-deputati.md",
-   "sha256": "04632e47d822c83d562d85bf5916d877d437436729844627d605cd7a8f53ae87"
+   "sha256": "dc406a49907c23cfd038ad475b9a1bf46a557ccf2eaabe18bc0f0ff676c8f5af"
   },
   {
    "path": "src/dataset/capacita-rinnovabile.md",
-   "sha256": "098f092d2066df052d5c21ee848e2774415ab903385e7bcf8887fa4cdeb0243d"
+   "sha256": "664002b89f530f6fc0797002dfe69312fb68b321a31c215563ff067ffdfe572d"
   },
   {
    "path": "src/dataset/cinque-per-mille.md",
-   "sha256": "8ddfa3a61a3d8a4609ef9b2986928afc74362eecdf70816bfa52df25e8d56e22"
+   "sha256": "ebf7e07e1e399f7355253cd6026e0cdeb9fda344f1e56ec90df3c10412ab01bc"
   },
   {
    "path": "src/dataset/consip-consumi-convenzione.md",
-   "sha256": "ca8c337278bc890f8a51606a9710b7c1f05808b5aa2fa26d6183ff9f6b0c3da8"
+   "sha256": "3c0ce12fc614106866bc404748f8f7b7312772388936cf65b961c1cabe83b833"
   },
   {
    "path": "src/dataset/dipendenti-pubblici.md",
-   "sha256": "109150d331d7ff215251934f9403515799638a439746a685eedc9ab5db9ed277"
+   "sha256": "e2adc101a0921b5f41d246a3674506fbcbbbae5d85276728d9a28b481d759359"
   },
   {
    "path": "src/dataset/elezioni-comunali.md",
-   "sha256": "42b5ad576496f4d1ebc7d67db83d288114dcc11395752f16263daf870854a1c5"
+   "sha256": "3706b07e068c210389c8ca1990d6cda7f45cef491cc42f88128c7495cb8a5ece"
   },
   {
    "path": "src/dataset/elezioni-europee.md",
-   "sha256": "43c36d9b58099c429f05d265cbd7e6ff91c27d532d22b8d905aafe35254240b6"
+   "sha256": "616131be2008f24bd043ccb9f226efd68fc2df38045a4aa11f684a6339ed4367"
   },
   {
    "path": "src/dataset/elezioni-politiche.md",
-   "sha256": "dbccbb9de4f89ba27c68c4b9159ae49f965b38bccaeb5f489624d172cfa98552"
+   "sha256": "94b1220f925bf88343851df00576c6e913472d94bc3ba066731a5825d3eb9d15"
   },
   {
    "path": "src/dataset/elezioni-referendum.md",
-   "sha256": "24ae2e5c2eea7ae2aa6a82aeec6e72b382ee43b8e14402944ad342bbcd36027a"
+   "sha256": "24d344e241c9da1580a3209e300a93eeb8199d000b953c46c376607895d8d5de"
   },
   {
    "path": "src/dataset/elezioni-regionali.md",
-   "sha256": "530280ab6318b395482a59c9d2f31c0b10a8c19f56b7d5d0645f2205103d9b52"
+   "sha256": "391e07b841af248576720661079bd9d3d146968ee757772bf7358c3d32ae4756"
   },
   {
    "path": "src/dataset/entrate-stato.md",
-   "sha256": "fc8332ed1b73c27b630c18842188333ae4868b5b6e8b273aa47398fa636e1e70"
+   "sha256": "0f7c999baba6b1f53fc5179376afff6d4cd610da5761cb2286d9dbb313d083a8"
   },
   {
    "path": "src/dataset/farmacie.md",
-   "sha256": "83a6891cff16f6fef8bc8d2fa52eafa52c45c8e7258448df58d9111e1ae1f626"
+   "sha256": "f03ae8e119840e191ded69d450c8f3a1f6757c219c870dadd2d2c1f195ecf69a"
   },
   {
    "path": "src/dataset/flussi-giustizia-civile.md",
-   "sha256": "64adb8ca92733ca4357798ea47fc72e86eef0116f2cb6df5936d8a053b611361"
+   "sha256": "49afea59e2e98c840ff480c0141978a423cc6360ff23ccf4c9d68c522341ed20"
   },
   {
    "path": "src/dataset/fts-eu-grants.md",
-   "sha256": "5b2455c34b9e680ef5dc6cab08b579a6118802901994ae37c2ad20f9a72d4f27"
+   "sha256": "842c3880dddb24f52fc03383e5c00940d6a0ef799266c61a195b939a3bfff490"
   },
   {
    "path": "src/dataset/housing-crowding.md",
-   "sha256": "53e50aa5504f059f9f06eac1354e454e3642c714a6e1f1e5653c3be6dd5f3427"
+   "sha256": "2b45f20ce8bbcddf92f6353109b9109ec0b09273b39f83760abf91926af5bc73"
   },
   {
    "path": "src/dataset/irpef-comunale.md",
-   "sha256": "0fd3ae54e0828a375e522f9d9f479e862e14d746ee3b52e2431c9fe8217c436d"
+   "sha256": "40af1abaa882a3ef744a5db22ee8aba4bc6d7b557fef89723e098a1961bbd075"
   },
   {
    "path": "src/dataset/ispra-emissioni-ghg.md",
-   "sha256": "37a86d15ca3caa2b86f6b717d4f4621a9f57126cfdf9dcf3a34fe800a199bc0f"
+   "sha256": "cd08e4d9f73294d144995d5d3ec0f485d9f8ea657eac230eee53fb5ddbf5b8f3"
   },
   {
    "path": "src/dataset/istat-gini-regionale.md",
-   "sha256": "1427bc7f148dc394401c4341fd93fdd2949c5d76f56bf15abb72a758ce10ab9b"
+   "sha256": "f86a4b0c875a65d1669e8b28ec93271500b20217f9fd9ab2870ccbcc90407bc6"
   },
   {
    "path": "src/dataset/istat-ipab-aree.md",
-   "sha256": "c2282f7282b79a2363da07bffc71c41386e61f89a830934f0fbd7a662bcfce86"
+   "sha256": "b51f9866d0f37cf4d6d0dc3db43d468225f8483b5e86f86a324bab7398308655"
   },
   {
    "path": "src/dataset/mef-partecipazioni.md",
-   "sha256": "52edf2de1143913b3d30332b21d9d91705fda70b58bec43ba7fdf97897294455"
+   "sha256": "481eb8d618b3df65f43329bab814130ac935a3ca2337c046dea01f08ce1fc550"
   },
   {
    "path": "src/dataset/mim-alunni-corso-eta.md",
-   "sha256": "b461344f787537376e1a7f629051acd380c4d8c8d5ce22ae890a543cb70c9944"
+   "sha256": "9cf50f76bacf756a8d2ed17dd1889415f92be21bf2a15eb2da3016d0f1cb5b47"
   },
   {
    "path": "src/dataset/mit-incidentalita.md",
-   "sha256": "69ff863e596e937191c12d225c824ab5f748dc321c1be50b174769c44af99e6e"
+   "sha256": "2833a9602f5dd2ebf02d4995ececf8002e8d1699df4c96665a7a8e3562ecbd14"
   },
   {
    "path": "src/dataset/opencivitas-fsc-2025.md",
-   "sha256": "c03899d0f3e7d2311233637734d453c97995cd7eeed68398ea2c06c78fab8e22"
+   "sha256": "d5471239a66ade270a087dd8faf3bfc1940bc5a639712dba0ceb066ae4d85e69"
   },
   {
    "path": "src/dataset/opencoesione-progetti.md",
-   "sha256": "1e69706dc7d94fa60510d7357b751a6f992c26e1536f4291cdbe8846ea523a80"
+   "sha256": "638534fe562fadcb87065387b446217612b1350a76c9851d6dd2c7571b431f68"
   },
   {
    "path": "src/dataset/pensioni-inps.md",
-   "sha256": "695edb85c29216cfd2be7e9eae447c27de1614aa4e1bb024cda39a51ef8bbad3"
+   "sha256": "43c72fd471f3406c2cd4debe7d915ba6d1b3fb9aed2e4eed56c3d062e4ac9035"
   },
   {
    "path": "src/dataset/pensioni-pa-dag.md",
-   "sha256": "adf598fb98fc9ecc45dde6f67f7b09a403a5ee2956cc2d6c5df397822a18d663"
+   "sha256": "093bf08f166c3decda62a7f164aa985a9071e019b41f518d6508f996d22f1759"
   },
   {
    "path": "src/dataset/pnrr-gare.md",
-   "sha256": "51047a3e44f0e6fa2408739f14b70df61021ec549c12f364b1e5c01ef2c966e1"
+   "sha256": "bbc81159814cec6b32c448fc2b6491fa03ad2908c11cb52cfb49feb2cd194ba0"
   },
   {
    "path": "src/dataset/pnrr-pagamenti.md",
-   "sha256": "65fbb95f8db18758d1fb4337c3cec50e01524e80b249c7479f09c69aa3b16291"
+   "sha256": "d5845756972818175fd592db298617de26b22d12ee5e56b80e7f70a77bb89b55"
   },
   {
    "path": "src/dataset/pnrr-progetti.md",
-   "sha256": "a016ddb72a2ebf43e2886d0084f7cc08c80938e7e0f6db5e23634305789f0c3f"
+   "sha256": "582a184145e7456903e2f5c187de49d54838f4affd4e0193405c68f5a39e603e"
   },
   {
    "path": "src/dataset/popolazione-istat.md",
-   "sha256": "b94da6ee21f11f074e866e9018bfe649d6dd31ce495f4daf866f21a949b86ce0"
+   "sha256": "ea1e043fdee24d5d791c9e2bde9f8a0fc70e7ee50cdaea2ee077d829e257869f"
   },
   {
    "path": "src/dataset/posti-letto-stabilimento.md",
-   "sha256": "5ff6494e208c8c705170d56cd7397d14cf6851bb70754101ce890bb65d5a7c73"
+   "sha256": "b9e0a0d4d1718ff7fe27dc33ca02068a695f9292923455a1c910a199bd92fb80"
   },
   {
    "path": "src/dataset/reparti-ricovero.md",
-   "sha256": "7a7d7abec0f433faea85c21185dcd10e7a7ab68076432187f441d3be05afba7d"
+   "sha256": "f8648bbe50862d7c83be871efa37067c9f84bf4b6c4f3b1f62b6bb4886440eaf"
   },
   {
    "path": "src/dataset/rifiuti-urbani.md",
-   "sha256": "79ee5ae4f49013ec5b37eb9b0c39877ad843268e145dbe2e21f4b14f8807b646"
+   "sha256": "a5b7c2c1b2a89bd3283e397468cd4e4e1504dcc82f87409c58164c398aaff43e"
   },
   {
    "path": "src/dataset/rna-aiuti-stato.md",
-   "sha256": "0755c1529e8fcdbb0c622123accea9d85a0ef36b76a658181fa6696baad76ea4"
+   "sha256": "6cf05adeef7a60c60d25a9b3ec1f35528209b8b0c4b6277aa813a9dc0c2653e7"
   },
   {
    "path": "src/dataset/silos-infrastrutture.md",
-   "sha256": "59e714e6c442f82abeabba949f430fff5754a74273ff8109cdcc9d7f872685ca"
+   "sha256": "f950f99c770983b7d76c92d763c82e03b54e773ab9a0525909b71c7f70621339"
   },
   {
    "path": "src/dataset/spesa-farmaceutica.md",
-   "sha256": "7e5ea80d2152b9ccfaa20f0b738e473a159fa2f2d6c5db7d00a0a589ae8ac755"
+   "sha256": "3a6936dcb57fd2e13f7181b4ab98660829b6234711fed714bb51f1b50b7f8df3"
   },
   {
    "path": "src/dataset/strutture-asl.md",
-   "sha256": "9203acd8d8d081becde2d3ffeb096ff7f868337c5b51646077726d7ce5cf59de"
+   "sha256": "e4a73c766d8ba27d1cb7fbb5a42d502f47b1bd51caa4dba2549b2d478dbb0c33"
   },
   {
    "path": "src/dataset/strutture-ricovero-asl.md",
-   "sha256": "d6bb87ec5ba7c3ceba6cde2526b435fa7ea377f6ea1c5c3986f76aa721c067fe"
+   "sha256": "95b835dc98c8651b0f9c18d4f090c3fa441dc33b1014cb0dccd8481e977e2d1c"
   },
   {
    "path": "src/dataset/terna-elettricita-per-fonte.md",
-   "sha256": "7bcf92ad4b6ddf9c621e49e1152512b6bbab8a6d899e75ca10afe7695f18faf2"
+   "sha256": "86b3aff8a7c067f79762cb8573f9d22341693c313da7ec3cc6fc8a23d1f213b7"
   },
   {
    "path": "src/dataset/votazioni-camera.md",
-   "sha256": "835d2c96a8bd84f98e498e94656c857d595786f2984391367b9f67e1fcd22fef"
+   "sha256": "453ef5e1bd63ce7801dfc0ca63cd0459bc7e8c36e9e63ab351a8df97eb8e5d0e"
   },
   {
    "path": "src/dataset/voti-deputati.md",
-   "sha256": "863b5e6d13b86cea454ea3b578b6222aea285efaf157dec259d69da144175b86"
+   "sha256": "9e2fcce331ebea66ebacbc1fab2fa296b783084558311c512ee963a5aa97b1d5"
   }
  ]
 }

@@ -19,6 +19,8 @@ Ogni giorno alle 07:30 UTC confronta il catalogo corrente con una baseline conge
 | `check` | `plan.json`, `results.json` | codice di uscita 1 se il piano è bloccato | no |
 | `freeze-baseline` | `catalog.json` | baseline | no |
 
+Lo stesso workflow verifica i link alle pipeline (`check-pipeline-links.mjs --remote`, mappa in `catalog/pipelines.json`): legge i `dataset.yml` pubblici e confronta il repository con `registry_source`. Non blocca mai il piano: i link rotti (404, 410) sono avvisi; timeout, limiti di GitHub ed errori 5xx sono riportati a parte come non verificati.
+
 Il catalogo viene dal loader del sito, `python3 src/data/catalog.json.py`, cioè da `build_catalog()`. Nessuna logica di catalogo è duplicata.
 
 Esecuzione locale in dry-run (serve `lab-connectors` come per i loader):

@@ -178,4 +178,4 @@ Inputs.table(table, {
 - [Entrate dello Stato](/dataset/entrate-stato) — dettaglio per titolo
 - [Previsione vs Consuntivo](/cross-views/previsione-vs-consuntivo) — dettaglio per missione
 - [Query SQL — strumento esterno](https://dataciviclab-dashboard.streamlit.app/Query_SQL). Potrebbe essere necessario accedere. Seleziona manualmente il dataset.
-- [Pipeline entrate](https://github.com/dataciviclab/dataset-incubator/tree/main/candidates/bdap-entrate-stato) · [Pipeline spese](https://github.com/dataciviclab/dataset-incubator/tree/main/candidates/bdap-spese-stato)
+- [Pipeline entrate](pipeline:bdap_entrate_stato) · [Pipeline spese](pipeline:bdap_spese_stato)

@@ -230,4 +230,4 @@ Inputs.table(perRegione, {
 
 - [OpenCivitas (fonte originale)](https://www.opencivitas.it/)
 - [Query SQL — strumento esterno](https://dataciviclab-dashboard.streamlit.app/Query_SQL). Potrebbe essere necessario accedere. Seleziona manualmente il dataset.
-- [Pipeline](https://github.com/dataciviclab/opencivitas/tree/main/candidates/opencivitas-fsc-rso)
+- [Pipeline](pipeline:opencivitas_fsc_rso)

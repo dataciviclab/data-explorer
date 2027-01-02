@@ -61,6 +61,14 @@ jobs:
           echo "before=$before" >> "$GITHUB_OUTPUT"
           echo "after=$after" >> "$GITHUB_OUTPUT"
 
+      # Link alle pipeline (catalog/pipelines.json): legge solo i `dataset.yml`
+      # pubblici da raw.githubusercontent.com. Non blocca mai il piano: link rotti
+      # come avviso, GitHub non raggiungibile come nota separata.
+      - name: Pipeline links (read-only, never blocking)
+        continue-on-error: true
+        timeout-minutes: 5
+        run: node scripts/check-pipeline-links.mjs --remote --catalog "$OUT/catalog.json"
+
       - name: Existing issues (read-only, full pagination)
         env:
           GITHUB_TOKEN: ${{ github.token }}

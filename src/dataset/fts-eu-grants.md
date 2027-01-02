@@ -211,4 +211,4 @@ FTS è una fotografia dei fondi UE **diretti** in Italia (assegnati dalla Commis
 
 - [Financial Transparency System](https://commission.europa.eu/funding-tenders/financial-transparency-system_en)
 - [Query SQL — strumento esterno](https://dataciviclab-dashboard.streamlit.app/Query_SQL). Potrebbe essere necessario accedere. Seleziona manualmente il dataset.
-- [Pipeline](https://github.com/dataciviclab/dataset-incubator/tree/main/candidates/fts-eu-grants)
+- [Pipeline](pipeline:fts_eu_grants)

@@ -1,0 +1,190 @@
+{
+  "ade_cinque_per_mille": {
+    "repo": "terzo-settore",
+    "path": "datasets/ade-cinque-per-mille"
+  },
+  "aifa_spesa_consumo": {
+    "repo": "dataset-incubator",
+    "path": "candidates/aifa-spesa-consumo"
+  },
+  "anac_bandi_gara": {
+    "repo": "appalti-pubblici",
+    "path": "datasets/anac-bandi-gara"
+  },
+  "bdap_entrate_stato": {
+    "repo": "bilancio-pubblico",
+    "path": "datasets/bdap-entrate-stato"
+  },
+  "bdap_lea": {
+    "repo": "dataset-incubator",
+    "path": "candidates/bdap-lea"
+  },
+  "bdap_pagamenti_stato": {
+    "repo": "bilancio-pubblico",
+    "path": "datasets/bdap-pagamenti-stato"
+  },
+  "bdap_spese_stato": {
+    "repo": "bilancio-pubblico",
+    "path": "datasets/bdap-spese-stato"
+  },
+  "camera_deputati_legislature": {
+    "repo": "open-politica",
+    "path": "datasets/camera-deputati-legislature"
+  },
+  "camera_interventi": {
+    "repo": "open-politica",
+    "path": "datasets/camera-interventi"
+  },
+  "camera_relatori": {
+    "repo": "open-politica",
+    "path": "datasets/camera-relatori"
+  },
+  "camera_votazioni_sparql": {
+    "repo": "open-politica",
+    "path": "datasets/camera-votazioni-sparql"
+  },
+  "camera_voti": {
+    "repo": "open-politica",
+    "path": "datasets/camera-voti"
+  },
+  "civile_flussi": {
+    "repo": "giustizia-statistiche",
+    "path": "datasets/civile-flussi"
+  },
+  "consip_consumi_convenzione": {
+    "repo": "open-consip",
+    "path": "datasets/consip-consumi-convenzione"
+  },
+  "dipendenti_pubblici": {
+    "repo": "dataset-incubator",
+    "path": "candidates/dipendenti-pubblici"
+  },
+  "elezioni_comunali": {
+    "repo": "open-elezioni",
+    "path": "datasets/elezioni-comunali"
+  },
+  "elezioni_europee": {
+    "repo": "open-elezioni",
+    "path": "datasets/elezioni-europee"
+  },
+  "elezioni_politiche": {
+    "repo": "open-elezioni",
+    "path": "datasets/elezioni-politiche"
+  },
+  "elezioni_referendum": {
+    "repo": "open-elezioni",
+    "path": "datasets/elezioni-referendum"
+  },
+  "elezioni_regionali": {
+    "repo": "open-elezioni",
+    "path": "datasets/elezioni-regionali"
+  },
+  "farmacie": {
+    "repo": "dataset-incubator",
+    "path": "candidates/farmacie"
+  },
+  "fts_eu_grants": {
+    "repo": "dataset-incubator",
+    "path": "candidates/fts-eu-grants"
+  },
+  "inps_pensioni_trimestrale": {
+    "repo": "dataset-incubator",
+    "path": "candidates/inps-pensioni"
+  },
+  "irpef_comunale": {
+    "repo": "dichiarazioni-italia",
+    "path": "datasets/irpef-comunale"
+  },
+  "ispra_emissioni_ghg": {
+    "repo": "dataset-incubator",
+    "path": "candidates/ispra-emissioni-ghg"
+  },
+  "ispra_ru_base": {
+    "repo": "rifiuti-urbani",
+    "path": "datasets/ispra-ru-base"
+  },
+  "istat_gini_regionale": {
+    "repo": "dataset-incubator",
+    "path": "candidates/istat-gini-regionale"
+  },
+  "istat_housing_crowding": {
+    "repo": "dataset-incubator",
+    "path": "candidates/istat-housing-crowding"
+  },
+  "istat_ipab_aree": {
+    "repo": "dataset-incubator",
+    "path": "candidates/istat-ipab-aree"
+  },
+  "mef_partecipazioni": {
+    "repo": "partecipate-monitor",
+    "path": "datasets/mef-partecipazioni"
+  },
+  "mim_alunni_corso_eta": {
+    "repo": "open-mim",
+    "path": "datasets/mim-alunni-corso-eta"
+  },
+  "mit_incidentalita_mensile": {
+    "repo": "dataset-incubator",
+    "path": "candidates/mit-incidentalita-mensile-2001-2018"
+  },
+  "opencivitas_fsc_rso": {
+    "repo": "opencivitas",
+    "path": "datasets/opencivitas-fsc-rso"
+  },
+  "opencoesione_progetti": {
+    "repo": "open-coesione",
+    "path": "datasets/opencoesione-progetti"
+  },
+  "pensioni_pa_dag": {
+    "repo": "dataset-incubator",
+    "path": "candidates/pensioni-pa-dag"
+  },
+  "pnrr_gare": {
+    "repo": "open-pnrr",
+    "path": "datasets/pnrr-gare"
+  },
+  "pnrr_pagamenti": {
+    "repo": "open-pnrr",
+    "path": "datasets/pnrr-pagamenti"
+  },
+  "pnrr_progetti": {
+    "repo": "open-pnrr",
+    "path": "datasets/pnrr-progetti"
+  },
+  "popolazione_istat_comunale_2019_2025": {
+    "repo": "dataset-incubator",
+    "path": "support_datasets/popolazione-istat-comunale-2019-2025"
+  },
+  "posti_letto_stabilimento": {
+    "repo": "dataset-incubator",
+    "path": "candidates/posti-letto-stabilimento"
+  },
+  "reparti_ricovero": {
+    "repo": "dataset-incubator",
+    "path": "candidates/reparti-ricovero"
+  },
+  "rna_aiuti_stato": {
+    "repo": "rna-aiuti-stato",
+    "path": "datasets/rna-aiuti-stato"
+  },
+  "silos_infrastrutture": {
+    "repo": "opere-pubbliche",
+    "path": "datasets/silos-infrastrutture"
+  },
+  "strutture_asl": {
+    "repo": "dataset-incubator",
+    "path": "candidates/strutture-asl"
+  },
+  "strutture_ricovero_asl": {
+    "repo": "dataset-incubator",
+    "path": "candidates/strutture-ricovero-asl"
+  },
+  "terna_capacita_rinnovabile": {
+    "repo": "energia-italia",
+    "path": "datasets/terna-capacita-rinnovabile"
+  },
+  "terna_elettricita_per_fonte": {
+    "repo": "energia-italia",
+    "path": "datasets/terna-elettricita-per-fonte"
+  }
+}

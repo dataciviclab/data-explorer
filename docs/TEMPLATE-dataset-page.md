@@ -184,7 +184,8 @@ Inputs.table(filtered, {
 
 - [Fonte originale]({source_url})
 - [Esplora i dati con Query SQL](https://dataciviclab-dashboard.streamlit.app/Query_SQL)
-- [Pipeline](https://github.com/dataciviclab/dataset-incubator/tree/main/candidates/{slug_candidate})
+- [Pipeline](pipeline:{dataset_slug})
+<!-- Destinazione in catalog/pipelines.json: aggiungere lì repository e cartella del dataset.yml -->
 
 <!--
   CHECKLIST PRE-PUBBLICAZIONE
