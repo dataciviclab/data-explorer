@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { classify, crawl, internalLinks, resolveFile } from "../scripts/crawl-url-map.mjs";
+import { classify, crawl, internalLinks, resolveFile, startServer } from "../scripts/crawl-url-map.mjs";
 
 function fakeDist() {
   const dist = mkdtempSync(join(tmpdir(), "dcl-crawl-"));
@@ -57,4 +57,31 @@ test("crawl: classi e link interni rotti", async () => {
   assert.equal(rows[1].class, "dipendente");
   assert.equal(rows[2].class, "errore");
   assert.deepEqual(brokenLinks.map((b) => b.link), ["/manca"]);
+});
+
+test("resolveFile: un collegamento che esce dalla cartella non si segue", () => {
+  const dist = fakeDist();
+  const fuori = fakeDist();
+  // `junction` vale solo su Windows, dove non richiede privilegi; altrove è ignorato.
+  symlinkSync(fuori, join(dist, "esce"), "junction");
+  symlinkSync(join(dist, "metodo"), join(dist, "resta"), "junction");
+  assert.equal(resolveFile(dist, "/esce/chi-siamo"), null);
+  assert.ok(resolveFile(dist, "/resta/")?.endsWith("index.html"));
+});
+
+test("startServer: un URL malformato riceve 400 e il server continua", async () => {
+  const dist = fakeDist();
+  const server = await startServer(dist);
+  const stato = async (p) => (await fetch(`http://127.0.0.1:${server.address().port}${p}`)).status;
+  try {
+    assert.equal(await stato("/%ZZ"), 400);
+    assert.equal(await stato("/%"), 400);
+    assert.equal(await stato("/..%2f..%2fetc%2fpasswd"), 404);
+    assert.equal(await stato("/chi-siamo"), 200);
+    rmSync(dist, { recursive: true });
+    assert.equal(await stato("/chi-siamo"), 404);
+  } finally {
+    server.closeAllConnections();
+    server.close();
+  }
 });

@@ -13,8 +13,8 @@
  * Uso: node scripts/crawl-url-map.mjs --map <URL_MAP.json> [--dist dist/observable] [--json]
  */
 import { createServer } from "node:http";
-import { existsSync, readFileSync, statSync } from "node:fs";
-import { dirname, extname, join, normalize, resolve } from "node:path";
+import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
+import { dirname, extname, isAbsolute, join, normalize, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -26,13 +26,22 @@ const TYPES = {
   ".xml": "application/xml",
 };
 
-/** File servito per un percorso, con la semantica di un host statico "clean URLs". */
+/** `file` sta dentro `dir`, dopo aver seguito i collegamenti (symlink e junction)? */
+function dentro(dir, file) {
+  const rel = relative(realpathSync(dir), realpathSync(file));
+  return rel !== ".." && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
+}
+
+/**
+ * File servito per un percorso, con la semantica di un host statico "clean URLs".
+ * `null` se manca o se il percorso reale esce da `dist`. Un percorso codificato
+ * male lancia `URIError`: il server risponde 400.
+ */
 export function resolveFile(dist, urlPath) {
   const clean = decodeURIComponent(urlPath.split(/[?#]/)[0]);
   const rel = normalize(clean).replace(/^([/\\])+/, "");
   const base = join(dist, rel);
-  if (!base.startsWith(dist)) return null;
-  const isFile = (p) => existsSync(p) && statSync(p).isFile();
+  const isFile = (p) => existsSync(p) && statSync(p).isFile() && dentro(dist, p);
   if (clean.endsWith("/") || clean === "") {
     return isFile(join(base, "index.html")) ? join(base, "index.html") : null;
   }
@@ -44,16 +53,23 @@ export function resolveFile(dist, urlPath) {
 
 export function startServer(dist) {
   const server = createServer((req, res) => {
-    const file = resolveFile(dist, req.url || "/");
-    if (!file) {
-      res.writeHead(404, { "content-type": TYPES[".html"] });
-      res.end("not found");
-      return;
+    // Un'eccezione qui fermerebbe il processo di chi usa il server.
+    const rispondi = (codice, tipo, corpo) => {
+      res.writeHead(codice, { "content-type": tipo });
+      res.end(corpo);
+    };
+    try {
+      const file = resolveFile(dist, req.url || "/");
+      if (!file) return rispondi(404, TYPES[".html"], "not found");
+      return rispondi(200, TYPES[extname(file)] || "application/octet-stream", readFileSync(file));
+    } catch (e) {
+      return e instanceof URIError ? rispondi(400, TYPES[".html"], "bad request") : rispondi(500, TYPES[".html"], "internal error");
     }
-    res.writeHead(200, { "content-type": TYPES[extname(file)] || "application/octet-stream" });
-    res.end(readFileSync(file));
   });
-  return new Promise((ok) => server.listen(0, "127.0.0.1", () => ok(server)));
+  return new Promise((ok, ko) => {
+    server.once("error", ko);
+    server.listen(0, "127.0.0.1", () => ok(server));
+  });
 }
 
 /** Classifica una voce della mappa dai due codici HTTP osservati. */
