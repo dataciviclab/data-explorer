@@ -794,7 +794,7 @@
   },
   {
    "path": "src/dataset/elezioni-comunali.md",
-   "sha256": "42352e7fce13fd0589b539515a0ef141521f60165de33e19693838f7e04ea002"
+   "sha256": "42b5ad576496f4d1ebc7d67db83d288114dcc11395752f16263daf870854a1c5"
   },
   {
    "path": "src/dataset/elezioni-europee.md",
@@ -806,7 +806,7 @@
   },
   {
    "path": "src/dataset/elezioni-referendum.md",
-   "sha256": "b1d125d07bafc79ec12c3431950ebb79c9fc483354aacfe8720baa2934f76fd8"
+   "sha256": "24ae2e5c2eea7ae2aa6a82aeec6e72b382ee43b8e14402944ad342bbcd36027a"
   },
   {
    "path": "src/dataset/elezioni-regionali.md",
