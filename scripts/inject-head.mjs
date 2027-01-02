@@ -31,12 +31,15 @@ import { parse } from "parse5";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const DIST = join(ROOT, "dist", "observable");
 
-const FONTS = [
+/** Pesi caricati: gli stessi del prototipo. Il CSS non deve chiederne altri. */
+export const FONTS = [
   ["IBM Plex Sans", 400, "ibm-plex-sans-latin-400-normal.woff2"],
   ["IBM Plex Sans", 500, "ibm-plex-sans-latin-500-normal.woff2"],
   ["IBM Plex Sans", 600, "ibm-plex-sans-latin-600-normal.woff2"],
+  ["IBM Plex Sans", 700, "ibm-plex-sans-latin-700-normal.woff2"],
   ["IBM Plex Mono", 400, "ibm-plex-mono-latin-400-normal.woff2"],
   ["IBM Plex Mono", 500, "ibm-plex-mono-latin-500-normal.woff2"],
+  ["IBM Plex Mono", 600, "ibm-plex-mono-latin-600-normal.woff2"],
 ];
 
 const ICONS = [
@@ -52,7 +55,7 @@ function face([family, weight, file]) {
   return `@font-face{font-family:"${family}";font-style:normal;font-weight:${weight};font-display:swap;src:url("/fonts/${file}") format("woff2")}`;
 }
 
-/** Le cinque `@font-face`, come stringa unica. */
+/** Tutte le `@font-face`, come stringa unica. */
 export function fontFaces() {
   return FONTS.map(face).join("");
 }

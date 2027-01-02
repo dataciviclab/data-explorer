@@ -258,6 +258,9 @@ export function homeKpis(catalog, projectsDoc, observatory, locale = "it", now =
   ];
 }
 
+/** Le date restano intere: il browser le spezzerebbe sul trattino. */
+const dateIntere = (html) => html.replace(/\d{4}-\d{2}-\d{2}/g, '<span class="dcl-kpi-date">$&</span>');
+
 export function renderKpis(target, kpis, locale = "it") {
   if (!target) return;
   const T = txt(locale);
@@ -266,7 +269,7 @@ export function renderKpis(target, kpis, locale = "it") {
       <div class="dcl-kpi-top">
         <div class="dcl-kpi-head"><span class="dcl-kpi-label">${esc(k.label)}</span><span class="dcl-kpi-badge">${k.pending ? T.kpiPending : esc(k.status)}</span></div>
         <div class="dcl-kpi-value">${k.pending ? "—" : esc(k.value)}</div>
-        <p class="dcl-kpi-pop">${esc(k.pending || k.population)}</p>
+        <p class="dcl-kpi-pop">${dateIntere(esc(k.pending || k.population))}</p>
       </div>
       <div class="dcl-kpi-src">${icon("info")}<span>${esc(k.source)}</span></div>
     </div>`).join("");
