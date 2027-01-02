@@ -1,95 +1,78 @@
 #!/usr/bin/env python3
 """Data loader: Elezioni Comunali — risultati dal 2016.
 
-Parquet multi-anno. Aggrega affluenza, top sindaci e tendenze per regione.
+Legge i mart della pipeline. Nel clean elettori e votanti sono ripetuti su ogni
+lista e candidato: sommarli pesava ogni comune per il numero delle sue liste e
+distorceva l'affluenza. I mart contano ogni comune una volta per elezione.
+
+Un anno senza turno nella fonte (date suppletive) è trattato dai mart come
+primo turno.
 """
-import sys; sys.path.insert(0, "src/data")
-from _util import get_location, _parquet_exists, _parquet_refs
-from _views import dataset_years
-from lab_connectors.duckdb import safe_connect
-import json
+import sys
 
-slug = "elezioni_comunali"
-years = dataset_years(slug, since=2016)
+sys.path.insert(0, "src/data")
+from _views import mart_rows, write
 
-location = get_location(slug)
-valid_years = [y for y in years if _parquet_exists(slug, y, location)]
-if not valid_years:
-    json.dump({"error": "no data"}, sys.stdout)
-    sys.exit(0)
+ANNO_MIN = 2016
+TOP_CANDIDATI = 20
 
-parquet_refs = " UNION ALL ".join(
-    f"SELECT * FROM read_parquet('{url}')" for url in _parquet_refs(slug, valid_years, location))
 
-with safe_connect() as con:
-    # 1. Affluenza per anno
-    affluenza = con.sql(f"""
-        SELECT EXTRACT(YEAR FROM data_elezione)::INT AS anno,
-               SUM(elettori) AS elettori,
-               SUM(votanti) AS votanti
-        FROM ({parquet_refs})
-        WHERE turno = 1 AND elettori > 0
-        GROUP BY 1 ORDER BY 1
-    """).fetchall()
+def _affluenza(row: dict) -> float:
+    return round(row["votanti"] / row["elettori"] * 100, 1) if row["elettori"] else 0
 
-    trend = [
-        {"anno": int(r[0]), "elettori": int(r[1]), "votanti": int(r[2]),
-         "affluenza": round(int(r[2]) / int(r[1]) * 100, 1) if int(r[1]) > 0 else 0}
-        for r in affluenza
-    ]
 
-    # 2. Affluenza per regione (ultima elezione)
-    regioni = con.sql(f"""
-        SELECT regione,
-               SUM(elettori) AS elettori,
-               SUM(votanti) AS votanti,
-               COUNT(DISTINCT comune) AS comuni
-        FROM ({parquet_refs})
-        WHERE EXTRACT(YEAR FROM data_elezione) = (SELECT MAX(EXTRACT(YEAR FROM data_elezione)) FROM ({parquet_refs}))
-          AND turno = 1 AND elettori > 0
-        GROUP BY 1 ORDER BY 2 DESC, 1
-    """).fetchall()
+def _primo_turno(rows: list[dict]) -> list[dict]:
+    return [r for r in rows if r["turno"] == 1 and r["anno"] >= ANNO_MIN]
 
-    per_regione = [
-        {"regione": r[0], "elettori": int(r[1]), "votanti": int(r[2]),
-         "comuni": int(r[3]),
-         "affluenza": round(int(r[2]) / int(r[1]) * 100, 1) if int(r[1]) > 0 else 0}
-        for r in regioni
-    ]
 
-    # 3. Top sindaci eletti (per voti assoluti, deduplicati)
-    sindaci = con.sql(f"""
-        SELECT comune, regione, candidato,
-               FIRST(lista ORDER BY voti_lista DESC, lista) AS lista,
-               MAX(voti_candidato) AS voti_candidato,
-               MAX(elettori) AS elettori
-        FROM ({parquet_refs})
-        WHERE turno = 1 AND voti_candidato > 0
-        GROUP BY 1, 2, 3
-        ORDER BY voti_candidato DESC, comune, regione, candidato
-        LIMIT 20
-    """).fetchall()
+# 1. Affluenza per anno
+trend = [
+    {"anno": r["anno"], "elettori": int(r["elettori"]), "votanti": int(r["votanti"]),
+     "affluenza": _affluenza(r)}
+    for r in sorted(_primo_turno(mart_rows("elezioni_comunali__mart_serie_italia")), key=lambda r: r["anno"])
+]
 
-    top_sindaci = [
-        {"comune": r[0], "regione": r[1], "candidato": r[2], "lista": r[3],
-         "voti": int(r[4]), "elettori": int(r[5])}
-        for r in sindaci
-    ]
+# 2. Affluenza per regione (ultimo anno)
+regioni = _primo_turno(mart_rows("elezioni_comunali__mart_serie_regione"))
+ultimo = max((r["anno"] for r in regioni), default=None)
+per_regione = [
+    {"regione": r["regione"], "elettori": int(r["elettori"]), "votanti": int(r["votanti"]),
+     "comuni": int(r["comuni"]), "affluenza": _affluenza(r)}
+    for r in sorted((r for r in regioni if r["anno"] == ultimo),
+                    key=lambda r: (-r["elettori"], r["regione"]))
+]
 
-    # KPI
-    first = min(trend, key=lambda x: x["anno"]) if trend else None
-    last = max(trend, key=lambda x: x["anno"]) if trend else None
-    tot_comuni = con.execute(f"SELECT COUNT(DISTINCT comune) FROM ({parquet_refs}) WHERE turno = 1").fetchall()[0][0]
+# 3. Candidati più votati al primo turno: il risultato migliore di ogni
+#    candidato nel suo comune (chi si ricandida compare una volta sola).
+candidati = [r for r in mart_rows("elezioni_comunali__mart_ranking_candidato") if r["anno"] >= ANNO_MIN]
+candidati.sort(key=lambda r: (-r["voti_candidato"], r["comune"], r["regione"] or "",
+                              r["candidato"], str(r["data_elezione"])))
+top_sindaci, visti = [], set()
+for r in candidati:
+    chiave = (r["comune"], r["regione"], r["candidato"])
+    if chiave in visti:
+        continue
+    visti.add(chiave)
+    top_sindaci.append({"comune": r["comune"], "regione": r["regione"], "candidato": r["candidato"],
+                        "lista": r["lista"], "voti": int(r["voti_candidato"]), "elettori": int(r["elettori"])})
+    if len(top_sindaci) == TOP_CANDIDATI:
+        break
 
-json.dump({
+if not (trend and per_regione and top_sindaci):
+    raise RuntimeError("elezioni-comunali: primo turno assente in almeno un mart")
+
+first, last = trend[0], trend[-1]
+
+write({
     "kpi": {
-        "tot_comuni": int(tot_comuni),
-        "first_year": first["anno"] if first else 0,
-        "last_year": last["anno"] if last else 0,
-        "affluenza_first": first["affluenza"] if first else 0,
-        "affluenza_last": last["affluenza"] if last else 0,
+        # Comuni omonimi di regioni diverse sono comuni distinti.
+        "tot_comuni": len({(r["regione"], r["comune"]) for r in candidati}),
+        "first_year": first["anno"],
+        "last_year": last["anno"],
+        "affluenza_first": first["affluenza"],
+        "affluenza_last": last["affluenza"],
     },
     "trend": trend,
     "per_regione": per_regione,
     "top_sindaci": top_sindaci,
-}, sys.stdout, ensure_ascii=False)
+})
