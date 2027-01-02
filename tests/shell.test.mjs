@@ -18,7 +18,7 @@ import {
   routeLink,
   snapshotFooterLine,
 } from "../scripts/shell.mjs";
-import { homeDatasets, homeKpis, projectItaly, selectHomeProjects } from "../src/import/home.js";
+import { homeDatasets, homeKpis, projectItaly, renderKpis, selectHomeProjects } from "../src/import/home.js";
 import { buildSearchIndex, flattenPages, searchIndex } from "../scripts/search-index.mjs";
 import { card, datasetHref, filterCatalog, themeBreakdown, themeSummary } from "../src/import/explorer.js";
 import { renderThemePage } from "../src/import/pages/theme.js";
@@ -202,6 +202,12 @@ describe("homepage: dati reali o stato di attesa", () => {
   it("dataset: solo pubblicati con pagina, i più recenti per periodo", () => {
     assert.deepEqual(homeDatasets(catalog).map((d) => d.slug), ["b", "a"]);
   });
+  it("le date degli indicatori restano intere e il testo resta protetto", () => {
+    const target = {};
+    renderKpis(target, [{ label: "X", status: "disponibile", value: "1", population: "a <b> · letti il 2027-01-02", source: "s" }]);
+    assert.match(target.innerHTML, /a &lt;b&gt; · letti il <span class="dcl-kpi-date">2027-01-02<\/span>/);
+  });
+
   it("KPI senza dato restano non disponibili, senza numeri", () => {
     const k = homeKpis(catalog, projects, { radar: { status: "unavailable" }, registry: { status: "unavailable" }, repositories: { status: "unavailable" }, sources: [] });
     assert.equal(k.length, 5);
