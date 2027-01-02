@@ -13,9 +13,10 @@ import { isStale, markStale, mountFilters, mountViews, protocolCounts, radarMatr
 import { labOpsLink, renderObservatoriesPage, renderSourcePage } from "../src/import/pages/observatories.js";
 import { renderVisualizationsPage } from "../src/import/pages/visualizations.js";
 import { sequential } from "../src/import/palette.js";
-import { mountChoice, mountRegional, regionalParts, sortRows, spreadLabels, vizFormat } from "../src/import/viz-hub.js";
+import { modelloRegioni, testoMappa } from "../src/import/choropleth-map.js";
+import { mountChoice, mountRegional, spreadLabels, vizFormat } from "../src/import/viz-hub.js";
 import { VIZ_TEXT } from "../src/import/viz-text.js";
-import { classify, emissionSeries, observatoryData, publishedViews, regionalIndicators, regionName, regionPaths, sourcePageData, viewTypes } from "../scripts/observatory-page-data.mjs";
+import { emissionSeries, observatoryData, publishedViews, regionalIndicators, regionName, regionPaths, sourcePageData, viewTypes } from "../scripts/observatory-page-data.mjs";
 import { renderShellHeader, routesFor } from "../scripts/shell.mjs";
 
 /** I dati veri esistono solo con uno snapshot installato: nei test di CI mancano. */
@@ -40,8 +41,8 @@ const DOWN = { ...OBS, radar: { status: "unavailable" }, sources: OBS.sources.ma
 const DATASET = { url_slug: "a", name: "A", has_page: true, published: true };
 const HUB = {
   regional: [
-    { id: "farmaceutica", format: "euro", year: 2025, dataset: DATASET, ...classify([["12", "Lazio", 2.06e9], ["10", "Umbria", 3e8], ["14", "Molise", 1.82e7]].map(([code, name, value]) => ({ code, nuts2: "ITX", name, value }))) },
-    { id: "gini", format: "index", year: 2024, dataset: DATASET, ...classify([["12", "Lazio", 0.3], ["10", "Umbria", 0.2], ["14", "Molise", null]].map(([code, name, value]) => ({ code, nuts2: "ITX", name, value }))) },
+    { id: "farmaceutica", format: "euro", year: 2025, dataset: DATASET, values: { 12: 2.06e9, 10: 3e8, 14: 1.82e7 } },
+    { id: "gini", format: "index", year: 2024, dataset: DATASET, values: { 12: 0.3, 10: 0.2 } },
   ],
   paths: { 12: "M0 0L1 0L1 1Z", 10: "M2 0L3 0L3 1Z", 14: "M4 0L5 0L5 1Z" },
   emissions: { dataset: DATASET, rows: [1990, 2024].map((anno) => ({ anno, trasporti: 1, industrie_energetiche: 2, residenziale_e_servizi: 3, industrie_manifatturiere: 4, totale: 10 })) },
@@ -240,19 +241,18 @@ describe("Visualizzazioni", () => {
     const load = (f) => JSON.parse(readFileSync(`src/data/${f}.json`, "utf-8"));
     const by = Object.fromEntries(regionalIndicators().map((i) => [i.id, i]));
     for (const i of Object.values(by)) {
-      assert.equal(i.rows.length, 20);
-      assert.equal(i.bins.length, 7);
-      assert.equal(i.bins.reduce((a, b) => a + b.count, 0), i.covered);
-      for (const [k, b] of i.bins.entries()) assert.equal(i.rows.filter((r) => r.bin === k).length, b.count);
+      const m = modelloRegioni(new Map(Object.entries(i.values)));
+      assert.equal(m.classi.length, 7);
+      assert.equal(m.classi.reduce((a, c) => a + c.n, 0), m.coperte);
       assert.ok(datasetHref(i.dataset, "it").startsWith("/dataset/"), i.id);
-      assert.deepEqual(i.rows.filter((v) => v.value === null).map((v) => v.name), i.id === "gini" ? ["Trentino-Alto Adige"] : [], i.id);
+      assert.deepEqual(m.aree.filter((r) => r.valore === null).map((r) => r.nome), i.id === "gini" ? ["Trentino-Alto Adige"] : [], i.id);
     }
-    const total = (i) => i.rows.reduce((a, v) => a + (v.value ?? 0), 0);
+    const total = (i) => Object.values(i.values).reduce((a, v) => a + v, 0);
     const near = (a, b) => assert.ok(Math.abs(a / b - 1) < 1e-9, `${a} ${b}`);
     near(total(by.lea), load("bdap-lea-regioni").filter((r) => r.anno_riferimento === by.lea.year).reduce((a, r) => a + r.importo_totale, 0));
     near(total(by.farmaceutica), load("aifa-spesa").filter((r) => r.anno === by.farmaceutica.year).reduce((a, r) => a + (r.spesa_convenzionata ?? 0), 0));
-    assert.ok(by.differenziata.rows.every((v) => v.value > 0 && v.value < 100));
-    assert.ok(by.gini.rows.every((v) => v.value === null || (v.value > 0 && v.value < 1)));
+    assert.ok(Object.values(by.differenziata.values).every((v) => v > 0 && v < 100));
+    assert.ok(Object.values(by.gini.values).every((v) => v > 0 && v < 1));
   });
   it("scelta dell'indicatore: un solo pannello visibile e un solo pulsante premuto", () => {
     const dom = new JSDOM('<div id="r"><div data-dcl-choice><button value="a" aria-pressed="true"></button><button value="b" aria-pressed="false"></button></div><p data-dcl-panel="a"></p><p data-dcl-panel="b" hidden></p></div>');
@@ -272,42 +272,46 @@ describe("Visualizzazioni", () => {
     }
     assert.deepEqual(spreadLabels([10, 90, 50]), [0, 0, 0]);
   });
-  it("mappa: legenda, tabella e regioni dicono lo stesso; tastiera e ordinamento", () => {
+  it("mappa: componente condiviso; valori, filtro per macroarea e vista restano coerenti al cambio di indicatore", () => {
     for (const locale of ["it", "en"]) {
-      const T = VIZ_TEXT[locale];
+      const T = VIZ_TEXT[locale], M = testoMappa(locale);
       const dom = new JSDOM(html(renderVisualizationsPage(locale, { obs: OBS, views: { cross: [], datasets: [], catalogDate: "2027-01-02" }, ...HUB })));
       const root = dom.window.document.querySelector("#dcl-viz-regional");
       const indicators = HUB.regional.map((i) => ({ ...i, date: "2027-01-02", repo: "r", link: "d" }));
-      mountRegional(root, { T, indicators, locale });
       const $ = (s) => root.querySelector(s);
+      assert.equal($(".dcl-map-filter").hidden, true, "senza script il filtro non c'è");
+      mountRegional(root, { T, indicators, locale });
+      const codes = () => [...root.querySelectorAll(".dcl-map-table tbody tr")].map((tr) => tr.cells[0].textContent);
       const check = (ind) => {
-        for (const r of ind.rows) {
-          const text = r.value === null ? T.noData : vizFormat(r.value, ind.format, locale);
-          assert.ok($(`path[data-code="${r.code}"]`).getAttribute("aria-label").includes(text));
-          const cells = [...root.querySelectorAll("tbody tr")].find((tr) => tr.cells[0].textContent === r.code).cells;
-          assert.equal(cells[3].textContent, text);
+        for (const code of Object.keys(HUB.paths)) {
+          const text = code in ind.values ? vizFormat(ind.values[code], ind.format, locale) : M.assente;
+          assert.ok($(`path[data-area="${code}"]`).getAttribute("aria-label").includes(text));
+          const row = [...root.querySelectorAll(".dcl-map-table tbody tr")].find((tr) => tr.cells[0].textContent === code);
+          if (row) assert.equal(row.cells[3].textContent, text);
         }
-        assert.equal(root.querySelectorAll("[data-class]").length, ind.bins.length + (ind.covered < ind.rows.length ? 1 : 0));
       };
       check(indicators[0]);
+      assert.equal(codes().length, 20);
+      assert.equal($(".dcl-map-filter").hidden, false);
+      $('[data-gruppo="CE"]').click();
+      assert.deepEqual(codes().sort(), ["09", "10", "11", "12"]);
+      assert.deepEqual([...root.querySelectorAll("path.is-dim")].map((p) => p.dataset.area), ["14"]);
+      $('.dcl-views button[value="table"]').click();
       const key = (el, k) => el.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: k, bubbles: true }));
-      key($('path[data-code="12"]'), "Enter");
-      assert.equal($('path[data-code="12"]').getAttribute("aria-pressed"), "true");
-      assert.match($(".dcl-viz-inspector").textContent, /Lazio.*ISTAT 12/);
-      key($('path[data-code="12"]'), " ");
-      assert.equal($('path[data-code="12"]').getAttribute("aria-pressed"), "false");
+      key($('path[data-area="12"]'), "Enter");
+      assert.equal($('path[data-area="12"]').getAttribute("aria-pressed"), "true");
+      assert.match($(".dcl-map-inspector").textContent, /Lazio.*ISTAT 12/);
       $('[data-dcl-choice] button[value="gini"]').click();
       check(indicators[1]);
       assert.ok($('[data-slot="banner"]').textContent.includes(T.partialTitle));
-      $('[data-sort="name"]').click();
-      assert.deepEqual([...root.querySelectorAll("tbody th")].map((c) => c.textContent), ["Lazio", "Molise", "Umbria"]);
-      assert.equal($('th[aria-sort="ascending"]').textContent.trim(), T.colRegion);
-      $('.dcl-views button[value="table"]').click();
+      assert.equal($('[data-gruppo="CE"]').getAttribute("aria-pressed"), "true");
+      assert.deepEqual(codes().sort(), ["09", "10", "11", "12"]);
       assert.equal($('[data-dcl-view="chart"]').hidden, true);
       assert.equal($('[data-dcl-view="table"]').hidden, false);
-      assert.equal(regionalParts(T, indicators[0], HUB.paths, locale).banner, "");
+      assert.match($(".dcl-viz-metabar").textContent, /2\/20/);
+      $('[data-ordina="nome"]').click();
+      assert.deepEqual(codes(), ["12", "11", "09", "10"]);
     }
-    assert.deepEqual(sortRows(HUB.regional[1].rows, "value", "asc").map((r) => r.value), [0.2, 0.3, null]);
   });
   it("formato dei valori del prototipo, nelle due lingue", () => {
     assert.deepEqual([2.06e9, 663919192, 24567.4].map((v) => vizFormat(v, "euro", "it")), ["2,06 mld €", "663,9 mln €", "24.567 €"]);
@@ -341,7 +345,7 @@ describe("Visualizzazioni", () => {
       const d = doc(md);
       assert.deepEqual([...d.querySelectorAll("[data-dcl-item] h3 a")].map((a) => a.getAttribute("href")), views.datasets.map((v) => datasetHref(v.dataset, locale)));
       assert.equal(d.querySelectorAll("#dcl-viz-regional [data-dcl-choice] button").length, 5);
-      assert.equal(d.querySelectorAll("#dcl-viz-regional path[data-code]").length, 20);
+      assert.equal(d.querySelectorAll("#dcl-viz-regional path[data-area]").length, 20);
       for (const f of d.querySelectorAll(".dcl-chartframe")) {
         assert.ok(f.querySelector(".dcl-textalt"));
         assert.match(f.querySelector(".dcl-chartframe-foot").textContent, locale === "it" ? /Fonte: .*Licenza: .*Agg\. 20\d\d-/ : /Source: .*Licence: .*Upd\. 20\d\d-/);

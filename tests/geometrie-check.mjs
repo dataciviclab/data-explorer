@@ -57,7 +57,7 @@ export async function sorgenti(root) {
     // Definiscono e montano i blocchi: la geometria la sceglie la pagina che li chiama.
     if (rel === "import/blocks.js" || rel === "import/dataset-detail.js") continue;
     const text = readFileSync(path, "utf-8");
-    if (!rel.startsWith("import/pages/") || !/\brenderBlocks?\(|FileAttachment\(/.test(text)) {
+    if (!rel.startsWith("import/pages/") || !/\b(?:renderBlocks?|mountDatasetDetail)\(|FileAttachment\(/.test(text)) {
       out.push([rel, text]);
       continue;
     }

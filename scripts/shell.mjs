@@ -16,6 +16,7 @@
  */
 
 import { icon } from "../src/import/icons.js";
+import { NOTICE_HEAD_SCRIPT, NOTICE_SHELL_CODE, noticeAttrs, noticeClose } from "../src/import/licence-notice.js";
 import { LOCALE_STORAGE_KEY, localeFromPath } from "../src/import/i18n/locale.js";
 import { ROUTE_TABLE, counterpartHref, isRouteTranslated, localizedHref, normalizeRoutePath, resolveRoute, routeById } from "../src/import/i18n/routes.js";
 import { EXTERNAL_TOOLS, STRINGS, dict, italianMarker, pendingLabelText } from "../src/import/i18n/strings.js";
@@ -497,6 +498,7 @@ qa("[data-dcl-top]").forEach(function(b){
     if(!qa("h1").some(function(h){return usableTopHeading(h)&&focusTopTarget(h)}))focusTopTarget(q("#"+UI.anchor));
   });
 });
+${NOTICE_SHELL_CODE}
 function syncTheme(){var c=d.getAttribute("data-theme-choice");qa("button[data-theme-choice]").forEach(function(b){b.setAttribute("aria-pressed",String(b.getAttribute("data-theme-choice")===c));});}
 qa("button[data-theme-choice]").forEach(function(b){b.addEventListener("click",function(){if(window.dclSetTheme)window.dclSetTheme(b.getAttribute("data-theme-choice"));syncTheme();});b.addEventListener("keydown",function(e){if(e.key!=="ArrowRight"&&e.key!=="ArrowLeft")return;e.preventDefault();var g=qa("button[data-theme-choice]",b.parentNode),k=g.indexOf(b),n=g[(k+(e.key==="ArrowRight"?1:g.length-1))%g.length];if(window.dclSetTheme)window.dclSetTheme(n.getAttribute("data-theme-choice"));syncTheme();n.focus();});});
 syncTheme();
@@ -623,18 +625,17 @@ function noticeText({ text, link }) {
   return `<a href="${escapeHtml(link.href)}">${escapeHtml(link.text)}</a>${escapeHtml(text.slice(link.text.length))}`;
 }
 
-export function renderFrameBand(frame) {
+export function renderFrameBand(frame, locale = "it") {
   if (!frame) return "";
-  const top = frame.badge || frame.eyebrow
-    ? `<div class="dcl-pagehead-top${frame.badge && !frame.eyebrow ? " is-end" : ""}">${frame.eyebrow ? `<div class="dcl-eyebrow-text">${escapeHtml(frame.eyebrow)}</div>` : ""}${frame.badge ? `<span class="dcl-badge is-icon">${icon("database")}<span>${escapeHtml(frame.badge)}</span></span>` : ""}</div>`
-    : "";
+  const licence = frame.notice?.licence;
+  const top = frame.eyebrow ? `<div class="dcl-pagehead-top"><div class="dcl-eyebrow-text">${escapeHtml(frame.eyebrow)}</div></div>` : "";
   const meta = frame.meta?.length
     ? `<div class="dcl-frame-meta">${frame.meta.map((m, i) => `${i ? '<span class="dcl-frame-dot" aria-hidden="true">·</span>' : ""}<span class="${i === 0 ? "is-accent" : i === frame.meta.length - 1 ? "is-strong" : ""}">${frameText(m)}</span>`).join("")}</div>`
     : "";
   const tags = frame.tags?.length ? `<div class="dcl-frame-tags"${langAttr(frame.tagsLang)}>${frame.tags.map((t) => `<span>#${escapeHtml(t)}</span>`).join("")}</div>` : "";
   const h1 = frame.titleParts ? frame.titleParts.map(([text, lang]) => (lang ? `<span${langAttr(lang)}>${escapeHtml(text)}</span>` : escapeHtml(text))).join("") : escapeHtml(frame.title);
   const notice = frame.notice
-    ? `<div class="dcl-frame-notice" data-dcl-frame-notice>${icon("triangle-alert")}<div><div class="dcl-frame-notice-title">${escapeHtml(frame.notice.title)}</div><p>${noticeText(frame.notice)}</p></div></div>`
+    ? `<div class="dcl-frame-notice" data-dcl-frame-notice${licence ? noticeAttrs(escapeHtml(licence.slug), licence.name) : ""}>${icon("file-warning")}<div><div class="dcl-frame-notice-title">${icon("file-warning")}<span>${escapeHtml(frame.notice.title)}</span></div><p>${noticeText(frame.notice)}</p></div>${licence ? noticeClose(locale) : ""}</div>`
     : "";
   return [
     `<div data-dcl-frame-band${frame.prose ? ' data-dcl-prose' : ""}>`,
@@ -682,6 +683,7 @@ export function renderShellHeader({ path = "/", title = "", frame = null } = {})
     // Il tema sta in testa all'header e non nell'`head` di Framework: molte
     // pagine ridefiniscono `head` nel front matter e lo perderebbero.
     THEME_SCRIPT,
+    NOTICE_HEAD_SCRIPT,
     `<div class="dcl-shell">`,
     TEMPLATE_PAGES.includes(normalizeShellPath(path)) ? `<a class="dcl-skip" href="#${MAIN_ANCHOR}">${dict(locale).text.skipLink}</a>` : "",
     utilityBar(path),
@@ -690,7 +692,7 @@ export function renderShellHeader({ path = "/", title = "", frame = null } = {})
     mobileNav(path),
     `</div>`,
     renderBreadcrumbs(path, frameTitle(frame, title)),
-    renderFrameBand(frame && { ...frame, title: frameTitle(frame, title) }),
+    renderFrameBand(frame && { ...frame, title: frameTitle(frame, title) }, locale),
   ].join("");
 }
 

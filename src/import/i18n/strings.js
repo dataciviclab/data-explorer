@@ -99,7 +99,7 @@ export const STRINGS = {
     // Cornici di schede e pagine dataset (scripts/frames.mjs).
     datasetFrame: {
       cardsEyebrow: "Data Explorer · schede dataset",
-      badge: "Generato dal catalogo",
+      closeNotice: "Chiudi l'avviso sulla licenza",
       cardTitle: "Scheda · ",
       noTheme: "Senza tema",
       // Avviso sulla licenza, per stato (LIC/R8): lo sceglie `licenceState` in
@@ -250,7 +250,7 @@ export const STRINGS = {
     // Testi rivisti da Matteo (G3, 16/12/2026; U05_LOTTO3_B2_TESTI_EN.md §8); stati e licenza da B1.
     datasetFrame: {
       cardsEyebrow: "Data Explorer · dataset sheets",
-      badge: "Generated from the catalogue",
+      closeNotice: "Dismiss the licence notice",
       cardTitle: "Dataset sheet · ",
       noTheme: "No theme",
       licence: {

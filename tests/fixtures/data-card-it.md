@@ -4,9 +4,10 @@ toc: false
 ---
 
 ```js
-import { num, euroCompact, pct, numFix } from "../import/format-utils.js";
+import { num } from "../import/format-utils.js";
 import { loadItalianRegions } from "../import/geo-utils.js";
-import { renderBlocks } from "../import/blocks.js";
+import { corniciBlocchi } from "../import/block-frame.js";
+import { mountDatasetDetail } from "../import/dataset-detail.js";
 import { confiniMappa } from "../import/geometrie.js";
 ```
 
@@ -18,14 +19,6 @@ const card = cards[slug];
 if (!card) throw new Error(`Scheda non trovata: ${slug}`);
 
 const stageLabel = card.published ? "Pubblicato" : "In incubazione";
-const fmt = (value, format) => {
-  if (value == null) return "—";
-  if (format === "euroCompact") return euroCompact(value);
-  if (format === "mlnEur") return `${num(value)} mln €`;
-  if (format === "pct") return pct(value);
-  if (format === "deltaPct") return `${value >= 0 ? "+" : ""}${numFix(value, 1)}%`;
-  return num(value);
-};
 ```
 
 # ${card.name}
@@ -73,36 +66,13 @@ if (mappe.some((block) => block.level === "nuts3")) {
 ```
 
 ```js
-// Anni disponibili nella scheda: dalle serie e dalle classifiche già calcolate.
-const anni = [
-  ...new Set(
-    (card.blocks || []).flatMap((b) => {
-      if (b.type === "series") return (b.data || []).map((p) => p.x);
-      if (b.type === "ranking") return (b.data || []).map((r) => r.year);
-      return [];
-    })
-  ),
-].filter((a) => Number.isInteger(a)).sort((a, b) => b - a);
-// Default sull'anno delle classifiche: una serie può arrivare più avanti
-// (2025) di una classifica (2024), e partire dall'anno sbagliato mostra
-// «nessun dato» invece della scheda.
-const anniClassifica = (card.blocks || [])
-  .filter((b) => b.type === "ranking" && b.year)
-  .map((b) => b.year);
-const annoDefault = anniClassifica.length ? Math.max(...anniClassifica) : anni[0];
-const anno = anni.length > 1
-  ? view(Inputs.select(anni, {label: "Anno", value: annoDefault, format: (a) => String(a)}))
-  : null;
-```
-
-```js
-// `d3` e `html`/`plot`/`resize` sono builtin della standard library di
-// Framework: si risolvono per nome, senza import. Serve alla proiezione
-// equal-area della mappa NUTS3 — se lo si toglie, la mappa non rompe:
-// cade sul mercator del fallback, in silenzio.
-// `resize` dà la larghezza della colonna; il `width` di Framework è quella
-// di tutta la pagina, e i grafici finivano rimpiccioliti accanto alla barra laterale.
-display(resize((width) => html`<div class="dcl-blocks">${renderBlocks(card.blocks, { html, plot, width, fmt, geo, d3, anno })}</div>`));
+// Stessa cornice della pagina del dataset: titolo, viste, tabella equivalente, fonte e licenza.
+// `d3`, `html` e `plot` si risolvono per nome: `d3` serve alla proiezione delle aree NUTS 3.
+const cornici = document.createElement("div");
+cornici.className = "dcl-page dcl-ds dcl-ds-main dcl-blocks";
+cornici.innerHTML = corniciBlocchi(card, { locale: "it", geometrie }).join("");
+display(cornici);
+mountDatasetDetail({ card, geo, plot, d3, html, locale: "it", root: cornici });
 ```
 
 ---

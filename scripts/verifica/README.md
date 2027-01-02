@@ -107,7 +107,8 @@ Si parte da ciò che la scheda prevede, e ogni testo si controlla da solo.
   prevede la scheda. La barra di uno zero non si vede e non si conta: una classifica
   tutta a zero può avere i soli assi. La tabella equivalente non sostituisce un grafico.
 - **Nascosti di proposito**, in un elenco chiuso (`DI_PROPOSITO`): il titolo della
-  tabella delle colonne e «non indicato», per gli screen reader; riquadri `details`
+  tabella delle colonne, quello della tabella delle regioni e «non indicato», per gli
+  screen reader; i gradi del reticolo della mappa; riquadri `details`
   chiusi; la copertura di un altro anno; il titolo ripetuto nel corpo
   delle pagine `/schede/`, già nella testata; i pannelli delle schede non selezionate; i
   segni `aria-hidden` senza lettere né cifre. Un testo nuovo per soli screen reader va

@@ -41,11 +41,11 @@ describe("avviso sotto la mappa: decide la provenienza della geometria", () => {
   for (const locale of ["it", "en"]) {
     it(`NUTS 3 con geometria GISCO (${locale}): avviso dopo legenda e mappa, nella lingua della pagina`, async () => {
       const doc = await disegna("nuts3", { nuts3: GISCO }, { locale });
-      const p = [...doc.querySelectorAll(".avviso-geometria")];
+      const p = [...doc.querySelectorAll(".dcl-map-credit")];
       assert.equal(p.length, 1);
       assert.equal(p[0].textContent, AVVISO[locale]);
       assert.equal(p[0].closest("[lang]"), null, "nessun lang diverso da quello della pagina");
-      const figure = [...doc.querySelectorAll("figure, svg")];
+      const figure = [doc.querySelector(".dcl-map-box"), doc.querySelector(".dcl-map-legend")];
       assert.ok(figure.length);
       for (const f of figure) assert.ok(f.compareDocumentPosition(p[0]) & 4, "l'avviso segue legenda e mappa");
       assert.equal(p[0].closest("svg, title"), null, "testo della pagina, non del tooltip");
@@ -55,19 +55,19 @@ describe("avviso sotto la mappa: decide la provenienza della geometria", () => {
   it("NUTS 3 con geometria aperta: nessun avviso", async () => {
     const doc = await disegna("nuts3", { nuts3: ISTAT });
     assert.ok(doc.querySelector("svg"));
-    assert.doesNotMatch(doc.body.innerHTML, /EuroGeographics|avviso-geometria/);
+    assert.doesNotMatch(doc.body.innerHTML, /EuroGeographics|dcl-map-credit/);
   });
 
   it("altro livello con geometria GISCO: avviso presente", async () => {
     const doc = await disegna("regioni", { regioni: GISCO });
-    assert.equal(doc.querySelector(".avviso-geometria")?.textContent, AVVISO.it);
+    assert.equal(doc.querySelector(".dcl-map-credit")?.textContent, AVVISO.it);
   });
 
   it("mappa regionale con geometria ISTAT: nessun avviso", async () => {
     for (const locale of ["it", "en"]) {
       const doc = await disegna("regioni", { regioni: ISTAT }, { locale });
       assert.ok(doc.querySelector("svg"));
-      assert.doesNotMatch(doc.body.innerHTML, /EuroGeographics|avviso-geometria/);
+      assert.doesNotMatch(doc.body.innerHTML, /EuroGeographics|dcl-map-credit/);
     }
   });
 });
@@ -129,7 +129,7 @@ describe("controllo CI: ogni geometria del sito è registrata", () => {
 
   it("passa con il codice reale e copre tutte le chiamate ai blocchi", async () => {
     assert.deepEqual(await controllaSito(ROOT, GEOMETRIE), []);
-    const conBlocchi = (await sorgenti(ROOT)).filter(([, text]) => /\brenderBlocks?\(/.test(text)).map(([where]) => where);
+    const conBlocchi = (await sorgenti(ROOT)).filter(([, text]) => /\b(?:renderBlocks?|mountDatasetDetail)\(/.test(text)).map(([where]) => where);
     for (const atteso of ["dataset/anac-bandi-gara.md", 'import/pages/data-card.js renderDataCardPage("it")', 'import/pages/data-card.js renderDataCardPage("en")']) assert.ok(conBlocchi.includes(atteso), atteso);
   });
 

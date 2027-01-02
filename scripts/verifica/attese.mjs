@@ -26,7 +26,7 @@ const scritture = (l, I = INTERO[l], D = DECIMALI[l]) => ({
 });
 const SCRITTURE = Object.fromEntries(["it", "en"].map((l) => [l, Object.fromEntries(Object.entries(scritture(l)).map(([f, e]) => [f, e.map((x) => new RegExp(`^${x}$`))]))]));
 const SCALE = { Mld: 1e9, bn: 1e9, Mln: 1e6, m: 1e6 };
-const ASSENTE = { it: /^(nessun dato|—)$/, en: /^(no data|—)$/ };
+const ASSENTE = { it: /^(nessun dato|Dato non disponibile|—)$/, en: /^(no data|Data not available|—)$/ };
 
 const converti = (cifre, locale) => Number(locale === "en" ? cifre.replaceAll(",", "") : cifre.replaceAll(".", "").replace(",", "."));
 
@@ -210,14 +210,16 @@ function classifica(block, { tabella }, locale, scelto) {
   ];
 }
 
+/** Colonne: ISTAT, regione, NUTS 2, valore, classe. Le 20 regioni ci sono sempre, anche senza dato. */
 function regioni(block, { tabella }, locale) {
   const attese = new Map([...regioniAttese(block.data)].map(([k, v]) => [chiave(k), v]));
-  const viste = tabella.righe.map((r) => chiave(r[0]));
-  const errati = tabella.righe.filter((r) => !mostra(r[1], attese.get(chiave(r[0])), locale, block.measure_format));
+  const viste = tabella.righe.map((r) => chiave(r[1]));
+  const errati = tabella.righe.filter((r) => !mostra(r[3], attese.get(chiave(r[1])), locale, block.measure_format));
   const mancanti = [...attese.keys()].filter((k) => !viste.includes(k));
   const ripetute = doppioni(viste);
   return [
-    ...intestazioni(tabella.teste, 2, [[0, campo(block, "dimension_label", locale)], [1, campo(block, "measure_label", locale)]]),
+    ...intestazioni(tabella.teste, 5, [[1, locale === "en" ? "Region" : "Regione"]]),
+    ...(tabella.righe.length !== 20 ? [`${tabella.righe.length} regioni in tabella, 20 attese`] : []),
     ...(mancanti.length ? [`regioni assenti dalla tabella: ${elenco(mancanti)}`] : []),
     ...(ripetute.length ? [`regioni ripetute nella tabella: ${elenco(ripetute)}`] : []),
     ...(errati.length ? [`valori regionali diversi dalla scheda: ${elenco(errati.map((r) => r.join(" | ")))}`] : []),
@@ -284,7 +286,7 @@ export function celleAttese(block, scelto = null) {
   const n = block.data?.length ?? 0;
   if (block.type === "ranking") return righeClassifica(block, scelto).length * (3 + (annoDelBlocco(block, scelto) !== null));
   if (block.type === "composition") return n * (block.normalize ? 4 : 3);
-  if (block.type === "map") return block.level === "nuts3" ? Math.min(n, 1) * 4 : regioniAttese(block.data ?? []).size * 2;
+  if (block.type === "map") return block.level === "nuts3" ? Math.min(n, 1) * 4 : 20 * 5;
   return n * 2;
 }
 
@@ -299,7 +301,7 @@ export function graficoAtteso(block, scelto = null) {
   const data = block.data ?? [];
   if (block.type === "series") {
     const due = Boolean(block.secondary_label) && data.some((p) => typeof p.s === "number");
-    return { tipo: "dot", minimo: data.filter((p) => typeof p.y === "number").length, linee: 1 + due };
+    return { tipo: "line", minimo: data.reduce((n, p) => n + (typeof p.y === "number") + (due && typeof p.s === "number"), 0), linee: 1 + due };
   }
   if (block.type === "composition") return { tipo: "bar", minimo: data.filter((p) => pieno(p.y)).length };
   if (block.type === "map" && block.level === "nuts3") return { tipo: "geo", minimo: new Set(data.filter((p) => typeof p.value === "number").map((p) => p.region)).size, menoNota: true };
@@ -345,40 +347,13 @@ export function problemiFonte(card, visto, locale = "it") {
   return out;
 }
 
-/** Anno con cui si apre una scheda non unificata; `null` se non ha il selettore. */
-export function annoSchedaSemplice(blocks) {
-  const anni = [...new Set(blocks.flatMap((b) => (b.type === "series" ? b.data.map((p) => p.x) : b.type === "ranking" ? b.data.map((r) => r.year) : [])))].filter(Number.isInteger);
-  const classifiche = blocks.filter((b) => b.type === "ranking" && b.year).map((b) => b.year);
-  return anni.length > 1 ? Math.max(...(classifiche.length ? classifiche : anni)) : null;
-}
-
 /**
- * Scheda non ancora unificata (`/schede/<slug>`), all'anno di apertura: nome,
- * titoli, indicatori, classifiche in tabella, fonte e licenza. Serie, mappe,
- * composizioni e barre lì non hanno una tabella: si controlla solo che ci sia
- * un disegno per ciascuna.
+ * Scheda non ancora unificata (`/schede/<slug>`): nome e provenienza. I blocchi
+ * hanno la stessa cornice delle pagine dei dataset e si controllano allo stesso modo.
  */
 export function problemiSchedaSemplice(card, visto, locale = "it") {
   const out = [];
-  const scelto = annoSchedaSemplice(card.blocks);
   if (visto.nome !== campo(card, "name", locale)) out.push(`nome del dataset «${visto.nome}», atteso «${campo(card, "name", locale)}»`);
-  const titoli = card.blocks.map((b) => campo(b, "title", locale)).filter(Boolean);
-  const assenti = titoli.filter((t) => !visto.titoli.includes(t));
-  if (assenti.length) out.push(`titoli assenti: ${elenco(assenti)}`);
-  const indicatori = { type: "kpi", items: card.blocks.filter((b) => b.type === "kpi").flatMap((b) => b.items) };
-  out.push(...problemiKpi(indicatori, { kpi: visto.kpi }, locale, scelto));
-  const tabelle = card.blocks.filter((b) => b.type === "ranking" && b.view !== "bars");
-  if (visto.tabelle.length !== tabelle.length) out.push(`${visto.tabelle.length} classifiche in tabella, ${tabelle.length} attese`);
-  else {
-    for (const [i, b] of tabelle.entries()) {
-      // In queste schede l'anno sta nel sottotitolo e la tabella ha tre colonne.
-      const perAnno = b.data.some((r) => Number.isInteger(r.year));
-      const righe = (perAnno && scelto !== null ? b.data.filter((r) => r.year === scelto) : b.data).map((r) => ({ label: r.label, value: r.value }));
-      out.push(...classifica({ ...b, year: null, data: righe }, { tabella: visto.tabelle[i] }, locale, null).map((p) => `classifica «${campo(b, "title", locale)}»: ${p}`));
-    }
-  }
-  const disegni = card.blocks.filter((b) => b.type !== "kpi" && !tabelle.includes(b)).length;
-  if (visto.grafici < disegni) out.push(`${visto.grafici} grafici disegnati, almeno ${disegni} attesi`);
   const licenza = card.license || (locale === "en" ? "not declared" : "non dichiarata");
   if (!visto.voci.some((v) => card.source && v.includes(card.source))) out.push("fonte assente o diversa dalla scheda");
   if (!visto.voci.some((v) => v.includes(licenza))) out.push("licenza assente o diversa dalla scheda");

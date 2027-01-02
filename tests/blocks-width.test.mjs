@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import { resolve } from "node:path";
 import { JSDOM } from "jsdom";
-import { BLOCKS, render } from "./blocks-dom-parity.mjs";
+import { BLOCKS, GEO, render } from "./blocks-dom-parity.mjs";
 import { renderDataCardPage } from "../src/import/pages/data-card.js";
 
 const ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
@@ -16,31 +16,33 @@ const ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
 /** Documento con i blocchi disegnati a una larghezza data. */
 const draw = async (width, blocks) => new JSDOM((await render(ROOT, { width }, blocks))["anno:null"]).window.document;
 const size = (svg) => [Number(svg.getAttribute("width")), Number(svg.getAttribute("height"))];
-const charts = (doc) => [...doc.querySelectorAll("svg")].filter((s) => s.querySelector('[aria-label="x-axis tick label"], [aria-label="geo"]'));
+const charts = (doc) => [...doc.querySelectorAll("svg")].filter((s) => s.querySelector('[aria-label="x-axis tick label"]'));
 
 describe("larghezza di disegno dei grafici nelle schede", () => {
-  for (const locale of ["it", "en"]) {
-    it(`${locale}: i blocchi si disegnano dentro resize(), non sulla larghezza della pagina`, () => {
-      const code = renderDataCardPage(locale).split("\n").filter((l) => !l.trim().startsWith("//"));
-      const calls = code.filter((l) => l.includes("renderBlocks(card.blocks"));
-      assert.equal(calls.length, 1);
-      assert.match(calls[0], /^display\(resize\(\(width\) => html`<div class="dcl-blocks">\$\{renderBlocks\(card\.blocks, \{[^}]*\bwidth\b/);
-      assert.equal(code.filter((l) => /\bwidth\b(?!:)/.test(l)).length, 1, "nessun altro uso di width");
-    });
-  }
+  it("le schede usano la cornice comune, che misura la colonna: mai la larghezza della pagina", () => {
+    for (const locale of ["it", "en"]) {
+      const code = renderDataCardPage(locale);
+      assert.match(code, /corniciBlocchi\(card, \{/);
+      assert.match(code, /mountDatasetDetail\(\{ card, geo, plot, d3, html, locale: "(it|en)", root: cornici \}\)/);
+      assert.doesNotMatch(code, /\bwidth\b(?!:)/);
+    }
+  });
 
   it("ogni grafico è largo quanto la colonna", async () => {
     for (const width of [343, 624, 795]) {
       const svgs = charts(await draw(width, BLOCKS));
-      assert.ok(svgs.length >= 5, `grafici trovati: ${svgs.length}`);
+      assert.ok(svgs.length >= 3, `grafici trovati: ${svgs.length}`);
       for (const svg of svgs) assert.equal(size(svg)[0], width);
     }
   });
 
-  it("la mappa europea ha un riquadro quasi quadrato, con un tetto", async () => {
-    const map = BLOCKS.filter((b) => b.type === "map" && b.level === "nuts3");
-    for (const [width, height] of [[343, 336], [624, 612], [795, 640]]) {
-      assert.deepEqual(charts(await draw(width, map)).map(size), [[width, height]]);
+  it("la mappa si adatta con il CSS: stesso disegno a ogni larghezza", async () => {
+    for (const [level, riquadro] of [["regioni", "0 0 364 408"], ["nuts3", "0 0 600 588"]]) {
+      const map = BLOCKS.filter((b) => b.type === "map" && b.level === level && b.data.length);
+      const svg = async (width) => (await draw(width, map)).querySelector(".dcl-map-box > svg");
+      assert.equal((await svg(343)).getAttribute("viewBox"), riquadro);
+      assert.equal((await svg(343)).hasAttribute("width"), false);
+      assert.equal((await svg(343)).outerHTML, (await svg(795)).outerHTML);
     }
   });
 

@@ -43,19 +43,19 @@ function resolveColor(value, theme) {
 }
 
 describe("seconda serie: contrasto di linea e legenda (WCAG 1.4.11)", () => {
-  const block = BLOCKS.find((b) => b.type === "series" && b.secondary_label);
+  // Nomi lunghi: a fine linea non entrano e la legenda sta sopra il grafico.
+  const block = { ...BLOCKS.find((b) => b.type === "series" && b.secondary_label), y_label: "Furti denunciati ogni 100.000 abitanti", y_label_en: undefined };
   for (const locale of ["it", "en"]) {
     for (const name of ["light", "dark"]) {
       it(`${locale}, ${name}`, async () => {
         const html = (await render(ROOT, locale === "en" ? { locale } : {}, [block]))["anno:null"];
         const { document } = new JSDOM(html).window;
         const line = document.querySelector("svg [stroke-dasharray]");
-        const mark = [...document.querySelectorAll("p > span")].find((s) => s.textContent === "┄");
+        const mark = document.querySelector('.dcl-chart-key span[style*="dashed"]');
         assert.ok(line && mark, "linea tratteggiata e segno in legenda");
-        assert.equal(mark.style.opacity, "");
         const theme = tokens(name);
         const stroke = resolveColor(line.getAttribute("stroke"), theme);
-        const legend = resolveColor(mark.getAttribute("style").match(/color:\s*(.+?);?$/)[1], theme);
+        const legend = resolveColor(mark.getAttribute("style").match(/dashed (.+?);?$/)[1], theme);
         const alpha = Number(mark.parentElement.style.opacity || 1);
         for (const surface of ["--dcl-canvas", "--dcl-surface"]) {
           const bg = rgb(theme[surface]);

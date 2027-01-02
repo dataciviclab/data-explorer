@@ -40,12 +40,12 @@ const withDocument = (fn) => {
 };
 
 describe("parità italiana della pagina scheda (P6)", () => {
-  it("il Markdown italiano è quello pubblicato su main, byte per byte", () => {
+  it("il Markdown italiano è quello di riferimento, byte per byte", () => {
     const expected = readFileSync(join(ROOT, "tests/fixtures/data-card-it.md"), "utf-8");
     assert.equal(renderDataCardPage("it"), expected);
   });
 
-  it("blocchi in italiano: HTML identico al riferimento di main (tutti i tipi, con e senza anno, vuoti)", async () => {
+  it("blocchi in italiano: HTML identico al riferimento (tutti i tipi, con e senza anno, vuoti)", async () => {
     const expected = JSON.parse(readFileSync(join(ROOT, "tests/fixtures/blocks-dom-parity-it.json"), "utf-8"));
     const actual = await renderBlocksStates(ROOT);
     assert.deepEqual(Object.keys(actual), Object.keys(expected));
@@ -59,13 +59,13 @@ describe("pagina scheda inglese", () => {
   it("testi G3, formati en-GB, percorsi inglesi e nota sulla lingua dei valori (P2)", () => {
     for (const s of [
       'title: "Dataset sheet"', '"Published" : "Incubating"', "· source ${card.source_id}", "<strong>Dataset sheet in preparation.</strong>",
-      'label: "Year"', "## Clean dataset columns", "Descriptions are those declared in the dataset's metadata; missing descriptions are not inferred.",
+      "## Clean dataset columns", "Descriptions are those declared in the dataset's metadata; missing descriptions are not inferred.",
       "<th>Column</th><th>Type</th><th>Role</th><th>Semantic type</th><th>Description</th>", "columns in total (first 20 shown).",
       "## Provenance and data", "<h3>Rows in the clean dataset</h3>", "<h3>Declared period</h3>", "<h3>Last run</h3>",
       "<strong>Data marts used by this sheet</strong>", "<strong>Source</strong>", "<strong>Licence</strong>", '"not declared"',
       "(declared, not verified)", "<strong>Clean Parquet</strong>", '"download not available (licence and path to be verified)"', ">SQL queries — external tool</a>. Sign-in may be required. Select the dataset manually.", "<h2>Limitations</h2>",
       "Data values and column descriptions are shown in their original language.",
-      'href="/en/themes/${card.theme}"', '`€${num(value, "en")} m`', 'anno, locale: "en" }',
+      'href="/en/themes/${card.theme}"', 'corniciBlocchi(card, { locale: "en", geometrie })', 'locale: "en", root: cornici }',
       'FileAttachment("../../data/cards.json")',
     ]) assert.ok(md.includes(s), s);
     for (const s of ["Scheda in preparazione", "Colonne del dataset", "Provenienza", "Limiti", "strumento esterno", "dato pubblico", "dichiarata, non verificata", "download non disponibile", ">public data</a>", "mln €", '"/temi/'])
@@ -102,16 +102,16 @@ describe("blocchi in inglese", async () => {
   const visible = all.replace(/<(\w+)[^>]*\blang="it"[^>]*>[\s\S]*?<\/\1>/g, "").replace(/<[^>]+>/g, " ");
 
   it("testi G3 dei blocchi e campi *_en", () => {
-    for (const s of ["no data available", "Unsupported block: sconosciuto", "of 2 NUTS 3 regions with data", "· latest available year", "Composition by revenue category", "Year 2022 · ", "<h2>Lots per year</h2>", "<h2>GDP by region</h2>", "Published lots", "<th>Contracting authority</th>", "€3.0bn"])
+    for (const s of ["no data available", "Unsupported block: sconosciuto", "Highest value", "Data not available", "Composition by revenue category", "Year 2022 · ", "<h2>Lots per year</h2>", "<h2>GDP by region</h2>", "Published lots", "<th>Contracting authority</th>", "€3.0bn"])
       {assert.ok(all.includes(s), s);}
   });
 
   it("campi senza traduzione marcati lang=\"it\"; valori della dimensione italiani per default (P2)", () => {
     assert.ok(all.includes('<h2 lang="it">Furti per regione</h2>'));
     assert.ok(all.includes('<p style="opacity:0.75" lang="it">Quote.</p>'));
-    assert.ok(all.includes('<span lang="it">Furti per 100.000 abitanti</span>') || all.includes('<span lang="it">NUTS3</span>'));
+    assert.ok(all.includes('<span lang="it">Furti per 100.000 abitanti</span>'));
     assert.ok(all.includes('<td><span lang="it">ANAS SPA</span></td>'));
-    for (const s of ["nessun dato", "Anno 20", "Composizione per", "regioni con dato", "ultimo anno", "Blocco non supportato", "Lotti pubblicati", "Stazione appaltante"])
+    for (const s of ["nessun dato", "Dato non", "Valore massimo", "Anno 20", "Composizione per", "regioni coperte", "Blocco non supportato", "Lotti pubblicati", "Stazione appaltante"])
       {assert.ok(!visible.includes(s), s);}
   });
 
@@ -134,7 +134,7 @@ describe("blocchi in inglese", async () => {
     assert.equal(it, all, "«it» dichiarato = default");
   });
 
-  it("dimension_lang nella pagina italiana: DOM identico al riferimento di main", async () => {
+  it("dimension_lang nella pagina italiana: DOM identico al riferimento", async () => {
     const expected = JSON.parse(readFileSync(join(ROOT, "tests/fixtures/blocks-dom-parity-it.json"), "utf-8"));
     for (const lang of ["it", "en"]) assert.deepEqual(await renderBlocksStates(ROOT, {}, declared(lang)), expected, lang);
   });
@@ -156,8 +156,8 @@ describe("cornici delle schede", () => {
     const f = frames["/en/data-cards/anac-bandi-gara"];
     assert.equal(f.title, "Dataset sheet · Public tenders");
     assert.equal(f.lead, "Lots");
-    assert.equal(f.badge, "Generated from the catalogue");
-    assert.deepEqual(f.notice, { title: "Licence: not declared", text: "The licence for this dataset is not recorded in the catalogue. Before reusing or redistributing the data, check the terms of use with the original institutional source." });
+    assert.equal(f.badge, undefined);
+    assert.deepEqual(f.notice, { title: "Licence: not declared", text: "The licence for this dataset is not recorded in the catalogue. Before reusing or redistributing the data, check the terms of use with the original institutional source.", licence: { slug: "anac-bandi-gara", name: null } });
     assert.deepEqual(f.aside.pending.title, "Downloads and licence");
     assert.deepEqual(f.aside.metadata.map(([k]) => k), ["Slug", "Source", "Coverage", "Status", "Licence", "Updated"]);
     assert.equal(f.aside.metadata[3][1], "Published in Data Explorer");

@@ -9,32 +9,11 @@
  * l'italiano con `lang="it"`, D-G). I grafici restano quelli dei blocchi.
  */
 
+import { VALUE_LANG, VALUE_PARTS } from "../value-lang.js";
 import { GEOMETRIE } from "../geometrie.js";
 import { filePrefix, jsBlock, pageText, rootPrefix } from "./page-kit.js";
 
-/**
- * Lingua effettiva di fonte e licenza delle schede pubblicate (FU-U05-LANG-ENTE),
- * per slug DI. Il registro non la dichiara e il suo contratto non cambia: qui
- * si registra per ogni scheda: "it" o "en" = lingua prevalente del valore; null =
- * identificatore tecnico senza lingua (es. codice di licenza). La licenza si
- * registra solo se la scheda la dichiara.
- * Una scheda senza voce fa fallire i test: nessuna lingua predefinita silenziosa.
- */
-export const VALUE_LANG = {
-  eurostat_crime_nuts3: { source: "en", license: "en" },
-  anac_bandi_gara: { source: "it", license: null },
-  bdap_entrate_stato: { source: "it" },
-  istat_pil_territoriale: { source: "it", license: null },
-  ade_cinque_per_mille: { source: "it" },
-};
-
-/**
- * Porzioni in un'altra lingua dentro un valore, per slug DI e campo:
- * `[testo, lingua]`. I test verificano che la porzione sia davvero nel valore.
- */
-export const VALUE_PARTS = {
-  eurostat_crime_nuts3: { license: [["Decisione 2011/833/UE", "it"]] },
-};
+export { VALUE_LANG, VALUE_PARTS };
 
 /** Voci diverse da "it", l'assunzione della scheda inglese pubblicata: le sole scritte nella pagina. */
 const NOT_ITALIAN = Object.fromEntries(
@@ -47,16 +26,6 @@ const IT = {
   title: '"Scheda dataset"',
   extraImport: "",
   stage: 'const stageLabel = card.published ? "Pubblicato" : "In incubazione";',
-  fmt: [
-    "const fmt = (value, format) => {",
-    '  if (value == null) return "—";',
-    '  if (format === "euroCompact") return euroCompact(value);',
-    '  if (format === "mlnEur") return `${num(value)} mln €`;',
-    '  if (format === "pct") return pct(value);',
-    '  if (format === "deltaPct") return `${value >= 0 ? "+" : ""}${numFix(value, 1)}%`;',
-    "  return num(value);",
-    "};",
-  ].join("\n"),
   h1: "${card.name}",
   context: [
     "display(html`<p style=\"margin-top:-0.4rem; color:var(--theme-foreground-muted)\">",
@@ -71,8 +40,6 @@ const IT = {
     "</div>`);",
   ].join("\n"),
   valuesNote: "",
-  yearLabel: "Anno",
-  blocksCtx: "{ html, plot, width, fmt, geo, d3, anno }",
   columnsTitle: "Colonne del dataset clean",
   columnsNote: "Le descrizioni sono quelle dichiarate nei metadati del dataset; quelle mancanti non vengono dedotte.",
   th: "<th>Colonna</th><th>Tipo</th><th>Ruolo</th><th>Tipo semantico</th><th>Descrizione</th>",
@@ -101,16 +68,6 @@ const EN = {
   title: '"Dataset sheet"',
   extraImport: '\nimport { cardField, cardNotes, cardWarnings } from "../../import/data-card.js";',
   stage: 'const stageLabel = card.published ? "Published" : "Incubating";',
-  fmt: [
-    "const fmt = (value, format) => {",
-    '  if (value == null) return "—";',
-    '  if (format === "euroCompact") return euroCompact(value, "en");',
-    '  if (format === "mlnEur") return `€${num(value, "en")} m`;',
-    '  if (format === "pct") return pct(value, 1, "en");',
-    '  if (format === "deltaPct") return `${value >= 0 ? "+" : ""}${numFix(value, 1, "en")}%`;',
-    '  return num(value, "en");',
-    "};",
-  ].join("\n"),
   h1: '${cardField(card, "name", html)}',
   context: [
     "display(html`<p style=\"margin-top:-0.4rem; color:var(--theme-foreground-muted)\">",
@@ -126,8 +83,6 @@ const EN = {
   ].join("\n"),
   // P2: i valori dei dati e le descrizioni delle colonne restano nella lingua originale.
   valuesNote: '\n\n```js\ndisplay(html`<p style="opacity:0.75; font-size:0.92rem">Data values and column descriptions are shown in their original language.</p>`);\n```',
-  yearLabel: "Year",
-  blocksCtx: '{ html, plot, width, fmt, geo, d3, anno, locale: "en" }',
   columnsTitle: "Clean dataset columns",
   columnsNote: "Descriptions are those declared in the dataset's metadata; missing descriptions are not inferred.",
   th: "<th>Column</th><th>Type</th><th>Role</th><th>Semantic type</th><th>Description</th>",
@@ -182,9 +137,10 @@ toc: false
 ---
 
 ${jsBlock([
-  `import { num, euroCompact, pct, numFix } from "${root}import/format-utils.js";`,
+  `import { num } from "${root}import/format-utils.js";`,
   `import { loadItalianRegions } from "${root}import/geo-utils.js";`,
-  `import { renderBlocks } from "${root}import/blocks.js";`,
+  `import { corniciBlocchi } from "${root}import/block-frame.js";`,
+  `import { mountDatasetDetail } from "${root}import/dataset-detail.js";`,
   `import { confiniMappa } from "${root}import/geometrie.js";${T.extraImport}`,
 ])}
 
@@ -196,7 +152,6 @@ const card = cards[slug];
 if (!card) throw new Error(\`Scheda non trovata: \${slug}\`);
 
 ${T.stage}
-${T.fmt}
 \`\`\`
 
 # ${T.h1}
@@ -240,36 +195,13 @@ if (mappe.some((block) => block.level === "nuts3")) {
 \`\`\`
 
 \`\`\`js
-// Anni disponibili nella scheda: dalle serie e dalle classifiche già calcolate.
-const anni = [
-  ...new Set(
-    (card.blocks || []).flatMap((b) => {
-      if (b.type === "series") return (b.data || []).map((p) => p.x);
-      if (b.type === "ranking") return (b.data || []).map((r) => r.year);
-      return [];
-    })
-  ),
-].filter((a) => Number.isInteger(a)).sort((a, b) => b - a);
-// Default sull'anno delle classifiche: una serie può arrivare più avanti
-// (2025) di una classifica (2024), e partire dall'anno sbagliato mostra
-// «nessun dato» invece della scheda.
-const anniClassifica = (card.blocks || [])
-  .filter((b) => b.type === "ranking" && b.year)
-  .map((b) => b.year);
-const annoDefault = anniClassifica.length ? Math.max(...anniClassifica) : anni[0];
-const anno = anni.length > 1
-  ? view(Inputs.select(anni, {label: "${T.yearLabel}", value: annoDefault, format: (a) => String(a)}))
-  : null;
-\`\`\`
-
-\`\`\`js
-// \`d3\` e \`html\`/\`plot\`/\`resize\` sono builtin della standard library di
-// Framework: si risolvono per nome, senza import. Serve alla proiezione
-// equal-area della mappa NUTS3 — se lo si toglie, la mappa non rompe:
-// cade sul mercator del fallback, in silenzio.
-// \`resize\` dà la larghezza della colonna; il \`width\` di Framework è quella
-// di tutta la pagina, e i grafici finivano rimpiccioliti accanto alla barra laterale.
-display(resize((width) => html\`<div class="dcl-blocks">\${renderBlocks(card.blocks, ${T.blocksCtx})}</div>\`));
+// Stessa cornice della pagina del dataset: titolo, viste, tabella equivalente, fonte e licenza.
+// \`d3\`, \`html\` e \`plot\` si risolvono per nome: \`d3\` serve alla proiezione delle aree NUTS 3.
+const cornici = document.createElement("div");
+cornici.className = "dcl-page dcl-ds dcl-ds-main dcl-blocks";
+cornici.innerHTML = corniciBlocchi(card, { locale: "${locale}", geometrie }).join("");
+display(cornici);
+mountDatasetDetail({ card, geo, plot, d3, html, locale: "${locale}", root: cornici });
 \`\`\`
 
 ---

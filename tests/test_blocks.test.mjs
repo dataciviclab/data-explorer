@@ -7,7 +7,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { aggregateMapRows, annoKpi, marginiBarre, troncaEtichetta } from "../src/import/blocks.js";
+import { aggregateMapRows, annoKpi, marginiBarre } from "../src/import/blocks.js";
 
 describe("aggregateMapRows()", () => {
   it("fonde le due P.A. Trentino in una regione", () => {
@@ -96,9 +96,9 @@ describe("marginiBarre()", () => {
     assert.ok(margine + margineDestro < 311, "grafico senza spazio");
   });
 
-  it("a desktop torna il margine proporzionale, sotto il tetto di 280px", () => {
+  it("a desktop torna il margine proporzionale, con il tetto di 280px", () => {
     const { margine } = marginiBarre({ larghezza: 832, etichette: [lungo] });
-    assert.ok(Math.abs(margine - (12 + lungo.length * 5.4)) < 0.01, `margine ${margine}`);
+    assert.equal(margine, Math.min(280, 12 + lungo.length * 6.4));
     assert.ok(margine <= 280);
   });
 
@@ -111,18 +111,6 @@ describe("marginiBarre()", () => {
       marginRight: 40,
     });
     assert.deepEqual([margine, margineDestro], [120, 40]);
-  });
-});
-
-describe("troncaEtichetta()", () => {
-  it("lascia intatte le etichette che entrano", () => {
-    assert.equal(troncaEtichetta("Melilla", 20), "Melilla");
-  });
-
-  it("tronca con ellissi entro il numero di caratteri", () => {
-    const troncata = troncaEtichetta("Arr. de Bruxelles-Capitale", 12);
-    assert.equal(troncata.length, 12);
-    assert.ok(troncata.endsWith("…"));
   });
 });
 

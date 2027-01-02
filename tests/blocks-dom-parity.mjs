@@ -11,11 +11,12 @@
  * le aree NUTS 3 senza dato, con la loro voce in legenda (F1 lotto 1).
  * `render(root, ctxExtra)` serve anche ai test dell'inglese.
  *
- * Rigenerare il riferimento solo da un checkout di `main` non modificato:
+ * Rigenerare il riferimento solo dopo l'approvazione di un cambio grafico:
  *   node tests/blocks-dom-parity.mjs <radice del checkout> > tests/fixtures/blocks-dom-parity-it.json
  *
  * Aggiornato dopo B2.2: colore della seconda serie (blocks-contrast.test.mjs) e
- * altezza di mappa NUTS 3, linee e barre (blocks-width.test.mjs).
+ * altezza di mappa NUTS 3, linee e barre (blocks-width.test.mjs). Rigenerato con
+ * la resa del prototipo: mappa di choropleth-map.js, assi e griglia dei grafici.
  */
 import { JSDOM } from "jsdom";
 import { pathToFileURL } from "node:url";

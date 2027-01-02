@@ -87,7 +87,7 @@ export function licenceState(card, kind) {
 
 function licenceNotice(state, card, d, F) {
   const L = F.licence[state];
-  const notice = { title: L.title, text: L.text.replace("{license}", () => card?.license ?? "") };
+  const notice = { title: L.title, text: L.text.replace("{license}", () => card?.license ?? ""), licence: { slug: d.url_slug || d.slug, name: card?.license || null } };
   if (state === "declaredInCard") notice.link = { text: L.cardLink, href: `/schede/${d.url_slug}` };
   return notice;
 }
@@ -131,7 +131,6 @@ function datasetFrame(d, catalog, kind, locale = "it", cards = {}) {
   const lead = localText(d, "description", locale);
   const frame = {
     kind,
-    badge: F.badge,
     meta: [en && themeName.text ? { text: themeName.text, lang: themeName.lang } : d.theme_name || F.noTheme, d.url_slug || d.slug, periodLabel(d.period)],
     eyebrow: null,
     title: kind === "scheda" ? `${F.cardTitle}${name.text}` : name.text,
@@ -145,7 +144,8 @@ function datasetFrame(d, catalog, kind, locale = "it", cards = {}) {
         [F.source, (d.source || d.source_id || "—").toUpperCase(), false],
         [F.coverage, periodLabel(d.period), true],
         [F.status, d.published ? F.published : F.incubating, false],
-        [F.license, F.licence[licence].value, false],
+        // Dashboard: il nome della licenza sta anche qui, perché l'avviso si può chiudere.
+        [F.license, licence === "declaredInCard" ? `${card.license} (${F.licence[licence].value})` : F.licence[licence].value, false],
         [F.updated, String(catalog.updated_at || "").slice(0, 10), true],
       ],
       links,
