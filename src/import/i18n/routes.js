@@ -32,6 +32,10 @@ export const ROUTE_TABLE = [
   { id: "catalog", it: "/catalogo", en: "/en/catalog", translated: true },
   // Pagina unificata del dataset: si costruisce solo per gli slug migrati (`MIGRATED`, in fondo).
   { id: "catalog-detail", it: "/catalogo/:slug", en: "/en/catalog/:slug", translated: true },
+  // Osservatorio fonti (I-17): una scheda per ogni fonte di osservatorio.json.
+  { id: "observatories", it: "/osservatori", en: "/en/observatories", translated: true },
+  { id: "source-detail", it: "/osservatori/:slug", en: "/en/observatories/:slug", translated: true },
+  { id: "visualizations", it: "/visualizzazioni", en: "/en/visualizations", translated: true },
   { id: "projects", it: "/progetti/", en: "/en/projects/", translated: true },
   // Segnaposto solo italiano (noindex): prima di `project-detail`, che lo
   // intercetterebbe portando il selettore a /en/projects/ecosistema, inesistente.

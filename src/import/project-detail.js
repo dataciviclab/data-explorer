@@ -15,7 +15,7 @@
 /* global document */
 import { icon } from "./icons.js";
 import { num } from "./format-utils.js";
-import { EXPLORER_TEXT } from "./explorer.js";
+import { licenceTag } from "./explorer.js";
 import { normalizeLocale } from "./i18n/locale.js";
 import { counterpartHref } from "./i18n/routes.js";
 import { italianMarker } from "./i18n/strings.js";
@@ -74,12 +74,6 @@ export const PROJECT_DETAIL_TEXT = {
   },
 };
 const tx = (locale) => PROJECT_DETAIL_TEXT[normalizeLocale(locale)];
-
-/** Licenza da verificare: testi del blocco 1 (B1), uguali al Catalogo. */
-const license = (locale) => {
-  const L = EXPLORER_TEXT[normalizeLocale(locale)];
-  return `<span class="dcl-license-pending" title="${L.licenseTitle}" aria-label="${L.licenseLabel}">${icon("triangle-alert")}<span>${L.licenseShort}</span></span>`;
-};
 
 /**
  * Destinazione di un link nella lingua della pagina: la controparte tradotta
@@ -150,7 +144,7 @@ export function mountProjectDetail({ project, projects, catalog, cards = {}, loc
       ? `<div class="dcl-stack">${rows.map((d) => {
         const meta = `<span class="dcl-row-meta"><span>${esc(d.url_slug || d.slug)}</span><span aria-hidden="true">·</span><span>${d.rows == null ? "—" : T.dsRows(d.rows)}</span><span aria-hidden="true">·</span><span class="dcl-tnum">${esc(period(d.period))}</span></span>`;
         const title = d.name_lang ? `<span lang="${d.name_lang}">${esc(d.name)}</span>` : `<span>${esc(d.name)}</span>`;
-        const head = `<span class="dcl-row-title">${title}${d.published ? license(locale) : `<span class="dcl-nopage">${T.dsIncubating}</span>`}</span>`;
+        const head = `<span class="dcl-row-title">${title}${d.published ? licenceTag(cards[d.url_slug]?.license, locale) : `<span class="dcl-nopage">${T.dsIncubating}</span>`}</span>`;
         if (!d.page_url) return `<div class="dcl-row-card is-static"><span class="dcl-row-main">${head}${meta}</span><span class="dcl-mono-11">${T.dsNoPage}</span></div>`;
         const link = detailLink(d.page_url, locale);
         return `<a class="dcl-row-card" ${link.attrs}><span class="dcl-row-main">${head}${meta}</span><span class="dcl-card-go"><span>${T.dsOpen}${link.marker}</span>${icon("arrow-right")}</span></a>`;

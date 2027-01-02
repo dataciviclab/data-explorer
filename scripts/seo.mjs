@@ -79,6 +79,7 @@ export const SNAPSHOT_BOOTSTRAP = {
 export const SHARED_DATA = new Set([
   "src/data/catalog.json",
   "src/data/themes.json",
+  "src/data/osservatorio.json",
   "src/data/cards.json",
   "src/data/projects.json",
   "src/data/projects.inputs.json",
@@ -143,6 +144,10 @@ export function pageType(path) {
       return "progetto";
     case "themes":
       return "tema";
+    case "source-detail":
+      return "fonte";
+    case "observatories":
+    case "visualizations":
     case "explorer":
     case "catalog":
     case "projects":

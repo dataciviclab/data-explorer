@@ -48,10 +48,10 @@ describe("check-tokens: normalizzazione dei fine riga", () => {
     assert.equal(scuro.size, definitiIn(originale, SCURO).size);
   });
 
-  it("i due temi definiscono gli stessi 45 token", () => {
+  it("i due temi definiscono gli stessi 68 token", () => {
     const chiaro = definitiIn(originale, CHIARO);
     const scuro = definitiIn(originale, SCURO);
-    assert.equal(chiaro.size, 45);
+    assert.equal(chiaro.size, 68);
     assert.deepEqual([...chiaro].sort(), [...scuro].sort());
   });
 });

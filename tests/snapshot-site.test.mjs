@@ -16,7 +16,7 @@ import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 
 import {
-  check, expectedFiles, install, sourceUpdatedAt, staleSources, stamp, trackedTimes, verifyLastModified, verifySnapshot, withSnapshotMeta,
+  PLACEHOLDERS, check, expectedFiles, install, sourceUpdatedAt, staleSources, stamp, trackedTimes, verifyLastModified, verifySnapshot, withSnapshotMeta,
 } from "../scripts/snapshot-site.mjs";
 
 const SHA = "c".repeat(40);
@@ -102,6 +102,33 @@ test("uno snapshot completo e integro si installa nelle destinazioni del sito", 
   assert.ok(existsSync(join(root, "src/progetti/open-inps.md")));
   assert.equal(readFileSync(join(root, "src/progetti/index.md"), "utf-8"), "indice sorgente");
   rmSync(base, { recursive: true, force: true });
+});
+
+test("solo i metadati dell'Osservatorio possono mancare: segnaposto dichiarato, poi il file vero", () => {
+  assert.deepEqual(Object.keys(PLACEHOLDERS), ["data/osservatorio.json"]);
+  const { base, root, snap } = fixture();
+  put(join(root, "src/data/osservatorio.json.py"), "");
+  commitAll(root);
+  const { errors, warnings } = install(snap, { root, sha: SHA });
+  assert.deepEqual(errors, []);
+  assert.ok(warnings.some((w) => /osservatorio\.json assente dallo snapshot/.test(w)));
+  const file = join(root, "src/data/osservatorio.json");
+  assert.deepEqual(JSON.parse(readFileSync(file, "utf-8")), PLACEHOLDERS["data/osservatorio.json"]);
+  assert.deepEqual(check({ root }), []);
+  // Un segnaposto modificato dopo l'installazione ferma il build come ogni artefatto.
+  put(file, "{}");
+  assert.ok(check({ root }).some((e) => /osservatorio\.json modificato/.test(e)));
+  rmSync(base, { recursive: true, force: true });
+
+  // Presente nello snapshot: si installa quello, verificato come gli altri.
+  const real = fixture({ loaders: ["catalog", "farmacie", "osservatorio"] });
+  const done = install(real.snap, { root: real.root, sha: SHA });
+  assert.deepEqual(done.errors, []);
+  assert.ok(!(done.warnings ?? []).some((w) => /osservatorio/.test(w)));
+  assert.deepEqual(JSON.parse(readFileSync(join(real.root, "src/data/osservatorio.json"), "utf-8")), [{ name: "osservatorio" }]);
+  put(join(real.snap, "data/osservatorio.json"), "{}");
+  assert.ok(verifySnapshot(real.snap, { root: real.root, sha: SHA }).some((e) => /^checksum: .*osservatorio/.test(e)));
+  rmSync(real.base, { recursive: true, force: true });
 });
 
 test("un loader del sito senza output nello snapshot blocca l'installazione", () => {

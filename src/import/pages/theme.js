@@ -62,6 +62,7 @@ un tema = una voce in themes.json, nessun file da scrivere. -->
 
 ${jsBlock([
   `import {mountTheme} from "${root}import/explorer.js";`,
+  `const schede = FileAttachment("${files}data/cards.json").json();`,
   `const catalog = await FileAttachment("${files}data/catalog.json").json();`,
   `const themes = await FileAttachment("${files}data/themes.json").json();`,
   "const slug = observable.params.slug;",
@@ -70,7 +71,7 @@ ${jsBlock([
   "",
   T.titleComment,
   `document.title = ${T.tabTitle};`,
-  `mountTheme({theme, catalog, themes${mountLocale(locale)}});`,
+  `mountTheme({theme, catalog, themes, cards: await schede${mountLocale(locale)}});`,
 ])}
 `;
 }

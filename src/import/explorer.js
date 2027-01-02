@@ -12,6 +12,7 @@ import { icon } from "./icons.js";
 import { num } from "./format-utils.js";
 import { intlLocale, normalizeLocale } from "./i18n/locale.js";
 import { localizedHref, resolveDataset } from "./i18n/routes.js";
+import { dict } from "./i18n/strings.js";
 
 const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ESC[c]);
@@ -30,12 +31,13 @@ export const EXPLORER_TEXT = {
     noTheme: "Senza tema",
     states: { all: "Tutti gli stati", published: "Pubblicati in Explorer", incubating: "In incubazione" },
     sorts: { recent: "Anno più recente", name: "Ordine alfabetico", span: "Serie storica più ampia" },
-    licenseTitle: "Licenza da verificare: controlla i termini d'uso presso la fonte originale",
-    licenseLabel: "Licenza da verificare",
+    licenseTitle: "Licenza non dichiarata: controlla i termini d'uso presso la fonte originale",
+    licenseLabel: "Licenza non dichiarata",
     licenseShort: "Licenza ?",
     published: "Pubblicato",
     incubating: "In incubazione",
     hubThemesCount: (p, t) => `${p} pubblicati su ${t} dataset nel catalogo`,
+    hubSources: (n) => `${n} fonti`,
     topicTitle: (p, t) => `${p} pubblicati su ${t}`,
     pagePage: "Pagina dataset",
     pageCard: "Scheda dataset",
@@ -64,12 +66,13 @@ export const EXPLORER_TEXT = {
     noTheme: "No theme",
     states: { all: "All statuses", published: "Published in Data Explorer", incubating: "Incubating" },
     sorts: { recent: "Most recent year", name: "Alphabetical order", span: "Longest time series" },
-    licenseTitle: "Licence to be verified: check the terms of use with the original source",
-    licenseLabel: "Licence to be verified",
+    licenseTitle: "Licence not declared: check the terms of use with the original source",
+    licenseLabel: "Licence not declared",
     licenseShort: "Licence ?",
     published: "Published",
     incubating: "Incubating",
     hubThemesCount: (p, t) => `${p} of ${t} ${t === "1" ? "dataset" : "datasets"} published in the catalogue`,
+    hubSources: (n) => `${n} sources`,
     topicTitle: (p, t) => `${p} of ${t} ${t === "1" ? "dataset" : "datasets"} published`,
     pagePage: "Dataset page",
     pageCard: "Dataset sheet",
@@ -162,6 +165,12 @@ export function filterCatalog(datasets, { search = "", theme = "all", state = "a
   return list.sort((a, b) => (b.period?.end || 0) - (a.period?.end || 0) || Number(b.published) - Number(a.published) || byName(a, b));
 }
 
+/**
+ * Licenza di un dataset in una scheda compatta (LicenseIndicator del prototipo):
+ * «Licenza ?» se manca; se c'è, il testo con «dichiarata, non verificata»,
+ * la stessa dicitura delle pagine dei dataset.
+ */
+export const licenceTag = (licence, locale = "it") => (licence ? `<span class="dcl-license-declared">${esc(licence)} (${dict(locale).datasetFrame.licence.declared.value})</span>` : license(locale));
 const license = (locale) => {
   const T = tx(locale);
   return `<span class="dcl-license-pending" title="${T.licenseTitle}" aria-label="${T.licenseLabel}">${icon("triangle-alert")}<span>${T.licenseShort}</span></span>`;
@@ -170,7 +179,7 @@ const stateLabel = (d, locale = "it") => (d.published ? tx(locale).published : t
 
 // ── Esplora (hub) ───────────────────────────────────────────────────────────
 
-export function mountHub({ catalog, themes, locale = "it" }) {
+export function mountHub({ catalog, themes, observatory, locale = "it" }) {
   const T = tx(locale);
   const n = (x) => num(x, locale);
   const set = (id, v) => { const el = $(`#${id}`); if (el) el.textContent = v; };
@@ -178,6 +187,7 @@ export function mountHub({ catalog, themes, locale = "it" }) {
   set("dcl-hub-total", n(catalog.total));
   set("dcl-hub-published", n(catalog.published));
   set("dcl-hub-catalog-kpi", `${n(catalog.published)} / ${n(catalog.total)}`);
+  set("dcl-hub-sources-kpi", observatory?.sources?.length ? T.hubSources(n(observatory.sources.length)) : "—");
   set("dcl-hub-themes-count", T.hubThemesCount(n(catalog.published), n(catalog.total)));
   const target = $("#dcl-hub-themes");
   if (!target) return;
@@ -208,7 +218,7 @@ const pageBadge = (d, locale = "it") => {
   return st.kind === "none" ? `<span class="dcl-nopage" title="${tx(locale).pageNoneTitle}">${st.label}</span>` : "";
 };
 
-export function card(d, level = 2, locale = "it") {
+export function card(d, level = 2, locale = "it", cards = {}) {
   const attrs = datasetLinkAttrs(d, locale);
   const name = localField(d, "name", locale);
   const description = localField(d, "description", locale);
@@ -222,15 +232,15 @@ export function card(d, level = 2, locale = "it") {
         <div class="dcl-mono-muted">${esc(d.url_slug || d.slug)}</div>
         ${description.value ? `<p class="dcl-card-desc is-plain"${langAttr(description)}>${esc(description.value)}</p>` : ""}
       </div>
-      <div class="dcl-card-foot"><span class="dcl-mono-muted">${esc((d.source_id || "—").toUpperCase())} · ${stateLabel(d, locale)}</span>${license(locale)}</div>
+      <div class="dcl-card-foot"><span class="dcl-mono-muted">${esc((d.source_id || "—").toUpperCase())} · ${stateLabel(d, locale)}</span>${licenceTag(cards[d.url_slug]?.license, locale)}</div>
     </article>`;
 }
 
-function row(d, locale = "it") {
+function row(d, locale = "it", cards = {}) {
   const attrs = datasetLinkAttrs(d, locale);
   const label = localField(d, "name", locale);
   const name = attrs ? `<a class="dcl-cat-name" ${attrs}>${wrapLang(label, esc(label.value))}</a>` : `<span class="dcl-cat-name">${wrapLang(label, esc(label.value))} ${pageBadge(d, locale)}</span>`;
-  return `<tr><td>${name}<div class="dcl-mono-muted">${esc(d.url_slug || d.slug)}</div></td><td>${esc((d.source_id || "—").toUpperCase())}</td><td class="dcl-tnum">${esc(periodLabel(d.period))}</td><td class="dcl-num dcl-tnum">${num((d.columns || []).length, locale)}</td><td class="dcl-num">${license(locale)}</td></tr>`;
+  return `<tr><td>${name}<div class="dcl-mono-muted">${esc(d.url_slug || d.slug)}</div></td><td>${esc((d.source_id || "—").toUpperCase())}</td><td class="dcl-tnum">${esc(periodLabel(d.period))}</td><td class="dcl-num dcl-tnum">${num((d.columns || []).length, locale)}</td><td class="dcl-num">${licenceTag(cards[d.url_slug]?.license, locale)}</td></tr>`;
 }
 
 // ── Stato del catalogo nell'URL e nella cronologia (DE#368) ────────────────
@@ -337,7 +347,7 @@ export function writeCatalogHistory(historyState, entry) {
 /** Catalogi già montati: un secondo mount sulla stessa radice non fa nulla. */
 const MOUNTED_CATALOGS = new WeakSet();
 
-export function mountCatalog({ catalog, themes, locale = "it" }) {
+export function mountCatalog({ catalog, themes, cards = {}, locale = "it" }) {
   const root = $("#dcl-catalog");
   if (!root || MOUNTED_CATALOGS.has(root)) return;
   MOUNTED_CATALOGS.add(root);
@@ -440,9 +450,9 @@ export function mountCatalog({ catalog, themes, locale = "it" }) {
     if (!list.length) {
       results.innerHTML = `<div class="dcl-state"><div class="dcl-state-title">${T.emptyTitle}</div><p>${T.emptyText}</p><button type="button" class="dcl-btn-ghost" data-dcl-reset>${T.reset}</button></div>`;
     } else if (state.view === "grid") {
-      results.innerHTML = `<div class="dcl-cat-grid">${shown.map((d) => card(d, 2, locale)).join("")}</div>`;
+      results.innerHTML = `<div class="dcl-cat-grid">${shown.map((d) => card(d, 2, locale, cards)).join("")}</div>`;
     } else {
-      results.innerHTML = `<div class="dcl-table-frame"><div class="dcl-table-scroll"><table class="dcl-table"><thead><tr><th>${T.thDataset}</th><th>${T.thSource}</th><th>${T.thPeriod}</th><th class="dcl-num">${T.thColumns}</th><th class="dcl-num">${T.thLicense}</th></tr></thead><tbody>${shown.map((d) => row(d, locale)).join("")}</tbody></table></div></div>`;
+      results.innerHTML = `<div class="dcl-table-frame"><div class="dcl-table-scroll"><table class="dcl-table"><thead><tr><th>${T.thDataset}</th><th>${T.thSource}</th><th>${T.thPeriod}</th><th class="dcl-num">${T.thColumns}</th><th class="dcl-num">${T.thLicense}</th></tr></thead><tbody>${shown.map((d) => row(d, locale, cards)).join("")}</tbody></table></div></div>`;
     }
     if (more) {
       more.hidden = list.length <= shown.length;
@@ -545,7 +555,7 @@ export function themeSummary(theme, catalog) {
   return { datasets, period, sources };
 }
 
-export function mountTheme({ theme, catalog, themes, locale = "it" }) {
+export function mountTheme({ theme, catalog, themes, cards = {}, locale = "it" }) {
   const T = tx(locale);
   const lang = normalizeLocale(locale);
   const n = (x) => num(x, locale);
@@ -566,7 +576,7 @@ export function mountTheme({ theme, catalog, themes, locale = "it" }) {
     const linkLabel = lang === "it" ? "Catalogo dataset" : "dataset catalogue";
     const link = `<a class="dcl-inline-link" href="${catalogLink.href}"${lang !== "it" && catalogLink.hreflang === "it" ? ' hreflang="it"' : ""}>${linkLabel}</a>`;
     list.innerHTML = datasets.length
-      ? `<div class="dcl-cat-grid">${datasets.map((d) => card(d, 3, locale)).join("")}</div>`
+      ? `<div class="dcl-cat-grid">${datasets.map((d) => card(d, 3, locale, cards)).join("")}</div>`
       : `<div class="dcl-empty" role="status">${icon("database")}<div><div class="dcl-empty-title">${T.themeEmptyTitle}</div><p>${T.themeEmptyText(link)}</p></div></div>`;
   }
   const others = $("#dcl-theme-others");

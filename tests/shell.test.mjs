@@ -72,11 +72,9 @@ describe("header (PublicShell del prototipo)", () => {
     assert.ok(order.every((i, k) => i > 0 && (k === 0 || i > order[k - 1])), String(order));
     assert.match(header, /class="dcl-cta" href="\/contatti">Proponi una domanda</);
   });
-  it("Osservatori, Visualizzazioni, Lab Ops ed EN sono predisposti ma non sono link rotti", () => {
+  it("Lab Ops ed EN sono predisposti ma non sono link rotti", () => {
     // Stato per voce: pianificata «in arrivo», decisione aperta «non disponibile» (R-06, Gabri 22/12/2026).
     for (const [id, state, title] of [
-      ["observatories", "in arrivo", "Stato delle fonti pubbliche monitorate"],
-      ["visualizations", "in arrivo", "Grafici e mappe dei dati pubblici"],
       ["labOps", "non disponibile", "Strumenti tecnici del laboratorio"],
     ]) {
       assert.equal(ROUTES[id].href, null);
@@ -94,9 +92,12 @@ describe("header (PublicShell del prototipo)", () => {
     const html = header + renderShellFooter({ path: "/" });
     assert.doesNotMatch(html, /aria-disabled/);
     const pending = html.match(/<span class="[^"]*is-pending[^"]*"[^>]*>/g) ?? [];
-    assert.ok(pending.length >= 8, String(pending.length));
+    assert.ok(pending.length >= 3, String(pending.length));
     for (const tag of pending) assert.doesNotMatch(tag, /tabindex|role=/);
-    assert.match(html, /<span class="dcl-lab-title">Visualizzazioni <span class="dcl-pending-label">· in arrivo<\/span><\/span>/);
+    // Osservatori e Visualizzazioni hanno la loro pagina: link, senza etichetta di attesa.
+    assert.match(html, /href="\/osservatori"/);
+    assert.match(html, /href="\/visualizzazioni"/);
+    assert.doesNotMatch(html, /· in arrivo/);
   });
   it("menu mobile e pannello di ricerca chiusi di default, con aria-controls", () => {
     assert.match(header, /aria-controls="dcl-mobile-nav"/);
@@ -201,8 +202,8 @@ describe("homepage: dati reali o stato di attesa", () => {
   it("dataset: solo pubblicati con pagina, i più recenti per periodo", () => {
     assert.deepEqual(homeDatasets(catalog).map((d) => d.slug), ["b", "a"]);
   });
-  it("KPI senza producer restano in attesa, senza numeri", () => {
-    const k = homeKpis(catalog, projects);
+  it("KPI senza dato restano non disponibili, senza numeri", () => {
+    const k = homeKpis(catalog, projects, { radar: { status: "unavailable" }, registry: { status: "unavailable" }, repositories: { status: "unavailable" }, sources: [] });
     assert.equal(k.length, 5);
     assert.equal(k.filter((x) => x.pending).length, 3);
     assert.equal(k[3].value, "4");
@@ -351,7 +352,7 @@ describe("cornici di pagina (guide, dataset, schede, temi, viste)", () => {
   it("nessun download e nessuna licenza non verificata", () => {
     const html = renderFrameBand(frames["/dataset/x"]) + renderFrameAside(frames["/dataset/x"]);
     assert.ok(!/download=|\.csv|\.parquet|CC BY|CC0|IODL/i.test(html));
-    assert.match(html, /Da verificare/);
+    assert.match(html, /non dichiarata/);
     assert.match(html, /Pubblichiamo solo download verificati\./);
   });
   it("titolo: quello curato della pagina dataset, quello dei metadati per le pagine dinamiche", () => {

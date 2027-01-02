@@ -157,11 +157,11 @@ describe("cornici delle schede", () => {
     assert.equal(f.title, "Dataset sheet · Public tenders");
     assert.equal(f.lead, "Lots");
     assert.equal(f.badge, "Generated from the catalogue");
-    assert.deepEqual(f.notice, { title: "Licence: to be verified", text: "The licence for this dataset is not recorded in the catalogue. Before reusing or redistributing the data, check the terms of use with the original institutional source." });
+    assert.deepEqual(f.notice, { title: "Licence: not declared", text: "The licence for this dataset is not recorded in the catalogue. Before reusing or redistributing the data, check the terms of use with the original institutional source." });
     assert.deepEqual(f.aside.pending.title, "Downloads and licence");
     assert.deepEqual(f.aside.metadata.map(([k]) => k), ["Slug", "Source", "Coverage", "Status", "Licence", "Updated"]);
     assert.equal(f.aside.metadata[3][1], "Published in Data Explorer");
-    assert.equal(f.aside.metadata[4][1], "To be verified");
+    assert.equal(f.aside.metadata[4][1], "not declared");
     assert.deepEqual(f.aside.links, [["Dataset page", "/dataset/anac-bandi-gara", "it"], ["Theme: Procurement", "/en/themes/appalti", "", ""]]);
     assert.equal(f.aside.list.title, "Other datasets in the catalogue");
     assert.deepEqual(f.aside.list.items.map((x) => [x.title, x.titleLang, x.href, x.hreflang]), [["State revenue", "", "/dataset/entrate-stato", "it"], ["Solo italiano", "it", "/dataset/solo-it", "it"]]);

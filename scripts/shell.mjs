@@ -18,7 +18,7 @@
 import { icon } from "../src/import/icons.js";
 import { LOCALE_STORAGE_KEY, localeFromPath } from "../src/import/i18n/locale.js";
 import { ROUTE_TABLE, counterpartHref, isRouteTranslated, localizedHref, normalizeRoutePath, resolveRoute, routeById } from "../src/import/i18n/routes.js";
-import { STRINGS, dict, italianMarker, pendingLabelText } from "../src/import/i18n/strings.js";
+import { EXTERNAL_TOOLS, STRINGS, dict, italianMarker, pendingLabelText } from "../src/import/i18n/strings.js";
 
 /**
  * Pagine su cui la shell è attiva. R-07: verificata prima sulla homepage
@@ -53,10 +53,13 @@ const OFFICIAL = {
  * (`hreflang="it"`); `match` vale solo per le pagine della stessa lingua.
  */
 const ROUTE_IDS = ["home", "explorer", "catalog", "observatories", "visualizations", "projects", "methodology", "collaborations", "about", "community", "documentation", "contacts", "labOps"];
-const PENDING_IDS = new Set(["observatories", "visualizations", "labOps"]);
+/** Voci senza una pagina del sito: strumenti esterni, o stato dichiarato finché sono spenti. */
+const EXTERNAL_IDS = new Set(Object.keys(EXTERNAL_TOOLS));
 const ROUTE_MATCH_IT = {
-  explorer: ["/esplora", "/catalogo", "/temi", "/dataset", "/schede", "/cross-views"],
+  explorer: ["/esplora", "/catalogo", "/temi", "/dataset", "/schede", "/cross-views", "/visualizzazioni"],
   catalog: ["/catalogo"],
+  observatories: ["/osservatori"],
+  visualizations: ["/visualizzazioni"],
   projects: ["/progetti"],
   methodology: ["/metodo"],
   collaborations: ["/collaborazioni"],
@@ -79,11 +82,15 @@ function localizedPrefixes(prefix, locale) {
   return [exact, ...params];
 }
 
-export function routesFor(locale = "it") {
+export function routesFor(locale = "it", tools = EXTERNAL_TOOLS) {
   const d = dict(locale);
   const out = {};
   for (const id of ROUTE_IDS) {
-    if (PENDING_IDS.has(id)) {
+    if (EXTERNAL_IDS.has(id)) {
+      if (tools[id].enabled) {
+        out[id] = { href: tools[id].href, label: d.route[id], external: d.pending.external, externalTab: d.pending.externalTab };
+        continue;
+      }
       out[id] = { href: null, label: d.route[id], pending: d.pending[id], pendingLabel: pendingLabelText(id, locale) };
       continue;
     }
@@ -148,8 +155,8 @@ export const MAIN_ANCHOR = "dcl-main-content";
  * nel loro Markdown. Sulle altre (template ancora di Framework) lo skip link e
  * l'anchor li crea lo script, così Framework non segnala link rotti.
  */
-export const TEMPLATE_PAGES = ["/", "/en/", "/esplora", "/catalogo", "/progetti/", "/metodo/", "/chi-siamo", "/collaborazioni", "/community", "/contatti", "/metodo/documentazione/",
-  "/en/about", "/en/collaborations", "/en/community", "/en/contacts", "/en/methodology/", "/en/explore", "/en/catalog", "/en/projects/"];
+export const TEMPLATE_PAGES = ["/", "/en/", "/esplora", "/catalogo", "/osservatori", "/visualizzazioni", "/progetti/", "/metodo/", "/chi-siamo", "/collaborazioni", "/community", "/contatti", "/metodo/documentazione/",
+  "/en/about", "/en/collaborations", "/en/community", "/en/contacts", "/en/methodology/", "/en/explore", "/en/catalog", "/en/observatories", "/en/visualizations", "/en/projects/"];
 
 const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 export function escapeHtml(value) {
@@ -220,12 +227,15 @@ export const pendingLabel = (id, locale = "it") => ` <span class="dcl-pending-la
  * lo stato (è la descrizione accessibile). Con `inner` l'etichetta la mette il
  * chiamante.
  */
-export function routeLink(id, path, cls, { label, inner } = {}) {
+export function routeLink(id, path, cls, { label, inner, routes } = {}) {
   const locale = localeFromPath(path);
-  const route = routesOf(locale)[id];
+  const route = (routes ?? routesOf(locale))[id];
   const text = inner ?? withMarker(escapeHtml(label ?? route.label), route, locale);
   if (!route.href) {
     return `<span class="${cls} is-pending" title="${escapeHtml(route.pending)}">${inner ?? `<span><span class="dcl-pending-name">${text}</span>${pendingLabel(id, locale)}</span>`}</span>`;
+  }
+  if (route.external) {
+    return `<a class="${cls}" href="${escapeHtml(route.href)}" target="_blank" rel="noopener noreferrer"><span>${text} <span class="dcl-pending-label">${escapeHtml(route.external)}</span><span class="dcl-sr-only"> ${escapeHtml(route.externalTab)}</span></span></a>`;
   }
   const current = isActive(route, path) ? ' aria-current="page"' : "";
   return `<a class="${cls}" href="${escapeHtml(route.href)}"${hreflangAttr(route)}${current}>${text}</a>`;
@@ -534,6 +544,8 @@ const TRAIL = [
   { prefix: "/schede/", trail: [["Esplora", "/esplora"], ["Schede dataset", "/schede/"]] },
   { prefix: "/temi/", trail: [["Esplora", "/esplora"]] },
   { prefix: "/cross-views/", trail: [["Esplora", "/esplora"]] },
+  { prefix: "/osservatori/", trail: [["Osservatori", "/osservatori"]] },
+  { prefix: "/visualizzazioni", trail: [["Esplora", "/esplora"]] },
   { prefix: "/progetti/", trail: [["Progetti", "/progetti/"]] },
   { prefix: "/metodo/documentazione/", trail: [["Metodo", "/metodo/"], ["Documentazione tecnica", "/metodo/documentazione/"]] },
   { prefix: "/metodo/", trail: [["Metodo", "/metodo/"]] },
@@ -548,6 +560,8 @@ const TRAIL_BY_ID = [
   { id: "catalog", trail: ["explorer"] },
   { id: "catalog-detail", trail: ["explorer", "catalog"] },
   { id: "themes", trail: ["explorer"] },
+  { id: "source-detail", trail: ["observatories"] },
+  { id: "visualizations", trail: ["explorer"] },
   { id: "data-cards", trail: ["explorer"] },
   { id: "data-card", trail: ["explorer", "data-cards"] },
   // U-05 lotto 3, B3 (P8): «Home › Projects › <progetto>», come in italiano.

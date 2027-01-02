@@ -98,6 +98,8 @@ jobs:
         id: build
         env:
           BASE_SHA: ${{ steps.base.outputs.sha }}
+          # Solo per il limite di richieste dell'API GitHub (numero di repository pubblici).
+          GITHUB_TOKEN: ${{ github.token }}
           FULL: ${{ inputs.full_refresh }}
           DATASETS: ${{ inputs.datasets || github.event.client_payload.datasets }}
           TRIGGER: ${{ github.event_name }}

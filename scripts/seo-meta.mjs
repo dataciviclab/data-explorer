@@ -34,6 +34,8 @@ export const ROUTE_TITLES = {
     home: "DataCivicLab — Dati pubblici, leggibili e condivisibili",
     explorer: "Esplora",
     catalog: "Catalogo dataset",
+    observatories: "Osservatorio delle fonti pubbliche",
+    visualizations: "Visualizzazioni e mappe",
     projects: "Progetti e analisi",
     "data-cards": "Schede dataset",
     methodology: "Metodologia e standard operativo",
@@ -47,6 +49,8 @@ export const ROUTE_TITLES = {
     home: "DataCivicLab — Public data, readable and shareable",
     explorer: "Explore",
     catalog: "Dataset catalogue",
+    observatories: "Public source observatory",
+    visualizations: "Visualisations and maps",
     projects: "Projects and analyses",
     "data-cards": "Dataset sheets",
     methodology: "Methodology and operating standard",
@@ -60,8 +64,8 @@ export const ROUTE_TITLES = {
 
 /** Qualifica dopo il nome, per le rotte con un nome di pagina (G3). */
 const KIND = {
-  it: { themes: "Tema", "data-card": "Scheda dataset", "documentation-guide": "Documentazione" },
-  en: { themes: "Theme", "data-card": "Dataset sheet", "documentation-guide": "Documentation" },
+  it: { themes: "Tema", "data-card": "Scheda dataset", "source-detail": "Scheda fonte", "documentation-guide": "Documentazione" },
+  en: { themes: "Theme", "data-card": "Dataset sheet", "source-detail": "Source sheet", "documentation-guide": "Documentation" },
 };
 
 /** Rotte che leggono nome, descrizione e periodo da cards.json: scheda e pagina unificata. */

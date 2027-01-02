@@ -45,14 +45,14 @@ describe("licenza: cornice e provenienza dallo stesso campo di cards.json", () =
     }
   });
 
-  it("qualunque dashboard con licenza nella scheda rimanda alla scheda; le altre restano da verificare", () => {
+  it("qualunque dashboard con licenza nella scheda rimanda alla scheda; le altre: non dichiarata", () => {
     const { notice } = frames["/dataset/con-licenza"];
     assert.equal(notice.text, "La scheda di questo dataset dichiara la licenza CC BY <4.0>, non ancora verificata. Prima di riutilizzare o ridistribuire i dati verifica i termini d'uso presso la fonte istituzionale originale.");
     const html = renderFrameBand(frames["/dataset/con-licenza"]);
     assert.ok(html.includes('<p><a href="/schede/con-licenza">La scheda di questo dataset</a> dichiara la licenza CC BY &lt;4.0&gt;, non ancora verificata.'), html);
     for (const slug of ["senza-licenza", "solo-dashboard"]) {
-      assert.equal(frames[`/dataset/${slug}`].notice.title, "Licenza: da verificare");
-      assert.equal(licence(`/dataset/${slug}`), "Da verificare");
+      assert.equal(frames[`/dataset/${slug}`].notice.title, "Licenza: non dichiarata");
+      assert.equal(licence(`/dataset/${slug}`), "non dichiarata");
       assert.doesNotMatch(renderFrameBand(frames[`/dataset/${slug}`]), /<a /);
     }
   });
@@ -71,8 +71,7 @@ describe("licenza: cornice e provenienza dallo stesso campo di cards.json", () =
 
 describe("voci senza pagina: uno stato per voce (R-06)", () => {
   it("«in arrivo» solo per le funzioni pianificate, «non disponibile» per le decisioni aperte", () => {
-    assert.deepEqual(PENDING_STATE, { observatories: "planned", visualizations: "planned", labOps: "unavailable", sqlQuery: "unavailable" });
-    assert.equal(pendingLabelText("visualizations", "en"), "· coming soon");
+    assert.deepEqual(PENDING_STATE, { labOps: "unavailable", sqlQuery: "unavailable" });
     assert.equal(pendingLabelText("labOps", "en"), "· not available");
     assert.throws(() => pendingLabelText("altro"), /stato non dichiarato/);
   });
@@ -82,7 +81,7 @@ describe("voci senza pagina: uno stato per voce (R-06)", () => {
       assert.ok(DOCUMENTATION[locale].sqlPending.endsWith(pendingLabelText("sqlQuery", locale)));
       assert.ok(DOCUMENTATION[locale].asidePending.endsWith(pendingLabelText("labOps", locale)));
       const home = read(locale === "it" ? "src/index.md" : "src/en/index.md");
-      assert.ok(home.includes(`<span class="dcl-pending-label"> ${pendingLabelText("visualizations", locale)}</span>`));
+      assert.ok(home.includes(`data-dcl-route="visualizations"`) && !home.includes("is-pending"));
     }
   });
   it("title: descrivono la sezione, senza codici e senza ripetere lo stato", () => {

@@ -31,10 +31,10 @@ export const STRINGS = {
       dataCards: "Schede dataset",
     },
     pending: {
-      observatories: "Stato delle fonti pubbliche monitorate",
-      visualizations: "Grafici e mappe dei dati pubblici",
       labOps: "Strumenti tecnici del laboratorio",
       label: { planned: "· in arrivo", unavailable: "· non disponibile" },
+      external: "· strumento esterno",
+      externalTab: "(si apre in una nuova scheda)",
     },
     labSub: {
       collaborations: "Enti, PA, fondazioni e organizzazioni",
@@ -123,9 +123,9 @@ export const STRINGS = {
           value: "non dichiarata",
         },
         unregistered: {
-          title: "Licenza: da verificare",
+          title: "Licenza: non dichiarata",
           text: "La licenza di questo dataset non è registrata nel catalogo. Prima di riutilizzare o ridistribuire i dati verifica i termini d'uso presso la fonte istituzionale originale.",
-          value: "Da verificare",
+          value: "non dichiarata",
         },
       },
       pendingTitle: "Download e licenza",
@@ -181,10 +181,10 @@ export const STRINGS = {
       dataCards: "Dataset sheets",
     },
     pending: {
-      observatories: "Status of monitored public sources",
-      visualizations: "Charts and maps of public data",
       labOps: "The Lab's technical tools",
       label: { planned: "· coming soon", unavailable: "· not available" },
+      external: "· external tool",
+      externalTab: "(opens in a new tab)",
     },
     labSub: {
       collaborations: "Public bodies, institutions & partners",
@@ -271,9 +271,9 @@ export const STRINGS = {
           value: "not declared",
         },
         unregistered: {
-          title: "Licence: to be verified",
+          title: "Licence: not declared",
           text: "The licence for this dataset is not recorded in the catalogue. Before reusing or redistributing the data, check the terms of use with the original institutional source.",
-          value: "To be verified",
+          value: "not declared",
         },
       },
       pendingTitle: "Downloads and licence",
@@ -331,10 +331,17 @@ export function italianMarker(locale) {
  * Unico punto: shell, Esplora e Documentazione leggono da qui.
  */
 export const PENDING_STATE = {
-  observatories: "planned",
-  visualizations: "planned",
   labOps: "unavailable",
   sqlQuery: "unavailable",
+};
+
+/**
+ * Strumenti esterni al sito. Lab Ops è un'app pubblica separata: il
+ * collegamento è pronto, ma finché `enabled` è `false` la voce resta «non
+ * disponibile» (`PENDING_STATE`). Si accende dopo la conferma del maintainer.
+ */
+export const EXTERNAL_TOOLS = {
+  labOps: { href: "https://dataciviclab-dashboard.streamlit.app/", enabled: false },
 };
 
 /** Etichetta visibile dello stato di una voce senza pagina («· in arrivo», «· non disponibile»). */

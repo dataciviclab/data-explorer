@@ -121,9 +121,10 @@ ${T.sourceNote ? `<p class="dcl-source-note">${T.sourceNote}</p>\n` : ""}<div id
 
 ${jsBlock([
   `import {mountCatalog} from "${root}import/explorer.js";`,
+  `const schede = FileAttachment("${files}data/cards.json").json();`,
   `const catalog = await FileAttachment("${files}data/catalog.json").json();`,
   `const themes = await FileAttachment("${files}data/themes.json").json();`,
-  `mountCatalog({catalog, themes${mountLocale(locale)}});`,
+  `mountCatalog({catalog, themes, cards: await schede${mountLocale(locale)}});`,
 ])}
 `;
 }
