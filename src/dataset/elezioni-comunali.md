@@ -21,7 +21,7 @@ import { num, numFix, pct, tableFormat } from "../import/format-utils.js";
 
 **${num(data.kpi.tot_comuni)} comuni con elezioni dal ${data.kpi.first_year} al ${data.kpi.last_year}. L'affluenza al primo turno era del ${data.kpi.affluenza_first}% nel ${data.kpi.first_year} e del ${data.kpi.affluenza_last}% nel ${data.kpi.last_year}, ma ogni anno votano comuni diversi.** Le comunali sono il voto più vicino ai cittadini.
 
-Risultati delle elezioni comunali per sindaco: candidati, liste, voti, seggi e affluenza. I dati coprono turno 1 e turno 2, tutti i comuni italiani con elezioni nei periodi indicati.
+Risultati delle elezioni comunali per sindaco: candidati, liste, voti, seggi e affluenza. I dati coprono turno 1 e turno 2 dei comuni con elezioni negli anni mostrati (${data.kpi.first_year}–${data.kpi.last_year}, senza il 2025); nel catalogo il dataset parte dal 1964. Non sono presenti Sicilia, Friuli-Venezia Giulia, Trentino-Alto Adige e Valle d'Aosta.
 
 ---
 
@@ -122,9 +122,10 @@ Inputs.table(data.top_sindaci, {
 ## Limiti
 
 - **Fonte**: open-politica / Ministero dell'Interno
-- **Copertura**: solo comuni con elezioni nei periodi indicati
+- **Copertura**: solo comuni con elezioni negli anni mostrati; grafici e indicatori vanno dal ${data.kpi.first_year} al ${data.kpi.last_year}, mentre nel catalogo il dataset parte dal 1964
+- **Regioni assenti**: Sicilia, Friuli-Venezia Giulia, Trentino-Alto Adige e Valle d'Aosta non sono presenti nei dati
+- **Tornate mancanti**: il 2025 e la tornata del 17 novembre 2024 non sono ancora nei dati
 - **Turno 1 e 2**: i dati includono entrambi i turni; l'affluenza si riferisce al turno 1
-- **Non include**: elezioni suppletive e ballotaggi spareggio
 
 ---
 

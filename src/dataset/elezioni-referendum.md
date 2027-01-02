@@ -33,7 +33,7 @@ const sottoMeta = primoQuesito.filter(d => d.affluenza < 50).length;
 
 **${data.kpi.tot_referendum} quesiti referendari dal ${data.kpi.first_year} al ${data.kpi.last_year}. L'affluenza cambia molto da un referendum all'altro: dal ${numFix(affluenzaMin.affluenza, 1)}% del ${dataIt(affluenzaMin.data)} al ${numFix(affluenzaMax.affluenza, 1)}% del ${dataIt(affluenzaMax.data)}.** I referendum sono lo strumento diretto della democrazia italiana: dall'acqua pubblica e dal nucleare (2011) al taglio dei parlamentari (2020).
 
-Risultati dei referendum abrogativi e costituzionali per comune: voti SI/NO, affluenza, schede bianche e nulle. I dati coprono tutti i quesiti dal ${data.kpi.first_year} al ${data.kpi.last_year}.
+Risultati dei referendum abrogativi e costituzionali per comune: voti SI/NO, affluenza, schede bianche e nulle. La pagina mostra i quesiti dal ${data.kpi.first_year} al ${data.kpi.last_year}; nel catalogo il dataset parte dal 1974.
 
 ---
 
@@ -140,6 +140,7 @@ Inputs.table(primoQuesito.map(d => ({
 ## Limiti
 
 - **Fonte**: open-politica / Ministero dell'Interno
+- **Periodo**: grafici e indicatori vanno dal ${data.kpi.first_year} al ${data.kpi.last_year}, mentre nel catalogo il dataset parte dal 1974
 - **Referendum**: solo abrogativi e costituzionali; non include referendum regionali
 - **Quesiti**: ogni referendum può avere più quesiti; il trend usa il primo quesito
 - **Schede**: le schede bianche e nulle non sono incluse nel calcolo SI/NO
