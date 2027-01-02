@@ -557,8 +557,8 @@
   "source_id": "anac",
   "registry_source": "appalti-pubblici",
   "rows_clean": 12233443,
-  "generated_at": "2026-12-29T11:53:48+00:00",
-  "fingerprint": "197247b5e6423a5b4cbc9b558dea249f",
+  "generated_at": "2027-01-02T07:10:55+00:00",
+  "fingerprint": "65974ae6ad8040e8bcea4ab6c80831f1",
   "marts": [
    "anac_bandi_gara__mart_annuale",
    "anac_bandi_gara__mart_top_stazioni"
@@ -655,52 +655,52 @@
      },
      {
       "label": "Importo stimato",
-      "value": 454151849216.0,
+      "value": 454158960749.0,
       "format": "euroCompact",
       "series": [
        {
         "x": 2007,
-        "y": 77426478153.0
+        "y": 77426478634.0
        },
        {
         "x": 2008,
-        "y": 92225364993.0
+        "y": 92225365687.0
        },
        {
         "x": 2009,
-        "y": 105860026343.0
+        "y": 105860027340.0
        },
        {
         "x": 2010,
-        "y": 118055097040.0
+        "y": 118055099153.0
        },
        {
         "x": 2011,
-        "y": 151106588224.0
+        "y": 151106594757.0
        },
        {
         "x": 2012,
-        "y": 120777780953.0
+        "y": 120777782802.0
        },
        {
         "x": 2013,
-        "y": 121121914062.0
+        "y": 121121914132.0
        },
        {
         "x": 2014,
-        "y": 131028974907.0
+        "y": 131028974971.0
        },
        {
         "x": 2015,
-        "y": 146755483721.0
+        "y": 146755483735.0
        },
        {
         "x": 2016,
-        "y": 148600259571.0
+        "y": 148600259573.0
        },
        {
         "x": 2017,
-        "y": 200208419422.0
+        "y": 200208419454.0
        },
        {
         "x": 2018,
@@ -708,7 +708,7 @@
        },
        {
         "x": 2019,
-        "y": 217402724990.0
+        "y": 217402724994.0
        },
        {
         "x": 2020,
@@ -720,7 +720,7 @@
        },
        {
         "x": 2022,
-        "y": 346326579522.0
+        "y": 346326579523.0
        },
        {
         "x": 2023,
@@ -728,11 +728,11 @@
        },
        {
         "x": 2024,
-        "y": 438038537071.0
+        "y": 438059551918.0
        },
        {
         "x": 2025,
-        "y": 454151849216.0
+        "y": 454158960749.0
        }
       ],
       "label_en": "Estimated amount"
@@ -842,12 +842,12 @@
     "data": [
      {
       "label": "ANAS SPA",
-      "value": 3080378565.0,
+      "value": 3080378566.0,
       "year": 2007
      },
      {
       "label": "ENEL - SPA",
-      "value": 2823121993.0,
+      "value": 2823122016.0,
       "year": 2007
      },
      {
@@ -872,22 +872,22 @@
      },
      {
       "label": "ROMA CAPITALE",
-      "value": 1195720748.0,
+      "value": 1195720756.0,
       "year": 2007
      },
      {
       "label": "ENEL PRODUZIONE SPA",
-      "value": 978043231.0,
+      "value": 978043234.0,
       "year": 2007
      },
      {
       "label": "TRENITALIA SPA",
-      "value": 882385531.0,
+      "value": 882385534.0,
       "year": 2007
      },
      {
       "label": "COMUNE DI NAPOLI",
-      "value": 833827733.0,
+      "value": 833827734.0,
       "year": 2007
      },
      {
@@ -902,7 +902,7 @@
      },
      {
       "label": "RETE FERROVIARIA ITALIANA - SOCIETA PER AZIONI",
-      "value": 801487084.0,
+      "value": 801487085.0,
       "year": 2007
      },
      {
@@ -912,7 +912,7 @@
      },
      {
       "label": "ESTAR (ENTE DI SUPPORTO TECNICO AMMINISTRATIVO REGIONALE)",
-      "value": 728677855.0,
+      "value": 728677856.0,
       "year": 2007
      },
      {
@@ -932,7 +932,7 @@
      },
      {
       "label": "UNITA SANITARIA LOCALE ROMA B",
-      "value": 546614181.0,
+      "value": 546614182.0,
       "year": 2007
      },
      {
@@ -947,12 +947,12 @@
      },
      {
       "label": "CONSIP SPA UNIP.",
-      "value": 2380129732.0,
+      "value": 2380129733.0,
       "year": 2008
      },
      {
       "label": "TRENITALIA SPA",
-      "value": 1997375497.0,
+      "value": 1997375498.0,
       "year": 2008
      },
      {
@@ -962,7 +962,7 @@
      },
      {
       "label": "ENEL - SPA",
-      "value": 1495203436.0,
+      "value": 1495203442.0,
       "year": 2008
      },
      {
@@ -982,7 +982,7 @@
      },
      {
       "label": "POSTE ITALIANE SPA",
-      "value": 1174683042.0,
+      "value": 1174683044.0,
       "year": 2008
      },
      {
@@ -992,12 +992,12 @@
      },
      {
       "label": "ENEL PRODUZIONE SPA",
-      "value": 985993464.0,
+      "value": 985993466.0,
       "year": 2008
      },
      {
       "label": "ENEL ITALIA SPA",
-      "value": 953097507.0,
+      "value": 953097619.0,
       "year": 2008
      },
      {
@@ -1017,7 +1017,7 @@
      },
      {
       "label": "ROMA CAPITALE",
-      "value": 746468560.0,
+      "value": 746468562.0,
       "year": 2008
      },
      {
@@ -1057,7 +1057,7 @@
      },
      {
       "label": "ENEL ITALIA SPA",
-      "value": 2260991884.0,
+      "value": 2260991889.0,
       "year": 2009
      },
      {
@@ -1067,7 +1067,7 @@
      },
      {
       "label": "RETE FERROVIARIA ITALIANA - SOCIETA PER AZIONI",
-      "value": 1947633361.0,
+      "value": 1947633365.0,
       "year": 2009
      },
      {
@@ -1127,7 +1127,7 @@
      },
      {
       "label": "AZIENDA PER LA MOBILITA DI ROMA CAPITALE SOCIETA PER AZIONI",
-      "value": 839697525.0,
+      "value": 839697526.0,
       "year": 2009
      },
      {
@@ -1147,7 +1147,7 @@
      },
      {
       "label": "ENEL ITALIA SPA",
-      "value": 3010245815.0,
+      "value": 3010245838.0,
       "year": 2010
      },
      {
@@ -1157,7 +1157,7 @@
      },
      {
       "label": "RETE FERROVIARIA ITALIANA - SOCIETA PER AZIONI",
-      "value": 1956698285.0,
+      "value": 1956698287.0,
       "year": 2010
      },
      {
@@ -1167,12 +1167,12 @@
      },
      {
       "label": "COMUNE DI MILANO",
-      "value": 1561647810.0,
+      "value": 1561647832.0,
       "year": 2010
      },
      {
       "label": "REGIONE LAZIO",
-      "value": 1401697651.0,
+      "value": 1401697653.0,
       "year": 2010
      },
      {
@@ -1182,12 +1182,12 @@
      },
      {
       "label": "ANAS SPA",
-      "value": 1148350515.0,
+      "value": 1148350517.0,
       "year": 2010
      },
      {
       "label": "REGIONE AUTONOMA FRIULI-VENEZIA GIULIA",
-      "value": 1051994991.0,
+      "value": 1051994992.0,
       "year": 2010
      },
      {
@@ -1202,12 +1202,12 @@
      },
      {
       "label": "TERNA - RETE ELETTRICA NAZIONALE SOCIETA' PER AZIONI (IN FORMA ABBREVIATA TERNA S.P.A.)",
-      "value": 915663224.0,
+      "value": 915663227.0,
       "year": 2010
      },
      {
       "label": "ISTITUTO NAZIONALE DELLA PREVIDENZA SOCIALE",
-      "value": 902956540.0,
+      "value": 902956541.0,
       "year": 2010
      },
      {
@@ -1217,17 +1217,17 @@
      },
      {
       "label": "ROMA CAPITALE",
-      "value": 884759181.0,
+      "value": 884759186.0,
       "year": 2010
      },
      {
       "label": "REGIONE PIEMONTE",
-      "value": 819246239.0,
+      "value": 819246240.0,
       "year": 2010
      },
      {
       "label": "ESTAR (ENTE DI SUPPORTO TECNICO AMMINISTRATIVO REGIONALE)",
-      "value": 802943789.0,
+      "value": 802943790.0,
       "year": 2010
      },
      {
@@ -1237,17 +1237,17 @@
      },
      {
       "label": "TRENITALIA SPA",
-      "value": 754947956.0,
+      "value": 754947959.0,
       "year": 2010
      },
      {
       "label": "TRENITALIA SPA",
-      "value": 5549122120.0,
+      "value": 5549122130.0,
       "year": 2011
      },
      {
       "label": "ENEL ITALIA SPA",
-      "value": 4690104579.0,
+      "value": 4690104635.0,
       "year": 2011
      },
      {
@@ -1257,7 +1257,7 @@
      },
      {
       "label": "RETE FERROVIARIA ITALIANA - SOCIETA PER AZIONI",
-      "value": 2458290517.0,
+      "value": 2458290526.0,
       "year": 2011
      },
      {
@@ -1267,17 +1267,17 @@
      },
      {
       "label": "MINISTERO INTERNO DIPARTIMENTO DELLA P.S.",
-      "value": 1975095748.0,
+      "value": 1975095789.0,
       "year": 2011
      },
      {
       "label": "ANAS SPA",
-      "value": 1765281298.0,
+      "value": 1765281303.0,
       "year": 2011
      },
      {
       "label": "ROMA CAPITALE",
-      "value": 1666822982.0,
+      "value": 1666822994.0,
       "year": 2011
      },
      {
@@ -1287,17 +1287,17 @@
      },
      {
       "label": "POSTE ITALIANE SPA",
-      "value": 1588785056.0,
+      "value": 1588785059.0,
       "year": 2011
      },
      {
       "label": "REGIONE LAZIO",
-      "value": 1380168749.0,
+      "value": 1380168755.0,
       "year": 2011
      },
      {
       "label": "ISTITUTO NAZIONALE DELLA PREVIDENZA SOCIALE",
-      "value": 1336827849.0,
+      "value": 1336827861.0,
       "year": 2011
      },
      {
@@ -1307,12 +1307,12 @@
      },
      {
       "label": "AZIENDA SANITARIA LOCALE BA",
-      "value": 1262524616.0,
+      "value": 1262524625.0,
       "year": 2011
      },
      {
       "label": "TERNA - RETE ELETTRICA NAZIONALE SOCIETA' PER AZIONI (IN FORMA ABBREVIATA TERNA S.P.A.)",
-      "value": 1189261675.0,
+      "value": 1189261678.0,
       "year": 2011
      },
      {
@@ -1332,12 +1332,12 @@
      },
      {
       "label": "COMUNE DI VERONA",
-      "value": 872582417.0,
+      "value": 872582437.0,
       "year": 2011
      },
      {
       "label": "MINISTERO DELLE INFRASTRUTTURE E DEI TRASPORTI",
-      "value": 839905036.0,
+      "value": 839905039.0,
       "year": 2011
      },
      {
@@ -1347,7 +1347,7 @@
      },
      {
       "label": "ENEL ITALIA SPA",
-      "value": 2827288214.0,
+      "value": 2827288220.0,
       "year": 2012
      },
      {
@@ -1372,17 +1372,17 @@
      },
      {
       "label": "RETE FERROVIARIA ITALIANA - SOCIETA PER AZIONI",
-      "value": 2011063436.0,
+      "value": 2011063438.0,
       "year": 2012
      },
      {
       "label": "E-DISTRIBUZIONE SPA",
-      "value": 1913256969.0,
+      "value": 1913256994.0,
       "year": 2012
      },
      {
       "label": "TRENITALIA SPA",
-      "value": 1887239518.0,
+      "value": 1887239524.0,
       "year": 2012
      },
      {
@@ -1397,12 +1397,12 @@
      },
      {
       "label": "POSTE ITALIANE SPA",
-      "value": 1624010188.0,
+      "value": 1624010189.0,
       "year": 2012
      },
      {
       "label": "ROMA CAPITALE",
-      "value": 1417190515.0,
+      "value": 1417190517.0,
       "year": 2012
      },
      {
@@ -1427,12 +1427,12 @@
      },
      {
       "label": "AZIENDA TRASPORTI MILANESI S.P.A.",
-      "value": 810256270.0,
+      "value": 810256271.0,
       "year": 2012
      },
      {
       "label": "COMUNE DI TORINO",
-      "value": 792455655.0,
+      "value": 792455664.0,
       "year": 2012
      },
      {
@@ -1452,7 +1452,7 @@
      },
      {
       "label": "TRENITALIA SPA",
-      "value": 1961545350.0,
+      "value": 1961545351.0,
       "year": 2013
      },
      {
@@ -2127,7 +2127,7 @@
      },
      {
       "label": "REGIONE TOSCANA",
-      "value": 1424351585.0,
+      "value": 1424351588.0,
       "year": 2019
      },
      {
@@ -2457,7 +2457,7 @@
      },
      {
       "label": "ANAS SPA",
-      "value": 10084953154.0,
+      "value": 10084953155.0,
       "year": 2023
      },
      {
@@ -3163,7 +3163,7 @@
   "run": {
    "run_id": "",
    "status": "SUCCESS",
-   "finished_at": "2026-12-20T11:33:35.680589+00:00",
+   "finished_at": "2027-01-01T14:35:38.084328+00:00",
    "quality": {},
    "rows": {}
   },
@@ -3888,8 +3888,8 @@
   "source_id": "eurostat",
   "registry_source": "eurostat",
   "rows_clean": 436118,
-  "generated_at": "2026-12-29T11:54:02+00:00",
-  "fingerprint": "67d85979a9a0ac80afd6db5bf256b5d3",
+  "generated_at": "2027-01-02T07:11:12+00:00",
+  "fingerprint": "e3c24c0e965bb4dce26c440a5eb79976",
   "marts": [
    "eurostat_crime_nuts3__mart_geo_benchmark",
    "eurostat_crime_nuts3__mart_trend"
@@ -10262,7 +10262,7 @@
   "run": {
    "run_id": "",
    "status": "SUCCESS",
-   "finished_at": "2026-12-20T16:35:33.785277+00:00",
+   "finished_at": "2027-01-01T14:21:07.684815+00:00",
    "quality": {},
    "rows": {}
   },
