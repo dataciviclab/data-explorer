@@ -6,6 +6,22 @@ updates:
       interval: "weekly"
       day: "monday"
     open-pull-requests-limit: 5
+    # Minor e patch insieme in una PR settimanale; i major restano separati.
+    groups:
+      npm-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+    # Esclusione TEMPORANEA di markdown-it 15 (02/01/2027): toglie il file interno
+    # lib/common/html_re.mjs, importato da scripts/lib/content.mjs, e Observable
+    # Framework usa la 14. Minor e patch della 14 continuano ad arrivare.
+    # Da rimuovere quando Framework usa markdown-it 15 e content.mjs non importa
+    # più quel file. Da ricontrollare a ogni nuova versione di Framework.
+    ignore:
+      - dependency-name: "markdown-it"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: "github-actions"
     directory: "/"
