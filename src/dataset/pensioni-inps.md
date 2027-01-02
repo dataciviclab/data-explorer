@@ -148,4 +148,4 @@ Inputs.table(perGestione, {
 
 - [INPS Open Data (fonte originale)](https://www.inps.it/open-data)
 - [Query SQL — strumento esterno](https://dataciviclab-dashboard.streamlit.app/Query_SQL). Potrebbe essere necessario accedere. Seleziona manualmente il dataset.
-- [Pipeline](https://github.com/dataciviclab/dataset-incubator/tree/main/candidates/inps-pensioni)
+- [Pipeline](pipeline:inps_pensioni_trimestrale)

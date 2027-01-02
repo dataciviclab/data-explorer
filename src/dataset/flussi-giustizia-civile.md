@@ -181,4 +181,4 @@ Inputs.table(filtered, {
 - [Ministero della Giustizia (fonte originale)](https://datiestatistiche.giustizia.it)
 - [Query SQL — strumento esterno](https://dataciviclab-dashboard.streamlit.app/Query_SQL). Potrebbe essere necessario accedere. Seleziona manualmente il dataset.
 - [Discussione: il carico della giustizia civile sta migliorando o peggiorando nei territori?](https://github.com/orgs/dataciviclab/discussions/94) (dati fino al 2024)
-- [Pipeline](https://github.com/dataciviclab/giustizia-statistiche/tree/main/datasets/civile-flussi)
+- [Pipeline](pipeline:civile_flussi)

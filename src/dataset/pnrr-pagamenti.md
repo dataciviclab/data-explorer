@@ -136,4 +136,4 @@ display(plot.plot({
 
 - [Italia Domani — PNRR](https://italiadomani.gov.it/)
 - [Query SQL — strumento esterno](https://dataciviclab-dashboard.streamlit.app/Query_SQL). Potrebbe essere necessario accedere. Seleziona manualmente il dataset.
-- [Pipeline](https://github.com/dataciviclab/dataset-incubator/tree/main/candidates/pnrr-pagamenti)
+- [Pipeline](pipeline:pnrr_pagamenti)

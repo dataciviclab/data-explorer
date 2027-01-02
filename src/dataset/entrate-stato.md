@@ -191,4 +191,4 @@ Inputs.table(table, {
 
 - [RGS · BDAP — fonte originale](https://bdap.rgs.mef.gov.it/)
 - [Query SQL — strumento esterno](https://dataciviclab-dashboard.streamlit.app/Query_SQL). Potrebbe essere necessario accedere. Seleziona manualmente il dataset.
-- [Pipeline](https://github.com/dataciviclab/openbdap-saldi-storico-stato/tree/main/datasets/bdap-entrate-stato)
+- [Pipeline](pipeline:bdap_entrate_stato)

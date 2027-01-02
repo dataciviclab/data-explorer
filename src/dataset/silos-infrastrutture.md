@@ -313,5 +313,5 @@ Inputs.table(topInterventi, {
 
 - [SILOS — Infrastrutture strategiche](https://silos.infrastrutturestrategiche.it/)
 - [Dump dati.camera.it](https://dati.camera.it/ocd/dump/silos/PISRapportoCSV2024.zip)
-- [Pipeline](https://github.com/dataciviclab/dataset-incubator/tree/main/candidates/silos-infrastrutture)
+- [Pipeline](pipeline:silos_infrastrutture)
 - [Query SQL — strumento esterno](https://dataciviclab-dashboard.streamlit.app/Query_SQL). Potrebbe essere necessario accedere. Seleziona manualmente il dataset.

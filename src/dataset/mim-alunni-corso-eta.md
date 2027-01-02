@@ -201,4 +201,4 @@ La secondaria di II grado è l'ordine con più iscritti, ma la demografia è in 
 
 - [MIM — Dati istruzione](https://dati.istruzione.it/opendata/)
 - [Query SQL — strumento esterno](https://dataciviclab-dashboard.streamlit.app/Query_SQL). Potrebbe essere necessario accedere. Seleziona manualmente il dataset.
-- [Pipeline](https://github.com/dataciviclab/dataset-incubator/tree/main/candidates/mim-alunni-corso-eta)
+- [Pipeline](pipeline:mim_alunni_corso_eta)

@@ -186,4 +186,4 @@ Inputs.table(data.slice().sort((a, b) => b.anno - a.anno), {
 
 - [ISPRA — Indicatori Ambientali (fonte originale)](https://indicatoriambientali.isprambiente.it/)
 - [Query SQL — strumento esterno](https://dataciviclab-dashboard.streamlit.app/Query_SQL). Potrebbe essere necessario accedere. Seleziona manualmente il dataset.
-- [Pipeline](https://github.com/dataciviclab/dataset-incubator/tree/main/candidates/ispra-emissioni-ghg)
+- [Pipeline](pipeline:ispra_emissioni_ghg)

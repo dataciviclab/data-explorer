@@ -118,4 +118,4 @@ display(plot.plot({
 
 - [open-elezioni](https://github.com/dataciviclab/open-elezioni)
 - [Query SQL — strumento esterno](https://dataciviclab-dashboard.streamlit.app/Query_SQL). Potrebbe essere necessario accedere. Seleziona manualmente il dataset.
-- [Pipeline](https://github.com/dataciviclab/open-elezioni/tree/main/datasets/elezioni-regionali)
+- [Pipeline](pipeline:elezioni_regionali)

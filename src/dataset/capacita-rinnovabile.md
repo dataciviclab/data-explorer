@@ -215,4 +215,4 @@ Inputs.table(filtered, {
 
 - [Terna (fonte originale)](https://www.terna.it/)
 - [Query SQL — strumento esterno](https://dataciviclab-dashboard.streamlit.app/Query_SQL). Potrebbe essere necessario accedere. Seleziona manualmente il dataset.
-- [Pipeline](https://github.com/dataciviclab/dataset-incubator/tree/main/candidates/terna-capacita-rinnovabile)
+- [Pipeline](pipeline:terna_capacita_rinnovabile)

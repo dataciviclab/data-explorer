@@ -157,4 +157,4 @@ display(plot.plot({
 
 - [open-politica](https://github.com/dataciviclab/open-politica)
 - [Query SQL — strumento esterno](https://dataciviclab-dashboard.streamlit.app/Query_SQL). Potrebbe essere necessario accedere. Seleziona manualmente il dataset.
-- [Pipeline](https://github.com/dataciviclab/open-politica/tree/main/datasets/elezioni-europee)
+- [Pipeline](pipeline:elezioni_europee)

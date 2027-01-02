@@ -181,4 +181,4 @@ Inputs.table(perRegione, {
 
 - [AIFA — Open Data (fonte originale)](https://www.aifa.gov.it/open-data)
 - [Query SQL — strumento esterno](https://dataciviclab-dashboard.streamlit.app/Query_SQL). Potrebbe essere necessario accedere. Seleziona manualmente il dataset.
-- [Pipeline](https://github.com/dataciviclab/dataset-incubator/tree/main/candidates/aifa-spesa-consumo)
+- [Pipeline](pipeline:aifa_spesa_consumo)

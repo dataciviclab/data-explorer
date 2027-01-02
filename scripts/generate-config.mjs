@@ -418,6 +418,7 @@ if (isMainModule()) {
 
     const config = `// Shell unica (U-03): header, breadcrumb e footer da scripts/shell.mjs.
 import { renderShellFooter, renderShellHeader } from "./scripts/shell.mjs";
+import { pipelineLinks } from "./scripts/lib/pipeline-links.mjs";
 
 const UPDATED_AT = ${JSON.stringify(updatedAt)};
 const SNAPSHOT = ${JSON.stringify(snapshot)};
@@ -440,6 +441,8 @@ export default {
   style: "style.css",
   header: ({ path, title }) => renderShellHeader({ path, title, frame: FRAMES[framePath(path)] }),
   footer: ({ path }) => renderShellFooter({ path, updatedAt: UPDATED_AT, searchItems: searchItemsFor(path), assistantPreview: ${JSON.stringify(assistantPreview)}, frame: FRAMES[framePath(path)], snapshot: SNAPSHOT }),
+  // Link \`pipeline:<slug>\` delle pagine: destinazioni in catalog/pipelines.json.
+  markdownIt: pipelineLinks(),
   sidebar: false,
   toc: false,
   pager: false,

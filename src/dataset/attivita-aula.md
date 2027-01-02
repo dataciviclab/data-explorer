@@ -120,5 +120,5 @@ Inputs.table(topRel, {
 
 - [Camera dei Deputati — Dati aperti](https://dati.camera.it/)
 - [Query SQL — strumento esterno](https://dataciviclab-dashboard.streamlit.app/Query_SQL). Potrebbe essere necessario accedere. Seleziona manualmente il dataset.
-- [Pipeline interventi](https://github.com/dataciviclab/open-politica/tree/main/datasets/camera-interventi)
-- [Pipeline relatori](https://github.com/dataciviclab/open-politica/tree/main/datasets/camera-relatori)
+- [Pipeline interventi](pipeline:camera_interventi)
+- [Pipeline relatori](pipeline:camera_relatori)

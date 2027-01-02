@@ -411,4 +411,4 @@ Inputs.table(tabellaAnni, {
 
 - [MIT — Open Data](https://www.mit.gov.it/)
 - [Query SQL — strumento esterno](https://dataciviclab-dashboard.streamlit.app/Query_SQL). Potrebbe essere necessario accedere. Seleziona manualmente il dataset.
-- [Pipeline](https://github.com/dataciviclab/dataset-incubator/tree/main/candidates/mit-incidentalita-mensile-2001-2018)
+- [Pipeline](pipeline:mit_incidentalita_mensile)

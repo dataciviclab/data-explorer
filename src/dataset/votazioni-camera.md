@@ -191,4 +191,4 @@ Inputs.table(filtered2, {
 
 - [Camera dei Deputati — Dati aperti](https://dati.camera.it/)
 - [Query SQL — strumento esterno](https://dataciviclab-dashboard.streamlit.app/Query_SQL). Potrebbe essere necessario accedere. Seleziona manualmente il dataset.
-- [Pipeline](https://github.com/dataciviclab/dataset-incubator/tree/main/candidates/camera-votazioni-sparql)
+- [Pipeline](pipeline:camera_votazioni_sparql)

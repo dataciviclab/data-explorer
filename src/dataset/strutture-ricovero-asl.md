@@ -193,4 +193,4 @@ Inputs.table(data, {
 
 - [Ministero della Salute — Open Data Strutture di ricovero per ASL](https://www.salute.gov.it/portale/lea/dettaglioContenutiLea.jsp?lingua=italiano&id=5551&area=Lea&menu=vuoto)
 - [Query SQL — strumento esterno](https://dataciviclab-dashboard.streamlit.app/Query_SQL). Potrebbe essere necessario accedere. Seleziona manualmente il dataset.
-- [Pipeline](https://github.com/dataciviclab/dataset-incubator/tree/main/candidates/strutture-ricovero-asl)
+- [Pipeline](pipeline:strutture_ricovero_asl)
