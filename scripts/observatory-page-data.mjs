@@ -191,5 +191,8 @@ export function regionPaths(root = ROOT, tolerance = 0.25) {
 /** Emissioni da processi energetici per settore: lo stesso file della pagina del dataset. */
 export function emissionSeries(root = ROOT) {
   const rows = [...readData("ispra-emissioni-ghg.json", root)].sort((a, b) => a.anno - b.anno);
-  return { rows, dataset: readData("catalog.json", root).datasets.find((d) => d.url_slug === "ispra-emissioni-ghg") };
+  return {
+    rows, dataset: readData("catalog.json", root).datasets.find((d) => d.url_slug === "ispra-emissioni-ghg"),
+    licence: readData("cards.json", root)["ispra-emissioni-ghg"]?.license ?? null,
+  };
 }

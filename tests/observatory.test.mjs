@@ -114,6 +114,21 @@ describe("dati dell'Osservatorio", () => {
       rmSync(root, { recursive: true, force: true });
     }
   });
+  it("Visualizzazioni: licenza assente e licenza dichiarata, nelle due lingue", () => {
+    const views = { cross: [], datasets: [], catalogDate: "2027-01-02" };
+    const page = (locale, licence) => doc(renderVisualizationsPage(locale, {
+      obs: OBS, views, ...HUB, regional: HUB.regional.map((r) => ({ ...r, licence })), emissions: { ...HUB.emissions, licence },
+    })).body.textContent;
+    for (const [locale, label, pending, declared] of [["it", "Licenza", "non dichiarata", "CC BY 4.0 (dichiarata, non verificata)"], ["en", "Licence", "not declared", "CC BY 4.0 (declared, not verified)"]]) {
+      const missing = page(locale, null);
+      assert.ok(missing.split(`${label}: ${pending}`).length > 4, `${locale}: assente`);
+      assert.doesNotMatch(missing, /da verificare|to be verified/i);
+      const known = page(locale, "CC BY 4.0");
+      assert.ok(known.split(declared).length > 4, `${locale}: dichiarata`);
+      // I protocolli descrivono più fonti: nessuna licenza unica da dichiarare.
+      assert.equal(known.split(`${label}: ${pending}`).length, 2, `${locale}: solo i protocolli`);
+    }
+  });
   it("KPI della home: valori dai dati, data propria, non aggiornato e non disponibile", () => {
     const catalog = { total: 4, published: 2, incubating: 2, datasets: [] };
     const k = homeKpis(catalog, { projects: [] }, OBS, "it", NOW);

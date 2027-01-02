@@ -114,17 +114,17 @@ function protocolFrame(T, V, locale, obs) {
 const SECTORS = ["trasporti", "industrie_energetiche", "residenziale_e_servizi", "industrie_manifatturiere", "totale"];
 const CHOICES = ["trasporti", "industrie_energetiche", "totale"];
 
-function sectorFrame(T, V, locale, { rows, dataset }, date) {
+function sectorFrame(T, V, locale, { rows, dataset, licence }, date) {
   const a = rows[0], b = rows.at(-1);
   return frame(V, locale, {
     head: { title: T.sectorTitle(a.anno, b.anno), subtitle: T.sectorSubtitle, real: true, date },
     body: sectorBars(V, rows, locale),
     alt: T.sectorAlt(a.anno, b.anno, SECTORS.slice(0, 4).map((s) => `${V.sectorLong[s].toLowerCase()} ${signed(b[s] - a[s], locale)} Mt`).join(", ")),
-    foot: { source: `ISPRA (${datasetLink(dataset, locale)})`, date, unit: "Mt CO₂ eq" },
+    foot: { source: `ISPRA (${datasetLink(dataset, locale)})`, licence, date, unit: "Mt CO₂ eq" },
   });
 }
 
-function seriesFrame(T, V, locale, { rows, dataset }, date) {
+function seriesFrame(T, V, locale, { rows, dataset, licence }, date) {
   const a = rows[0], b = rows.at(-1);
   const fmt = (v) => vizFormat(v, "mt", locale);
   const title = T.seriesTitle(a.anno, b.anno);
@@ -134,7 +134,7 @@ function seriesFrame(T, V, locale, { rows, dataset }, date) {
     head: { title, subtitle: T.seriesSubtitle, real: true, date },
     body: `<div class="dcl-viz-metabar">${choices(T.seriesChoice, CHOICES.map((id) => [id, V.sectors[id][0]]))}${viewToggle(V, V.chart)}</div><div data-dcl-view="chart">${panels}</div><div class="dcl-viz-tablebox" data-dcl-view="table" tabindex="0" role="region" aria-label="${esc(title)}">${plainTable([V.colYear, ...SECTORS.slice(0, 4).map((s) => V.sectorLong[s]), V.sectors.totale[0]], rows.map((r) => [r.anno, ...SECTORS.map((s) => fmt(r[s]))]))}</div>`,
     alt: T.seriesText(a.anno, b.anno, [fmt(a.industrie_energetiche), fmt(b.industrie_energetiche)], [fmt(a.trasporti), fmt(b.trasporti)]),
-    foot: { source: `ISPRA (${datasetLink(dataset, locale)})`, date, unit: "Mt CO₂ eq" },
+    foot: { source: `ISPRA (${datasetLink(dataset, locale)})`, licence, date, unit: "Mt CO₂ eq" },
   });
 }
 

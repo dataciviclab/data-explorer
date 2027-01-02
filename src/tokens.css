@@ -61,6 +61,8 @@
   --dcl-ink: #0B1629;
   --dcl-ink-muted: #52627A;
   --dcl-ink-secondary: #334155;
+  --dcl-kpi-band-bg: #0B1629;
+  --dcl-kpi-band-fg: #FFFFFF;
   --dcl-logo-color: #000000;
   --dcl-chart-axis: #94A3B8;
   --dcl-chart-grid: #E5EBF2;
@@ -146,6 +148,8 @@
   --dcl-ink: #F1F5F9;
   --dcl-ink-muted: #94A3B8;
   --dcl-ink-secondary: #CBD5E1;
+  --dcl-kpi-band-bg: #0B1629;
+  --dcl-kpi-band-fg: #FFFFFF;
   --dcl-logo-color: #FFFFFF;
   --dcl-chart-axis: #526582;
   --dcl-chart-grid: #223047;
@@ -234,6 +238,8 @@
   --dcl-ink: #F1F5F9;
   --dcl-ink-muted: #94A3B8;
   --dcl-ink-secondary: #CBD5E1;
+  --dcl-kpi-band-bg: #0B1629;
+  --dcl-kpi-band-fg: #FFFFFF;
   --dcl-logo-color: #FFFFFF;
   --dcl-chart-axis: #526582;
   --dcl-chart-grid: #223047;

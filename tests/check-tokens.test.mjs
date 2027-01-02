@@ -48,10 +48,19 @@ describe("check-tokens: normalizzazione dei fine riga", () => {
     assert.equal(scuro.size, definitiIn(originale, SCURO).size);
   });
 
-  it("i due temi definiscono gli stessi 68 token", () => {
+  it("i due temi definiscono gli stessi 70 token", () => {
     const chiaro = definitiIn(originale, CHIARO);
     const scuro = definitiIn(originale, SCURO);
-    assert.equal(chiaro.size, 68);
+    assert.equal(chiaro.size, 70);
     assert.deepEqual([...chiaro].sort(), [...scuro].sort());
+  });
+
+  it("la fascia KPI ha gli stessi colori nei due temi, quelli della fascia chiara", () => {
+    const valori = (nome) => [...originale.matchAll(new RegExp(`^\\s*${nome}:\\s*(#[0-9A-F]{6});`, "gm"))].map((m) => m[1]);
+    for (const [fascia, base] of [["--dcl-kpi-band-bg", "--dcl-band-ink-bg"], ["--dcl-kpi-band-fg", "--dcl-band-ink-fg"]]) {
+      const chiaro = valori(base)[0];
+      assert.deepEqual(valori(fascia), [chiaro, chiaro, chiaro], fascia);
+    }
+    for (const nome of ["border", "muted", "secondary"]) assert.equal(new Set(valori(`--dcl-band-ink-${nome}`)).size, 1, nome);
   });
 });
