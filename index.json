@@ -11,14 +11,14 @@
   "full_refresh": false,
   "datasets": []
  },
- "source_commit": "4d8070e805836abdbb6a6db5c9e415fb3ab3a428",
- "parent_snapshot": "376aad1e990b8dcbe5fa5bd9f7b12c38803a27d4",
+ "source_commit": "d2135c5df245bcf8439f5166fb043dfd5486c6d8",
+ "parent_snapshot": "1b5de50070b95d334dd3cc7ed44b5212174a6e40",
  "inputs": [
   {
    "id": "acb_topic_index",
    "url": "https://raw.githubusercontent.com/dataciviclab/agent-context-builder/context/topic_index.json",
    "source_updated_at": "2027-01-02T05:03:32.503129",
-   "fetched_at": "2027-01-02T08:46:23Z",
+   "fetched_at": "2027-01-02T10:58:43Z",
    "sha256": "2585955bf048237bdbb3f575e37a2789c9c08cf323ba0635bd710f5d0a512553",
    "freshness": "fresh",
    "dataset_last_runs": {
@@ -612,7 +612,7 @@
    "rows": 2366,
    "producer": "src/data/aifa-spesa.json.py",
    "produced_at": "2027-01-02T08:46:23Z",
-   "reused_from": null,
+   "reused_from": "1b5de50070b95d334dd3cc7ed44b5212174a6e40",
    "source_updated_at": "2026-12-20T16:22:14.662740+00:00",
    "last_complete_year": 2025
   },
@@ -1159,7 +1159,7 @@
    "rows": 834,
    "producer": "src/data/produzione-elettrica-fonti.json.py",
    "produced_at": "2027-01-02T08:46:23Z",
-   "reused_from": null,
+   "reused_from": "1b5de50070b95d334dd3cc7ed44b5212174a6e40",
    "source_updated_at": "2026-12-22T12:27:54.834655+00:00",
    "last_complete_year": 2025
   },
@@ -1226,7 +1226,7 @@
    "rows": 1000,
    "producer": "src/data/terna-fonti.json.py",
    "produced_at": "2027-01-02T08:46:23Z",
-   "reused_from": null,
+   "reused_from": "1b5de50070b95d334dd3cc7ed44b5212174a6e40",
    "source_updated_at": "2026-12-22T12:25:52.327191+00:00",
    "last_complete_year": 2025
   },
@@ -1771,13 +1771,13 @@
    "freschezza",
    "report"
   ],
-  "validated_at": "2027-01-02T08:49:18Z"
+  "validated_at": "2027-01-02T10:59:41Z"
  },
  "last_run": {
-  "at": "2027-01-02T08:49:18Z",
-  "run_id": 53274105622,
+  "at": "2027-01-02T10:59:41Z",
+  "run_id": 53287774923,
   "run_attempt": 1,
-  "trigger": "workflow_dispatch",
-  "data_changed": true
+  "trigger": "schedule",
+  "data_changed": false
  }
 }
