@@ -635,7 +635,7 @@ export function renderFrameBand(frame, locale = "it") {
   const tags = frame.tags?.length ? `<div class="dcl-frame-tags"${langAttr(frame.tagsLang)}>${frame.tags.map((t) => `<span>#${escapeHtml(t)}</span>`).join("")}</div>` : "";
   const h1 = frame.titleParts ? frame.titleParts.map(([text, lang]) => (lang ? `<span${langAttr(lang)}>${escapeHtml(text)}</span>` : escapeHtml(text))).join("") : escapeHtml(frame.title);
   const notice = frame.notice
-    ? `<div class="dcl-frame-notice" data-dcl-frame-notice${licence ? noticeAttrs(escapeHtml(licence.slug), licence.name) : ""}>${icon("file-warning")}<div><div class="dcl-frame-notice-title">${icon("file-warning")}<span>${escapeHtml(frame.notice.title)}</span></div><p>${noticeText(frame.notice)}</p></div>${licence ? noticeClose(locale) : ""}</div>`
+    ? `<div class="dcl-frame-notice" data-dcl-frame-notice${licence ? noticeAttrs(escapeHtml(licence.slug), licence.name) : ""}>${icon("file-warning")}<div><div class="dcl-frame-notice-title">${escapeHtml(frame.notice.title)}</div><p>${noticeText(frame.notice)}</p></div>${licence ? noticeClose(locale) : ""}</div>`
     : "";
   return [
     `<div data-dcl-frame-band${frame.prose ? ' data-dcl-prose' : ""}>`,
