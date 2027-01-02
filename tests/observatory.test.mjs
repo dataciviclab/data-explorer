@@ -300,7 +300,7 @@ describe("Visualizzazioni", () => {
       const key = (el, k) => el.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: k, bubbles: true }));
       key($('path[data-area="12"]'), "Enter");
       assert.equal($('path[data-area="12"]').getAttribute("aria-pressed"), "true");
-      assert.match($(".dcl-map-inspector").textContent, /Lazio.*ISTAT 12/);
+      assert.match($(".dcl-choropleth-inspector").textContent, /Lazio.*ISTAT 12/);
       $('[data-dcl-choice] button[value="gini"]').click();
       check(indicators[1]);
       assert.ok($('[data-slot="banner"]').textContent.includes(T.partialTitle));

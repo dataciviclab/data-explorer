@@ -65,7 +65,7 @@ describe("aree senza dato nella mappa NUTS 3", () => {
       const of = (id) => blocco.querySelector(`[data-area="${id}"]`);
       const ispettore = (id) => {
         of(id).dispatchEvent(new w.Event("mouseenter"));
-        return blocco.querySelector(".dcl-map-inspector").textContent;
+        return blocco.querySelector(".dcl-choropleth-inspector").textContent;
       };
       assert.match(ispettore("ITC11"), new RegExp(`NUTS 3 ITC11.*0${locale === "it" ? "Zero effettivo" : "Actual zero"}`));
       assert.match(of("ITC11").getAttribute("style"), /--dcl-seq-\d/, "lo zero ha un colore della scala");

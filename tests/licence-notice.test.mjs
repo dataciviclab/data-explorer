@@ -85,6 +85,16 @@ describe("chiusura dell'avviso", () => {
     for (const stato of ["{", "null", "[1]", '{"x\\"]{}*":"declared"}']) assert.equal(apri(pagina("it"), stato).visibile(), true, stato);
   });
 
+  it("una sola icona di avviso, accanto al riquadro e non nel titolo, con e senza licenza", () => {
+    for (const license of ["CC BY 4.0", null]) {
+      const f = Object.values(cornici(license)).filter((x) => x.notice?.licence);
+      for (const html of [pagina("it", { license }), pagina("en", { license }), ...f.map((x) => renderFrameBand(x))]) {
+        const avviso = new JSDOM(html).window.document.querySelector(".dcl-frame-notice");
+        assert.equal(avviso.querySelectorAll(":scope > .dcl-icon").length, 1);
+        assert.equal(avviso.querySelector(".dcl-frame-notice-title .dcl-icon"), null);
+      }
+    }
+  });
   it("senza JavaScript il pulsante è nascosto; con, ha nome nella lingua della pagina", () => {
     for (const [locale, nome] of [["it", "Chiudi l'avviso sulla licenza"], ["en", "Dismiss the licence notice"]]) {
       const b = new JSDOM(pagina(locale)).window.document.querySelector("[data-dcl-notice-close]");
