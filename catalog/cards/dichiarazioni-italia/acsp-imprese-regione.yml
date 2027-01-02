@@ -1,0 +1,71 @@
+dataset: acsp_imprese_regione
+title: Società di persone — imprese per regione
+title_en: "Partnerships — businesses by region"
+description: Redditi dichiarati e determinazione del reddito d'impresa delle società
+  di persone con reddito d'impresa per regione. Anno d'imposta 2014-2024.
+description_en: "Declared income and business income calculation for partnerships with business income, by region. Tax year 2014-2024."
+source: MEF — Dipartimento delle Finanze
+source_url: https://www1.finanze.gov.it/finanze/analisi_stat/public/index.php?opendata=yes
+license: CC BY
+blocks:
+- type: kpi
+  measures:
+  - mart: acsp_imprese_regione__mart_anno
+    x: anno
+    y: numero_imprenditori
+    label: Imprenditori
+    label_en: "Businesses"
+    format: num
+    delta: true
+  - mart: acsp_imprese_regione__mart_anno
+    x: anno
+    y: totale_reddito_eur
+    label: Reddito dichiarato
+    label_en: "Declared income"
+    format: euroCompact
+  - mart: acsp_imprese_regione__mart_anno
+    x: anno
+    y: reddito_medio_imprenditore_eur
+    label: Reddito medio per imprenditore
+    label_en: "Average income per business"
+    format: euroCompact
+- type: series
+  mart: acsp_imprese_regione__mart_anno
+  x: anno
+  y: totale_reddito_eur
+  title: Reddito delle imprese per anno
+  title_en: "Business income per year"
+  y_label: Reddito
+  y_label_en: "Income"
+  y_format: euroCompact
+- type: ranking
+  mart: acsp_imprese_regione__mart_regione_anno
+  x: anno
+  dimension: regione
+  dimension_label: Regione
+  dimension_label_en: "Region"
+  measure: totale_reddito_eur
+  measure_label: Reddito dichiarato
+  measure_label_en: "Declared income"
+  measure_format: euroCompact
+  top: 10
+  title: Regioni per reddito dichiarato
+  title_en: "Regions by declared income"
+- type: map
+  mart: acsp_imprese_regione__mart_regione_anno
+  x: anno
+  dimension: regione
+  dimension_label: Regione
+  dimension_label_en: "Region"
+  measure: totale_reddito_eur
+  measure_label: Reddito dichiarato
+  measure_label_en: "Declared income"
+  measure_format: euroCompact
+  title: Reddito delle imprese per regione
+  title_en: "Business income by region"
+notes:
+- "Le voci ACSP non sono additive tra loro: il reddito dichiarato è il totale indicato dalla fonte per ogni regione, non la somma delle singole voci."
+- "Anomalia della fonte per l'anno d'imposta 2017: reddito in contabilità semplificata in calo anomalo e perdite in aumento; non leggere il 2017 come trend."
+notes_en:
+- "ACSP items are not additive: declared income is the total reported by the source for each region, not the sum of the individual items."
+- "Source anomaly for tax year 2017: income under simplified accounting shows an anomalous drop and losses increase; do not read 2017 as a trend."

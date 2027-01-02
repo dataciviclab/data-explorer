@@ -1,0 +1,58 @@
+dataset: irap_imposta_settore
+title: IRAP — imposta per settore ATECO
+title_en: "IRAP — tax by ATECO sector"
+description: 'IRAP: base imponibile e totale imposta per sezione di attività (ATECO).
+  Anno d''imposta 2014-2023.'
+description_en: "IRAP: tax base and total tax by ATECO activity section. Tax year 2014-2023."
+source: MEF — Dipartimento delle Finanze
+source_url: https://www1.finanze.gov.it/finanze/analisi_stat/public/index.php?opendata=yes
+license: CC BY
+blocks:
+- type: kpi
+  measures:
+  - mart: irap_imposta_settore__mart_imposta_anno
+    x: anno
+    y: imposta_eur
+    label: IRAP
+    label_en: "IRAP"
+    format: euroCompact
+  - mart: irap_imposta_settore__mart_imposta_anno
+    x: anno
+    y: base_imponibile_eur
+    label: Base imponibile
+    label_en: "Tax base"
+    format: euroCompact
+  - mart: irap_imposta_settore__mart_imposta_anno
+    x: anno
+    y: aliquota_effettiva_pct
+    label: Aliquota effettiva
+    label_en: "Effective tax rate"
+    format: pct
+- type: series
+  mart: irap_imposta_settore__mart_imposta_anno
+  x: anno
+  y: imposta_eur
+  title: IRAP totale per anno
+  title_en: "Total IRAP per year"
+  y_label: IRAP
+  y_label_en: "IRAP"
+  y_format: euroCompact
+  note: Break 2014-2015 e esonero persone fisiche dal 2022.
+  note_en: "Break in the series between 2014 and 2015, and exemption of natural persons from 2022."
+- type: ranking
+  mart: irap_imposta_settore__mart_settori_anno
+  x: anno
+  dimension: sezione_attivita
+  dimension_label: Sezione ATECO
+  dimension_label_en: "ATECO section"
+  measure: imposta_eur
+  measure_label: IRAP
+  measure_label_en: "IRAP"
+  measure_format: euroCompact
+  top: 10
+  title: Settori ATECO per IRAP
+  title_en: "ATECO sectors by IRAP"
+notes:
+- Stesso break 2014-2015 e cambio di perimetro 2022 della scheda IRAP per regione.
+notes_en:
+- "Same 2014-2015 break and 2022 change in scope as in the IRAP by region sheet."

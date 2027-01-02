@@ -1,0 +1,79 @@
+dataset: ires_redditi_regione
+title: IRES — redditi delle società di capitali per regione
+title_en: "IRES — corporate income by region"
+description: 'IRES: reddito e perdita d''impresa delle società di capitali per regione.
+  Anno d''imposta 2014-2023.'
+description_en: "IRES: business income and losses of corporations by region. Tax year 2014-2023."
+source: MEF — Dipartimento delle Finanze
+source_url: https://www1.finanze.gov.it/finanze/analisi_stat/public/index.php?opendata=yes
+license: CC BY
+blocks:
+  - type: kpi
+    measures:
+      - mart: ires_redditi_regione__mart_anno
+        x: anno
+        y: n_dichiarazioni
+        label: Dichiarazioni
+        label_en: "Tax returns"
+        format: num
+        delta: true
+      - mart: ires_redditi_regione__mart_anno
+        x: anno
+        y: reddito_totale_eur
+        label: Reddito totale
+        label_en: "Total income"
+        format: euroCompact
+      - mart: ires_redditi_regione__mart_anno
+        x: anno
+        y: saldo_reddito_eur
+        label: Saldo reddito − perdita
+        label_en: "Balance: income − losses"
+        format: euroCompact
+  - type: series
+    mart: ires_redditi_regione__mart_anno
+    x: anno
+    y: reddito_totale_eur
+    title: Reddito dichiarato per anno
+    title_en: "Declared income per year"
+    y_label: Reddito totale
+    y_label_en: "Total income"
+    y_format: euroCompact
+  - type: series
+    mart: ires_redditi_regione__mart_anno
+    x: anno
+    y: perdita_totale_eur
+    title: Perdita dichiarata per anno
+    title_en: "Declared losses per year"
+    y_label: Perdita totale
+    y_label_en: "Total losses"
+    y_format: euroCompact
+  - type: map
+    mart: ires_redditi_regione__mart_regioni_anno
+    x: anno
+    dimension: regione
+    dimension_label: Regione
+    dimension_label_en: "Region"
+    measure: reddito_totale_eur
+    measure_label: Reddito totale
+    measure_label_en: "Total income"
+    measure_format: euroCompact
+    title: Reddito delle società di capitali per regione
+    title_en: "Income of corporations by region"
+  - type: ranking
+    mart: ires_redditi_regione__mart_regioni_anno
+    x: anno
+    dimension: regione
+    dimension_label: Regione
+    dimension_label_en: "Region"
+    measure: reddito_totale_eur
+    measure_label: Reddito totale
+    measure_label_en: "Total income"
+    measure_format: euroCompact
+    top: 10
+    title: Regioni per reddito totale
+    title_en: "Regions by total income"
+notes:
+  - 'Reddito e perdita sono esiti alternativi della stessa dichiarazione: non sommarli;
+    il saldo è reddito meno perdita.'
+notes_en:
+  - "Income and loss are alternative outcomes of the same tax return: do not add them together; the balance is income minus losses."
