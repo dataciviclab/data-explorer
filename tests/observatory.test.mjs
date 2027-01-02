@@ -1,6 +1,8 @@
 /** Osservatori, scheda fonte, Visualizzazioni, KPI reali della home e Lab Ops (I-16, I-17). */
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, it } from "node:test";
 import { JSDOM } from "jsdom";
 import { datasetHref } from "../src/import/explorer.js";
@@ -93,6 +95,24 @@ describe("dati dell'Osservatorio", () => {
     const d = doc(renderSourcePage("it", { obs: OBS, source: OBS.sources[0], published, unpublished: 0 }));
     const pending = [...d.querySelectorAll(".dcl-obs-dataset")].map((c) => Boolean(c.querySelector(".dcl-license-pending")));
     assert.deepEqual(pending, [false, true]);
+  });
+  it("la licenza della scheda fonte arriva da cards.json, per slug", () => {
+    const root = mkdtempSync(join(tmpdir(), "dcl-osservatorio-"));
+    try {
+      mkdirSync(join(root, "src/data"), { recursive: true });
+      const write = (name, data) => writeFileSync(join(root, "src/data", name), JSON.stringify(data));
+      const dataset = (slug, extra) => ({ ...DATASET, url_slug: slug, name: slug, source_id: "alfa", ...extra });
+      write("osservatorio.json", OBS);
+      write("catalog.json", { datasets: [dataset("con-licenza"), dataset("senza-licenza"), dataset("senza-scheda"), dataset("altrui", { source_id: "beta" }), dataset("in-arrivo", { published: false })] });
+      write("cards.json", { "con-licenza": { license: "CC BY 4.0" }, "senza-licenza": { license: null }, altrui: { license: "CC0" } });
+      const data = sourcePageData("alfa", root);
+      assert.deepEqual(data.published.map((d) => [d.url_slug, d.licence]), [["con-licenza", "CC BY 4.0"], ["senza-licenza", null], ["senza-scheda", null]]);
+      assert.equal(data.unpublished, 1);
+      const tags = [...doc(renderSourcePage("it", data)).querySelectorAll(".dcl-obs-dataset")].map((c) => Boolean(c.querySelector(".dcl-license-pending")));
+      assert.deepEqual(tags, [false, true, true]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
   it("KPI della home: valori dai dati, data propria, non aggiornato e non disponibile", () => {
     const catalog = { total: 4, published: 2, incubating: 2, datasets: [] };
